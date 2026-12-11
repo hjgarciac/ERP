@@ -127,7 +127,8 @@ public abstract class ModuleDbContext : DbContext
 
         foreach (var entry in ChangeTracker.Entries())
         {
-            if (entry.State is EntityState.Added or EntityState.Modified &&
+            // También en borrados: RLS los bloquearía, pero como un conflicto de concurrencia que oculta la causa.
+            if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
                 entry.Entity is ITenantOwned owned && owned.TenantId != CurrentTenantId)
             {
                 throw new InvalidOperationException(

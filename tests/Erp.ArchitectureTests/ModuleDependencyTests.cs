@@ -56,6 +56,19 @@ public sealed class ModuleDependencyTests
             .ShouldBeEmpty();
     }
 
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Module_does_not_reference_host_building_blocks(string module)
+    {
+        // Erp.BuildingBlocks.Hosting es para los hosts (autenticación HTTP, health checks, telemetría): un módulo
+        // que lo use quedaría atado al proceso HTTP y podría leer el tenant por otra vía que ITenantContext.
+        foreach (var assembly in SolutionAssemblies.Everything.Where(a => a.ModuleName == module))
+        {
+            assembly.ReferencedAssemblyNames.ShouldNotContain(
+                "Erp.BuildingBlocks.Hosting", $"{assembly.Name} no debe referenciar Erp.BuildingBlocks.Hosting.");
+        }
+    }
+
     [Fact]
     public void Building_blocks_do_not_depend_on_modules()
     {

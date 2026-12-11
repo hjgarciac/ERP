@@ -84,12 +84,34 @@ dotnet run --project src/Host/Erp.Worker  # en otra terminal
 ```
 
 - `GET http://localhost:5080/health/live`: el proceso responde.
-- `GET http://localhost:5080/health/ready`: PostgreSQL (plataforma y negocio), Redis y RabbitMQ; 503 si alguno falla.
+- `GET http://localhost:5080/health/ready`: PostgreSQL (plataforma y negocio), Redis, RabbitMQ y Keycloak; 503 si alguno falla.
   También falla si la app se conecta con un rol que ignora RLS (superusuario o `BYPASSRLS`).
 - El worker no expone HTTP (`Erp.Api` es el único proceso HTTP): ejecuta los mismos checks cada 30 s y
   registra en el log cada cambio de estado.
 - Trazas, métricas y logs se exportan por OTLP a `localhost:4317`; se consultan en Grafana
   (http://localhost:3000 → *Explore*: Tempo, Prometheus, Loki).
+
+**Autenticación.** La Api valida JWT de Keycloak (realm `erp`): emisor = `Authentication:Authority`, audiencia
+`erp-api`, solo RS256, vigencia con 30 s de tolerancia. **Todo endpoint exige por defecto** un usuario con claims
+`sub` y `tenant_id` UUID; las sondas `/health/*` son anónimas. El tenant y el usuario de cada petición salen
+solo del token (`ITenantContext`, `ICurrentUser`), nunca del body, la ruta ni un header. Sin token o con token
+inválido: 401 (`auth.unauthenticated`); token válido sin tenant: 403 (`auth.forbidden`), ambos como ProblemDetails.
+`GET /api/v1/me` devuelve el usuario y tenant resueltos. Para probar a mano, un token del usuario `dev` se obtiene
+con el flujo Authorization Code + PKCE del cliente `erp-web` (ver [deploy/local/README.md](deploy/local/README.md)).
+`/health/ready` incluye la metadata OIDC de Keycloak; si Keycloak cae, los tokens siguen validándose con las claves
+en caché.
+
+**Autorización.** Además, todo endpoint de `/api` exige un permiso `modulo.recurso.accion` que su módulo
+declara con `services.AddPermissions(...)` (con clave de traducción y funcionalidad de plan) y que el endpoint pide con
+`.RequirePermission("catalog.products.read")`, o con alcance:
+`.RequirePermission("inventory.stock.read", DataScopeKind.Warehouse, "warehouseId")`. Se evalúa en orden: derecho
+del plan del tenant (403 `auth.plan_feature_disabled`), permiso concedido al usuario **en el tenant del token**
+(403 `auth.permission_denied`) y alcance de datos (403 `auth.scope_denied`). Un permiso concedido solo sobre una
+empresa, sucursal o almacén no abre endpoints sin alcance. **La Api no arranca** si un endpoint de `/api` no exige
+permiso ni declara `.AllowWithoutPermission("motivo")`, si exige un permiso no declarado o si su alcance apunta a
+un parámetro de ruta inexistente. Las asignaciones (roles, plan) las aportará el módulo de plataforma registrando
+`IPermissionResolver` e `IPlanEntitlements`; **mientras no exista, se niega todo** (todo endpoint con permiso
+responde 403).
 
 **Configuración.** `appsettings.json` → `appsettings.Development.json` (valores locales que coinciden con
 `deploy/local/.env.example`) → variables de entorno, que tienen prioridad:
@@ -100,16 +122,25 @@ dotnet run --project src/Host/Erp.Worker  # en otra terminal
 | `ConnectionStrings:Erp` | `ConnectionStrings__Erp` | Base `erp_shard_01` (tenants), rol `erp_app`; en el Migrator, rol `erp_migrator` |
 | `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | `localhost:6379,password=...` |
 | `ConnectionStrings:RabbitMq` | `ConnectionStrings__RabbitMq` | `amqp://usuario:clave@localhost:5672/erp` |
+| `Authentication:Authority` | `Authentication__Authority` | URL del realm (emisor), p. ej. `http://localhost:8080/realms/erp` |
+| `Authentication:Audience` | `Authentication__Audience` | Audiencia esperada; por defecto `erp-api` |
+| `Authentication:RequireHttpsMetadata` | `Authentication__RequireHttpsMetadata` | `true` salvo en desarrollo local |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
 | `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |
 
-### 4. Frontend — pendiente
+### 4. Frontend
+
+Con Keycloak arriba (paso 1) y, opcionalmente, la Api (paso 3):
 
 ```bash
 cd web
 npm install
-npm run dev
+npm run dev        # http://localhost:5173 — usuario "dev", contraseña KEYCLOAK_DEV_USER_PASSWORD de deploy/local/.env
 ```
+
+`npm run lint | typecheck | test | e2e` y `npm run gen:api` (cliente tipado desde el OpenAPI de la Api, versionado en
+`src/Host/Erp.Api/openapi/Erp.Api.json`; en Development la Api lo publica en `/openapi/v1.json`). Detalles,
+estructura, atajos y decisiones en [web/README.md](web/README.md).
 
 > Si el repositorio está en una carpeta sincronizada (Google Drive, OneDrive…) y el build falla con
 > `MSB4018` por un archivo bloqueado en `bin/`, excluye `bin/` y `obj/` de la sincronización o compila con

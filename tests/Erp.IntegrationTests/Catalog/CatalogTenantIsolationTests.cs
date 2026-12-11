@@ -103,4 +103,17 @@ public sealed class CatalogTenantIsolationTests(PostgresFixture fixture)
 
         await Should.ThrowAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }
+
+    [Fact]
+    public async Task Deleting_a_product_of_another_tenant_is_rejected_before_reaching_the_database()
+    {
+        var productOfA = await fixture.SeedProductAsync(Guid.CreateVersion7());
+
+        await using var scope = fixture.CreateScope(Guid.CreateVersion7());
+        var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+        db.Products.Remove(productOfA);
+
+        var error = await Should.ThrowAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+        error.Message.ShouldContain("otro tenant");
+    }
 }
