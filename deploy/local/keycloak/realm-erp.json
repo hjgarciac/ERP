@@ -23,6 +23,14 @@
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
   "otpPolicyLookAheadWindow": 1,
+  "roles": {
+    "realm": [
+      {
+        "name": "platform-superadmin",
+        "description": "Operador de la plataforma: endpoints /api/v1/platform (p. ej. alta de tenants de prueba). Sin tenant."
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "erp-web",
@@ -116,6 +124,37 @@
         }
       ],
       "requiredActions": []
+    },
+    {
+      "username": "platform-admin",
+      "email": "platform-admin@example.com",
+      "firstName": "Plataforma",
+      "lastName": "Local",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "platform-superadmin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEV_SUPERADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "service-account-erp-api",
+      "enabled": true,
+      "serviceAccountClientId": "erp-api",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
     }
   ],
   "components": {

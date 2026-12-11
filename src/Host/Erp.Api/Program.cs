@@ -2,7 +2,9 @@ using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.BuildingBlocks.Hosting.Authorization;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Observability;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
+using Wolverine;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,9 +21,21 @@ builder.Services.AddHealthChecks().AddErpInfrastructureChecks(builder.Configurat
 builder.Services.AddErpAuthentication(builder.Configuration);
 builder.Services.AddProblemDetails();
 
+// Mensajería (ADR-0005). Por ahora en memoria: el tenant de la petición viaja en cada mensaje publicado.
+builder.Services.AddWolverine(options =>
+{
+    options.UseErpTenancy();
+    foreach (var module in modules)
+    {
+        options.Discovery.IncludeAssembly(module.GetType().Assembly);
+    }
+});
+
 var app = builder.Build();
 
 app.UseAuthentication();
+// Tenant del token validado en el catálogo (403 si falta, no existe o está inactivo) antes de autorizar.
+app.UseErpTenantResolution();
 app.UseAuthorization();
 
 app.MapErpHealthEndpoints();

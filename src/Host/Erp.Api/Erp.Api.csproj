@@ -2,7 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks.Hosting\Erp.BuildingBlocks.Hosting.csproj" />
-    <!-- Referenciado solo para que el ensamblado se copie a la salida; el host lo descubre por convención. -->
+    <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks.Messaging\Erp.BuildingBlocks.Messaging.csproj" />
+    <!-- Referenciados solo para que los ensamblados se copien a la salida; el host los descubre por convención. -->
     <ProjectReference Include="..\..\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\..\Modules\Platform\Erp.Modules.Platform\Erp.Modules.Platform.csproj" />
   </ItemGroup>
 </Project>

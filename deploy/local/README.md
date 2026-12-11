@@ -32,7 +32,7 @@ vacío (primer `up` o tras `reset`):
 
 | Base | Contenido |
 |------|-----------|
-| `erp_catalog` | Plataforma: catálogo de tenants, planes, usuarios (aún sin migraciones). |
+| `erp_catalog` | Catálogo de plataforma (esquema `platform`): `tenant` y `tenant_database` (shards con cadena de conexión cifrada con Data Protection). |
 | `erp_shard_01` | Base compartida de tenants: un esquema por módulo con RLS. |
 
 ```bash
@@ -54,6 +54,11 @@ con variables de entorno del contenedor. Si cambias el JSON, aplica con `reset` 
   la asigna a un usuario (o el usuario la activa en la consola de cuenta); desde entonces el flujo de login
   pide el código.
 - Usuario de prueba `dev` (clave `KEYCLOAK_DEV_USER_PASSWORD`, tenant `KEYCLOAK_DEV_TENANT_ID`).
+- Usuario `platform-admin` (clave `KEYCLOAK_DEV_SUPERADMIN_PASSWORD`) con el rol de realm `platform-superadmin`,
+  sin tenant: el único que puede llamar a `POST /api/v1/platform/test-tenants` (habilitado solo en Development con
+  `Platform:TestTenants:Enabled`). Ese endpoint crea el tenant y su administrador en Keycloak con la cuenta de
+  servicio de `erp-api`, que tiene `realm-management` `manage-users`/`view-users`/`query-users`.
+- Estos usuarios y roles se añadieron al realm: un volumen ya existente necesita `reset` para importarlos.
 
 ## Observabilidad
 
