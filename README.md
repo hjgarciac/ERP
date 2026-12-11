@@ -41,25 +41,29 @@ Las reglas de arquitectura y de modelado están en [CLAUDE.md](CLAUDE.md).
 
 ## Cómo arrancar
 
-> ⚠️ Los comandos siguientes aún no funcionan: **pendiente P02** (solución .NET, compose y frontend).
+> ⚠️ Infraestructura local (compose) y frontend: **pendiente P02**. El backend ya compila, se prueba y arranca.
 
 ```bash
 # 1. Infraestructura local (PostgreSQL, RabbitMQ, Redis, Keycloak) — pendiente P02
 docker compose -f deploy/local/compose.yaml up -d
 
-# 2. Migraciones — pendiente P02
+# 2. Migraciones (la herramienta existe; aún no hay migraciones registradas)
 dotnet run --project tools/Erp.Migrator -- up
 
-# 3. Backend — pendiente P02
-dotnet build
-dotnet test
-dotnet run --project src/Host/Erp.Api
+# 3. Backend
+dotnet build Erp.sln
+dotnet test --solution Erp.sln          # xUnit v3 sobre Microsoft.Testing.Platform (ver global.json)
+dotnet run --project src/Host/Erp.Api   # http://localhost:5080/health
 
 # 4. Frontend — pendiente P02
 cd web
 npm install
 npm run dev
 ```
+
+> Si el repositorio está en una carpeta sincronizada (Google Drive, OneDrive…) y el build falla con
+> `MSB4018` por un archivo bloqueado en `bin/`, excluye `bin/` y `obj/` de la sincronización o compila con
+> `--artifacts-path` hacia una carpeta fuera de ella.
 
 ## Licencia
 
