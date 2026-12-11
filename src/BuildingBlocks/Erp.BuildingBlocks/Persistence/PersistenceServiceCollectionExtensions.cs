@@ -32,7 +32,7 @@ public static class PersistenceServiceCollectionExtensions
         {
             var connectionString = configuration.GetConnectionString(ConnectionStringName)
                 ?? throw new InvalidOperationException($"Falta la cadena de conexión 'ConnectionStrings:{ConnectionStringName}'.");
-            EnsureSessionIsResetOnClose(connectionString);
+            EnsureSessionStateIsIsolated(connectionString);
             ConfigureNpgsql(options, connectionString, TContext.SchemaName);
             options.AddInterceptors(serviceProvider.GetRequiredService<TenantSessionInterceptor>());
         });
@@ -42,17 +42,30 @@ public static class PersistenceServiceCollectionExtensions
     }
 
     /// <summary>
-    /// <see cref="TenantSessionInterceptor"/> fija <c>app.tenant_id</c> a nivel de sesión. Si Npgsql no limpia la
-    /// sesión al devolver la conexión al pool (<c>No Reset On Close=true</c>), una conexión reutilizada sin el
-    /// interceptor (SQL crudo, Dapper) heredaría el tenant de la petición anterior. Se rechaza al arrancar.
+    /// <see cref="TenantSessionInterceptor"/> fija <c>app.tenant_id</c> a nivel de sesión, así que la cadena de conexión
+    /// debe garantizar que esa sesión no se comparte entre peticiones. Se rechaza al arrancar:
+    /// <list type="bullet">
+    /// <item><c>No Reset On Close=true</c>: una conexión reutilizada del pool sin el interceptor (SQL crudo, Dapper)
+    /// heredaría el tenant de la petición anterior.</item>
+    /// <item><c>Multiplexing=true</c>: los comandos de distintas conexiones lógicas comparten conexiones físicas, así que
+    /// el <c>set_config</c> y la consulta pueden ir por sesiones distintas y RLS filtraría con el tenant de otra petición.</item>
+    /// </list>
     /// </summary>
-    public static void EnsureSessionIsResetOnClose(string connectionString)
+    public static void EnsureSessionStateIsIsolated(string connectionString)
     {
-        if (new NpgsqlConnectionStringBuilder(connectionString).NoResetOnClose)
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        if (builder.NoResetOnClose)
         {
             throw new InvalidOperationException(
                 $"La cadena de conexión '{ConnectionStringName}' tiene No Reset On Close=true: las conexiones del pool " +
                 "conservarían app.tenant_id entre peticiones. Quite esa opción.");
+        }
+
+        if (builder.Multiplexing)
+        {
+            throw new InvalidOperationException(
+                $"La cadena de conexión '{ConnectionStringName}' tiene Multiplexing=true: el estado de sesión " +
+                "(app.tenant_id) no es fiable y RLS podría filtrar con el tenant de otra petición. Quite esa opción.");
         }
     }
 

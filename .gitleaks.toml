@@ -1,0 +1,4 @@
+# Configuración de gitleaks (MIT) para CI. Parte de las reglas por defecto.
+# Allowlist solo para valores de ejemplo SIN secretos reales; cada entrada con su motivo.
+[extend]
+useDefault = true

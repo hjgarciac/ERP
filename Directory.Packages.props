@@ -51,6 +51,8 @@
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- Shouldly (BSD-2). FluentAssertions 8+ tiene licencia comercial: requiere ADR. -->
     <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <!-- MIT. Cobertura (coverlet) como extensión de Microsoft.Testing.Platform; coverlet.collector solo sirve con VSTest. -->
+    <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <!-- MIT; dependencia ya transitiva de NetArchTest. Se usa para leer literales de IL (regla 3). -->
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
