@@ -6,7 +6,18 @@
   <ItemGroup Label="Hosting">
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
   </ItemGroup>
+  <ItemGroup Label="Data">
+    <!-- PostgreSQL License. Proveedor EF Core decidido en ADR-0002/0003. -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- MIT. Solo en diseño (dotnet ef), PrivateAssets=all. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <!-- Fijación transitiva: Npgsql 10.0.4 trae EF Core 10.0.15; se unifica en la versión de Design. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+  </ItemGroup>
   <ItemGroup Label="Testing">
+    <!-- MIT. PostgreSQL real en pruebas de integración (CLAUDE.md). -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- Shouldly (BSD-2). FluentAssertions 8+ tiene licencia comercial: requiere ADR. -->
     <PackageVersion Include="Shouldly" Version="4.3.0" />

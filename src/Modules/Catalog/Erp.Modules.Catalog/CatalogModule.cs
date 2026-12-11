@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Modules;
+using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Catalog.Application.Products;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Endpoints;
@@ -15,7 +16,8 @@ public sealed class CatalogModule : IModule
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<IProductRepository, PendingProductRepository>();
+        services.AddModuleDbContext<CatalogDbContext>(configuration);
+        services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICatalogProductsApi, CatalogProductsApi>();
     }
 

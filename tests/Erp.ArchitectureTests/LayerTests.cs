@@ -67,4 +67,24 @@ public sealed class LayerTests
 
         result.IsSuccessful.ShouldBeTrue(result.Describe());
     }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void DbContexts_and_migrations_live_in_Infrastructure(string module)
+    {
+        var assembly = SolutionAssemblies.ModuleImplementation(module);
+        var infrastructure = assembly.Name + ".Infrastructure";
+
+        var contexts = Types.InAssembly(assembly.Assembly)
+            .That().Inherit(typeof(Microsoft.EntityFrameworkCore.DbContext))
+            .Should().ResideInNamespace(infrastructure)
+            .GetResult();
+        var migrations = Types.InAssembly(assembly.Assembly)
+            .That().Inherit(typeof(Microsoft.EntityFrameworkCore.Migrations.Migration))
+            .Should().ResideInNamespace(infrastructure)
+            .GetResult();
+
+        contexts.IsSuccessful.ShouldBeTrue(contexts.Describe());
+        migrations.IsSuccessful.ShouldBeTrue(migrations.Describe());
+    }
 }

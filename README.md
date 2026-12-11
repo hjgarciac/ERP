@@ -47,12 +47,12 @@ Las reglas de arquitectura y de modelado están en [CLAUDE.md](CLAUDE.md).
 # 1. Infraestructura local (PostgreSQL, RabbitMQ, Redis, Keycloak) — pendiente P02
 docker compose -f deploy/local/compose.yaml up -d
 
-# 2. Migraciones (la herramienta existe; aún no hay migraciones registradas)
-dotnet run --project tools/Erp.Migrator -- up
+# 2. Migraciones de todos los módulos (status = solo listar pendientes)
+dotnet run --project tools/Erp.Migrator -- up      # o: -- status
 
 # 3. Backend
 dotnet build Erp.sln
-dotnet test --solution Erp.sln          # xUnit v3 sobre Microsoft.Testing.Platform (ver global.json)
+dotnet test --solution Erp.sln          # xUnit v3 sobre MTP (ver global.json); integración requiere Docker
 dotnet run --project src/Host/Erp.Api   # http://localhost:5080/health
 
 # 4. Frontend — pendiente P02

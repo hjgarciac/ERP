@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -88,3 +88,7 @@ dotnet_naming_style.async_suffix.capitalization = pascal_case
 dotnet_diagnostic.CA2007.severity = none          # ConfigureAwait innecesario en ASP.NET Core
 dotnet_diagnostic.CA1062.severity = none          # cubierto por nullable reference types
 dotnet_diagnostic.CA1716.severity = none          # palabras reservadas de VB: el producto es solo C#
+
+# Migraciones de EF Core: código generado (se revisa, pero no se le aplican reglas de estilo)
+[**/Migrations/*.cs]
+generated_code = true
