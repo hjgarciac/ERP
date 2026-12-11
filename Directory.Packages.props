@@ -1,0 +1,42 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup Label="Hosting">
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup Label="Data">
+    <!-- PostgreSQL License. Proveedor EF Core decidido en ADR-0002/0003. -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- MIT. Solo en diseño (dotnet ef), PrivateAssets=all. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <!-- Fijación transitiva: Npgsql 10.0.4 trae EF Core 10.0.15; se unifica en la versión de Design. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup Label="Observability">
+    <!-- Apache-2.0. OpenTelemetry (CLAUDE.md): trazas, métricas y logs exportados por OTLP. -->
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+  </ItemGroup>
+  <ItemGroup Label="Infrastructure clients">
+    <!-- MIT. Cliente de Redis (caché, ADR-0003); hoy solo lo usa el health check de /health/ready. -->
+    <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
+    <!-- Apache-2.0/MPL-2.0. Cliente AMQP (transporte de Wolverine, ADR-0005); hoy solo el health check. -->
+    <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
+  </ItemGroup>
+  <ItemGroup Label="Testing">
+    <!-- MIT. PostgreSQL real en pruebas de integración (CLAUDE.md). -->
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Shouldly (BSD-2). FluentAssertions 8+ tiene licencia comercial: requiere ADR. -->
+    <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <!-- MIT; dependencia ya transitiva de NetArchTest. Se usa para leer literales de IL (regla 3). -->
+    <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Configuración común de los hosts (Erp.Api, Erp.Worker): observabilidad y health checks de infraestructura.
+    Solo la referencian los hosts; los módulos no deben depender de este proyecto.
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="RabbitMQ.Client" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Npgsql y el nombre de la cadena de conexión de negocio. -->
+    <ProjectReference Include="..\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

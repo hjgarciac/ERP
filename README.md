@@ -37,29 +37,83 @@ Las reglas de arquitectura y de modelado están en [CLAUDE.md](CLAUDE.md).
 
 - .NET SDK 10.0.x
 - Node.js 22+ y npm 10+
-- Docker con Docker Compose v2
+- Docker con Docker Compose v2.20+ (usa `up --wait`)
 
 ## Cómo arrancar
 
-> ⚠️ Los comandos siguientes aún no funcionan: **pendiente P02** (solución .NET, compose y frontend).
+> ⚠️ Frontend: **pendiente**. Infraestructura local, migraciones, API y worker ya arrancan.
+
+### 1. Infraestructura local (Docker)
+
+PostgreSQL 17, Redis, RabbitMQ, Keycloak y observabilidad (Grafana + Prometheus + Loki + Tempo).
+Los scripts crean `deploy/local/.env` desde `.env.example` si no existe y esperan a que todo esté *healthy*.
+
+```powershell
+./scripts/dev.ps1 up        # Windows (PowerShell)
+```
 
 ```bash
-# 1. Infraestructura local (PostgreSQL, RabbitMQ, Redis, Keycloak) — pendiente P02
-docker compose -f deploy/local/compose.yaml up -d
+./scripts/dev.sh up         # Linux / macOS / Git Bash
+```
 
-# 2. Migraciones — pendiente P02
-dotnet run --project tools/Erp.Migrator -- up
+| Comando | Qué hace |
+|---------|----------|
+| `up` | Levanta los servicios y espera sus healthchecks |
+| `status` | Estado y salud de cada servicio |
+| `logs [servicio]` | Sigue los logs (p. ej. `logs keycloak`) |
+| `down` | Detiene y elimina contenedores; **conserva** los datos |
+| `reset` | **Borra** los volúmenes y levanta desde cero (pide confirmación; `-Force` / `--yes` la omite) |
 
-# 3. Backend — pendiente P02
-dotnet build
-dotnet test
-dotnet run --project src/Host/Erp.Api
+Detalle de servicios, puertos, roles de BD y realm de Keycloak: [deploy/local/README.md](deploy/local/README.md).
 
-# 4. Frontend — pendiente P02
+### 2. Migraciones
+
+Se aplican con el rol `erp_migrator` (dueño de los esquemas), nunca al arrancar la app.
+
+```bash
+dotnet run --project tools/Erp.Migrator -- up      # o: -- status
+```
+
+### 3. Backend
+
+```bash
+dotnet build Erp.sln
+dotnet test --solution Erp.sln            # xUnit v3 sobre MTP (ver global.json); integración requiere Docker
+dotnet run --project src/Host/Erp.Api     # http://localhost:5080
+dotnet run --project src/Host/Erp.Worker  # en otra terminal
+```
+
+- `GET http://localhost:5080/health/live`: el proceso responde.
+- `GET http://localhost:5080/health/ready`: PostgreSQL (plataforma y negocio), Redis y RabbitMQ; 503 si alguno falla.
+  También falla si la app se conecta con un rol que ignora RLS (superusuario o `BYPASSRLS`).
+- El worker no expone HTTP (`Erp.Api` es el único proceso HTTP): ejecuta los mismos checks cada 30 s y
+  registra en el log cada cambio de estado.
+- Trazas, métricas y logs se exportan por OTLP a `localhost:4317`; se consultan en Grafana
+  (http://localhost:3000 → *Explore*: Tempo, Prometheus, Loki).
+
+**Configuración.** `appsettings.json` → `appsettings.Development.json` (valores locales que coinciden con
+`deploy/local/.env.example`) → variables de entorno, que tienen prioridad:
+
+| Clave | Variable de entorno | Uso |
+|-------|---------------------|-----|
+| `ConnectionStrings:Platform` | `ConnectionStrings__Platform` | Base `erp_catalog` (plataforma), rol `erp_app` |
+| `ConnectionStrings:Erp` | `ConnectionStrings__Erp` | Base `erp_shard_01` (tenants), rol `erp_app`; en el Migrator, rol `erp_migrator` |
+| `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | `localhost:6379,password=...` |
+| `ConnectionStrings:RabbitMq` | `ConnectionStrings__RabbitMq` | `amqp://usuario:clave@localhost:5672/erp` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
+| `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |
+
+### 4. Frontend — pendiente
+
+```bash
 cd web
 npm install
 npm run dev
 ```
+
+> Si el repositorio está en una carpeta sincronizada (Google Drive, OneDrive…) y el build falla con
+> `MSB4018` por un archivo bloqueado en `bin/`, excluye `bin/` y `obj/` de la sincronización o compila con
+> `--artifacts-path` hacia una carpeta fuera de ella.
 
 ## Licencia
 
