@@ -1,0 +1,10 @@
+# src/Modules
+
+Un directorio por módulo de negocio (plataforma, terceros, catálogo, inventario, ventas, compras,
+cartera, monedas, impuestos, reportes, integraciones).
+
+Cada módulo tiene dos proyectos:
+- `Erp.Modules.<Modulo>` – implementación (carpetas Domain, Application, Infrastructure, Endpoints).
+- `Erp.Modules.<Modulo>.Contracts` – lo ÚNICO que otros módulos pueden referenciar.
+
+Cada módulo tiene su propio esquema de BD y su propio DbContext. Ver ADR-0001.

@@ -1,0 +1,20 @@
+# docs/adr
+
+Architecture Decision Records en formato MADR. Plantilla: [template.md](template.md).
+
+- Numeración secuencial de 4 dígitos: `NNNN-titulo-en-kebab-case.md`.
+- Un ADR aceptado no se edita: se reemplaza con uno nuevo que lo marque como "Reemplazado por ADR-XXXX".
+- Cambiar el stack de CLAUDE.md exige un ADR.
+
+| ADR | Título | Estado |
+|-----|--------|--------|
+| [0001](0001-monolito-modular.md) | Monolito modular | Aceptado |
+| [0002](0002-dotnet-10-efcore-dapper.md) | .NET 10 + EF Core + Dapper | Aceptado |
+| [0003](0003-postgresql-unica-base.md) | PostgreSQL como única base | Aceptado |
+| [0004](0004-multi-tenant-hibrido.md) | Multi-tenant híbrido (compartida con RLS + dedicada) | Aceptado |
+| [0005](0005-wolverine-outbox-rabbitmq.md) | Wolverine + outbox + RabbitMQ | Aceptado |
+| [0006](0006-keycloak-identidad.md) | Keycloak como proveedor de identidad | Aceptado |
+| [0007](0007-react-typescript-vite.md) | React + TypeScript + Vite | Aceptado |
+| [0008](0008-paquetes-localizacion-pais.md) | Paquetes de localización por país | Aceptado |
+| [0009](0009-facturacion-electronica-co-proveedor.md) | Facturación electrónica Colombia vía proveedor tecnológico | Aceptado |
+| [0010](0010-contabilidad-exportacion-mvp.md) | Contabilidad: exportación en MVP, asientos en fase 2 | Aceptado |
