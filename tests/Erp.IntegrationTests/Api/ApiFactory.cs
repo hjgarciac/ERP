@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
+using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -21,6 +24,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     public const string Audience = "erp-api";
 
     private static readonly RSA Rsa = RSA.Create(2048);
+
+    /// <summary>Tenants conocidos por la Api de prueba: por defecto todos activos.</summary>
+    public InMemoryTenantCatalog Tenants { get; } = new();
 
     public static RsaSecurityKey SigningKey { get; } = new(Rsa) { KeyId = "test-signing-key" };
 
@@ -86,6 +92,10 @@ public class ApiFactory : WebApplicationFactory<Program>
                 configuration.SigningKeys.Add(SigningKey);
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
             });
+            // Catálogo de tenants en memoria (sin base de plataforma) y claves de Data Protection solo en memoria.
+            services.RemoveAll<ITenantShardResolver>();
+            services.AddSingleton<ITenantShardResolver>(Tenants);
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             ConfigureTestServices(services);
         });
     }
@@ -94,4 +104,23 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected virtual void ConfigureTestServices(IServiceCollection services)
     {
     }
+}
+
+/// <summary>
+/// Sustituto del catálogo de tenants para las pruebas de Api sin base de datos: todo tenant es activo (sobre un shard
+/// inexistente que estas pruebas no abren) salvo los marcados como inexistentes o inactivos.
+/// </summary>
+public sealed class InMemoryTenantCatalog : ITenantShardResolver
+{
+    private static readonly TenantShard UnusedShard =
+        new("test_shard", "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused", TenantDatabaseKind.Shared);
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, TenantResolution> _overrides = new();
+
+    public void MarkNotFound(Guid tenantId) => _overrides[tenantId] = TenantResolution.NotFound;
+
+    public void MarkInactive(Guid tenantId) => _overrides[tenantId] = TenantResolution.Inactive;
+
+    public ValueTask<TenantResolution> ResolveAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(_overrides.TryGetValue(tenantId, out var resolution) ? resolution : TenantResolution.Active(UnusedShard));
 }

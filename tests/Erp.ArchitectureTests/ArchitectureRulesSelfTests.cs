@@ -45,4 +45,17 @@ public sealed class ArchitectureRulesSelfTests
     {
         CountryTermScanner.Words(text).Where(CountryTermScanner.ForbiddenTerms.Contains).ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Tenant_migration_rule_flags_tables_without_a_forced_policy_and_accepts_the_helper()
+    {
+        const string fixtures = "Erp.ArchitectureTests.Fixtures.TenantMigrations";
+
+        var violations = TenantMigrationRules.FindTenantTablesWithoutPolicy(
+            typeof(ArchitectureRulesSelfTests).Assembly, t => t.Namespace == fixtures);
+
+        violations.Count.ShouldBe(2);
+        violations.ShouldContain(v => v.StartsWith("CreatesTenantTableWithoutPolicy: \"demo\".\"leaky\" sin ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY, pol", StringComparison.Ordinal));
+        violations.ShouldContain("AddsTenantColumnWithRlsButNotForced: \"demo\".\"half\" sin FORCE ROW LEVEL SECURITY");
+    }
 }

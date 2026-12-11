@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Erp.BuildingBlocks.Hosting.Authentication;
+using Erp.BuildingBlocks.Tenancy;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Erp.IntegrationTests.Api;
@@ -102,7 +103,7 @@ public sealed class ApiAuthenticationTests(ApiFactory factory) : IClassFixture<A
         using var response = await GetMeAsync(token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await ReadProblemCodeAsync(response)).ShouldBe(AuthenticationExtensions.ForbiddenCode);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.MissingCode);
     }
 
     [Fact]
@@ -114,6 +115,31 @@ public sealed class ApiAuthenticationTests(ApiFactory factory) : IClassFixture<A
         using var response = await GetMeAsync(token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.MissingCode);
+    }
+
+    [Fact]
+    public async Task Token_for_a_tenant_missing_from_the_catalog_returns_403_tenant_not_found()
+    {
+        var tenant = Guid.CreateVersion7();
+        factory.Tenants.MarkNotFound(tenant);
+
+        using var response = await GetMeAsync(ApiFactory.CreateToken(Guid.CreateVersion7(), tenant));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.NotFoundCode);
+    }
+
+    [Fact]
+    public async Task Token_for_a_suspended_tenant_returns_403_tenant_inactive()
+    {
+        var tenant = Guid.CreateVersion7();
+        factory.Tenants.MarkInactive(tenant);
+
+        using var response = await GetMeAsync(ApiFactory.CreateToken(Guid.CreateVersion7(), tenant));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.InactiveCode);
     }
 
     [Fact]
