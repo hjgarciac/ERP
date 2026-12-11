@@ -30,7 +30,7 @@ export function Header({ sidebarExpanded }: { sidebarExpanded: boolean }) {
   const paletteKeys = shortcutLabels('mod+k', isMac)[0] ?? [];
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur sm:px-4">
+    <header className="sticky top-0 z-20 flex h-14 min-w-0 items-center gap-1 border-b border-border bg-background/95 px-3 backdrop-blur sm:px-4">
       <Button
         variant="ghost"
         size="icon"
@@ -44,16 +44,17 @@ export function Header({ sidebarExpanded }: { sidebarExpanded: boolean }) {
 
       <OrgSwitcher />
 
+      {/* Solo icono en pantallas angostas; ancho fijo desde lg. Debe poder encogerse para no desbordar la cabecera. */}
       <Button
         variant="outline"
-        className="ml-auto w-auto justify-start gap-2 text-muted-foreground sm:w-64"
+        className="ml-auto min-w-0 shrink justify-start gap-2 text-muted-foreground md:w-48 lg:w-64"
         onClick={shell.openPalette}
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
       >
         <Search aria-hidden />
-        <span className="hidden flex-1 text-left sm:inline">{t('palette.open')}</span>
-        <span className="sr-only sm:hidden">{t('palette.open')}</span>
-        <span className="hidden gap-0.5 sm:flex" aria-hidden>
+        <span className="hidden min-w-0 flex-1 truncate text-left md:inline">{t('palette.open')}</span>
+        <span className="sr-only md:hidden">{t('palette.open')}</span>
+        <span className="hidden gap-0.5 lg:flex" aria-hidden>
           {paletteKeys.map((k) => (
             <Kbd key={k}>{k}</Kbd>
           ))}
@@ -79,11 +80,11 @@ function OrgSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="max-w-[55vw] gap-2 px-2" aria-label={t('org.switcherLabel', { company: t(company.labelKey), branch: t(branch.labelKey) })}>
+        <Button variant="ghost" className="min-w-0 shrink gap-2 px-2" aria-label={t('org.switcherLabel', { company: t(company.labelKey), branch: t(branch.labelKey) })}>
           <Building2 aria-hidden />
-          <span className="truncate text-left">
+          <span className="min-w-0 truncate text-left">
             <span className="font-medium">{t(company.labelKey)}</span>
-            <span className="hidden text-muted-foreground sm:inline"> · {t(branch.labelKey)}</span>
+            <span className="hidden text-muted-foreground md:inline"> · {t(branch.labelKey)}</span>
           </span>
           <ChevronDown className="opacity-60" aria-hidden />
         </Button>
@@ -185,7 +186,7 @@ function UserMenu() {
           >
             {user.initials}
           </span>
-          <span className="hidden max-w-40 truncate text-sm md:inline" data-testid="user-name">
+          <span className="hidden max-w-40 truncate text-sm xl:inline" data-testid="user-name">
             {user.name}
           </span>
         </Button>

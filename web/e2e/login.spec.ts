@@ -44,7 +44,19 @@ test('inicia sesión con Keycloak, ve el layout y cierra sesión', async ({ page
   await expect(page.getByRole('dialog', { name: 'Atajos de teclado' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // 6) Cierre de sesión (RP-initiated logout en Keycloak) → /login con aviso.
+  // 6) Pantallas angostas: la cabecera no desborda y el menú de usuario (con "Cerrar sesión") sigue a la vista.
+  const desktop = page.viewportSize();
+  for (const width of [360, 720, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const overflow = await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+    expect(overflow, `desborde horizontal a ${width}px`).toBeLessThanOrEqual(0);
+    const userMenu = await page.getByRole('button', { name: /Menú de usuario de Dev Local/ }).boundingBox();
+    expect(userMenu, `menú de usuario a ${width}px`).not.toBeNull();
+    expect(userMenu!.x + userMenu!.width, `menú de usuario dentro de la pantalla a ${width}px`).toBeLessThanOrEqual(width);
+  }
+  if (desktop) await page.setViewportSize(desktop);
+
+  // 7) Cierre de sesión (RP-initiated logout en Keycloak) → /login con aviso.
   await page.getByRole('button', { name: /Menú de usuario de Dev Local/ }).click();
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/\/login$/);

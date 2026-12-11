@@ -75,6 +75,17 @@ describe('carcasa de la aplicación', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('la paleta anuncia sus resultados en el idioma activo y encuentra Preferencias por "ajustes"', async () => {
+    const router = renderApp('/', true);
+    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Paleta de comandos' });
+    expect(within(palette).getByRole('listbox', { name: 'Resultados' })).toBeInTheDocument();
+    await userEvent.type(within(palette).getByRole('combobox'), 'ajustes');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
+  });
+
   it('"?" abre la ayuda de atajos generada desde el catálogo', async () => {
     renderApp('/settings', true);
     await screen.findByRole('navigation', { name: 'Menú principal' });

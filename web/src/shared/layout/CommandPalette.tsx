@@ -49,7 +49,7 @@ export function CommandPalette({ open }: { open: boolean }) {
             placeholder={t('palette.placeholder')}
             className="h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
           />
-          <Command.List className="max-h-[60vh] overflow-y-auto p-2">
+          <Command.List label={t('palette.results')} className="max-h-[60vh] overflow-y-auto p-2">
             <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{t('palette.empty')}</Command.Empty>
 
             <Command.Group heading={t('palette.groups.navigation')} className={groupClass}>

@@ -16,7 +16,7 @@ export function ProductsPage() {
 
   const columns = useMemo<DataTableColumn<Product>[]>(
     () => [
-      { id: 'sku', header: t('products.columns.sku'), cell: (p) => <span className="font-mono text-xs">{p.sku}</span>, sortable: true, csv: (p) => p.sku },
+      { id: 'sku', header: t('products.columns.sku'), cell: (p) => <span className="font-mono text-xs whitespace-nowrap">{p.sku}</span>, sortable: true, csv: (p) => p.sku },
       { id: 'name', header: t('products.columns.name'), cell: (p) => p.name, sortable: true, csv: (p) => p.name },
       {
         id: 'category',
