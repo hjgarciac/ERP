@@ -1,0 +1,70 @@
+using Erp.ArchitectureTests.Support;
+using NetArchTest.Rules;
+
+namespace Erp.ArchitectureTests;
+
+/// <summary>Regla 5: Endpoints → Application → Domain ← Infrastructure; Domain sin EF Core ni ASP.NET Core.</summary>
+public sealed class LayerTests
+{
+    public static TheoryData<string> Modules => [.. SolutionAssemblies.ModuleNames];
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Domain_does_not_depend_on_EntityFrameworkCore_AspNetCore_or_outer_layers(string module)
+    {
+        var assembly = SolutionAssemblies.ModuleImplementation(module);
+
+        var result = ArchitectureRules.DomainIsIsolated(assembly.Assembly, assembly.Name);
+
+        result.IsSuccessful.ShouldBeTrue(result.Describe());
+    }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Application_does_not_depend_on_Infrastructure_Endpoints_or_frameworks(string module)
+    {
+        var assembly = SolutionAssemblies.ModuleImplementation(module);
+
+        var result = ArchitectureRules.ApplicationIsIsolated(assembly.Assembly, assembly.Name);
+
+        result.IsSuccessful.ShouldBeTrue(result.Describe());
+    }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Infrastructure_does_not_depend_on_Endpoints(string module)
+    {
+        var assembly = SolutionAssemblies.ModuleImplementation(module);
+
+        var result = ArchitectureRules.InfrastructureDoesNotDependOnEndpoints(assembly.Assembly, assembly.Name);
+
+        result.IsSuccessful.ShouldBeTrue(result.Describe());
+    }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Module_has_the_four_layer_folders_as_namespaces(string module)
+    {
+        var assembly = SolutionAssemblies.ModuleImplementation(module);
+        var namespaces = assembly.Assembly.GetTypes().Select(t => t.Namespace).OfType<string>().ToHashSet();
+
+        foreach (var layer in new[] { "Domain", "Application", "Infrastructure", "Endpoints" })
+        {
+            namespaces.ShouldContain(
+                ns => ns == $"{assembly.Name}.{layer}" || ns.StartsWith($"{assembly.Name}.{layer}.", StringComparison.Ordinal),
+                $"Falta la capa {layer} en {assembly.Name}.");
+        }
+    }
+
+    [Fact]
+    public void SharedKernel_does_not_depend_on_EntityFrameworkCore_or_AspNetCore()
+    {
+        var kernel = SolutionAssemblies.Everything.Single(a => a.Name == "Erp.SharedKernel");
+
+        var result = Types.InAssembly(kernel.Assembly)
+            .ShouldNot().HaveDependencyOnAny([.. ArchitectureRules.InfrastructureFrameworks])
+            .GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(result.Describe());
+    }
+}

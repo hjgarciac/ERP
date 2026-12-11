@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <!-- Referenciado solo para que el ensamblado se copie a la salida; el host lo descubre por convención. -->
+    <ProjectReference Include="..\..\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
+  </ItemGroup>
+</Project>
