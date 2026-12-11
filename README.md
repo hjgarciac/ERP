@@ -140,6 +140,28 @@ npm run dev
 > `MSB4018` por un archivo bloqueado en `bin/`, excluye `bin/` y `obj/` de la sincronización o compila con
 > `--artifacts-path` hacia una carpeta fuera de ella.
 
+## Integración continua
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) corre en cada pull request y en cada push a `main` (sin despliegues):
+
+| Job | Qué hace |
+|-----|----------|
+| Build y pruebas (.NET) | Restaura con caché de NuGet, compila en Release con warnings como errores y corre las pruebas unitarias y de integración (Testcontainers con el Docker del runner). Publica TRX, cobertura (coverlet) e informe HTML como artefacto, y el resumen en el job y en un comentario del PR. |
+| Pruebas de arquitectura | Job aparte; márquelo como **obligatorio** en la protección de `main` (Settings → Rules). |
+| Frontend (web/) | `npm ci`, `lint`, `typecheck`, `test` y verificación de que el cliente de Api generado coincide con el OpenAPI versionado, con caché de npm. El e2e de Playwright (necesita Keycloak) se corre en local con `npm run e2e`. |
+| Dependencias vulnerables | `dotnet list package --vulnerable --include-transitive` y `npm audit --omit=dev`; fallan con severidad alta o crítica. |
+| CodeQL | C# y TypeScript (`security-and-quality`); TypeScript se omite mientras no haya código en `web/`. |
+| Secretos (gitleaks) | Escanea todo el historial con [.gitleaks.toml](.gitleaks.toml); los hallazgos van a Code scanning. |
+
+Para reproducir el job de pruebas en local:
+
+```powershell
+dotnet test --project tests/Erp.IntegrationTests --results-directory artifacts/test-results --coverlet --coverlet-output-format cobertura
+```
+
+[Dependabot](.github/dependabot.yml) propone actualizaciones semanales de NuGet, npm y GitHub Actions. Las acciones
+van fijadas por SHA.
+
 ## Licencia
 
 Software propietario. Todos los derechos reservados. Ver [LICENSE](LICENSE).

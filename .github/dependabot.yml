@@ -1,0 +1,63 @@
+# Actualizaciones semanales. Los PR de Dependabot pasan por el mismo CI; las dependencias nuevas o con cambio de
+# licencia se revisan contra CLAUDE.md (nada con licencia comercial sin ADR).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Bogota
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencies, dotnet]
+    groups:
+      # Paquetes que se publican juntos y deben ir en la misma versión.
+      microsoft-aspnetcore-efcore:
+        patterns:
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.EntityFrameworkCore*"
+          - "Microsoft.Extensions.*"
+          - "Microsoft.Bcl.*"
+      opentelemetry:
+        patterns:
+          - "OpenTelemetry*"
+      testing:
+        patterns:
+          - "xunit*"
+          - "Shouldly"
+          - "Testcontainers*"
+          - "NetArchTest*"
+          - "coverlet*"
+          - "Mono.Cecil"
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Bogota
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencies, web]
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Bogota
+    commit-message:
+      prefix: "ci"
+    labels: [dependencies, ci]
+    groups:
+      github-actions:
+        patterns: ["*"]

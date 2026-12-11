@@ -19,4 +19,8 @@
     <!-- CA1707: guiones bajos en nombres de pruebas (Metodo_Escenario_Resultado). -->
     <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <!-- Cobertura en CI con la opción coverlet de dotnet test (ver .github/workflows/ci.yml). -->
+    <PackageReference Include="coverlet.MTP" />
+  </ItemGroup>
 </Project>
