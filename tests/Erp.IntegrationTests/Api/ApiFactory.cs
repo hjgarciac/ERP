@@ -1,0 +1,97 @@
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Erp.IntegrationTests.Api;
+
+/// <summary>
+/// Erp.Api en proceso. Los tokens se firman con una clave RSA local que la Api acepta en lugar de la de Keycloak:
+/// el resto de la validación (emisor, audiencia, vigencia, algoritmo, política) es la de producción.
+/// </summary>
+public class ApiFactory : WebApplicationFactory<Program>
+{
+    public const string Issuer = "https://keycloak.test/realms/erp";
+    public const string Audience = "erp-api";
+
+    private static readonly RSA Rsa = RSA.Create(2048);
+
+    public static RsaSecurityKey SigningKey { get; } = new(Rsa) { KeyId = "test-signing-key" };
+
+    /// <summary>Access token como los de Keycloak para el usuario y tenant dados.</summary>
+    public static string CreateToken(
+        Guid? userId,
+        Guid? tenantId,
+        string? issuer = Issuer,
+        string? audience = Audience,
+        SecurityKey? signingKey = null,
+        bool withSignature = true,
+        TimeSpan? expiresIn = null,
+        IDictionary<string, object>? extraClaims = null)
+    {
+        var now = DateTime.UtcNow;
+        var expires = now + (expiresIn ?? TimeSpan.FromMinutes(5));
+        // Un token ya vencido también se emitió en el pasado.
+        var issuedAt = expires - TimeSpan.FromMinutes(10) < now ? expires - TimeSpan.FromMinutes(10) : now;
+        var claims = new Dictionary<string, object>(extraClaims ?? new Dictionary<string, object>());
+        if (userId is { } sub)
+        {
+            claims["sub"] = sub.ToString();
+        }
+
+        if (tenantId is { } tenant)
+        {
+            claims["tenant_id"] = tenant.ToString();
+        }
+
+        claims["preferred_username"] = "usuario.prueba";
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = issuer,
+            Audience = audience,
+            IssuedAt = issuedAt,
+            NotBefore = issuedAt,
+            Expires = expires,
+            Claims = claims,
+            SigningCredentials = withSignature ? new SigningCredentials(signingKey ?? SigningKey, SecurityAlgorithms.RsaSha256) : null,
+        };
+        return new JsonWebTokenHandler().CreateToken(descriptor);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.UseEnvironment("Testing");
+
+        // Infraestructura no usada por estas pruebas: los checks solo se ejecutan en /health/ready.
+        builder.UseSetting("ConnectionStrings:Platform", "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused");
+        builder.UseSetting("ConnectionStrings:Erp", "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused");
+        builder.UseSetting("ConnectionStrings:Redis", "127.0.0.1:1,abortConnect=false");
+        builder.UseSetting("ConnectionStrings:RabbitMq", "amqp://unused:unused@127.0.0.1:1/");
+        builder.UseSetting("Authentication:Authority", Issuer);
+        builder.UseSetting("Authentication:Audience", Audience);
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                // Metadata OIDC estática: sin llamadas de red a Keycloak.
+                var configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
+                configuration.SigningKeys.Add(SigningKey);
+                options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
+            });
+            ConfigureTestServices(services);
+        });
+    }
+
+    /// <summary>Servicios adicionales de una fábrica derivada (se aplican después de los de la Api).</summary>
+    protected virtual void ConfigureTestServices(IServiceCollection services)
+    {
+    }
+}

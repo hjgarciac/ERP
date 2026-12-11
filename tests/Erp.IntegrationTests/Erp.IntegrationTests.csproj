@@ -6,9 +6,11 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Host\Erp.Api\Erp.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

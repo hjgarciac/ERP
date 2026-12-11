@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Configuración común de los hosts (Erp.Api, Erp.Worker): observabilidad y health checks de infraestructura.
+    Configuración común de los hosts (Erp.Api, Erp.Worker): observabilidad, health checks de infraestructura
+    y autenticación JWT con Keycloak (solo Erp.Api).
     Solo la referencian los hosts; los módulos no deben depender de este proyecto.
   -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
