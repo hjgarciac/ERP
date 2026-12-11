@@ -1,0 +1,18 @@
+{
+  "products": {
+    "title": "Products",
+    "description": "Catalog product master.",
+    "demoNotice": "Demo data: the API products endpoint does not exist yet. The table already uses cursor pagination, sorting, filters and CSV export.",
+    "columns": {
+      "sku": "SKU",
+      "name": "Name",
+      "category": "Category",
+      "status": "Status",
+      "unitPrice": "Unit price",
+      "currency": "Currency",
+      "updatedAt": "Updated"
+    },
+    "categories": { "hardware": "Hardware", "electrical": "Electrical", "plumbing": "Plumbing", "paint": "Paint" },
+    "status": { "active": "Active", "inactive": "Inactive" }
+  }
+}

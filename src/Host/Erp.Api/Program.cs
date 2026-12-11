@@ -18,11 +18,19 @@ builder.Services.AddHealthChecks().AddErpInfrastructureChecks(builder.Configurat
 // El tenant y el usuario de cada petición salen del token, nunca del body.
 builder.Services.AddErpAuthentication(builder.Configuration);
 builder.Services.AddProblemDetails();
+// Documento OpenAPI (contrato del frontend). Se publica en /openapi/v1.json solo en Development y se versiona en
+// openapi/Erp.Api.json (ver Erp.Api.csproj).
+builder.Services.AddOpenApi("v1");
 
 var app = builder.Build();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+}
 
 app.MapErpHealthEndpoints();
 app.MapErpIdentityEndpoints();

@@ -1,0 +1,130 @@
+{
+  "app": { "name": "ERP" },
+  "actions": { "close": "Cerrar", "retry": "Reintentar" },
+  "nav": {
+    "main": "Menú principal",
+    "home": "Inicio",
+    "products": "Productos",
+    "settings": "Preferencias",
+    "sections": { "general": "General", "catalog": "Catálogo", "admin": "Administración" },
+    "keywords": { "products": "artículos,ítems,referencias,sku", "settings": "configuración,idioma,zona horaria,tema" },
+    "toggleMenu": "Mostrar u ocultar el menú",
+    "closeMenu": "Cerrar el menú",
+    "skipToContent": "Saltar al contenido"
+  },
+  "palette": {
+    "open": "Buscar o ir a…",
+    "title": "Paleta de comandos",
+    "description": "Escribe para buscar pantallas y acciones. Usa las flechas para moverte y Enter para ejecutar.",
+    "placeholder": "Busca una pantalla o acción…",
+    "empty": "Sin resultados.",
+    "groups": { "navigation": "Ir a", "preferences": "Preferencias", "help": "Ayuda y sesión" },
+    "themeTo": "Tema: {{theme}}"
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "description": "Funcionan en toda la aplicación salvo mientras escribes en un campo (excepto los marcados con Ctrl/⌘).",
+    "footer": "Las secuencias como «G luego H» se escriben una tecla tras otra, en menos de un segundo.",
+    "then": "luego",
+    "groups": { "general": "General", "navigation": "Navegación", "table": "Tablas" },
+    "items": {
+      "paletteOpen": "Abrir la paleta de comandos",
+      "helpOpen": "Mostrar esta ayuda",
+      "sidebarToggle": "Mostrar u ocultar el menú lateral",
+      "navHome": "Ir a Inicio",
+      "navProducts": "Ir a Productos",
+      "navSettings": "Ir a Preferencias",
+      "tableSearch": "Buscar en la tabla",
+      "tableNext": "Página siguiente",
+      "tablePrevious": "Página anterior"
+    }
+  },
+  "org": {
+    "switcherLabel": "Empresa y sucursal: {{company}}, {{branch}}. Cambiar",
+    "branch": "Empresa y sucursal",
+    "placeholderNote": "Ejemplo: las empresas y sucursales reales llegarán con el módulo de plataforma.",
+    "placeholder": {
+      "company1": "Empresa de ejemplo S.A.S.",
+      "company2": "Comercializadora de ejemplo",
+      "branchMain": "Sede principal",
+      "branchNorth": "Sede norte"
+    }
+  },
+  "language": { "change": "Cambiar idioma", "label": "Idioma" },
+  "theme": { "change": "Cambiar tema (actual: {{current}})", "label": "Tema", "light": "Claro", "dark": "Oscuro", "system": "Del sistema" },
+  "user": { "menu": "Menú de usuario de {{name}}" },
+  "auth": {
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "signInTitle": "Iniciar sesión",
+    "signInDescription": "Ingresa con tu cuenta corporativa. Te llevaremos al servicio de identidad y volverás aquí.",
+    "signedOut": "Cerraste sesión correctamente.",
+    "signInError": "No fue posible iniciar sesión. Intenta de nuevo.",
+    "redirecting": "Redirigiendo…",
+    "completing": "Completando el inicio de sesión…",
+    "backToLogin": "Volver a iniciar sesión",
+    "loading": "Cargando…"
+  },
+  "offline": {
+    "title": "Sin conexión.",
+    "description": "Revisa tu red; los datos se actualizarán al reconectar.",
+    "pending_one": "{{count}} cambio pendiente se enviará al reconectar.",
+    "pending_many": "{{count}} cambios pendientes se enviarán al reconectar.",
+    "pending_other": "{{count}} cambios pendientes se enviarán al reconectar."
+  },
+  "toast": { "region": "Notificaciones ({hotkey})" },
+  "table": {
+    "filters": "Filtros de la tabla",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar…  /",
+    "all": "Todos",
+    "exportCsv": "Exportar CSV",
+    "exporting": "Exportando…",
+    "exported_one": "Se exportó {{count}} fila.",
+    "exported_many": "Se exportaron {{count}} filas.",
+    "exported_other": "Se exportaron {{count}} filas.",
+    "exportTruncated": "Se alcanzó el máximo de {{max}} filas: refina los filtros para exportar el resto.",
+    "noResultsFiltered": "Ningún registro coincide con los filtros.",
+    "empty": "Aún no hay registros.",
+    "rowsPerPage": "Filas por página",
+    "pageStatus_one": "Página {{page}} · {{count}} fila",
+    "pageStatus_many": "Página {{page}} · {{count}} filas",
+    "pageStatus_other": "Página {{page}} · {{count}} filas",
+    "loading": "Cargando…",
+    "pagination": "Paginación",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "home": {
+    "welcome": "Hola, {{name}}",
+    "description": "Resumen de tu sesión y del formato regional activo.",
+    "identity": {
+      "title": "Sesión en la Api",
+      "username": "Usuario",
+      "userId": "Id de usuario",
+      "tenantId": "Tenant",
+      "note": "Datos que Erp.Api resolvió del token (GET /api/v1/me)."
+    },
+    "format": {
+      "title": "Formato regional",
+      "language": "Idioma",
+      "timeZone": "Zona horaria de la sucursal",
+      "number": "Cantidad",
+      "money": "Dinero",
+      "date": "Fecha contable",
+      "instant": "Instante",
+      "instantNote": "{{instant}} (UTC) mostrado en la zona de la sucursal"
+    }
+  },
+  "settings": {
+    "title": "Preferencias",
+    "description": "Idioma, zona horaria y tema. Se guardan en este navegador.",
+    "timeZone": "Zona horaria de la sucursal",
+    "timeZoneHelp": "Provisional hasta que la sucursal la aporte. Hora actual en esa zona: {{now}}."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "La dirección no existe o fue movida.",
+    "home": "Ir al inicio"
+  }
+}

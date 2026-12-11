@@ -1,0 +1,25 @@
+{
+  "code": "Code: {{code}}",
+  "trace": "Reference: {{traceId}}",
+  "client": {
+    "network_unavailable": "Cannot reach the server. Check your network and try again.",
+    "unexpected": "An unexpected error occurred.",
+    "invalid_response": "The server returned an invalid response."
+  },
+  "auth": {
+    "unauthenticated": "Your session expired. Please sign in again.",
+    "forbidden": "You do not have access to this resource.",
+    "permission_denied": "You lack the permission required for this action.",
+    "plan_feature_disabled": "Your plan does not include this feature.",
+    "scope_denied": "You do not have access to this company, branch or warehouse."
+  },
+  "http": {
+    "bad_request": "The request is not valid.",
+    "not_found": "The resource does not exist or was deleted.",
+    "conflict": "Someone else changed this record. Reload and try again.",
+    "precondition_failed": "The record changed since you opened it. Reload and try again.",
+    "validation_failed": "Please review the data you entered.",
+    "too_many_requests": "Too many requests. Please wait a moment.",
+    "server_error": "The server had a problem. Please try later."
+  }
+}

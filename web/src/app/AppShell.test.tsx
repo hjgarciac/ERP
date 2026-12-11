@@ -1,0 +1,94 @@
+import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { User } from 'oidc-client-ts';
+import { AuthContext, type AuthContextProps } from 'react-oidc-context';
+import { routeTree } from './router';
+import { shell } from '@/shared/layout/ui-state';
+import { createTestQueryClient, renderWithProviders } from '@/test/render';
+
+const user = new User({
+  access_token: 'token',
+  token_type: 'Bearer',
+  profile: {
+    sub: 'u-1',
+    iss: 'http://localhost:8080/realms/erp',
+    aud: 'erp-web',
+    exp: 0,
+    iat: 0,
+    given_name: 'Dev',
+    family_name: 'Local',
+    email: 'dev@example.com',
+  },
+});
+
+function renderApp(path: string, isAuthenticated: boolean) {
+  const queryClient = createTestQueryClient();
+  const auth = { isAuthenticated, isLoading: false, user: isAuthenticated ? user : null } as unknown as AuthContextProps;
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [path] }),
+    context: { auth: { isAuthenticated }, queryClient },
+  });
+  renderWithProviders(
+    <AuthContext.Provider value={auth}>
+      <RouterProvider router={router} />
+    </AuthContext.Provider>,
+    queryClient,
+  );
+  return router;
+}
+
+describe('carcasa de la aplicación', () => {
+  // El estado de la carcasa es global (módulo): se limpia entre pruebas.
+  beforeEach(() => {
+    shell.setHelp(false);
+    shell.setPalette(false);
+  });
+
+  it('sin sesión, una ruta protegida lleva a /login conservando a dónde volver', async () => {
+    const router = renderApp('/settings?tab=1', false);
+    expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.search).toEqual({ returnTo: '/settings?tab=1' });
+  });
+
+  it('con sesión muestra menú lateral, cabecera con empresa/sucursal, usuario y la pantalla pedida', async () => {
+    renderApp('/settings', true);
+    const nav = await screen.findByRole('navigation', { name: 'Menú principal' });
+    expect(within(nav).getByRole('link', { name: /preferencias/i })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: /productos/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /empresa y sucursal: empresa de ejemplo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menú de usuario de Dev Local' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Preferencias' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toHaveAttribute('href', '#main');
+  });
+
+  it('Ctrl+K abre la paleta y navega a la pantalla elegida', async () => {
+    const router = renderApp('/settings', true);
+    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const palette = await screen.findByRole('dialog', { name: 'Paleta de comandos' });
+    await userEvent.type(within(palette).getByRole('combobox'), 'artículos');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/catalog/products'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('"?" abre la ayuda de atajos generada desde el catálogo', async () => {
+    renderApp('/settings', true);
+    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await userEvent.keyboard('?');
+    const help = await screen.findByRole('dialog', { name: 'Atajos de teclado' });
+    expect(within(help).getByText('Abrir la paleta de comandos')).toBeInTheDocument();
+    expect(within(help).getByText('Ir a Productos')).toBeInTheDocument();
+  });
+
+  it('"g p" navega a Productos', async () => {
+    const router = renderApp('/settings', true);
+    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await userEvent.keyboard('gp');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/catalog/products'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Productos' })).toBeInTheDocument();
+  });
+});

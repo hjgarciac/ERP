@@ -128,13 +128,19 @@ responde 403).
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
 | `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |
 
-### 4. Frontend — pendiente
+### 4. Frontend
+
+Con Keycloak arriba (paso 1) y, opcionalmente, la Api (paso 3):
 
 ```bash
 cd web
 npm install
-npm run dev
+npm run dev        # http://localhost:5173 — usuario "dev", contraseña KEYCLOAK_DEV_USER_PASSWORD de deploy/local/.env
 ```
+
+`npm run lint | typecheck | test | e2e` y `npm run gen:api` (cliente tipado desde el OpenAPI de la Api, versionado en
+`src/Host/Erp.Api/openapi/Erp.Api.json`; en Development la Api lo publica en `/openapi/v1.json`). Detalles,
+estructura, atajos y decisiones en [web/README.md](web/README.md).
 
 > Si el repositorio está en una carpeta sincronizada (Google Drive, OneDrive…) y el build falla con
 > `MSB4018` por un archivo bloqueado en `bin/`, excluye `bin/` y `obj/` de la sincronización o compila con

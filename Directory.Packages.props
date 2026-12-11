@@ -22,6 +22,13 @@
          DoS, corregido en 10.0.16). -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
+  <ItemGroup Label="API">
+    <!-- MIT (Microsoft). Documento OpenAPI de Erp.Api (CLAUDE.md: "OpenAPI generado y versionado"); el frontend
+         genera su cliente a partir de él (web: npm run gen:api). -->
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <!-- MIT (Microsoft). Genera el documento OpenAPI al compilar, sin levantar la Api; PrivateAssets=all. -->
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" />
+  </ItemGroup>
   <ItemGroup Label="Observability">
     <!-- Apache-2.0. OpenTelemetry (CLAUDE.md): trazas, métricas y logs exportados por OTLP. -->
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
