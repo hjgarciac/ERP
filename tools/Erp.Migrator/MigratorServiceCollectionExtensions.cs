@@ -1,0 +1,18 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Erp.Migrator;
+
+public static class MigratorServiceCollectionExtensions
+{
+    /// <summary>Runner y opciones del migrador. Requiere los módulos registrados (AddModules).</summary>
+    public static IServiceCollection AddErpMigrator(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<MigratorSettings>()
+            .Bind(configuration.GetSection(MigratorSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<MigrationRunner>();
+        return services;
+    }
+}
