@@ -1,38 +1,64 @@
 using System.Data.Common;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Options;
 
 namespace Erp.BuildingBlocks.Persistence;
 
 /// <summary>
-/// Fija <c>app.tenant_id</c> en cada conexión abierta para que las políticas RLS de PostgreSQL filtren por tenant.
-/// Sin tenant se fija vacío, y las políticas no devuelven filas (cerrado por defecto).
+/// Modo <see cref="TenantSessionMode.Session"/>: fija <c>app.tenant_id</c> a nivel de sesión en cada conexión que abre
+/// EF Core. Sin tenant se fija vacío y las políticas no devuelven filas (cerrado por defecto).
 /// </summary>
-public sealed class TenantSessionInterceptor(ITenantContext tenant) : DbConnectionInterceptor
+public sealed class TenantSessionInterceptor(ITenantContext tenant, IOptions<TenantConnectionOptions> options)
+    : DbConnectionInterceptor
 {
+    private bool Enabled => options.Value.SessionMode == TenantSessionMode.Session;
+
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
-        using var command = CreateCommand(connection);
-        command.ExecuteNonQuery();
+        if (Enabled)
+        {
+            TenantSession.Apply(connection, transaction: null, tenant.TenantId, transactionLocal: false);
+        }
     }
 
     public override async Task ConnectionOpenedAsync(
-        DbConnection connection,
-        ConnectionEndEventData eventData,
-        CancellationToken cancellationToken = default)
+        DbConnection connection, ConnectionEndEventData eventData, CancellationToken cancellationToken = default)
     {
-        await using var command = CreateCommand(connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        if (Enabled)
+        {
+            await TenantSession.ApplyAsync(connection, transaction: null, tenant.TenantId, transactionLocal: false, cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// Modo <see cref="TenantSessionMode.TransactionPooler"/>: fija <c>app.tenant_id</c> con <c>set_config(..., true)</c>
+/// al empezar cada transacción de EF Core, que dura lo mismo que la conexión prestada por PgBouncer.
+/// </summary>
+public sealed class TenantTransactionInterceptor(ITenantContext tenant, IOptions<TenantConnectionOptions> options)
+    : DbTransactionInterceptor
+{
+    private bool Enabled => options.Value.SessionMode == TenantSessionMode.TransactionPooler;
+
+    public override DbTransaction TransactionStarted(DbConnection connection, TransactionEndEventData eventData, DbTransaction result)
+    {
+        if (Enabled)
+        {
+            TenantSession.Apply(connection, result, tenant.TenantId, transactionLocal: true);
+        }
+
+        return result;
     }
 
-    private DbCommand CreateCommand(DbConnection connection)
+    public override async ValueTask<DbTransaction> TransactionStartedAsync(
+        DbConnection connection, TransactionEndEventData eventData, DbTransaction result, CancellationToken cancellationToken = default)
     {
-        var command = connection.CreateCommand();
-        command.CommandText = $"SELECT set_config('{RowLevelSecurity.TenantSetting}', @tenant_id, false)";
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = "tenant_id";
-        parameter.Value = tenant.TenantId?.ToString() ?? string.Empty;
-        command.Parameters.Add(parameter);
-        return command;
+        if (Enabled)
+        {
+            await TenantSession.ApplyAsync(connection, result, tenant.TenantId, transactionLocal: true, cancellationToken);
+        }
+
+        return result;
     }
 }

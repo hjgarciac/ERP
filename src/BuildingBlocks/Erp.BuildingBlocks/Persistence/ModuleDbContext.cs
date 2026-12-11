@@ -38,6 +38,9 @@ public abstract class ModuleDbContext : DbContext
     protected Guid CurrentTenantId => _tenant.TenantId
         ?? throw new InvalidOperationException("No hay tenant en el contexto; no se puede acceder a datos de negocio.");
 
+    /// <summary>Para <see cref="TenantIdValueGenerator"/>.</summary>
+    internal Guid TenantIdForNewEntities => CurrentTenantId;
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         PrepareForSave();
@@ -65,11 +68,50 @@ public abstract class ModuleDbContext : DbContext
 
             if (typeof(ITenantOwned).IsAssignableFrom(entityType.ClrType))
             {
+                ApplyTenantConventions(entity);
                 entity.HasQueryFilter(TenantFilter, BuildTenantFilter(entityType.ClrType));
             }
         }
 
         ApplySnakeCaseNames(modelBuilder);
+    }
+
+    /// <summary>
+    /// Convención de entidades de tenant (CLAUDE.md, multi-tenancy): <c>tenant_id</c> primera columna de la tabla, de la
+    /// PK y de cada índice; asignado al insertar si la entidad no lo trae; prohibido cambiarlo después de guardar.
+    /// Si el módulo configuró una PK o un índice sin <c>tenant_id</c> al principio, se corrige aquí.
+    /// </summary>
+    private static void ApplyTenantConventions(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder entity)
+    {
+        var entityType = entity.Metadata;
+        var tenantProperty = entity.Property<Guid>(nameof(ITenantOwned.TenantId))
+            .HasColumnOrder(0)
+            .ValueGeneratedOnAdd()
+            .HasValueGenerator<TenantIdValueGenerator>()
+            .Metadata;
+        tenantProperty.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Throw);
+
+        var primaryKey = entityType.FindPrimaryKey()
+            ?? throw new InvalidOperationException($"{entityType.DisplayName()}: una entidad de tenant necesita clave primaria.");
+        if (primaryKey.Properties[0] != tenantProperty)
+        {
+            entity.HasKey([tenantProperty.Name, .. primaryKey.Properties.Where(p => p != tenantProperty).Select(p => p.Name)]);
+        }
+
+        foreach (var index in entityType.GetIndexes().Where(i => i.Properties[0] != tenantProperty).ToList())
+        {
+            var columns = new[] { tenantProperty.Name }
+                .Concat(index.Properties.Where(p => p != tenantProperty).Select(p => p.Name))
+                .ToArray();
+            var (name, isUnique, filter) = (index.Name, index.IsUnique, index.GetFilter());
+            entityType.RemoveIndex(index);
+            var rebuilt = name is null ? entity.HasIndex(columns) : entity.HasIndex(columns, name);
+            rebuilt.IsUnique(isUnique);
+            if (filter is not null)
+            {
+                rebuilt.HasFilter(filter);
+            }
+        }
     }
 
     /// <summary>Configuración propia del módulo (tablas, claves, índices).</summary>
@@ -129,10 +171,22 @@ public abstract class ModuleDbContext : DbContext
         {
             // También en borrados: RLS los bloquearía, pero como un conflicto de concurrencia que oculta la causa.
             if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
-                entry.Entity is ITenantOwned owned && owned.TenantId != CurrentTenantId)
+                entry.Entity is ITenantOwned owned)
             {
-                throw new InvalidOperationException(
-                    $"Se intentó guardar {entry.Metadata.DisplayName()} de otro tenant.");
+                if (owned.TenantId != CurrentTenantId)
+                {
+                    throw new InvalidOperationException(
+                        $"Se intentó guardar {entry.Metadata.DisplayName()} de otro tenant.");
+                }
+
+                // tenant_id es parte de la PK (EF ya lo impide); se comprueba también por si alguien lo saca de la clave.
+                var tenantProperty = entry.Property(nameof(ITenantOwned.TenantId));
+                if (entry.State == EntityState.Modified &&
+                    (tenantProperty.IsModified || !Equals(tenantProperty.OriginalValue, tenantProperty.CurrentValue)))
+                {
+                    throw new InvalidOperationException(
+                        $"No se puede cambiar el tenant de {entry.Metadata.DisplayName()}.");
+                }
             }
 
             switch (entry.State)

@@ -49,8 +49,8 @@ public static class AuthenticationExtensions
 
         services.AddOptions<KeycloakOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
         services.AddHttpContextAccessor();
-        services.RemoveAll<ITenantContext>();
-        services.AddScoped<ITenantContext, ClaimsTenantContext>();
+        // El tenant lo fija TenantResolutionMiddleware (UseErpTenantResolution) desde el claim, validado en el catálogo.
+        services.AddErpTenancy(configuration);
         services.RemoveAll<ICurrentUser>();
         services.AddScoped<ICurrentUser, ClaimsCurrentUser>();
 
@@ -94,7 +94,15 @@ public static class AuthenticationExtensions
                 ErpClaims.ReadGuid(context.User, ErpClaims.Subject) is not null &&
                 ErpClaims.ReadGuid(context.User, ErpClaims.TenantId) is not null)
             .Build();
+        // Operadores de la plataforma: rol de realm, sin exigir tenant (los endpoints declaran AllowWithoutTenant).
+        var platformSuperAdmin = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context =>
+                ErpClaims.ReadGuid(context.User, ErpClaims.Subject) is not null &&
+                ErpClaims.HasRealmRole(context.User, PlatformPolicies.SuperAdminRole))
+            .Build();
         services.AddAuthorizationBuilder()
+            .AddPolicy(PlatformPolicies.SuperAdmin, platformSuperAdmin)
             .AddPolicy(TenantUserPolicy, tenantUser)
             .SetDefaultPolicy(tenantUser)
             .SetFallbackPolicy(tenantUser);
