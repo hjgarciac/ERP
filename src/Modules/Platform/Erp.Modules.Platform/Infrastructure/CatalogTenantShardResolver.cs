@@ -34,12 +34,15 @@ internal sealed class CatalogTenantShardResolver(
         var resolution = row switch
         {
             null => TenantResolution.NotFound,
-            { Status: not TenantStatus.Active } => TenantResolution.Inactive,
-            _ => TenantResolution.Active(new TenantShard(
-                row.ShardKey,
-                protector.Unprotect(row.ProtectedConnectionString),
-                row.Kind == ShardKind.Dedicated ? TenantDatabaseKind.Dedicated : TenantDatabaseKind.Shared)),
+            { Status: TenantStatus.Active } => TenantResolution.Active(Shard()),
+            { Status: TenantStatus.Suspended } => TenantResolution.Suspended(Shard()),
+            _ => TenantResolution.Inactive,
         };
+
+        TenantShard Shard() => new(
+            row.ShardKey,
+            protector.Unprotect(row.ProtectedConnectionString),
+            row.Kind == ShardKind.Dedicated ? TenantDatabaseKind.Dedicated : TenantDatabaseKind.Shared);
 
         var seconds = resolution.Status == TenantResolutionStatus.Active
             ? options.Value.TenantCacheSeconds

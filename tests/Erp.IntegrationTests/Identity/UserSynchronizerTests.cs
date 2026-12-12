@@ -11,6 +11,7 @@ using Erp.Modules.Identity.Application.Security;
 using Erp.Modules.Identity.Application.Users;
 using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Identity.Domain.Users;
+using Erp.Modules.Platform.Application.Tenants;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.IntegrationTests.Identity;
@@ -42,7 +43,14 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
 
     private IUserSynchronizer Synchronizer => _services.GetRequiredService<IUserSynchronizer>();
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        // El punto de lectura es uno para toda la base: cada prueba empieza sin él.
+        await PostgresFixture.ExecuteAsync(
+            _fixture.CatalogOwnerConnectionString,
+            $"DELETE FROM infra.process_checkpoint WHERE name LIKE '{SecurityEventImport.CheckpointName}%'");
+        await _services.DisposeAsync();
+    }
 
     [Fact]
     public async Task An_invitation_creates_the_account_links_it_and_sends_one_email_even_if_the_message_repeats()
@@ -215,6 +223,80 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_tenant_whose_database_fails_does_not_hold_back_the_others_and_recovers_without_losing_events()
+    {
+        var clock = new MovableClock();
+        var import = NewImport(clock);
+        await import.RunAsync(Ct);
+        var (broken, healthy) = (await _fixture.CreateTenantAsync(), await _fixture.CreateTenantAsync());
+        var (brokenUser, healthyUser) = (await SyncedSubjectAsync(broken), await SyncedSubjectAsync(healthy));
+        var start = DateTimeOffset.UtcNow;
+        var repair = await BreakSecurityLogAsync(broken);
+        _provider.Events.AddRange([Event(start, "LOGIN", brokenUser), Event(start.AddMilliseconds(1), "LOGIN", healthyUser)]);
+
+        (await import.RunAsync(Ct)).ShouldBe(1, "El tenant sano no espera al que falla.");
+        (await CheckpointAsync()).ShouldBe(start.AddMilliseconds(1), TimeSpan.FromMilliseconds(0.01), "El punto de lectura común avanza.");
+
+        // Mucho después, fuera ya del margen de relectura, y con otro proceso que no recuerda nada.
+        _provider.Events.AddRange(
+        [
+            Event(start.AddMinutes(10), "LOGOUT", brokenUser),
+            Event(start.AddMinutes(10).AddMilliseconds(1), "LOGOUT", healthyUser),
+        ]);
+        (await import.RunAsync(Ct)).ShouldBe(1);
+        (await NewImport(clock).RunAsync(Ct)).ShouldBe(0);
+        (await CodesAsync(broken)).ShouldBeEmpty();
+
+        await repair();
+        (await import.RunAsync(Ct)).ShouldBe(0, "Los reintentos se espacian: no se relee Keycloak en cada vuelta.");
+        clock.Advance(TimeSpan.FromHours(1));
+        (await import.RunAsync(Ct)).ShouldBe(2);
+        (await import.RunAsync(Ct)).ShouldBe(0);
+
+        (await CodesAsync(broken)).ShouldBe([SecurityCodes.Login, SecurityCodes.Logout]);
+        (await CodesAsync(healthy)).ShouldBe([SecurityCodes.Login, SecurityCodes.Logout]);
+    }
+
+    [Fact]
+    public async Task Events_of_a_suspended_tenant_are_recorded_too()
+    {
+        var import = NewImport(new MovableClock());
+        await import.RunAsync(Ct);
+        var tenant = await _fixture.CreateTenantAsync();
+        var subject = await SyncedSubjectAsync(tenant);
+        await SuspendAsync(tenant);
+        _provider.Accounts[subject] = _provider.Accounts[subject] with { State = null };
+        var now = DateTimeOffset.UtcNow;
+        _provider.Events.AddRange(
+        [
+            Event(now, "LOGIN_ERROR", subject, "invalid_user_credentials"),
+            Event(now.AddMilliseconds(1), "REMOVE_CREDENTIAL", subject, detail: ("credential_type", "otp")),
+        ]);
+
+        (await import.RunAsync(Ct)).ShouldBe(2);
+
+        (await CodesAsync(tenant)).ShouldBe([SecurityCodes.LoginFailed, SecurityCodes.MfaRemoved]);
+        _provider.Accounts[subject].State.ShouldNotBeNull("Al reactivarlo, la política de 2FA debe seguir aplicada.");
+        await Should.ThrowAsync<TenantResolutionException>(() => ReadAsync(tenant, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task More_events_than_a_page_are_all_imported()
+    {
+        var import = NewImport(new MovableClock());
+        await import.RunAsync(Ct);
+        var tenant = await _fixture.CreateTenantAsync();
+        var subject = await SyncedSubjectAsync(tenant);
+        var now = DateTimeOffset.UtcNow;
+        var count = (SecurityEventImport.PageSize * 2) + 1;
+        _provider.Events.AddRange(Enumerable.Range(0, count).Select(i => Event(now.AddMilliseconds(i), "LOGIN", subject)));
+
+        (await import.RunAsync(Ct)).ShouldBe(count);
+
+        (await CodesAsync(tenant)).Count().ShouldBe(count);
+    }
+
+    [Fact]
     public async Task A_checkpoint_only_moves_forward()
     {
         await using var scope = _services.CreateAsyncScope();
@@ -227,6 +309,64 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
         await store.AdvanceAsync(name, position.AddDays(-1), Ct);
 
         (await store.GetAsync(name, Ct)).ShouldBe(position);
+    }
+
+    private SecurityEventImport NewImport(TimeProvider clock) =>
+        ActivatorUtilities.CreateInstance<SecurityEventImport>(_services, clock);
+
+    private async Task<DateTimeOffset> CheckpointAsync()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<ICheckpointStore>()
+            .GetAsync(SecurityEventImport.CheckpointName, Ct)).ShouldNotBeNull();
+    }
+
+    /// <summary>Hace fallar la bitácora de un solo tenant, como si su base no respondiera. Devuelve cómo repararla.</summary>
+    private async Task<Func<Task>> BreakSecurityLogAsync(Guid tenant)
+    {
+        var name = $"prueba_{tenant:N}";
+        await PostgresFixture.ExecuteAsync(_fixture.OwnerConnectionString, $"""
+            CREATE FUNCTION public.{name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'caída (prueba)'; END $$;
+            CREATE TRIGGER {name} BEFORE INSERT ON audit.security_log
+                FOR EACH ROW WHEN (NEW.tenant_id = '{tenant}') EXECUTE FUNCTION public.{name}();
+            """);
+        return () => PostgresFixture.ExecuteAsync(
+            _fixture.OwnerConnectionString, $"DROP TRIGGER {name} ON audit.security_log; DROP FUNCTION public.{name}();");
+    }
+
+    private async Task SuspendAsync(Guid tenant)
+    {
+        await PostgresFixture.ExecuteAsync(
+            _fixture.CatalogOwnerConnectionString, $"UPDATE platform.tenant SET status = 'suspended' WHERE id = '{tenant}'");
+        await using var scope = _services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<ITenantResolutionCache>().Invalidate(tenant);
+    }
+
+    private sealed class MovableClock : TimeProvider
+    {
+        private TimeSpan _offset;
+
+        public void Advance(TimeSpan by) => _offset += by;
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + _offset;
+    }
+
+    [Fact]
+    public async Task A_pending_point_keeps_the_oldest_position_and_is_not_released_if_it_was_noted_again()
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ICheckpointStore>();
+        var (prefix, position) = ($"prueba.{Guid.NewGuid():N}/", new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
+        await store.HoldAsync(prefix + "a", position, Ct);
+        var seen = (await store.ListAsync(prefix, Ct)).ShouldHaveSingleItem();
+
+        await store.HoldAsync(prefix + "a", position.AddDays(1), Ct);
+        await store.ReleaseAsync(seen, Ct);
+
+        var current = (await store.ListAsync(prefix, Ct)).ShouldHaveSingleItem();
+        (current.Name, current.Position).ShouldBe((prefix + "a", position));
+        await store.ReleaseAsync(current, Ct);
+        (await store.ListAsync(prefix, Ct)).ShouldBeEmpty();
     }
 
     private static AccountEvent Event(

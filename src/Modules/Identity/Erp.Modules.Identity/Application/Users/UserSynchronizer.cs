@@ -155,14 +155,16 @@ internal sealed partial class UserSynchronizer(
         return ids;
     }
 
+    // Estos alcances admiten un tenant suspendido: si alguien quita su segundo factor mientras dura la suspensión, hay que
+    // volver a pedírselo igual. Los mensajes de un tenant suspendido los rechaza antes el middleware del bus.
     private Task<Guid?> FindIdAsync(Guid tenantId, Guid subject, CancellationToken cancellationToken) =>
-        scopes.ExecuteAsync(
+        scopes.ExecuteEvenIfSuspendedAsync(
             tenantId,
             async (services, ct) => (await services.GetRequiredService<IUserRepository>().FindBySubjectAsync(subject, ct))?.Id,
             cancellationToken);
 
     private Task<SyncTarget?> ReadAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
-        scopes.ExecuteAsync(
+        scopes.ExecuteEvenIfSuspendedAsync(
             tenantId,
             async (services, ct) =>
             {
@@ -189,8 +191,8 @@ internal sealed partial class UserSynchronizer(
         await UpdateAsync(tenantId, userId, user => user.MarkSyncFailed(error.Code), cancellationToken);
     }
 
-    private Task UpdateAsync(Guid tenantId, Guid userId, Action<AppUser> change, CancellationToken cancellationToken) =>
-        scopes.ExecuteAsync(
+    private async Task UpdateAsync(Guid tenantId, Guid userId, Action<AppUser> change, CancellationToken cancellationToken) =>
+        await scopes.ExecuteEvenIfSuspendedAsync<object?>(
             tenantId,
             async (services, ct) =>
             {
@@ -200,6 +202,8 @@ internal sealed partial class UserSynchronizer(
                     change(user);
                     await users.SaveChangesAsync(ct);
                 }
+
+                return null;
             },
             cancellationToken);
 

@@ -9,7 +9,10 @@ public enum TenantResolutionStatus
     Inactive = 3,
 }
 
-/// <summary>Resultado de buscar un tenant en el catálogo. Solo un tenant activo trae <see cref="Shard"/>.</summary>
+/// <summary>
+/// Resultado de buscar un tenant en el catálogo. Solo traen <see cref="Shard"/> un tenant activo y uno suspendido; este
+/// último sigue siendo <see cref="TenantResolutionStatus.Inactive"/>, así que hay que mirar siempre <see cref="Status"/>.
+/// </summary>
 public sealed record TenantResolution
 {
     private TenantResolution(TenantResolutionStatus status, TenantShard? shard)
@@ -21,6 +24,13 @@ public sealed record TenantResolution
     public static TenantResolution NotFound { get; } = new(TenantResolutionStatus.NotFound, null);
 
     public static TenantResolution Inactive { get; } = new(TenantResolutionStatus.Inactive, null);
+
+    /// <summary>Nadie puede entrar, pero sus datos existen: los usa <see cref="TenantScopeFactory.ExecuteEvenIfSuspendedAsync"/>.</summary>
+    public static TenantResolution Suspended(TenantShard shard)
+    {
+        ArgumentNullException.ThrowIfNull(shard);
+        return new TenantResolution(TenantResolutionStatus.Inactive, shard);
+    }
 
     public TenantResolutionStatus Status { get; }
 

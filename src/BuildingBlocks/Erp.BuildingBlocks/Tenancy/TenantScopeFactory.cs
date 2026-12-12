@@ -23,14 +23,29 @@ public sealed class TenantScopeFactory(IServiceScopeFactory scopes)
             cancellationToken);
     }
 
-    public async Task<T> ExecuteAsync<T>(
-        Guid tenantId, Func<IServiceProvider, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    public Task<T> ExecuteAsync<T>(
+        Guid tenantId, Func<IServiceProvider, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        ExecuteAsync(tenantId, allowSuspended: false, work, cancellationToken);
+
+    /// <summary>
+    /// Como <see cref="ExecuteAsync{T}"/>, pero también con un tenant suspendido. Solo para trabajo del sistema que debe
+    /// seguir aunque nadie pueda entrar (p. ej. la bitácora de seguridad); nunca por encargo de un usuario.
+    /// </summary>
+    public Task<T> ExecuteEvenIfSuspendedAsync<T>(
+        Guid tenantId, Func<IServiceProvider, CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        ExecuteAsync(tenantId, allowSuspended: true, work, cancellationToken);
+
+    private async Task<T> ExecuteAsync<T>(
+        Guid tenantId,
+        bool allowSuspended,
+        Func<IServiceProvider, CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);
         await using var scope = scopes.CreateAsyncScope();
         var resolution = await scope.ServiceProvider.GetRequiredService<ITenantShardResolver>()
             .ResolveAsync(tenantId, cancellationToken);
-        if (resolution is not { Status: TenantResolutionStatus.Active, Shard: { } shard })
+        if (resolution.Shard is not { } shard || (resolution.Status != TenantResolutionStatus.Active && !allowSuspended))
         {
             throw TenantResolutionException.For(tenantId, resolution.Status);
         }
