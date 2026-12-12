@@ -1,14 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useAuth } from 'react-oidc-context';
 import { useTranslation } from 'react-i18next';
-import { api, unwrap } from '@/shared/api/client';
 import { userDisplay } from '@/shared/auth/claims';
+import { useMe } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Card, PageHeader, Spinner } from '@/shared/ui/misc';
-
-const meQueryKey = ['identity', 'me'] as const;
 
 export function HomePage() {
   const { t } = useTranslation();
@@ -17,10 +14,7 @@ export function HomePage() {
   const user = userDisplay(auth.user);
   usePageTitle(t('nav.home'));
 
-  const me = useQuery({
-    queryKey: meQueryKey,
-    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/me', { signal })),
-  });
+  const me = useMe();
 
   const sampleInstant = '2026-12-31T23:30:00Z';
 
@@ -34,7 +28,7 @@ export function HomePage() {
           </h2>
           {me.isPending ? (
             <Spinner label={t('table.loading')} />
-          ) : me.isError ? (
+          ) : me.isError && !me.data ? (
             <ErrorState error={me.error} onRetry={() => void me.refetch()} />
           ) : (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

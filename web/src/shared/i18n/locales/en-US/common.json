@@ -1,13 +1,24 @@
 {
   "app": { "name": "ERP" },
-  "actions": { "close": "Close", "retry": "Retry" },
+  "actions": { "close": "Close", "retry": "Retry", "cancel": "Cancel", "save": "Save" },
   "nav": {
     "main": "Main menu",
     "home": "Home",
     "products": "Products",
+    "users": "Users",
+    "security": "Security",
+    "profile": "My profile",
+    "sessions": "My sessions",
     "settings": "Preferences",
-    "sections": { "general": "General", "catalog": "Catalog", "admin": "Administration" },
-    "keywords": { "products": "items,articles,sku", "settings": "settings,configuration,options,language,time zone,theme" },
+    "sections": { "general": "General", "catalog": "Catalog", "admin": "Administration", "account": "My account" },
+    "keywords": {
+      "products": "items,articles,sku",
+      "users": "people,invite,block,access",
+      "security": "policy,two-step verification,2fa,mfa",
+      "profile": "account,language,time zone",
+      "sessions": "devices,sign out",
+      "settings": "settings,configuration,options,theme"
+    },
     "toggleMenu": "Show or hide the menu",
     "closeMenu": "Close the menu",
     "skipToContent": "Skip to content"
@@ -106,19 +117,22 @@
     "format": {
       "title": "Regional format",
       "language": "Language",
-      "timeZone": "Branch time zone",
+      "timeZone": "Time zone",
       "number": "Quantity",
       "money": "Money",
       "date": "Accounting date",
       "instant": "Instant",
-      "instantNote": "{{instant}} (UTC) shown in the branch time zone"
+      "instantNote": "{{instant}} (UTC) shown in your time zone"
     }
   },
   "settings": {
     "title": "Preferences",
-    "description": "Language, time zone and theme. Saved in this browser.",
-    "timeZone": "Branch time zone",
-    "timeZoneHelp": "Temporary until the branch provides it. Current time there: {{now}}"
+    "description": "Saved in this browser.",
+    "profileLink": "Change language and time zone in My profile"
+  },
+  "accessDenied": {
+    "title": "No access",
+    "description": "You are signed in, but your account cannot enter this organization."
   },
   "notFound": {
     "title": "Page not found",

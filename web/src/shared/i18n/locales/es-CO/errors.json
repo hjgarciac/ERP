@@ -13,6 +13,48 @@
     "plan_feature_disabled": "Tu plan no incluye esta funcionalidad.",
     "scope_denied": "No tienes acceso a esta empresa, sucursal o almacén."
   },
+  "user": {
+    "blocked": "Tu usuario está bloqueado. Habla con el administrador de tu organización.",
+    "not_registered": "Tu cuenta no está registrada en esta organización."
+  },
+  "tenant": {
+    "missing": "Tu cuenta no está asociada a una organización.",
+    "not_found": "La organización no existe.",
+    "inactive": "La organización está inactiva."
+  },
+  "idempotency": { "in_progress": "La operación anterior todavía se está procesando." },
+  "validation": {
+    "failed": "Revisa los datos ingresados.",
+    "invalid": "El valor no es válido.",
+    "not_empty": "Este campo es obligatorio.",
+    "not_null": "Este campo es obligatorio.",
+    "maximum_length": "Máximo {{maxLength}} caracteres."
+  },
+  "identity": {
+    "provider_unavailable": "El servicio de identidad no responde. Intenta de nuevo en un momento.",
+    "user": {
+      "email_invalid": "Escribe un correo válido.",
+      "name_invalid": "Escribe nombres y apellidos.",
+      "language_invalid": "Elige un idioma de la lista.",
+      "time_zone_invalid": "Elige una zona horaria de la lista.",
+      "not_found": "El usuario no existe.",
+      "email_taken": "Ya hay un usuario con ese correo.",
+      "already_blocked": "El usuario ya estaba bloqueado.",
+      "not_blocked": "El usuario ya estaba activo.",
+      "not_invited": "Este usuario ya entró: no necesita otra invitación.",
+      "invitation_too_soon": "La invitación se envió hace un momento. Espera un minuto antes de reenviarla.",
+      "cannot_block_self": "No puedes bloquear tu propio usuario.",
+      "last_administrator": "Es el único administrador activo: invita a otro antes de bloquearlo."
+    },
+    "session": {
+      "not_found": "La sesión ya había terminado.",
+      "current": "Es la sesión que estás usando. Usa «Cerrar sesión»."
+    },
+    "sync": {
+      "email_unavailable": "Ese correo ya se usa en otra cuenta. Invita al usuario con otro correo.",
+      "account_missing": "La cuenta ya no existe en el servicio de identidad."
+    }
+  },
   "http": {
     "bad_request": "La solicitud no es válida.",
     "not_found": "El recurso no existe o fue eliminado.",

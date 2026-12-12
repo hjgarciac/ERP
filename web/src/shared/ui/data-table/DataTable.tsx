@@ -14,7 +14,8 @@ import { cn } from '@/shared/lib/cn';
 import { useShortcut } from '@/shared/shortcuts/context';
 
 const PAGE_SIZES = [10, 25, 50, 100] as const;
-const EXPORT_PAGE_SIZE = 500;
+/** Máximo que admite la Api por página. */
+const EXPORT_PAGE_SIZE = 200;
 
 export interface DataTableProps<T> {
   /** Título accesible de la tabla (caption). */

@@ -3,10 +3,11 @@ import { Command } from 'cmdk';
 import { CircleHelp, Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { navItems } from './navigation';
+import { visibleNavigation } from './navigation';
 import { shell } from './ui-state';
+import { usePermissions } from '@/shared/auth/me';
+import { useSwitchLanguage } from '@/shared/auth/profile';
 import { signOut } from '@/shared/auth/session';
-import { changeLanguage } from '@/shared/i18n';
 import { supportedLanguages } from '@/shared/i18n/languages';
 import { getShortcut } from '@/shared/shortcuts/catalog';
 import { shortcutLabels } from '@/shared/shortcuts/keys';
@@ -25,6 +26,8 @@ export function CommandPalette({ open }: { open: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isMac = useIsMac();
+  const can = usePermissions();
+  const switchLanguage = useSwitchLanguage();
 
   const run = (action: () => void) => {
     shell.setPalette(false);
@@ -53,7 +56,7 @@ export function CommandPalette({ open }: { open: boolean }) {
             <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{t('palette.empty')}</Command.Empty>
 
             <Command.Group heading={t('palette.groups.navigation')} className={groupClass}>
-              {navItems.map((item) => {
+              {visibleNavigation(can).flatMap((s) => s.items).map((item) => {
                 const Icon = item.icon;
                 return (
                   <Command.Item
@@ -95,7 +98,7 @@ export function CommandPalette({ open }: { open: boolean }) {
                   key={l.code}
                   value={`lang:${l.code}`}
                   keywords={[t('language.label'), l.nativeName]}
-                  onSelect={() => run(() => void changeLanguage(l.code))}
+                  onSelect={() => run(() => switchLanguage(l.code))}
                   className={itemClass}
                 >
                   <Languages aria-hidden />

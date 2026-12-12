@@ -1,11 +1,14 @@
 import { Outlet, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { AccessDenied } from './AccessDenied';
 import { CommandPalette } from './CommandPalette';
 import { Header } from './Header';
 import { OfflineBanner } from './OfflineBanner';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { Sidebar } from './Sidebar';
 import { shell, shellStore } from './ui-state';
+import { isAccessDenied, useMe } from '@/shared/auth/me';
+import { useApplyProfile } from '@/shared/auth/profile';
 import { useStore } from '@/shared/lib/createStore';
 import { useShortcut } from '@/shared/shortcuts/context';
 
@@ -15,12 +18,17 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { paletteOpen, helpOpen, sidebarOpen, sidebarCollapsed } = useStore(shellStore);
 
+  const me = useMe();
+  useApplyProfile();
+
   useShortcut('palette.open', () => (shellStore.get().paletteOpen ? shell.setPalette(false) : shell.openPalette()));
   useShortcut('help.open', shell.openHelp);
   useShortcut('sidebar.toggle', shell.toggleSidebar);
   useShortcut('nav.home', () => void navigate({ to: '/' }));
   useShortcut('nav.products', () => void navigate({ to: '/catalog/products' }));
   useShortcut('nav.settings', () => void navigate({ to: '/settings' }));
+
+  if (isAccessDenied(me.error)) return <AccessDenied error={me.error} onRetry={() => void me.refetch()} />;
 
   return (
     <div className="flex h-dvh flex-col">

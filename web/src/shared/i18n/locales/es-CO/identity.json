@@ -1,0 +1,81 @@
+{
+  "fields": {
+    "name": "Nombre",
+    "firstName": "Nombres",
+    "lastName": "Apellidos",
+    "email": "Correo",
+    "role": "Rol",
+    "administrator": "Administrador",
+    "status": "Estado",
+    "language": "Idioma",
+    "timeZone": "Zona horaria",
+    "invitationSentAt": "Invitación enviada",
+    "activatedAt": "Primer ingreso",
+    "blockedAt": "Bloqueado desde"
+  },
+  "users": {
+    "title": "Usuarios",
+    "description": "Personas con acceso a esta organización.",
+    "back": "Volver a usuarios",
+    "data": "Datos del usuario",
+    "member": "Usuario",
+    "exportFileName": "usuarios",
+    "status": { "invited": "Invitado", "active": "Activo", "blocked": "Bloqueado" }
+  },
+  "invite": {
+    "title": "Invitar usuario",
+    "description": "Recibirá un correo con un enlace para crear su contraseña y entrar.",
+    "administratorHelp": "Puede invitar, bloquear y cambiar la política de seguridad.",
+    "submit": "Enviar invitación",
+    "sending": "Enviando…",
+    "sent": "Se enviará la invitación a {{email}}."
+  },
+  "actions": {
+    "resend": "Reenviar invitación",
+    "activate": "Activar",
+    "block": "Bloquear",
+    "blockTitle": "¿Bloquear a {{name}}?",
+    "blockDescription": "Perderá el acceso de inmediato y se cerrarán todas sus sesiones. Puedes activarlo de nuevo cuando quieras.",
+    "done": {
+      "block": "{{name}} quedó bloqueado.",
+      "activate": "{{name}} puede entrar de nuevo.",
+      "invitation": "Se enviará otra invitación a {{name}}."
+    }
+  },
+  "sync": {
+    "pending": "Actualizando la cuenta de acceso…",
+    "failed": "La cuenta de acceso no se pudo actualizar. {{reason}}"
+  },
+  "sessions": {
+    "title": "Sesiones activas",
+    "mine": "Mis sesiones",
+    "mineDescription": "Dispositivos donde tu cuenta está abierta. Cierra los que no reconozcas y cambia tu contraseña.",
+    "address": "Dirección IP",
+    "unknownAddress": "Desconocida",
+    "startedAt": "Inicio",
+    "lastAccessAt": "Última actividad",
+    "actions": "Acciones",
+    "current": "Esta sesión",
+    "empty": "No hay sesiones activas.",
+    "revoke": "Cerrar",
+    "revokeLabel": "Cerrar la sesión de {{address}} iniciada el {{date}}",
+    "revokeAll": "Cerrar todas las sesiones",
+    "revokeOthers": "Cerrar las demás sesiones",
+    "revokeAllDescription": "En esos dispositivos habrá que iniciar sesión de nuevo en unos minutos, cuando venza su acceso actual.",
+    "revoked": "Sesión cerrada.",
+    "revokedAll": "Sesiones cerradas."
+  },
+  "security": {
+    "title": "Seguridad",
+    "description": "Reglas de acceso para todos los usuarios de la organización.",
+    "mfaRequired": "Exigir verificación en dos pasos",
+    "mfaHelp": "Quien no la tenga deberá configurarla con una app de autenticación en su próximo inicio de sesión. Las sesiones abiertas no se interrumpen.",
+    "saved": "Política de seguridad guardada."
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "description": "Tu idioma y zona horaria se aplican en cualquier navegador donde entres.",
+    "timeZoneHelp": "Hora actual en esa zona: {{now}}",
+    "saved": "Perfil guardado."
+  }
+}

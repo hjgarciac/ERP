@@ -13,6 +13,48 @@
     "plan_feature_disabled": "Your plan does not include this feature.",
     "scope_denied": "You do not have access to this company, branch or warehouse."
   },
+  "user": {
+    "blocked": "Your user is blocked. Contact your organization's administrator.",
+    "not_registered": "Your account is not registered in this organization."
+  },
+  "tenant": {
+    "missing": "Your account is not linked to an organization.",
+    "not_found": "The organization does not exist.",
+    "inactive": "The organization is inactive."
+  },
+  "idempotency": { "in_progress": "The previous operation is still being processed." },
+  "validation": {
+    "failed": "Check the data you entered.",
+    "invalid": "The value is not valid.",
+    "not_empty": "This field is required.",
+    "not_null": "This field is required.",
+    "maximum_length": "{{maxLength}} characters at most."
+  },
+  "identity": {
+    "provider_unavailable": "The identity service is not responding. Try again in a moment.",
+    "user": {
+      "email_invalid": "Enter a valid email.",
+      "name_invalid": "Enter first and last name.",
+      "language_invalid": "Choose a language from the list.",
+      "time_zone_invalid": "Choose a time zone from the list.",
+      "not_found": "The user does not exist.",
+      "email_taken": "There is already a user with that email.",
+      "already_blocked": "The user was already blocked.",
+      "not_blocked": "The user was already active.",
+      "not_invited": "This user has already signed in and needs no invitation.",
+      "invitation_too_soon": "The invitation was just sent. Wait a minute before resending it.",
+      "cannot_block_self": "You cannot block your own user.",
+      "last_administrator": "This is the only active administrator: invite another one before blocking them."
+    },
+    "session": {
+      "not_found": "The session had already ended.",
+      "current": "This is the session you are using. Use “Sign out”."
+    },
+    "sync": {
+      "email_unavailable": "That email is used by another account. Invite the user with a different one.",
+      "account_missing": "The account no longer exists in the identity service."
+    }
+  },
   "http": {
     "bad_request": "The request is not valid.",
     "not_found": "The resource does not exist or was deleted.",

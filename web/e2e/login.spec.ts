@@ -13,7 +13,7 @@ test('inicia sesión con Keycloak, ve el layout y cierra sesión', async ({ page
 
   // 2) Redirección a Keycloak (realm erp) y login.
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page).toHaveURL(/localhost:8080\/realms\/erp\/protocol\/openid-connect\/auth.*code_challenge_method=S256/);
+  await expect(page).toHaveURL(/\/realms\/erp\/protocol\/openid-connect\/auth.*code_challenge_method=S256/);
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();

@@ -61,6 +61,31 @@ const productsRoute = createRoute({
   path: '/catalog/products',
   component: lazyRouteComponent(() => import('@/features/catalog/products/ProductsPage'), 'ProductsPage'),
 });
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/users',
+  component: lazyRouteComponent(() => import('@/features/identity/UsersPage'), 'UsersPage'),
+});
+const userDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/users/$userId',
+  component: lazyRouteComponent(() => import('@/features/identity/UserDetailPage'), 'UserDetailPage'),
+});
+const securityRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/security',
+  component: lazyRouteComponent(() => import('@/features/identity/SecurityPage'), 'SecurityPage'),
+});
+const profileRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account/profile',
+  component: lazyRouteComponent(() => import('@/features/account/ProfilePage'), 'ProfilePage'),
+});
+const sessionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account/sessions',
+  component: lazyRouteComponent(() => import('@/features/account/SessionsPage'), 'SessionsPage'),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/settings',
@@ -70,7 +95,16 @@ const settingsRoute = createRoute({
 export const routeTree = rootRoute.addChildren([
   loginRoute,
   callbackRoute,
-  appRoute.addChildren([homeRoute, productsRoute, settingsRoute]),
+  appRoute.addChildren([
+    homeRoute,
+    productsRoute,
+    usersRoute,
+    userDetailRoute,
+    securityRoute,
+    profileRoute,
+    sessionsRoute,
+    settingsRoute,
+  ]),
 ]);
 
 export function createAppRouter(context: RouterContext) {

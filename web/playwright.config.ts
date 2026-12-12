@@ -27,6 +27,8 @@ const baseURL = process.env['E2E_BASE_URL'] ?? 'http://localhost:5173';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  // Comparten el tenant de desarrollo (p. ej. su política de 2FA): una a la vez.
+  workers: 1,
   forbidOnly: Boolean(process.env['CI']),
   retries: process.env['CI'] ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
