@@ -34,6 +34,10 @@ builder.Services.AddWolverine(options =>
     }
 });
 
+// Documento OpenAPI (contrato del frontend). Se publica en /openapi/v1.json solo en Development y se versiona en
+// openapi/Erp.Api.json (ver Erp.Api.csproj).
+builder.Services.AddOpenApi("v1");
+
 var app = builder.Build();
 
 app.UseErpErrorHandling();
@@ -41,6 +45,11 @@ app.UseAuthentication();
 // Tenant del token validado en el catálogo (403 si falta, no existe o está inactivo) antes de autorizar.
 app.UseErpTenantResolution();
 app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+}
 
 app.MapErpHealthEndpoints();
 app.MapErpIdentityEndpoints();

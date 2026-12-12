@@ -135,10 +135,13 @@ public static class AuthenticationExtensions
     /// </summary>
     public static IEndpointRouteBuilder MapErpIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/me", (HttpContext http, ICurrentUser user, ITenantContext tenant) => Results.Ok(new CurrentIdentity(
+        // TypedResults: el tipo de respuesta queda en la metadata y el documento OpenAPI lo describe.
+        endpoints.MapGet("/api/v1/me", (HttpContext http, ICurrentUser user, ITenantContext tenant) => TypedResults.Ok(new CurrentIdentity(
                 user.UserId,
                 tenant.TenantId ?? throw new InvalidOperationException("La política exige tenant_id."),
                 http.User.Identity?.Name)))
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .RequireAuthorization(TenantUserPolicy)
             .AllowWithoutPermission("Identidad del propio usuario: no expone datos de negocio.")
             .WithTags("Identity")
