@@ -44,6 +44,7 @@
       "not_invited": "Este usuario ya entró: no necesita otra invitación.",
       "invitation_too_soon": "La invitación se envió hace un momento. Espera un minuto antes de reenviarla.",
       "cannot_block_self": "No puedes bloquear tu propio usuario.",
+      "administrator_required": "Solo un administrador puede invitar a otro administrador.",
       "last_administrator": "Es el único administrador activo: invita a otro antes de bloquearlo."
     },
     "session": {

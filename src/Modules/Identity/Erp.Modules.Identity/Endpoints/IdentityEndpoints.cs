@@ -48,10 +48,11 @@ internal static class IdentityEndpoints
             .RequirePermission(IdentityPermissions.UsersInvite).RequireIdempotency<NoBody>().WithName("ResendUserInvitation");
         users.MapGet("/{userId:guid}/sessions", ListSessionsAsync)
             .RequirePermission(IdentityPermissions.SessionsRead).WithName("ListUserSessions");
+        // Cerrar una sesión dos veces da igual: si el proveedor de identidad falla, el reintento debe volver a intentarlo.
         users.MapDelete("/{userId:guid}/sessions", RevokeSessionsAsync)
-            .RequirePermission(IdentityPermissions.SessionsRevoke).RequireIdempotency<NoBody>().WithName("RevokeUserSessions");
+            .RequirePermission(IdentityPermissions.SessionsRevoke).RequireIdempotency<NoBody>(retryExternalFailures: true).WithName("RevokeUserSessions");
         users.MapDelete("/{userId:guid}/sessions/{sessionId}", RevokeSessionAsync)
-            .RequirePermission(IdentityPermissions.SessionsRevoke).RequireIdempotency<NoBody>().WithName("RevokeUserSession");
+            .RequirePermission(IdentityPermissions.SessionsRevoke).RequireIdempotency<NoBody>(retryExternalFailures: true).WithName("RevokeUserSession");
 
         var policy = endpoints.MapGroup(PolicyRoute).WithTags("Security policy");
         policy.MapGet("/", GetPolicyAsync).RequirePermission(IdentityPermissions.PolicyRead).WithName("GetSecurityPolicy");
@@ -67,8 +68,10 @@ internal static class IdentityEndpoints
             .WithValidation<UpdateProfileRequest>()
             .WithName("UpdateMyProfile");
         me.MapGet("/sessions", ListMySessionsAsync).WithName("ListMySessions");
-        me.MapDelete("/sessions", RevokeMyOtherSessionsAsync).RequireIdempotency<NoBody>().WithName("RevokeMyOtherSessions");
-        me.MapDelete("/sessions/{sessionId}", RevokeMySessionAsync).RequireIdempotency<NoBody>().WithName("RevokeMySession");
+        me.MapDelete("/sessions", RevokeMyOtherSessionsAsync)
+            .RequireIdempotency<NoBody>(retryExternalFailures: true).WithName("RevokeMyOtherSessions");
+        me.MapDelete("/sessions/{sessionId}", RevokeMySessionAsync)
+            .RequireIdempotency<NoBody>(retryExternalFailures: true).WithName("RevokeMySession");
         return endpoints;
     }
 

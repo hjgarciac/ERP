@@ -49,12 +49,19 @@ public static class IdempotencyEndpointExtensions
     /// <c>idempotency.key_reused</c>; si la primera sigue en curso, 409 <c>idempotency.in_progress</c>. Las claves
     /// se separan por tenant, usuario y endpoint. Sin header, el endpoint funciona como siempre.
     /// </summary>
-    public static RouteHandlerBuilder RequireIdempotency<TRequest>(this RouteHandlerBuilder builder)
+    /// <param name="builder">Endpoint de escritura.</param>
+    /// <param name="retryExternalFailures">
+    /// <c>true</c>: un 502 (falló un sistema externo) no se guarda y la misma clave vuelve a ejecutar. Solo para
+    /// operaciones que se pueden repetir sin efecto doble. Por defecto se guarda como cualquier respuesta, porque la
+    /// operación pudo quedar a medias.
+    /// </param>
+    public static RouteHandlerBuilder RequireIdempotency<TRequest>(
+        this RouteHandlerBuilder builder, bool retryExternalFailures = false)
     {
         ArgumentNullException.ThrowIfNull(builder);
         return builder
             .WithMetadata(new IdempotentEndpointMetadata(typeof(TRequest)))
-            .AddEndpointFilter(new IdempotencyFilter(typeof(TRequest)));
+            .AddEndpointFilter(new IdempotencyFilter(typeof(TRequest), retryExternalFailures));
     }
 
     public static TBuilder AllowWithoutIdempotency<TBuilder>(this TBuilder builder, string reason)
@@ -65,7 +72,7 @@ public static class IdempotencyEndpointExtensions
         !string.IsNullOrEmpty(key) && key.Length <= MaxKeyLength && key.All(c => c is >= '!' and <= '~');
 }
 
-internal sealed class IdempotencyFilter(Type requestType) : IEndpointFilter
+internal sealed class IdempotencyFilter(Type requestType, bool retryExternalFailures) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -113,7 +120,8 @@ internal sealed class IdempotencyFilter(Type requestType) : IEndpointFilter
             throw;
         }
 
-        if (Capture(result, json) is { } response)
+        if (Capture(result, json) is { } response &&
+            !(retryExternalFailures && response.StatusCode == StatusCodes.Status502BadGateway))
         {
             await store.CompleteAsync(scope, key!, response, CancellationToken.None);
         }

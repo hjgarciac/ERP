@@ -41,6 +41,9 @@ public static class UserErrors
     public static readonly Error InvitationTooSoon =
         Error.Conflict("identity.user.invitation_too_soon", "La invitación se envió hace un momento. Espere antes de reenviarla.");
 
+    public static readonly Error AdministratorRequired =
+        new("identity.user.administrator_required", "Solo un administrador puede invitar a otro administrador.", ErrorType.Forbidden);
+
     public static readonly Error CannotBlockSelf =
         Error.Conflict("identity.user.cannot_block_self", "No puede bloquear su propio usuario.");
 

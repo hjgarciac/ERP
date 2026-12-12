@@ -12,7 +12,7 @@ Reglas:
 | Necesidad | Qué usar |
 |-----------|----------|
 | Publicar un evento de integración | `record` en `.Contracts` que implemente `IIntegrationEvent`; `IIntegrationEventPublisher.Publish(evento)` **antes** de `SaveChangesAsync`. Si la transacción falla, no se publica. Entrega "al menos una vez". |
-| Escritura idempotente | `.RequireIdempotency<TRequest>()`. Misma clave con otro body → 422; la respuesta se repite durante 24 h. |
+| Escritura idempotente | `.RequireIdempotency<TRequest>()`. Misma clave con otro body → 422; la respuesta se repite durante 24 h. Con `retryExternalFailures: true`, un 502 no se guarda (solo para operaciones repetibles). |
 | Auditoría | Automática en todo `ModuleDbContext` (`audit.audit_log`). `IsAuditSensitive()` oculta el valor; `ExcludeFromAudit("motivo")` excluye la entidad. `ExecuteUpdate`, `ExecuteDelete` y el SQL crudo no se auditan solos. |
 | Evento de seguridad | `ISecurityLog.WriteAsync(...)` (`audit.security_log`), en su propia transacción. Los que vienen de otro sistema, con `SecurityEventImporter` (no repite ids). |
 | Quién llama | `IUserContext`: ficha del usuario en el tenant (id, idioma, zona horaria) y sesión. `ICurrentUser.UserId` es el `sub` del token. |

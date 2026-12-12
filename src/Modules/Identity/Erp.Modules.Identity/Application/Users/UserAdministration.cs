@@ -25,6 +25,12 @@ internal sealed class UserAdministration(
     public async Task<Result<AppUser>> InviteAsync(InviteUserCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        // El permiso de invitar no basta para crear a alguien con más permisos que quien invita.
+        if (command.IsAdministrator && current.User is not { IsAdministrator: true })
+        {
+            return Result.Failure<AppUser>(UserErrors.AdministratorRequired);
+        }
+
         // Lo habitual es que quien invita comparta idioma y zona horaria con el invitado, que luego puede cambiarlos.
         var preferences = UserPreferences.Create(command.Language ?? current.User?.Language, command.TimeZone ?? current.User?.TimeZone);
         if (preferences.IsFailure)

@@ -44,6 +44,7 @@
       "not_invited": "This user has already signed in and needs no invitation.",
       "invitation_too_soon": "The invitation was just sent. Wait a minute before resending it.",
       "cannot_block_self": "You cannot block your own user.",
+      "administrator_required": "Only an administrator can invite another administrator.",
       "last_administrator": "This is the only active administrator: invite another one before blocking them."
     },
     "session": {

@@ -1,13 +1,18 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Pagination;
 using Erp.IntegrationTests.Support;
+using Erp.Modules.Identity;
 using Erp.Modules.Identity.Application;
 using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Identity.Endpoints;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Erp.IntegrationTests.Identity;
 
@@ -335,6 +340,76 @@ public sealed class UserEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
         (await CodeAsync(response)).ShouldBe("identity.provider_unavailable");
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Ending_sessions_can_be_retried_with_the_same_key_when_the_identity_provider_recovers(bool asAdministrator, bool all)
+    {
+        var session = _factory.Provider.AddSession(_member.Subject);
+        var client = _factory.ClientFor(asAdministrator ? _admin : _member);
+        var route = $"{(asAdministrator ? $"{Users}/{_member.Id}" : Me)}/sessions{(all ? "" : $"/{session}")}";
+        _factory.Provider.Down = true;
+        using var failed = await DeleteWithKeyAsync(client, route);
+
+        _factory.Provider.Down = false;
+        using var retried = await DeleteWithKeyAsync(client, route);
+        using var replayed = await DeleteWithKeyAsync(client, route);
+
+        failed.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        retried.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        _factory.Provider.Sessions.ShouldBeEmpty();
+        replayed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        replayed.Headers.Contains(IdempotencyEndpointExtensions.ReplayedHeaderName).ShouldBeTrue("Lo que terminó bien sí se repite.");
+    }
+
+    [Fact]
+    public async Task Only_an_administrator_can_invite_another_administrator_even_if_others_may_invite()
+    {
+        await using var withInviteRole = _factory.WithWebHostBuilder(host => host.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IPermissionResolver>();
+            services.AddSingleton<IPermissionResolver>(new InviteOnly());
+        }));
+        using var client = withInviteRole.CreateClient();
+        client.DefaultRequestHeaders.Authorization = _factory.ClientFor(_member).DefaultRequestHeaders.Authorization;
+
+        using var administrator = await client.PostAsJsonAsync(
+            Users, new { email = "jefe@example.test", firstName = "Ana", lastName = "Pérez", isAdministrator = true }, Ct);
+        using var user = await client.PostAsJsonAsync(
+            Users, new { email = "persona@example.test", firstName = "Ana", lastName = "Pérez" }, Ct);
+
+        administrator.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await CodeAsync(administrator)).ShouldBe("identity.user.administrator_required");
+        user.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await ListAsync(_admin, "?search=jefe@example.test")).Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_administrator_can_invite_another_administrator()
+    {
+        using var response = await _factory.ClientFor(_admin).PostAsJsonAsync(
+            Users, new { email = "jefe@example.test", firstName = "Ana", lastName = "Pérez", isAdministrator = true }, Ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await response.Content.ReadFromJsonAsync<UserResponse>(Ct))!.IsAdministrator.ShouldBeTrue();
+    }
+
+    private static async Task<HttpResponseMessage> DeleteWithKeyAsync(HttpClient client, string route)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, route);
+        request.Headers.Add(IdempotencyEndpointExtensions.HeaderName, "cerrar-1");
+        return await client.SendAsync(request, Ct);
+    }
+
+    /// <summary>Un rol como los de P08: puede invitar sin ser administrador.</summary>
+    private sealed class InviteOnly : IPermissionResolver
+    {
+        public Task<IReadOnlyCollection<PermissionGrant>> GetGrantsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyCollection<PermissionGrant>>([new PermissionGrant(IdentityPermissions.UsersInvite)]);
     }
 
     [Fact]
