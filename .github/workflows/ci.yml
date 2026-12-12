@@ -1,0 +1,347 @@
+# CI de la solución (ver CLAUDE.md, "Pruebas"). Sin despliegues: solo compilación, pruebas y análisis.
+# Las acciones de terceros van fijadas por SHA (el comentario indica la versión); Dependabot las actualiza.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  CONFIGURATION: Release
+
+jobs:
+  # ---------------------------------------------------------------------------------------------------------------
+  build-test:
+    name: Build y pruebas (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write # comentario de resumen en el PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Caché de NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restaurar
+        run: dotnet restore Erp.sln
+
+      - name: Compilar (warnings como errores)
+        run: dotnet build Erp.sln --no-restore -c "$CONFIGURATION" -p:TreatWarningsAsErrors=true
+
+      # Unitarias e integración (Testcontainers usa el Docker del runner). Arquitectura va en su propio job.
+      - name: Pruebas con cobertura
+        run: |
+          set +e
+          status=0
+          for project in Erp.UnitTests Erp.IntegrationTests; do
+            dotnet test --project "tests/$project" --no-build -c "$CONFIGURATION" \
+              --results-directory artifacts/test-results \
+              --report-xunit-trx --report-xunit-trx-filename "$project.trx" \
+              --report-xunit-markdown --report-xunit-markdown-filename "$project.md" \
+              --coverlet --coverlet-output-format cobertura \
+              --coverlet-file-prefix "$project" \
+              --coverlet-include "[Erp.*]*" --coverlet-exclude "[Erp.*Tests]*"
+            code=$?
+            if [ $code -ne 0 ]; then status=$code; fi
+          done
+          exit $status
+
+      - name: Informe de cobertura
+        if: ${{ !cancelled() }}
+        uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # 5.6.3
+        with:
+          reports: artifacts/test-results/**/*.cobertura*.xml
+          targetdir: artifacts/coverage
+          reporttypes: HtmlInline;MarkdownSummaryGithub;Cobertura
+          title: Cobertura ERP
+
+      - name: Resumen del job
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "<!-- erp-ci-summary -->"
+            echo "## Resultados de pruebas"
+            for f in artifacts/test-results/*.md; do
+              [ -f "$f" ] || continue
+              echo; echo "### $(basename "$f" .md)"; echo
+              cat "$f"
+            done
+            echo
+            if [ -f artifacts/coverage/SummaryGithub.md ]; then
+              cat artifacts/coverage/SummaryGithub.md
+            else
+              echo "_Sin informe de cobertura._"
+            fi
+          } > artifacts/ci-summary.md
+          cat artifacts/ci-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar resultados y cobertura
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-and-coverage
+          path: |
+            artifacts/test-results
+            artifacts/coverage
+          retention-days: 14
+          if-no-files-found: warn
+
+      # Comentario único que se actualiza en cada ejecución. Los PR desde forks no tienen permiso de escritura.
+      - name: Comentario de resumen en el PR
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- erp-ci-summary -->';
+            let body = fs.existsSync('artifacts/ci-summary.md')
+              ? fs.readFileSync('artifacts/ci-summary.md', 'utf8')
+              : `${marker}\n_No se generó el resumen._`;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const limit = 60000;
+            if (body.length > limit) {
+              body = body.slice(0, limit) + `\n\n_(Resumen truncado: ver la ejecución completa.)_`;
+            }
+            body += `\n\n[Ejecución y artefactos](${runUrl})`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Job separado: márquelo como obligatorio en la protección de la rama main (Settings → Rules).
+  architecture:
+    name: Pruebas de arquitectura
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Caché de NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Pruebas de arquitectura
+        run: |
+          dotnet test --project tests/Erp.ArchitectureTests -c "$CONFIGURATION" -p:TreatWarningsAsErrors=true \
+            --results-directory artifacts/architecture-results \
+            --report-xunit-markdown --report-xunit-markdown-filename architecture.md
+
+      - name: Resumen
+        if: ${{ !cancelled() }}
+        run: cat artifacts/architecture-results/architecture.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Frontend. Mientras web/ no tenga package.json el job pasa sin ejecutar nada.
+  web:
+    name: Frontend (web/)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: ¿Existe el frontend?
+        id: detect
+        working-directory: .
+        run: |
+          if [ -f web/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT";
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "web/package.json no existe: se omite el frontend." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version: "24" # LTS
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: npm ci
+        if: steps.detect.outputs.present == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.detect.outputs.present == 'true'
+        run: npm run typecheck
+
+      - name: Pruebas
+        if: steps.detect.outputs.present == 'true'
+        run: npm run test
+
+      # El cliente tipado (src/shared/api/schema.gen.ts) debe corresponder al OpenAPI versionado de Erp.Api.
+      - name: Cliente de Api al día
+        if: steps.detect.outputs.present == 'true'
+        run: npm run gen:api:ts -- --check
+
+  # ---------------------------------------------------------------------------------------------------------------
+  dependency-audit:
+    name: Dependencias vulnerables
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Caché de NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # La auditoría de NuGet en restore ya falla con cualquier severidad (warnings como errores); este paso
+      # lista también las transitivas y falla explícitamente en severidad alta o crítica.
+      - name: NuGet (dotnet list package --vulnerable)
+        run: |
+          dotnet restore Erp.sln -p:NuGetAudit=false
+          dotnet list Erp.sln package --vulnerable --include-transitive --format json > vulnerable.json
+          jq -r '[.projects[] | .path as $proj | .frameworks[]? | (.topLevelPackages[]?, .transitivePackages[]?)
+                  | . as $p | .vulnerabilities[]?
+                  | {project: ($proj | split("/") | last), id: $p.id, version: $p.resolvedVersion, severity, advisoryurl}]
+                 | unique_by(.id, .version, .advisoryurl)' vulnerable.json > findings.json
+          count=$(jq 'length' findings.json)
+          high=$(jq '[.[] | select(.severity == "High" or .severity == "Critical")] | length' findings.json)
+          {
+            echo "### Paquetes NuGet vulnerables: $count (altas/críticas: $high)"
+            jq -r '.[] | "- \(.severity): \(.id) \(.version) (\(.project)) \(.advisoryurl)"' findings.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.[] | "::warning::\(.severity): \(.id) \(.version) \(.advisoryurl)"' findings.json
+          if [ "$high" -gt 0 ]; then echo "::error::Hay $high paquetes NuGet con vulnerabilidades altas o críticas."; exit 1; fi
+
+      - name: npm audit (producción, severidad alta)
+        run: |
+          if [ ! -f web/package.json ]; then echo "web/package.json no existe: se omite npm audit."; exit 0; fi
+          cd web
+          npm audit --omit=dev --audit-level=high
+
+  # ---------------------------------------------------------------------------------------------------------------
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: ¿Hay código que analizar?
+        id: detect
+        run: |
+          if [ "${{ matrix.language }}" = "javascript-typescript" ] && \
+             [ -z "$(git ls-files 'web/*.ts' 'web/*.tsx' 'web/*.js' 'web/*.jsx' 'web/*.mjs' 'web/*.cjs')" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Sin código TypeScript/JavaScript en web/: se omite CodeQL para ese lenguaje." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: matrix.language == 'csharp'
+        with:
+          global-json-file: global.json
+
+      - name: Inicializar CodeQL
+        if: steps.detect.outputs.present == 'true'
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-and-quality
+
+      - name: Compilar para CodeQL
+        if: steps.detect.outputs.present == 'true' && matrix.build-mode == 'manual'
+        run: dotnet build Erp.sln -c "$CONFIGURATION"
+
+      - name: Analizar
+        if: steps.detect.outputs.present == 'true'
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # gitleaks (MIT) como binario verificado por checksum; la acción oficial exige licencia para organizaciones.
+  secrets:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historial completo: un secreto borrado en un commit posterior sigue expuesto
+
+      - name: Instalar gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Escanear el historial
+        run: |
+          "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner \
+            --report-format sarif --report-path gitleaks.sarif
+
+      - name: Publicar hallazgos en Code scanning
+        if: ${{ failure() && hashFiles('gitleaks.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: gitleaks.sarif
+          category: gitleaks
