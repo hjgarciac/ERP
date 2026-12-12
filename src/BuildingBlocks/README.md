@@ -21,4 +21,5 @@ Reglas:
 | Validación | `AbstractValidator<T>` en el módulo (se registra solo) y `.WithValidation<T>()` en el endpoint. |
 | Listas | `Keyset.For<T>().Descending(...).Unique(x => x.Id)` con `ToCursorPageAsync` (EF Core) o `QueryCursorPageAsync` (Dapper). |
 | Concurrencia en maestros | `UseXminConcurrency()` en la configuración; `GetVersion` al leer y `ExpectVersion` al editar → 409 `concurrency.conflict`. |
+| Migración que rompe la versión anterior | Primero agregar y en otra entrega quitar. Al quitar, `[ContractMigration("desde qué versión no se usa")]`; sin él, las pruebas de arquitectura la rechazan. |
 | Tabla particionada por mes | En la migración: `PARTITION BY RANGE`, `EnableTenantRowLevelSecurity` y `EnableMonthlyPartitions`. Erp.Worker crea las particiones con 3 meses de margen. |

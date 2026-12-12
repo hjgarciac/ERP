@@ -58,4 +58,27 @@ public sealed class ArchitectureRulesSelfTests
         violations.ShouldContain(v => v.StartsWith("CreatesTenantTableWithoutPolicy: \"demo\".\"leaky\" sin ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY, pol", StringComparison.Ordinal));
         violations.ShouldContain("AddsTenantColumnWithRlsButNotForced: \"demo\".\"half\" sin FORCE ROW LEVEL SECURITY");
     }
+
+    [Fact]
+    public void Migration_compatibility_rule_flags_breaking_changes_unless_they_are_declared()
+    {
+        const string fixtures = "Erp.ArchitectureTests.Fixtures.CompatibilityMigrations";
+
+        var violations = MigrationCompatibilityRules.FindIncompatible(
+            typeof(ArchitectureRulesSelfTests).Assembly, t => t.Namespace == fixtures);
+
+        violations.ShouldBe(
+        [
+            "BreaksWithOperations: borra la tabla demo.gone",
+            "BreaksWithOperations: borra la columna demo.t.gone",
+            "BreaksWithOperations: renombra la columna demo.t.before",
+            "BreaksWithOperations: agrega la columna obligatoria sin valor por defecto demo.t.required",
+            "BreaksWithOperations: vuelve obligatoria demo.t.strict",
+            "BreaksWithOperations: cambia el tipo de demo.t.wider",
+            "BreaksWithSql: SQL «drop table demo.gone»",
+            "BreaksWithSql: SQL «RENAME COLUMN before TO after»",
+            "BreaksWithSql: SQL «ALTER COLUMN strict SET NOT NULL»",
+            "BreaksWithSql: SQL «ADD COLUMN required integer NOT NULL»",
+        ], ignoreOrder: true);
+    }
 }
