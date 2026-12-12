@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Messaging;
+using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Support;
@@ -23,7 +24,7 @@ namespace Erp.IntegrationTests.Identity;
 /// Erp.Api con catálogo, shards y fichas de usuario reales. Son de prueba la clave que firma los tokens, el proveedor de
 /// identidad (en memoria) y la publicación de eventos (se anotan; el outbox se prueba en Messaging/).
 /// </summary>
-public sealed class IdentityApiFactory(PostgresFixture fixture) : ApiFactory
+public sealed class IdentityApiFactory(PostgresFixture fixture, TenantSessionMode sessionMode = TenantSessionMode.Session) : ApiFactory
 {
     internal FakeIdentityProvider Provider { get; } = new();
 
@@ -33,6 +34,7 @@ public sealed class IdentityApiFactory(PostgresFixture fixture) : ApiFactory
     {
         base.ConfigureWebHost(builder);
         builder.UseSetting("ConnectionStrings:Platform", fixture.CatalogAppConnectionString);
+        builder.UseSetting($"{TenantConnectionOptions.SectionName}:{nameof(TenantConnectionOptions.SessionMode)}", sessionMode.ToString());
     }
 
     protected override void ConfigureTestServices(IServiceCollection services)
