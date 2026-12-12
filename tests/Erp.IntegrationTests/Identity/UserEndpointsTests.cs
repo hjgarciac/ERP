@@ -405,7 +405,7 @@ public sealed class UserEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         return await client.SendAsync(request, Ct);
     }
 
-    /// <summary>Un rol como los de P08: puede invitar sin ser administrador.</summary>
+    /// <summary>Un rol que puede invitar sin ser administrador.</summary>
     private sealed class InviteOnly : IPermissionResolver
     {
         public Task<IReadOnlyCollection<PermissionGrant>> GetGrantsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>

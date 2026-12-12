@@ -11,7 +11,9 @@
     "forbidden": "You do not have access to this resource.",
     "permission_denied": "You lack the permission required for this action.",
     "plan_feature_disabled": "Your plan does not include this feature.",
-    "scope_denied": "You do not have access to this company, branch or warehouse."
+    "scope_denied": "You do not have access to this company, branch or warehouse.",
+    "limit_exceeded": "This exceeds the maximum allowed by your role.",
+    "creator_cannot_approve": "Whoever creates a document cannot approve it: someone else must."
   },
   "user": {
     "blocked": "Your user is blocked. Contact your organization's administrator.",
@@ -45,7 +47,27 @@
       "invitation_too_soon": "The invitation was just sent. Wait a minute before resending it.",
       "cannot_block_self": "You cannot block your own user.",
       "administrator_required": "Only an administrator can invite another administrator.",
-      "last_administrator": "This is the only active administrator: invite another one before blocking them."
+      "last_administrator": "This is the only active administrator: give that role to someone else first."
+    },
+    "role": {
+      "name_invalid": "Enter the role name (100 characters at most).",
+      "description_too_long": "The description is too long.",
+      "permission_unknown": "One of the permissions no longer exists. Reload the page.",
+      "limit_invalid": "Check the limits: percentages go from 0 to 100 and amounts need a three-letter currency.",
+      "scope_invalid": "The company, branch or warehouse does not exist.",
+      "administrator_scope": "Administrators manage the whole organization: no scope can be set.",
+      "not_found": "The role does not exist.",
+      "assignment_not_found": "The user no longer had that role.",
+      "name_taken": "There is already a role with that name.",
+      "in_use": "Some users have this role. Remove it from them before deleting it.",
+      "already_assigned": "The user already has that role with that scope.",
+      "predefined": "Predefined roles cannot be changed. Duplicate it to customize it.",
+      "administrator_required": "Only an administrator can give or take this role.",
+      "exceeds_own_access": "You cannot give more access than you have.",
+      "own_access": "You cannot change your own access. Ask an administrator."
+    },
+    "segregation": {
+      "resource_not_found": "That document type does not exist."
     },
     "session": {
       "not_found": "The session had already ended.",

@@ -119,8 +119,8 @@ public static class AuthenticationExtensions
             .SetFallbackPolicy(tenantUser);
 
         // Permiso modulo.recurso.accion + derecho del plan + alcance de datos. Las asignaciones las resuelve el
-        // módulo de plataforma registrando IPermissionResolver/IPlanEntitlements; mientras tanto se niega todo.
-        services.TryAddSingleton<PermissionCatalog>();
+        // módulo de identidad registrando IPermissionResolver/IPlanEntitlements; sin él se niega todo.
+        services.AddErpAccessControl();
         services.TryAddScoped<IPermissionResolver, FailClosedAccess>();
         services.TryAddScoped<ITenantUserResolver, FailClosedAccess>();
         services.TryAddScoped<IPlanEntitlements, FailClosedAccess>();

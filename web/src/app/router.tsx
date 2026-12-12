@@ -71,6 +71,23 @@ const userDetailRoute = createRoute({
   path: '/admin/users/$userId',
   component: lazyRouteComponent(() => import('@/features/identity/UserDetailPage'), 'UserDetailPage'),
 });
+const rolesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/roles',
+  component: lazyRouteComponent(() => import('@/features/identity/RolesPage'), 'RolesPage'),
+});
+const newRoleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/roles/new',
+  validateSearch: (search: Record<string, unknown>): { from?: string } =>
+    typeof search['from'] === 'string' ? { from: search['from'] } : {},
+  component: lazyRouteComponent(() => import('@/features/identity/RolePage'), 'NewRolePage'),
+});
+const roleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/roles/$roleId',
+  component: lazyRouteComponent(() => import('@/features/identity/RolePage'), 'RolePage'),
+});
 const securityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/security',
@@ -100,6 +117,9 @@ export const routeTree = rootRoute.addChildren([
     productsRoute,
     usersRoute,
     userDetailRoute,
+    rolesRoute,
+    newRoleRoute,
+    roleRoute,
     securityRoute,
     profileRoute,
     sessionsRoute,

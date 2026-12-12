@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { permissions, userSessions, useUser, useUserAction, type User, type UserAction } from './api';
 import { SessionList } from './SessionList';
+import { UserRoles } from './UserRoles';
 import { UserStatusBadge } from './UserStatusBadge';
 import { useMe, usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
@@ -113,6 +114,15 @@ function UserDetail({ user }: { user: User }) {
           {user.blockedAt ? <Row label={t('fields.blockedAt')}>{date(user.blockedAt)}</Row> : null}
         </dl>
       </Card>
+
+      {can(permissions.rolesRead) ? (
+        <Card aria-labelledby="user-roles">
+          <h2 id="user-roles" className="mb-3 font-semibold">
+            {t('access:assignments.title')}
+          </h2>
+          <UserRoles user={user} />
+        </Card>
+      ) : null}
 
       {can(permissions.sessionsRead) ? (
         <Card aria-labelledby="user-sessions">

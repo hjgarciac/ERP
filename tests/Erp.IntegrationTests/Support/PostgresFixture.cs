@@ -2,6 +2,7 @@ using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Support;
 using Erp.Migrator;
+using Erp.Modules.Identity.Contracts.Users;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -79,6 +80,9 @@ public sealed class PostgresFixture : IAsyncLifetime
         }
 
         _appServices = BuildAppServices(TenantSessionMode.Session);
+        // Lo que hace la Api al arrancar: los roles referencian la tabla de permisos.
+        await using var scope = _appServices.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<IPermissionCatalogSync>().SynchronizeAsync(CancellationToken.None)).ShouldBeEmpty();
     }
 
     public async ValueTask DisposeAsync()

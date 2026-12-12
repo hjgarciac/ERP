@@ -6,6 +6,7 @@
     "home": "Home",
     "products": "Products",
     "users": "Users",
+    "roles": "Roles",
     "security": "Security",
     "profile": "My profile",
     "sessions": "My sessions",
@@ -14,6 +15,7 @@
     "keywords": {
       "products": "items,articles,sku",
       "users": "people,invite,block,access",
+      "roles": "permissions,access,profiles",
       "security": "policy,two-step verification,2fa,mfa",
       "profile": "account,language,time zone",
       "sessions": "devices,sign out",

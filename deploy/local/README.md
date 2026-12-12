@@ -44,7 +44,9 @@ docker compose -f deploy/local/compose.yaml exec postgres psql -U postgres -d er
 
 Consola: http://localhost:8080/admin (usuario/clave `KEYCLOAK_ADMIN_*` de `.env`). El realm `erp` se importa de
 [keycloak/realm-erp.json](keycloak/realm-erp.json) en el primer arranque; los `${...}` del archivo se resuelven
-con variables de entorno del contenedor. Si cambias el JSON, aplica con `reset` (o bórralo en la consola).
+con variables de entorno del contenedor. En cada arranque [keycloak/start.sh](keycloak/start.sh) aplica al realm que ya existe
+los ajustes del archivo, los permisos de `erp-api` y los roles, clientes y usuarios que falten, sin borrar nada. Cambiar un cliente
+o un usuario que **ya existe** sigue necesitando la consola o `reset`. Si falla, el contenedor queda `unhealthy`; mira su log.
 
 - **`erp-web`**: cliente público, Authorization Code + PKCE `S256` obligatorio, sin password grant.
   Redirect/origen `KEYCLOAK_WEB_ORIGIN` (Vite, `http://localhost:5173`). Los access tokens llevan
@@ -66,8 +68,9 @@ con variables de entorno del contenedor. Si cambias el JSON, aplica con `reset` 
   `Platform:TestTenants:Enabled`). Ese endpoint crea el tenant e invita a su administrador: con `Erp.Worker` en
   marcha, le llega el correo a Mailpit con el enlace para definir su contraseña.
 - La cuenta de servicio de `erp-api` tiene `realm-management` `manage-users`/`view-users`/`query-users`/`view-events`.
-- El realm solo se importa con el volumen vacío: un entorno creado antes de estos cambios necesita `reset` (**borra todos
-  los datos locales**) y volver a correr el migrador. Sin eso no hay correo, ni eventos, ni acceso para `dev`.
+- Si la ficha de un usuario dice que el servicio de identidad no responde, vuelve a ejecutar `up`.
+- En un entorno creado antes de que el realm fijara el id de `dev`, ese usuario conserva su id antiguo en Keycloak. Si no puede
+  entrar al ERP, usa `reset` (**borra todos los datos locales**) y vuelve a correr el migrador.
 
 ## Observabilidad
 

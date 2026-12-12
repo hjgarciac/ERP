@@ -20,48 +20,73 @@ public sealed class KeycloakFixture : IAsyncLifetime
 {
     private const string ClientSecret = "secreto-de-prueba";
 
-    private readonly IContainer _container = new ContainerBuilder("quay.io/keycloak/keycloak:26.8.2")
+    public const string RealmPath = "/opt/keycloak/data/import/realm-erp.json";
+
+    private const string StartScriptPath = "/opt/keycloak/start.sh";
+
+    private readonly IContainer _container = Container(RealmFile);
+
+    private ServiceProvider? _services;
+
+    public static Guid DevelopmentTenant { get; } = Guid.NewGuid();
+
+    public static string StartScript => RepositoryFile("deploy", "local", "keycloak", "start.sh");
+
+    public static string RealmFile => RepositoryFile("deploy", "local", "keycloak", "realm-erp.json");
+
+    public string BaseUrl => UrlOf(_container);
+
+    internal IIdentityProvider Provider => ProviderOf(_services!);
+
+    internal KeycloakAdminClient Admin => _services!.GetRequiredService<KeycloakAdminClient>();
+
+    public static string UrlOf(IContainer container) => $"http://{container.Hostname}:{container.GetMappedPublicPort(8080)}";
+
+    /// <summary>Como el servicio <c>keycloak</c> de <c>deploy/local/compose.yaml</c>.</summary>
+    public static IContainer Container(string realmFile) => new ContainerBuilder("quay.io/keycloak/keycloak:26.8.2")
+        .WithEntrypoint("bash", StartScriptPath)
         .WithCommand("start-dev", "--import-realm")
         .WithEnvironment(new Dictionary<string, string>
         {
             ["KC_HEALTH_ENABLED"] = "true",
+            ["KC_BOOTSTRAP_ADMIN_USERNAME"] = "admin",
+            ["KC_BOOTSTRAP_ADMIN_PASSWORD"] = Guid.NewGuid().ToString("N"),
             ["KEYCLOAK_ERP_API_CLIENT_SECRET"] = ClientSecret,
             ["KEYCLOAK_DEV_USER_PASSWORD"] = Guid.NewGuid().ToString("N"),
             ["KEYCLOAK_DEV_SUPERADMIN_PASSWORD"] = Guid.NewGuid().ToString("N"),
-            ["KEYCLOAK_DEV_TENANT_ID"] = Guid.NewGuid().ToString(),
+            ["KEYCLOAK_DEV_TENANT_ID"] = DevelopmentTenant.ToString(),
             ["KEYCLOAK_WEB_ORIGIN"] = KeycloakBrowser.WebOrigin,
             ["KEYCLOAK_SMTP_HOST"] = "127.0.0.1",
             ["KEYCLOAK_SMTP_PORT"] = "1",
             ["KEYCLOAK_SMTP_FROM"] = "no-responder@example.test",
         })
-        .WithResourceMapping(FilePath.Of(RealmFile()), DirectoryPath.Of("/opt/keycloak/data/import/"))
+        .WithResourceMapping(File.ReadAllBytes(realmFile), FilePath.Of(RealmPath))
+        .WithResourceMapping(File.ReadAllBytes(StartScript), FilePath.Of(StartScriptPath))
         .WithPortBinding(8080, assignRandomHostPort: true)
-        .WithPortBinding(9000, assignRandomHostPort: true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(9000).ForPath("/health/ready")))
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("test", "-f", "/tmp/realm-synced"))
         .Build();
 
-    private ServiceProvider? _services;
+    internal static IIdentityProvider ProviderOf(IServiceProvider services) => services.GetRequiredService<IIdentityProvider>();
 
-    public string BaseUrl => $"http://{_container.Hostname}:{_container.GetMappedPublicPort(8080)}";
-
-    internal IIdentityProvider Provider => _services!.GetRequiredService<IIdentityProvider>();
-
-    internal KeycloakAdminClient Admin => _services!.GetRequiredService<KeycloakAdminClient>();
-
-    public async ValueTask InitializeAsync()
+    public static ServiceProvider Services(string baseUrl)
     {
-        await _container.StartAsync();
         var services = new ServiceCollection();
         services.AddHttpClient();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(Options.Create(new IdentityOptions
         {
-            KeycloakAdmin = { BaseUrl = BaseUrl, ClientSecret = ClientSecret },
+            KeycloakAdmin = { BaseUrl = baseUrl, ClientSecret = ClientSecret },
             Invitations = { WebUrl = KeycloakBrowser.WebOrigin + "/" },
         }));
         services.AddSingleton<KeycloakAdminClient>();
         services.AddSingleton<IIdentityProvider, KeycloakIdentityProvider>();
-        _services = services.BuildServiceProvider();
+        return services.BuildServiceProvider();
+    }
+
+    public async ValueTask InitializeAsync()
+    {
+        await _container.StartAsync();
+        _services = Services(BaseUrl);
     }
 
     public async ValueTask DisposeAsync()
@@ -74,7 +99,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
         await _container.DisposeAsync();
     }
 
-    private static string RealmFile()
+    public static string RepositoryFile(params string[] path)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Erp.sln")))
@@ -82,7 +107,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             directory = directory.Parent;
         }
 
-        return Path.Combine(directory.ShouldNotBeNull().FullName, "deploy", "local", "keycloak", "realm-erp.json");
+        return Path.Join([directory.ShouldNotBeNull().FullName, .. path]);
     }
 }
 

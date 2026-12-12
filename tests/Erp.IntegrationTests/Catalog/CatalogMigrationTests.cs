@@ -9,6 +9,7 @@ namespace Erp.IntegrationTests.Catalog;
 
 public sealed class CatalogMigrationTests(PostgresFixture fixture)
 {
+    // identity.permission es la copia del catálogo de permisos declarado en código, igual para todos los tenants.
     private const string TablesSql = """
         SELECT c.relname,
                c.relrowsecurity,
@@ -20,6 +21,7 @@ public sealed class CatalogMigrationTests(PostgresFixture fixture)
           FROM pg_class c
           JOIN pg_namespace n ON n.oid = c.relnamespace
          WHERE n.nspname = @schema AND c.relkind = 'r' AND c.relname <> @history
+           AND (n.nspname, c.relname) <> ('identity', 'permission')
         """;
 
     private const string IndexesSql = """
@@ -30,6 +32,7 @@ public sealed class CatalogMigrationTests(PostgresFixture fixture)
           JOIN pg_namespace n ON n.oid = tc.relnamespace
           JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
          WHERE n.nspname = @schema AND tc.relname <> @history
+           AND (n.nspname, tc.relname) <> ('identity', 'permission')
         """;
 
     [Fact]

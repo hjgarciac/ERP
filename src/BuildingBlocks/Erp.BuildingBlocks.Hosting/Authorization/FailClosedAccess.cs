@@ -4,8 +4,8 @@ using Erp.BuildingBlocks.Identity;
 namespace Erp.BuildingBlocks.Hosting.Authorization;
 
 /// <summary>
-/// Implementación por defecto mientras no exista el módulo de plataforma: ningún permiso y ningún derecho de plan.
-/// Todo endpoint con permiso responde 403 (cerrado por defecto); el módulo de plataforma la reemplaza.
+/// Implementación por defecto sin módulo de identidad: ningún permiso y ningún derecho de plan.
+/// Todo endpoint con permiso responde 403 (cerrado por defecto); el módulo de identidad la reemplaza.
 /// </summary>
 internal sealed class FailClosedAccess : IPermissionResolver, IPlanEntitlements, ITenantUserResolver
 {

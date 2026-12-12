@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Modules;
+using Erp.Modules.Identity.Contracts.Users;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -59,6 +60,18 @@ internal static class MigratorProgram
         if (!report.Succeeded)
         {
             return 1;
+        }
+
+        if (command == MigrationCommand.Up)
+        {
+            // También lo hace la Api al arrancar; aquí cubre los shards que se añaden con ella ya en marcha.
+            await using var scope = host.Services.CreateAsyncScope();
+            var failed = await scope.ServiceProvider.GetRequiredService<IPermissionCatalogSync>().SynchronizeAsync(cancellation.Token);
+            if (failed.Count > 0)
+            {
+                Console.WriteLine($"No se pudo sincronizar el catálogo de permisos en: {string.Join(", ", failed)}.");
+                return 1;
+            }
         }
 
         if (command == MigrationCommand.Up &&

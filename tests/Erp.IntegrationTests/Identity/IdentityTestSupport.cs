@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
+using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Persistence;
@@ -17,6 +18,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using StackExchange.Redis;
 
 namespace Erp.IntegrationTests.Identity;
 
@@ -24,7 +26,13 @@ namespace Erp.IntegrationTests.Identity;
 /// Erp.Api con catálogo, shards y fichas de usuario reales. Son de prueba la clave que firma los tokens, el proveedor de
 /// identidad (en memoria) y la publicación de eventos (se anotan; el outbox se prueba en Messaging/).
 /// </summary>
-public sealed class IdentityApiFactory(PostgresFixture fixture, TenantSessionMode sessionMode = TenantSessionMode.Session) : ApiFactory
+/// <param name="redis">Cadena de conexión; sin ella no hay caché de permisos y se leen siempre de la base.</param>
+/// <param name="withTestingModule">Añade <see cref="TestingModule"/>, con su funcionalidad incluida en el plan.</param>
+public sealed class IdentityApiFactory(
+    PostgresFixture fixture,
+    TenantSessionMode sessionMode = TenantSessionMode.Session,
+    string? redis = null,
+    bool withTestingModule = false) : ApiFactory
 {
     internal FakeIdentityProvider Provider { get; } = new();
 
@@ -45,6 +53,23 @@ public sealed class IdentityApiFactory(PostgresFixture fixture, TenantSessionMod
         services.AddScoped<ITenantShardResolver>(sp => sp.GetRequiredService<CatalogTenantShardResolver>());
         services.RemoveAll<ITenantUserResolver>();
         services.AddScoped<ITenantUserResolver>(sp => sp.GetRequiredService<TenantUserResolver>());
+        services.RemoveAll<IPermissionResolver>();
+        services.AddScoped<IPermissionResolver>(sp => sp.GetRequiredService<EffectivePermissions>());
+        services.RemoveAll<IConnectionMultiplexer>();
+        if (redis is not null)
+        {
+            services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redis));
+        }
+
+        if (withTestingModule)
+        {
+            TestingModule.AddTo(services);
+            var access = new InMemoryAccess();
+            access.EnableEverything();
+            services.RemoveAll<IPlanEntitlements>();
+            services.AddSingleton<IPlanEntitlements>(access);
+        }
+
         services.RemoveAll<IIdentityProvider>();
         services.AddSingleton<IIdentityProvider>(Provider);
         services.RemoveAll<IIntegrationEventPublisher>();

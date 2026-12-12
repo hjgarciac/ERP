@@ -24,8 +24,14 @@ public sealed class CatalogModule : IModule
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICatalogProductsApi, CatalogProductsApi>();
         services.AddPermissions(Name,
-            new PermissionDefinition(CatalogPermissions.ProductsRead, "permissions.catalog.products.read", PlanFeature),
-            new PermissionDefinition(CatalogPermissions.ProductsWrite, "permissions.catalog.products.write", PlanFeature));
+            new PermissionDefinition(CatalogPermissions.ProductsRead, "permissions.catalog.products.read", PlanFeature)
+            {
+                DefaultRoles = [DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant],
+            },
+            new PermissionDefinition(CatalogPermissions.ProductsWrite, "permissions.catalog.products.write", PlanFeature)
+            {
+                DefaultRoles = [DefaultRoles.Purchasing],
+            });
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapCatalogEndpoints();

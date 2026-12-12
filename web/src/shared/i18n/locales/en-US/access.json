@@ -1,0 +1,148 @@
+{
+  "modules": {
+    "catalog": "Catalog",
+    "identity": "Users and security"
+  },
+  "resources": {
+    "catalog": {
+      "products": "Products"
+    },
+    "identity": {
+      "users": "Users",
+      "roles": "Roles",
+      "sessions": "Sessions",
+      "policy": "Security policy"
+    }
+  },
+  "actions": {
+    "read": "View",
+    "write": "Edit",
+    "invite": "Invite",
+    "manage": "Manage",
+    "assign": "Assign",
+    "revoke": "Close"
+  },
+  "permissions": {
+    "catalog": {
+      "products": {
+        "read": "View products",
+        "write": "Create and edit products"
+      }
+    },
+    "identity": {
+      "users": {
+        "read": "View users",
+        "invite": "Invite users",
+        "manage": "Block and activate users"
+      },
+      "roles": {
+        "read": "View roles and who has them",
+        "manage": "Create, change and delete roles",
+        "assign": "Give roles to users and take them away"
+      },
+      "sessions": {
+        "read": "View users' sessions",
+        "revoke": "Close users' sessions"
+      },
+      "policy": {
+        "read": "View the security policy",
+        "manage": "Change the security policy"
+      }
+    }
+  },
+  "limits": {
+    "discount": {
+      "max_percent": "Maximum discount (%)"
+    },
+    "approval": {
+      "max_amount": "Maximum approval amount"
+    }
+  },
+  "predefined": {
+    "administrator": {
+      "name": "Administrator",
+      "description": "Every permission, including user and role administration."
+    },
+    "seller": {
+      "name": "Seller",
+      "description": "Sells and views what is needed to do so."
+    },
+    "warehouse_keeper": {
+      "name": "Warehouse keeper",
+      "description": "Receives, ships and controls stock."
+    },
+    "purchasing": {
+      "name": "Purchasing",
+      "description": "Buys from suppliers and maintains the catalog."
+    },
+    "accountant": {
+      "name": "Accountant",
+      "description": "Views and processes accounting information."
+    },
+    "read_only": {
+      "name": "Read only",
+      "description": "Views the business modules without changing anything."
+    }
+  },
+  "scope": {
+    "tenant": "Whole organization",
+    "company": "Company",
+    "branch": "Branch",
+    "warehouse": "Warehouse"
+  },
+  "matrix": {
+    "resource": "Resource",
+    "all": "All {{module}} permissions",
+    "count": "{{selected}} of {{total}}",
+    "notInPlan": "Not included in your plan",
+    "wholeTenant": "Only applies when the role is assigned to the whole organization."
+  },
+  "roles": {
+    "title": "Roles",
+    "description": "What each person can do. Changes apply immediately.",
+    "back": "Back to roles",
+    "new": "New role",
+    "own": "Roles of your organization",
+    "predefined": "Predefined roles",
+    "predefinedHelp": "They update themselves when new features appear. To customize one, duplicate it.",
+    "predefinedReadOnly": "This role is predefined and cannot be changed. Duplicate it to customize it.",
+    "exportFileName": "roles",
+    "data": "Role details",
+    "name": "Name",
+    "descriptionField": "Description",
+    "permissions": "Permissions",
+    "limits": "Value limits",
+    "limitsHelp": "How far someone with this role can go. Empty means no limit.",
+    "noLimit": "No limit",
+    "currency": "Currency",
+    "currencyOf": "Currency of {{limit}}",
+    "copyOf": "Copy of {{name}}",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "deleteTitle": "Delete the role {{name}}?",
+    "deleteDescription": "This cannot be undone.",
+    "deleted": "Role {{name}} deleted.",
+    "saved": "Role {{name}} saved."
+  },
+  "assignments": {
+    "title": "Roles",
+    "empty": "No roles: they can only see their own account.",
+    "role": "Role",
+    "scope": "Scope",
+    "actions": "Actions",
+    "assign": "Assign role",
+    "assignDescription": "{{name}} will be able to do what the role allows from that moment.",
+    "chooseRole": "Choose a role",
+    "scopeHelp": "For several branches, assign the role once in each.",
+    "administratorScope": "Administrators manage the whole organization.",
+    "scopeId": "Identifier",
+    "scopeIdHelp": "Unique identifier (UUID) of the company, branch or warehouse. Later you will pick it from a list.",
+    "submit": "Assign",
+    "assigned": "Role assigned.",
+    "remove": "Remove",
+    "removeLabel": "Remove {{role}} ({{scope}})",
+    "removeTitle": "Remove the role {{role}} from {{name}}?",
+    "removeDescription": "They will immediately lose what only this role allows.",
+    "removed": "Role removed."
+  }
+}

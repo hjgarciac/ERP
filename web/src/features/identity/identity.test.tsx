@@ -1,17 +1,15 @@
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AuthContext, type AuthContextProps } from 'react-oidc-context';
 import type { Session, User } from './api';
-import { routeTree } from '@/app/router';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import i18n from '@/shared/i18n';
 import { regionalStore } from '@/shared/i18n/regional';
-import { renderWithProviders } from '@/test/render';
-import { createQueryClient } from '@/shared/api/queryClient';
+import { mockApi as mockApiAs, problem, renderApp, type Handler } from '@/test/app';
+import enAccess from '@/shared/i18n/locales/en-US/access.json';
 import enErrors from '@/shared/i18n/locales/en-US/errors.json';
 import enIdentity from '@/shared/i18n/locales/en-US/identity.json';
 import enCommon from '@/shared/i18n/locales/en-US/common.json';
+import esAccess from '@/shared/i18n/locales/es-CO/access.json';
 import esErrors from '@/shared/i18n/locales/es-CO/errors.json';
 import esIdentity from '@/shared/i18n/locales/es-CO/identity.json';
 import esCommon from '@/shared/i18n/locales/es-CO/common.json';
@@ -60,45 +58,7 @@ const session = (id: string, isCurrent: boolean): Session => ({
   isCurrent,
 });
 
-type Handler = (request: { body: unknown; url: URL; key: string | null }) => [status: number, body?: unknown];
-
-/** Api simulada a nivel de fetch: se prueba también el cliente HTTP. Las rutas no declaradas fallan la prueba. */
-function mockApi(routes: Record<string, Handler>) {
-  const calls: string[] = [];
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const request = input as Request;
-    const url = new URL(request.url);
-    const route = `${request.method} ${url.pathname.replace('/api/v1', '')}`;
-    calls.push(route + url.search);
-    const handler = routes[route] ?? (route === 'GET /me' ? (): [number, unknown] => [200, me] : undefined);
-    if (!handler) throw new Error(`Ruta no simulada: ${route}`);
-    const text = request.method === 'GET' ? '' : await request.text();
-    const [status, body] = handler({ body: text ? (JSON.parse(text) as unknown) : null, url, key: request.headers.get('Idempotency-Key') });
-    return new Response(body === undefined ? null : JSON.stringify(body), {
-      status,
-      headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' },
-    });
-  });
-  return calls;
-}
-
-function renderApp(path: string) {
-  const queryClient = createQueryClient({ onUnauthorized: () => undefined });
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-    context: { auth: { isAuthenticated: true }, queryClient },
-  });
-  renderWithProviders(
-    <AuthContext.Provider value={{ isAuthenticated: true, isLoading: false, user: null } as unknown as AuthContextProps}>
-      <RouterProvider router={router} />
-    </AuthContext.Provider>,
-    queryClient,
-  );
-  return router;
-}
-
-const problem = (status: number, code: string, extra: object = {}): [number, unknown] => [status, { status, code, title: code, ...extra }];
+const mockApi = (routes: Record<string, Handler>) => mockApiAs(me, routes);
 
 describe('usuarios', () => {
   it('lista los usuarios pidiendo a la Api el orden y los filtros', async () => {
@@ -279,6 +239,7 @@ it('los dos idiomas tienen las mismas claves', () => {
     [esIdentity, enIdentity],
     [esErrors, enErrors],
     [esCommon, enCommon],
+    [esAccess, enAccess],
   ]) {
     expect(keys(en).sort()).toEqual(keys(es).sort());
   }

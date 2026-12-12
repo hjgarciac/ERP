@@ -46,7 +46,8 @@ public sealed class AppUser : TenantOwnedAggregateRoot<Guid>
     public string TimeZone { get; private set; }
 
     /// <summary>
-    /// Administrador del tenant: puede usar los permisos de este módulo. Provisional hasta que existan los roles (P08).
+    /// Administrador del tenant: tiene todos los permisos. Es el rol predefinido de administrador, guardado en la ficha
+    /// para poder bloquear a la vez las filas de todos y no dejar al tenant sin ninguno.
     /// </summary>
     public bool IsAdministrator { get; private set; }
 
@@ -153,6 +154,9 @@ public sealed class AppUser : TenantOwnedAggregateRoot<Guid>
         ActivatedAt = now;
         return true;
     }
+
+    /// <summary>Quien llama comprueba que quede otro administrador activo.</summary>
+    public void SetAdministrator(bool administrator) => IsAdministrator = administrator;
 
     public void ChangePreferences(UserPreferences preferences)
     {
