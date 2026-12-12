@@ -8,6 +8,20 @@ public interface IIdentityUsersApi
     /// Repetirlo con el mismo <see cref="TenantAdministrator.Subject"/> no hace nada. Devuelve el id de la ficha.
     /// </summary>
     Task<Guid> RegisterAdministratorAsync(TenantAdministrator administrator, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Para un tenant sin ninguna ficha, creado antes de que existieran: registra como administrador la única cuenta que
+    /// tenga en el proveedor de identidad. Si hay varias no elige, porque daría permisos de administrador a ciegas.
+    /// </summary>
+    Task<AdministratorLinkOutcome> LinkExistingAdministratorAsync(CancellationToken cancellationToken);
+}
+
+public enum AdministratorLinkOutcome
+{
+    AlreadyHasUsers = 1,
+    Linked = 2,
+    NoAccount = 3,
+    Ambiguous = 4,
 }
 
 /// <param name="Subject">Id de la cuenta en el proveedor de identidad (claim <c>sub</c>).</param>

@@ -207,6 +207,14 @@ internal sealed class FakeIdentityProvider : IIdentityProvider
     public Task<Guid?> FindTenantAsync(Guid subject, CancellationToken cancellationToken) =>
         Task.FromResult(Accounts.TryGetValue(subject, out var account) ? account.Account.TenantId : (Guid?)null);
 
+    public Task<IReadOnlyList<ExistingAccount>> ListEnabledAccountsAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        ThrowIfDown();
+        return Task.FromResult<IReadOnlyList<ExistingAccount>>([.. Accounts
+            .Where(a => a.Value.Account.TenantId == tenantId && a.Value.State is not { Enabled: false })
+            .Select(a => new ExistingAccount(a.Key, a.Value.Account.Email, a.Value.Account.FirstName, a.Value.Account.LastName))]);
+    }
+
     private void ThrowIfDown()
     {
         if (Down)

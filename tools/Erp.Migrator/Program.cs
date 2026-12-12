@@ -7,18 +7,21 @@ namespace Erp.Migrator;
 
 /// <summary>
 /// Herramienta de migraciones: se ejecuta aparte, nunca al arrancar la app.
-/// Uso: <c>dotnet run --project tools/Erp.Migrator -- up | status [--parallelism N] [--max-attempts N]</c>.
+/// Uso: <c>dotnet run --project tools/Erp.Migrator -- up | status [--parallelism N] [--max-attempts N]</c>, o
+/// <c>link-administrators</c> (<see cref="AdministratorLinker"/>).
 /// Aplica primero la base de plataforma (catálogo) y luego todos los shards registrados en ella.
 /// (Clase explícita en lugar de instrucciones de nivel superior: el <c>Program</c> generado chocaría con el de Erp.Api
 /// en los proyectos de prueba que referencian ambos.)
 /// </summary>
 internal static class MigratorProgram
 {
+    private const string LinkAdministrators = "link-administrators";
+
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length == 0 || args[0] is not ("up" or "status"))
+        if (args.Length == 0 || args[0] is not ("up" or "status" or LinkAdministrators))
         {
-            Console.WriteLine("Uso: Erp.Migrator up | status [--parallelism N] [--max-attempts N]");
+            Console.WriteLine("Uso: Erp.Migrator up | status [--parallelism N] [--max-attempts N] | link-administrators");
             return args.Length == 0 || args[0] is "help" or "--help" ? 0 : 1;
         }
 
@@ -44,6 +47,12 @@ internal static class MigratorProgram
             e.Cancel = true;
             cancellation.Cancel();
         };
+
+        if (args[0] == LinkAdministrators)
+        {
+            var results = await host.Services.GetRequiredService<AdministratorLinker>().RunAsync(cancellation.Token);
+            return AdministratorLinker.Write(results, Console.Out) ? 0 : 1;
+        }
 
         var report = await host.Services.GetRequiredService<MigrationRunner>().RunAsync(command, cancellation.Token);
         MigrationReportWriter.Write(report, Console.Out);

@@ -36,9 +36,14 @@ internal interface IIdentityProvider
 
     /// <summary>Tenant de una cuenta; <c>null</c> si no existe o no es de ninguno (operadores de plataforma).</summary>
     Task<Guid?> FindTenantAsync(Guid subject, CancellationToken cancellationToken);
+
+    /// <summary>Cuentas habilitadas de un tenant. Pensado para tenants con muy pocas: no pagina (máximo 100).</summary>
+    Task<IReadOnlyList<ExistingAccount>> ListEnabledAccountsAsync(Guid tenantId, CancellationToken cancellationToken);
 }
 
 internal sealed record NewAccount(Guid TenantId, string Email, string FirstName, string LastName, string Language);
+
+internal sealed record ExistingAccount(Guid Subject, string Email, string FirstName, string LastName);
 
 /// <summary>Lo que el ERP decide sobre una cuenta.</summary>
 internal sealed record AccountState(bool Enabled, string Language, bool MfaRequired);

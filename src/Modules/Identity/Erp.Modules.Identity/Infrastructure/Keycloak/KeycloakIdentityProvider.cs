@@ -151,6 +151,23 @@ internal sealed class KeycloakIdentityProvider(KeycloakAdminClient admin, IOptio
     public async Task<Guid?> FindTenantAsync(Guid subject, CancellationToken cancellationToken) =>
         await FindUserAsync(subject, cancellationToken) is { } user ? TenantOf(user) : null;
 
+    public async Task<IReadOnlyList<ExistingAccount>> ListEnabledAccountsAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        using var response = await admin.SendAsync(
+            HttpMethod.Get, $"users?q={TenantAttribute}:{tenantId}&enabled=true&briefRepresentation=false&max=100", null, cancellationToken);
+        EnsureSuccess("list-users", response);
+        var users = await KeycloakAdminClient.ReadAsync<JsonArray>(response, cancellationToken);
+
+        // Se comprueba aquí también: de esto depende a quién se da acceso al tenant.
+        return [.. users.OfType<JsonObject>()
+            .Where(u => TenantOf(u) == tenantId && ((bool?)u["enabled"] ?? false))
+            .Select(u => new ExistingAccount(
+                Guid.Parse((string)u["id"]!),
+                (string?)u["email"] ?? string.Empty,
+                (string?)u["firstName"] ?? string.Empty,
+                (string?)u["lastName"] ?? string.Empty))];
+    }
+
     /// <summary>Keycloak traduce por idioma, sin región (<c>es-CO</c> → <c>es</c>).</summary>
     private static string LocaleOf(string language) => language.Split('-')[0];
 

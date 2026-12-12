@@ -14,6 +14,7 @@ public static class MigratorServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<MigrationRunner>();
         services.AddSingleton<DevelopmentTenantSeeder>();
+        services.AddSingleton<AdministratorLinker>();
         return services;
     }
 }

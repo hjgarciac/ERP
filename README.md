@@ -76,6 +76,15 @@ dotnet run --project tools/Erp.Migrator -- up      # o: -- status
 
 En Development crea además el tenant de desarrollo con el usuario `dev` como administrador.
 
+Si hay tenants creados antes de que existieran las fichas de usuario, su administrador recibe 403. Una sola vez, con
+`Identity:KeycloakAdmin` configurado:
+
+```bash
+dotnet run --project tools/Erp.Migrator -- link-administrators
+```
+
+Registra la única cuenta habilitada de cada tenant sin usuarios. Si hay varias no elige: lo indica y termina con error.
+
 ### 3. Backend
 
 ```bash
