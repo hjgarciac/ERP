@@ -18,3 +18,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0008](0008-paquetes-localizacion-pais.md) | Paquetes de localización por país | Aceptado |
 | [0009](0009-facturacion-electronica-co-proveedor.md) | Facturación electrónica Colombia vía proveedor tecnológico | Aceptado |
 | [0010](0010-contabilidad-exportacion-mvp.md) | Contabilidad: exportación en MVP, asientos en fase 2 | Aceptado |
+| [0011](0011-autorizacion-roles-alcance.md) | Roles, alcance y segregación de funciones | Propuesto |

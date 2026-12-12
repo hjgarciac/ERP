@@ -37,17 +37,10 @@ internal interface ISecurityPolicyRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Roles de un usuario, para la política de segundo factor por rol. Lo completará el módulo de roles (P08).</summary>
+/// <summary>Roles de un usuario, para la política de segundo factor por rol.</summary>
 internal interface IUserRoleReader
 {
     Task<IReadOnlyCollection<Guid>> GetRoleIdsAsync(Guid userId, CancellationToken cancellationToken);
-}
-
-/// <summary>Aún no hay roles.</summary>
-internal sealed class NoRoles : IUserRoleReader
-{
-    public Task<IReadOnlyCollection<Guid>> GetRoleIdsAsync(Guid userId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyCollection<Guid>>([]);
 }
 
 /// <summary>Olvida lo que este proceso recuerda del acceso de un usuario, para que un cambio se note en la siguiente petición.</summary>

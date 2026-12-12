@@ -2,6 +2,7 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
+using Erp.Modules.Identity.Application.Access;
 using Erp.Modules.Identity.Application.Events;
 using Erp.Modules.Identity.Application.IdentityProvider;
 using Erp.Modules.Identity.Application.Security;
@@ -13,10 +14,12 @@ using Erp.Modules.Identity.Infrastructure.Keycloak;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using StackExchange.Redis;
 
 namespace Erp.Modules.Identity;
 
-/// <summary>Usuarios del tenant, su política de seguridad y sus sesiones, sobre Keycloak (ADR-0006).</summary>
+/// <summary>Usuarios del tenant, sus roles y permisos, su política de seguridad y sus sesiones, sobre Keycloak (ADR-0006).</summary>
 public sealed class IdentityModule : IModule
 {
     public const string ModuleName = "identity";
@@ -35,8 +38,10 @@ public sealed class IdentityModule : IModule
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISecurityPolicyRepository, SecurityPolicyRepository>();
-        services.AddScoped<IUserRoleReader, NoRoles>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<ISegregationRuleRepository, SegregationRuleRepository>();
         services.AddScoped<UserQueries>();
+        services.AddScoped<RoleQueries>();
         services.AddScoped<UserAdministration>();
         services.AddScoped<UserProfile>();
         services.AddScoped<UserSessions>();
@@ -46,9 +51,22 @@ public sealed class IdentityModule : IModule
         services.AddScoped<TenantUserResolver>();
         services.AddScoped<ITenantUserResolver>(sp => sp.GetRequiredService<TenantUserResolver>());
         services.AddScoped<IUserAccessCache>(sp => sp.GetRequiredService<TenantUserResolver>());
-        services.AddScoped<ProvisionalAccess>();
-        services.AddScoped<IPermissionResolver>(sp => sp.GetRequiredService<ProvisionalAccess>());
-        services.AddScoped<IPlanEntitlements>(sp => sp.GetRequiredService<ProvisionalAccess>());
+
+        services.AddScoped<EffectivePermissions>();
+        services.AddScoped<IPermissionResolver>(sp => sp.GetRequiredService<EffectivePermissions>());
+        services.AddScoped<IEffectiveAccessReader>(sp => sp.GetRequiredService<EffectivePermissions>());
+        services.AddScoped<IUserRoleReader>(sp => sp.GetRequiredService<EffectivePermissions>());
+        services.AddSingleton<IPlanEntitlements, ProvisionalPlan>();
+        // La conexión la registran los hosts; las herramientas no tienen Redis y leen siempre de la base.
+        services.AddSingleton<IEffectiveAccessCache>(sp => new RedisAccessCache(
+            sp.GetService<IConnectionMultiplexer>(), sp.GetRequiredService<ILogger<RedisAccessCache>>()));
+        services.AddScoped<AccessDelegation>();
+        services.AddScoped<RoleAdministration>();
+        services.AddScoped<RoleAssignments>();
+        services.AddScoped<SegregationRules>();
+        services.AddScoped<ISegregationRules>(sp => sp.GetRequiredService<SegregationRules>());
+        services.AddScoped<IPermissionCatalogSync, PermissionCatalogSync>();
+        services.AddHostedService<PermissionCatalogSyncService>();
 
         services.AddHttpClient(KeycloakAdminClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddSingleton<KeycloakAdminClient>();
@@ -66,13 +84,17 @@ public sealed class IdentityModule : IModule
             Permission(IdentityPermissions.UsersRead),
             Permission(IdentityPermissions.UsersInvite),
             Permission(IdentityPermissions.UsersManage),
+            Permission(IdentityPermissions.RolesRead),
+            Permission(IdentityPermissions.RolesManage),
+            Permission(IdentityPermissions.RolesAssign),
             Permission(IdentityPermissions.SessionsRead),
             Permission(IdentityPermissions.SessionsRevoke),
             Permission(IdentityPermissions.PolicyRead),
             Permission(IdentityPermissions.PolicyManage));
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapIdentityEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapIdentityEndpoints().MapRoleEndpoints();
 
-    private static PermissionDefinition Permission(string name) => new(name, "permissions." + name, PlanFeature);
+    private static PermissionDefinition Permission(string name) =>
+        new(name, "permissions." + name, PlanFeature) { AdministersTenant = true };
 }

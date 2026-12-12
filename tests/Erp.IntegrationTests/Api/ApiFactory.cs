@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -109,6 +110,9 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             services.RemoveAll<ITenantUserResolver>();
             services.AddSingleton<ITenantUserResolver>(Users);
+            // Sin base no hay roles que leer: nadie tiene ningún permiso.
+            services.RemoveAll<IPermissionResolver>();
+            services.AddSingleton<IPermissionResolver>(new InMemoryAccess());
             services.RemoveAll<ISecurityLog>();
             services.AddSingleton<ISecurityLog>(SecurityLog);
             // Mensajería sin PostgreSQL ni RabbitMQ; el outbox real se prueba en Messaging/.

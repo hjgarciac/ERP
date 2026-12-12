@@ -11,6 +11,12 @@ internal static class SecurityCodes
     public const string SessionRevoked = "identity.session_revoked";
     public const string AllSessionsRevoked = "identity.all_sessions_revoked";
     public const string MfaPolicyChanged = "identity.mfa_policy_changed";
+    public const string RoleCreated = "identity.role_created";
+    public const string RoleChanged = "identity.role_changed";
+    public const string RoleDeleted = "identity.role_deleted";
+    public const string RoleAssigned = "identity.role_assigned";
+    public const string RoleUnassigned = "identity.role_unassigned";
+    public const string SegregationRuleChanged = "identity.segregation_rule_changed";
 
     // Copiados del proveedor de identidad.
     public const string Login = "identity.login";

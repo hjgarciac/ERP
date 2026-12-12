@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Modules;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -28,11 +29,7 @@ public class PermissionApiFactory : ApiFactory
 
     protected override void ConfigureTestServices(IServiceCollection services)
     {
-        var module = new TestingModule(_extraEndpoints);
-        module.RegisterServices(services, new ConfigurationBuilder().Build());
-        var discovered = (IReadOnlyList<IModule>)services.Single(d => d.ServiceType == typeof(IReadOnlyList<IModule>)).ImplementationInstance!;
-        services.RemoveAll<IReadOnlyList<IModule>>();
-        services.AddSingleton<IReadOnlyList<IModule>>([.. discovered, module]);
+        TestingModule.AddTo(services, _extraEndpoints);
 
         services.RemoveAll<IPermissionResolver>();
         services.RemoveAll<IPlanEntitlements>();
@@ -49,16 +46,35 @@ internal sealed class TestingModule(Action<IEndpointRouteBuilder>? extraEndpoint
     public const string PlanFeature = "testing";
     public const string WidgetsRead = "testing.widgets.read";
     public const string StockRead = "testing.stock.read";
+    public const string DocumentsRead = "testing.documents.read";
+    public const string DocumentsApprove = "testing.documents.approve";
+    public const string DocumentType = "testing.document";
+    public const string DocumentsRoute = "/api/v1/testing/documents";
     public const string WidgetsRoute = "/api/v1/testing/widgets";
 
     public string Name => "testing";
 
     public static string StockRoute(Guid warehouseId) => $"/api/v1/testing/warehouses/{warehouseId}/stock";
 
+    /// <summary>Documentos de las sucursales que una prueba registre.</summary>
+    public static ConcurrentDictionary<Guid, TestingDocument> Documents { get; } = new();
+
+    public static void AddTo(IServiceCollection services, Action<IEndpointRouteBuilder>? extraEndpoints = null)
+    {
+        var module = new TestingModule(extraEndpoints);
+        module.RegisterServices(services, new ConfigurationBuilder().Build());
+        var discovered = (IReadOnlyList<IModule>)services.Single(d => d.ServiceType == typeof(IReadOnlyList<IModule>)).ImplementationInstance!;
+        services.RemoveAll<IReadOnlyList<IModule>>();
+        services.AddSingleton<IReadOnlyList<IModule>>([.. discovered, module]);
+    }
+
     public void RegisterServices(IServiceCollection services, IConfiguration configuration) =>
         services.AddPermissions(Name,
             new PermissionDefinition(WidgetsRead, "permissions.testing.widgets.read", PlanFeature),
-            new PermissionDefinition(StockRead, "permissions.testing.stock.read", PlanFeature));
+            new PermissionDefinition(StockRead, "permissions.testing.stock.read", PlanFeature),
+            new PermissionDefinition(DocumentsRead, "permissions.testing.documents.read", PlanFeature),
+            new PermissionDefinition(DocumentsApprove, "permissions.testing.documents.approve", PlanFeature))
+            .AddApprovableResources(Name, new ApprovableResource(DocumentType, "approvables.testing.document"));
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
@@ -66,18 +82,49 @@ internal sealed class TestingModule(Action<IEndpointRouteBuilder>? extraEndpoint
         group.MapGet("/widgets", () => Results.Ok("widgets")).RequirePermission(WidgetsRead);
         group.MapGet("/warehouses/{warehouseId:guid}/stock", (Guid warehouseId) => Results.Ok(warehouseId))
             .RequirePermission(StockRead, DataScopeKind.Warehouse, "warehouseId");
+        // Como lo haría un módulo real: la lista filtra por sucursal y el detalle comprueba la del documento leído.
+        group.MapGet("/documents", async (IAccessControl access, CancellationToken ct) =>
+            {
+                var allowed = await access.GetAllowedScopesAsync(DocumentsRead, DataScopeKind.Branch, ct);
+                return Results.Ok(Documents.Values.AsQueryable().WhereInScope(allowed, d => d.BranchId).ToList());
+            })
+            .RequirePermissionInAnyScope(DocumentsRead);
+        group.MapGet("/documents/{id:guid}", async (Guid id, IAccessControl access, CancellationToken ct) =>
+            {
+                var document = Documents[id];
+                var result = await access.AuthorizeAsync(DocumentsRead, new DataScopeRef(DataScopeKind.Branch, document.BranchId), ct);
+                return result.IsSuccess ? Results.Ok(document) : result.Error.ToProblem();
+            })
+            .RequirePermissionInAnyScope(DocumentsRead);
+        // GET para no necesitar Idempotency-Key: solo informa de si podría aprobarlo.
+        group.MapGet("/documents/{id:guid}/approval", async (
+                Guid id, IAccessControl access, ISegregationOfDuties segregation, CancellationToken ct) =>
+            {
+                var document = Documents[id];
+                var result = await access.AuthorizeValueAsync(
+                    DocumentsApprove, new DataScopeRef(DataScopeKind.Branch, document.BranchId),
+                    StandardLimits.MaxApprovalAmount, new LimitValue(document.Amount, "COP"), ct);
+                result = result.IsSuccess ? await segregation.CheckApprovalAsync(DocumentType, document.CreatedBy, ct) : result;
+                return result.IsSuccess ? Results.Ok() : result.Error.ToProblem();
+            })
+            .RequirePermissionInAnyScope(DocumentsApprove);
         extraEndpoints?.Invoke(endpoints);
     }
 }
+
+public sealed record TestingDocument(Guid Id, Guid BranchId, decimal Amount, Guid CreatedBy);
 
 /// <summary>Roles y plan en memoria, por tenant y usuario (sustituto del módulo de plataforma).</summary>
 public sealed class InMemoryAccess : IPermissionResolver, IPlanEntitlements
 {
     private readonly ConcurrentDictionary<(Guid Tenant, Guid User), List<PermissionGrant>> _grants = new();
     private readonly ConcurrentDictionary<(Guid Tenant, string Feature), bool> _features = new();
+    private bool _everything;
 
     public void Grant(Guid tenantId, Guid userId, string permission, DataScopeRef? scope = null) =>
         _grants.GetOrAdd((tenantId, userId), _ => []).Add(new PermissionGrant(permission, scope));
+
+    public void EnableEverything() => _everything = true;
 
     public void EnableFeature(Guid tenantId, string feature) => _features[(tenantId, feature)] = true;
 
@@ -86,5 +133,5 @@ public sealed class InMemoryAccess : IPermissionResolver, IPlanEntitlements
             _grants.TryGetValue((tenantId, userId), out var grants) ? [.. grants] : []);
 
     public Task<bool> HasFeatureAsync(Guid tenantId, string feature, CancellationToken cancellationToken) =>
-        Task.FromResult(_features.ContainsKey((tenantId, feature)));
+        Task.FromResult(_everything || _features.ContainsKey((tenantId, feature)));
 }

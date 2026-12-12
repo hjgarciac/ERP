@@ -1,0 +1,148 @@
+{
+  "modules": {
+    "catalog": "Catálogo",
+    "identity": "Usuarios y seguridad"
+  },
+  "resources": {
+    "catalog": {
+      "products": "Productos"
+    },
+    "identity": {
+      "users": "Usuarios",
+      "roles": "Roles",
+      "sessions": "Sesiones",
+      "policy": "Política de seguridad"
+    }
+  },
+  "actions": {
+    "read": "Consultar",
+    "write": "Editar",
+    "invite": "Invitar",
+    "manage": "Administrar",
+    "assign": "Asignar",
+    "revoke": "Cerrar"
+  },
+  "permissions": {
+    "catalog": {
+      "products": {
+        "read": "Consultar productos",
+        "write": "Crear y editar productos"
+      }
+    },
+    "identity": {
+      "users": {
+        "read": "Consultar usuarios",
+        "invite": "Invitar usuarios",
+        "manage": "Bloquear y activar usuarios"
+      },
+      "roles": {
+        "read": "Consultar roles y quién los tiene",
+        "manage": "Crear, cambiar y eliminar roles",
+        "assign": "Dar y quitar roles a los usuarios"
+      },
+      "sessions": {
+        "read": "Consultar las sesiones de los usuarios",
+        "revoke": "Cerrar sesiones de los usuarios"
+      },
+      "policy": {
+        "read": "Consultar la política de seguridad",
+        "manage": "Cambiar la política de seguridad"
+      }
+    }
+  },
+  "limits": {
+    "discount": {
+      "max_percent": "Descuento máximo (%)"
+    },
+    "approval": {
+      "max_amount": "Monto máximo de aprobación"
+    }
+  },
+  "predefined": {
+    "administrator": {
+      "name": "Administrador",
+      "description": "Todos los permisos, incluida la administración de usuarios y roles."
+    },
+    "seller": {
+      "name": "Vendedor",
+      "description": "Vende y consulta lo necesario para hacerlo."
+    },
+    "warehouse_keeper": {
+      "name": "Bodeguero",
+      "description": "Recibe, despacha y controla existencias."
+    },
+    "purchasing": {
+      "name": "Compras",
+      "description": "Compra a proveedores y mantiene el catálogo."
+    },
+    "accountant": {
+      "name": "Contador",
+      "description": "Consulta y procesa la información contable."
+    },
+    "read_only": {
+      "name": "Solo lectura",
+      "description": "Consulta los módulos de negocio sin cambiar nada."
+    }
+  },
+  "scope": {
+    "tenant": "Toda la organización",
+    "company": "Empresa",
+    "branch": "Sucursal",
+    "warehouse": "Almacén"
+  },
+  "matrix": {
+    "resource": "Recurso",
+    "all": "Todos los permisos de {{module}}",
+    "count": "{{selected}} de {{total}}",
+    "notInPlan": "No incluido en tu plan",
+    "wholeTenant": "Solo se aplica si el rol se asigna en toda la organización."
+  },
+  "roles": {
+    "title": "Roles",
+    "description": "Qué puede hacer cada persona. Los cambios se aplican de inmediato.",
+    "back": "Volver a roles",
+    "new": "Nuevo rol",
+    "own": "Roles de tu organización",
+    "predefined": "Roles predefinidos",
+    "predefinedHelp": "Se actualizan solos cuando aparecen funciones nuevas. Para personalizar uno, duplícalo.",
+    "predefinedReadOnly": "Este rol es predefinido y no se puede cambiar. Duplícalo para personalizarlo.",
+    "exportFileName": "roles",
+    "data": "Datos del rol",
+    "name": "Nombre",
+    "descriptionField": "Descripción",
+    "permissions": "Permisos",
+    "limits": "Restricciones de valor",
+    "limitsHelp": "Hasta dónde llega quien tiene este rol. Vacío significa sin límite.",
+    "noLimit": "Sin límite",
+    "currency": "Moneda",
+    "currencyOf": "Moneda de {{limit}}",
+    "copyOf": "Copia de {{name}}",
+    "duplicate": "Duplicar",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar el rol {{name}}?",
+    "deleteDescription": "No se puede deshacer.",
+    "deleted": "Rol {{name}} eliminado.",
+    "saved": "Rol {{name}} guardado."
+  },
+  "assignments": {
+    "title": "Roles",
+    "empty": "Sin roles: solo puede ver su propia cuenta.",
+    "role": "Rol",
+    "scope": "Alcance",
+    "actions": "Acciones",
+    "assign": "Asignar rol",
+    "assignDescription": "{{name}} podrá hacer lo que permita el rol desde ese momento.",
+    "chooseRole": "Elige un rol",
+    "scopeHelp": "Para varias sucursales, asigna el rol una vez en cada una.",
+    "administratorScope": "El administrador lo es de toda la organización.",
+    "scopeId": "Identificador",
+    "scopeIdHelp": "Identificador único (UUID) de la empresa, sucursal o almacén. Más adelante podrás elegirlo de una lista.",
+    "submit": "Asignar",
+    "assigned": "Rol asignado.",
+    "remove": "Quitar",
+    "removeLabel": "Quitar {{role}} ({{scope}})",
+    "removeTitle": "¿Quitar el rol {{role}} a {{name}}?",
+    "removeDescription": "Perderá de inmediato lo que solo este rol le permite.",
+    "removed": "Rol quitado."
+  }
+}

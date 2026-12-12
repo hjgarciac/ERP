@@ -35,6 +35,18 @@ public sealed partial record PermissionDefinition
     /// <summary>Módulo dueño: primer segmento del nombre.</summary>
     public string Module => Name[..Name.IndexOf('.', StringComparison.Ordinal)];
 
+    /// <summary>Último segmento del nombre.</summary>
+    public string Action => Name[(Name.LastIndexOf('.') + 1)..];
+
+    /// <summary>Roles predefinidos que lo incluyen (constantes de <see cref="Authorization.DefaultRoles"/>).</summary>
+    public IReadOnlyList<string> DefaultRoles { get; init; } = [];
+
+    /// <summary>
+    /// Administra el tenant mismo (usuarios, roles, seguridad), no datos de una empresa o sucursal: un rol asignado con
+    /// alcance no lo concede, y de los roles predefinidos solo lo tiene el de administrador.
+    /// </summary>
+    public bool AdministersTenant { get; init; }
+
     public static bool IsValidName(string? name) => name is not null && NamePattern().IsMatch(name);
 
     [GeneratedRegex("^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$", RegexOptions.CultureInvariant)]

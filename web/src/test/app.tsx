@@ -1,0 +1,46 @@
+import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { AuthContext, type AuthContextProps } from 'react-oidc-context';
+import { renderWithProviders } from './render';
+import { routeTree } from '@/app/router';
+import { createQueryClient } from '@/shared/api/queryClient';
+import type { CurrentIdentity } from '@/shared/auth/me';
+
+export type Handler = (request: { body: unknown; url: URL; key: string | null }) => [status: number, body?: unknown];
+
+/** Api simulada a nivel de fetch: se prueba también el cliente HTTP. Las rutas no declaradas fallan la prueba. */
+export function mockApi(me: CurrentIdentity, routes: Record<string, Handler>) {
+  const calls: string[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const request = input as Request;
+    const url = new URL(request.url);
+    const route = `${request.method} ${url.pathname.replace('/api/v1', '')}`;
+    calls.push(route + url.search);
+    const handler = routes[route] ?? (route === 'GET /me' ? (): [number, unknown] => [200, me] : undefined);
+    if (!handler) throw new Error(`Ruta no simulada: ${route}`);
+    const text = request.method === 'GET' ? '' : await request.text();
+    const [status, body] = handler({ body: text ? (JSON.parse(text) as unknown) : null, url, key: request.headers.get('Idempotency-Key') });
+    return new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' },
+    });
+  });
+  return calls;
+}
+
+export function renderApp(path: string) {
+  const queryClient = createQueryClient({ onUnauthorized: () => undefined });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [path] }),
+    context: { auth: { isAuthenticated: true }, queryClient },
+  });
+  renderWithProviders(
+    <AuthContext.Provider value={{ isAuthenticated: true, isLoading: false, user: null } as unknown as AuthContextProps}>
+      <RouterProvider router={router} />
+    </AuthContext.Provider>,
+    queryClient,
+  );
+  return router;
+}
+
+export const problem = (status: number, code: string, extra: object = {}): [number, unknown] => [status, { status, code, title: code, ...extra }];

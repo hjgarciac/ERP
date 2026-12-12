@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Erp.BuildingBlocks.Authorization;
 
 /// <summary>Requisito de autorización: el usuario tiene <see cref="Permission"/> (y su plan y alcance lo permiten).</summary>
-public sealed record PermissionRequirement(string Permission, DataScopeKind? ScopeKind, string? ScopeRouteParameter)
+public sealed record PermissionRequirement(
+    string Permission, DataScopeKind? ScopeKind, string? ScopeRouteParameter, bool AnyScope = false)
     : IAuthorizationRequirement;
 
 /// <summary>
@@ -29,9 +30,12 @@ public sealed class RequirePermissionAttribute : AuthorizeAttribute, IAuthorizat
 
     public string? ScopeRouteParameter { get; init; }
 
+    /// <summary>Basta con tener el permiso en algún alcance: el endpoint filtra los datos (<see cref="IAccessControl"/>).</summary>
+    public bool AnyScope { get; init; }
+
     public IEnumerable<IAuthorizationRequirement> GetRequirements()
     {
-        yield return new PermissionRequirement(Permission, ScopeKind, ScopeRouteParameter);
+        yield return new PermissionRequirement(Permission, ScopeKind, ScopeRouteParameter, AnyScope);
     }
 }
 
