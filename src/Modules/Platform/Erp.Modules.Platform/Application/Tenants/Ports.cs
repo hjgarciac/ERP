@@ -1,5 +1,4 @@
 using Erp.Modules.Platform.Domain.Tenants;
-using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Platform.Application.Tenants;
 
@@ -14,25 +13,13 @@ internal interface ITenantRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Administrador inicial de un tenant en el proveedor de identidad.</summary>
-public sealed record TenantAdminUser(string Username, string Email, string FirstName, string LastName);
+public sealed record TenantAdminUser(string Email, string FirstName, string LastName);
 
-/// <summary>Proveedor de identidad (Keycloak): usuarios con su atributo <c>tenant_id</c>.</summary>
-internal interface IIdentityProvisioning
+/// <summary>Invita al primer administrador de un tenant (módulo de identidad).</summary>
+internal interface ITenantAdministratorInviter
 {
-    /// <summary>Crea el usuario con contraseña temporal (debe cambiarla al entrar). Devuelve su id (claim <c>sub</c>).</summary>
-    Task<Result<Guid>> CreateTenantAdminAsync(
-        Guid tenantId, TenantAdminUser admin, string temporaryPassword, CancellationToken cancellationToken);
-
-    /// <summary>Compensación: borra un usuario creado si el alta del tenant no pudo completarse.</summary>
-    Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken);
-}
-
-/// <summary>Ficha de usuario del administrador inicial dentro del tenant (módulo de identidad): sin ella no puede entrar.</summary>
-internal interface ITenantAdministratorRegistrar
-{
-    /// <summary>El tenant ya debe estar activo.</summary>
-    Task RegisterAsync(Guid tenantId, Guid userId, TenantAdminUser admin, CancellationToken cancellationToken);
+    /// <summary>El tenant ya debe estar activo. Devuelve el id de la ficha de usuario.</summary>
+    Task<Guid> InviteAsync(Guid tenantId, TenantAdminUser admin, CancellationToken cancellationToken);
 }
 
 /// <summary>Invalida la caché de resolución de un tenant cuando cambia su estado.</summary>

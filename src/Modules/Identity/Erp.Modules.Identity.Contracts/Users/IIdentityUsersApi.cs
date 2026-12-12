@@ -10,11 +10,19 @@ public interface IIdentityUsersApi
     Task<Guid> RegisterAdministratorAsync(TenantAdministrator administrator, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Invita al primer administrador de un tenant nuevo, con el idioma y la zona horaria por defecto. El worker crea su
+    /// cuenta y le envía el correo. Devuelve el id de la ficha.
+    /// </summary>
+    Task<Guid> InviteAdministratorAsync(AdministratorInvitation invitation, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Para un tenant sin ninguna ficha, creado antes de que existieran: registra como administrador la única cuenta que
     /// tenga en el proveedor de identidad. Si hay varias no elige, porque daría permisos de administrador a ciegas.
     /// </summary>
     Task<AdministratorLinkOutcome> LinkExistingAdministratorAsync(CancellationToken cancellationToken);
 }
+
+public sealed record AdministratorInvitation(string Email, string FirstName, string LastName);
 
 public enum AdministratorLinkOutcome
 {

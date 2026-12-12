@@ -7,8 +7,8 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Support;
+using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Platform.Domain.Tenants;
-using Erp.SharedKernel.Results;
 using Npgsql;
 
 namespace Erp.IntegrationTests.Platform;
@@ -48,27 +48,27 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await CountTenantsNamedAsync(request.name)).ShouldBe(0);
-        _factory.Identity.Created.ShouldBeEmpty();
+        _factory.Published.Events.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task Superadmin_creates_an_active_tenant_with_its_admin_user_and_the_response_is_not_cached()
+    public async Task Superadmin_creates_an_active_tenant_and_invites_its_administrator_through_the_outbox()
     {
         var request = NewRequest();
 
         using var response = await PostAsync(SuperAdminToken(), request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
-        response.Headers.CacheControl?.NoStore.ShouldBeTrue();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
         var tenantId = body.GetProperty("tenantId").GetGuid();
-        body.GetProperty("adminUsername").GetString().ShouldBe(request.admin.username);
-        body.GetProperty("temporaryPassword").GetString()!.Length.ShouldBeGreaterThanOrEqualTo(16);
+        var adminId = body.GetProperty("adminUserId").GetGuid();
+        body.GetProperty("adminEmail").GetString().ShouldBe(request.admin.email);
 
         (await ReadTenantAsync(tenantId)).ShouldBe((request.name, TenantStatusNames.ToName(TenantStatus.Active), PostgresFixture.Shard1));
-        var created = _factory.Identity.Created.ShouldHaveSingleItem();
-        created.TenantId.ShouldBe(tenantId);
-        created.Admin.Email.ShouldBe(request.admin.email);
+        _factory.Published.Events.ShouldHaveSingleItem().ShouldBe(new UserInvited(adminId));
+        await using var connection = await fixture.OpenAppConnectionAsync(tenantId);
+        (await connection.QueryAsync<(string, bool, bool)>("SELECT email, is_administrator, keycloak_subject IS NULL FROM identity.app_user"))
+            .ShouldBe([(request.admin.email, true, true)]);
     }
 
     [Fact]
@@ -92,32 +92,6 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
     }
 
     [Fact]
-    public async Task Identity_provider_failure_returns_502_and_leaves_the_tenant_as_provisioning_failed()
-    {
-        var request = NewRequest();
-        _factory.Identity.Fail(request.admin.username, PlatformErrors.IdentityProviderFailed);
-
-        using var response = await PostAsync(SuperAdminToken(), request);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        (await ReadProblemCodeAsync(response)).ShouldBe(PlatformErrors.IdentityProviderFailed.Code);
-        var tenant = await ReadTenantByNameAsync(request.name);
-        tenant.ShouldNotBeNull().Status.ShouldBe(TenantStatusNames.ToName(TenantStatus.ProvisioningFailed));
-    }
-
-    [Fact]
-    public async Task Username_already_taken_returns_409()
-    {
-        var request = NewRequest();
-        _factory.Identity.Fail(request.admin.username, PlatformErrors.AdminUsernameTaken);
-
-        using var response = await PostAsync(SuperAdminToken(), request);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        (await ReadProblemCodeAsync(response)).ShouldBe(PlatformErrors.AdminUsernameTaken.Code);
-    }
-
-    [Fact]
     public async Task Unknown_shard_returns_400_without_creating_anything()
     {
         var request = NewRequest() with { shardKey = "shard_inexistente" };
@@ -127,7 +101,7 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ReadProblemCodeAsync(response)).ShouldBe(PlatformErrors.ShardNotFound.Code);
         (await CountTenantsNamedAsync(request.name)).ShouldBe(0);
-        _factory.Identity.Created.ShouldBeEmpty();
+        _factory.Published.Events.ShouldBeEmpty();
     }
 
     [Fact]
@@ -159,34 +133,33 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         retry.Headers.CacheControl?.NoStore.ShouldBeTrue();
         (await retry.Content.ReadAsStringAsync(Ct)).ShouldBe(await first.Content.ReadAsStringAsync(Ct));
         (await CountTenantsNamedAsync(request.name)).ShouldBe(1);
-        _factory.Identity.Created.Count.ShouldBe(1);
+        _factory.Published.Events.Count.ShouldBe(1);
     }
 
     [Fact]
-    public async Task Stored_response_is_encrypted_because_it_carries_the_temporary_password()
+    public async Task Stored_response_is_encrypted_because_it_can_carry_personal_data()
     {
-        using var response = await PostAsync(SuperAdminToken(), NewRequest(), Guid.NewGuid().ToString());
-        var password = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("temporaryPassword").GetString()!;
+        var request = NewRequest();
+        using var response = await PostAsync(SuperAdminToken(), request, Guid.NewGuid().ToString());
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         await using var connection = new NpgsqlConnection(fixture.CatalogOwnerConnectionString);
         var stored = await connection.QueryAsync<string>("SELECT encode(response_body_protected, 'escape') FROM infra.idempotency_request WHERE response_body_protected IS NOT NULL");
         stored.ShouldNotBeEmpty();
-        stored.ShouldNotContain(body => body.Contains(password, StringComparison.Ordinal));
+        stored.ShouldNotContain(body => body.Contains(request.admin.email, StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Failed_provisioning_is_replayed_too_so_a_retry_does_not_create_a_second_tenant()
+    public async Task A_rejected_request_is_replayed_too()
     {
-        var (admin, key, request) = (Guid.CreateVersion7(), Guid.NewGuid().ToString(), NewRequest());
-        _factory.Identity.Fail(request.admin.username, PlatformErrors.IdentityProviderFailed);
+        var (admin, key, request) = (Guid.CreateVersion7(), Guid.NewGuid().ToString(), NewRequest() with { shardKey = "shard_inexistente" });
 
         using var first = await PostAsync(SuperAdminToken(admin), request, key);
         using var retry = await PostAsync(SuperAdminToken(admin), request, key);
 
-        first.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
-        retry.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        first.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        retry.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         retry.Headers.Contains(IdempotencyEndpointExtensions.ReplayedHeaderName).ShouldBeTrue();
-        (await CountTenantsNamedAsync(request.name)).ShouldBe(1);
     }
 
     [Fact]
@@ -244,7 +217,7 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         new() { ["realm_access"] = new Dictionary<string, object> { ["roles"] = roles } };
 
 #pragma warning disable IDE1006 // Nombres en camelCase como el JSON de la Api.
-    private sealed record AdminBody(string username, string email, string firstName, string lastName);
+    private sealed record AdminBody(string email, string firstName, string lastName);
 
     private sealed record CreateBody(string name, Guid planId, string? shardKey, string region, AdminBody admin);
 #pragma warning restore IDE1006
@@ -257,7 +230,7 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
             Guid.CreateVersion7(),
             shardKey: null,
             "local",
-            new AdminBody($"admin.{suffix}", $"admin.{suffix}@example.test", "Admin", "Prueba"));
+            new AdminBody($"admin.{suffix}@example.test", "Admin", "Prueba"));
     }
 
     private async Task<HttpResponseMessage> PostAsync<T>(string? token, T body, string? idempotencyKey = null)
@@ -289,13 +262,6 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         var row = await connection.QuerySingleOrDefaultAsync<TenantRow>(
             "SELECT name, status, shard_key AS shardkey FROM platform.tenant WHERE id = @tenantId", new { tenantId });
         return row is null ? null : (row.Name, row.Status, row.ShardKey);
-    }
-
-    private async Task<TenantRow?> ReadTenantByNameAsync(string name)
-    {
-        await using var connection = new NpgsqlConnection(fixture.CatalogOwnerConnectionString);
-        return await connection.QuerySingleOrDefaultAsync<TenantRow>(
-            "SELECT name, status, shard_key AS shardkey FROM platform.tenant WHERE name = @name", new { name });
     }
 
     private async Task<long> CountTenantsNamedAsync(string name)

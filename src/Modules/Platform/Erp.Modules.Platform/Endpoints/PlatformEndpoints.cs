@@ -39,12 +39,11 @@ internal static class PlatformEndpoints
         CreateTestTenantRequest request,
         TestTenantProvisioner provisioner,
         IOptions<PlatformOptions> options,
-        HttpContext http,
         CancellationToken cancellationToken)
     {
         var admin = request.Admin is null
             ? null
-            : new TenantAdminUser(request.Admin.Username ?? "", request.Admin.Email ?? "", request.Admin.FirstName ?? "", request.Admin.LastName ?? "");
+            : new TenantAdminUser(request.Admin.Email ?? "", request.Admin.FirstName ?? "", request.Admin.LastName ?? "");
         var command = new CreateTestTenantCommand(
             request.Name ?? string.Empty,
             request.PlanId ?? Guid.Empty,
@@ -58,11 +57,9 @@ internal static class PlatformEndpoints
             return result.Error.ToProblem();
         }
 
-        // La respuesta lleva una contraseña temporal: no debe quedar en cachés.
-        http.Response.Headers.CacheControl = "no-store";
         var created = result.Value;
         return Results.Json(
-            new CreateTestTenantResponse(created.TenantId, created.AdminUserId, created.AdminUsername, created.TemporaryPassword),
+            new CreateTestTenantResponse(created.TenantId, created.AdminUserId, created.AdminEmail),
             statusCode: StatusCodes.Status201Created);
     }
 }
@@ -70,6 +67,7 @@ internal static class PlatformEndpoints
 /// <summary>Body de <c>POST /api/v1/platform/test-tenants</c>. El id del tenant lo genera el servidor.</summary>
 public sealed record CreateTestTenantRequest(string? Name, Guid? PlanId, string? ShardKey, string? Region, TenantAdminRequest? Admin);
 
-public sealed record TenantAdminRequest(string? Username, string? Email, string? FirstName, string? LastName);
+public sealed record TenantAdminRequest(string? Email, string? FirstName, string? LastName);
 
-public sealed record CreateTestTenantResponse(Guid TenantId, Guid AdminUserId, string AdminUsername, string TemporaryPassword);
+/// <param name="AdminUserId">Ficha del administrador, que recibe por correo el enlace para definir su contraseña.</param>
+public sealed record CreateTestTenantResponse(Guid TenantId, Guid AdminUserId, string AdminEmail);

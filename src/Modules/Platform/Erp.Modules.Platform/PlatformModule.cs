@@ -5,7 +5,6 @@ using Erp.Modules.Platform.Application.Tenants;
 using Erp.Modules.Platform.Contracts.Tenants;
 using Erp.Modules.Platform.Endpoints;
 using Erp.Modules.Platform.Infrastructure;
-using Erp.Modules.Platform.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -47,9 +46,8 @@ public sealed class PlatformModule : IModule
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IPlatformTenantsApi, PlatformTenantsApi>();
-        services.AddScoped<ITenantAdministratorRegistrar, TenantAdministratorRegistrar>();
+        services.AddScoped<ITenantAdministratorInviter, TenantAdministratorInviter>();
         services.AddScoped<TestTenantProvisioner>();
-        services.AddHttpClient<IIdentityProvisioning, KeycloakIdentityProvisioning>(client => client.Timeout = TimeSpan.FromSeconds(15));
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapPlatformEndpoints();

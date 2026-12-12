@@ -19,8 +19,6 @@ public sealed class PlatformOptions
 
     public TestTenantsSettings TestTenants { get; set; } = new();
 
-    public KeycloakAdminSettings KeycloakAdmin { get; set; } = new();
-
     public sealed class DataProtectionSettings
     {
         /// <summary>
@@ -37,18 +35,5 @@ public sealed class PlatformOptions
 
         /// <summary>Shard por defecto de los tenants de prueba.</summary>
         public string DefaultShardKey { get; set; } = "shard_01";
-    }
-
-    public sealed class KeycloakAdminSettings
-    {
-        /// <summary>URL base de Keycloak, p. ej. <c>http://localhost:8080</c>.</summary>
-        public string BaseUrl { get; set; } = string.Empty;
-
-        public string Realm { get; set; } = "erp";
-
-        /// <summary>Cliente confidencial con cuenta de servicio y rol <c>realm-management/manage-users</c>.</summary>
-        public string ClientId { get; set; } = "erp-api";
-
-        public string ClientSecret { get; set; } = string.Empty;
     }
 }

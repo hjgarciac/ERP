@@ -763,19 +763,12 @@
       },
       "TenantAdminRequest": {
         "required": [
-          "username",
           "email",
           "firstName",
           "lastName"
         ],
         "type": "object",
         "properties": {
-          "username": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "email": {
             "type": [
               "null",

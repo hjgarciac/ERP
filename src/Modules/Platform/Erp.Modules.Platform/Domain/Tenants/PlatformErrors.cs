@@ -31,11 +31,5 @@ public static class PlatformErrors
         Error.Conflict("platform.tenant.invalid_status_transition", "El tenant no admite ese cambio de estado.");
 
     public static readonly Error AdminInvalid =
-        Error.Validation("platform.tenant.admin_invalid", "Usuario, correo, nombre y apellido del administrador son obligatorios.");
-
-    public static readonly Error AdminUsernameTaken =
-        Error.Conflict("platform.identity.username_taken", "Ya existe un usuario con ese nombre o correo en el proveedor de identidad.");
-
-    public static readonly Error IdentityProviderFailed =
-        new("platform.identity.provisioning_failed", "El proveedor de identidad no pudo crear el usuario administrador.", ErrorType.ExternalFailure);
+        Error.Validation("platform.tenant.admin_invalid", "El administrador necesita un correo válido, nombre y apellido.");
 }

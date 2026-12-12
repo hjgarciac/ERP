@@ -63,8 +63,9 @@ con variables de entorno del contenedor. Si cambias el JSON, aplica con `reset` 
   `Migrator:DevelopmentTenant:Id`.
 - Usuario `platform-admin` (clave `KEYCLOAK_DEV_SUPERADMIN_PASSWORD`) con el rol de realm `platform-superadmin`,
   sin tenant: el único que puede llamar a `POST /api/v1/platform/test-tenants` (habilitado solo en Development con
-  `Platform:TestTenants:Enabled`). Ese endpoint crea el tenant y su administrador en Keycloak con la cuenta de
-  servicio de `erp-api`, que tiene `realm-management` `manage-users`/`view-users`/`query-users`/`view-events`.
+  `Platform:TestTenants:Enabled`). Ese endpoint crea el tenant e invita a su administrador: con `Erp.Worker` en
+  marcha, le llega el correo a Mailpit con el enlace para definir su contraseña.
+- La cuenta de servicio de `erp-api` tiene `realm-management` `manage-users`/`view-users`/`query-users`/`view-events`.
 - El realm solo se importa con el volumen vacío: un entorno creado antes de estos cambios necesita `reset` (**borra todos
   los datos locales**) y volver a correr el migrador. Sin eso no hay correo, ni eventos, ni acceso para `dev`.
 
