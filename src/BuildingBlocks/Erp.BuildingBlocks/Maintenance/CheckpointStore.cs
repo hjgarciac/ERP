@@ -1,4 +1,5 @@
 using Dapper;
+using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 
 namespace Erp.BuildingBlocks.Maintenance;
@@ -46,10 +47,10 @@ internal sealed class CheckpointStore(ScopeConnectionFactory connections, TimePr
     public Task AdvanceAsync(string name, DateTimeOffset position, CancellationToken cancellationToken) =>
         SaveAsync(
             """
-            INSERT INTO infra.process_checkpoint (tenant_id, name, position, updated_at)
-            VALUES (@TenantId, @name, @position, @now)
+            INSERT INTO infra.process_checkpoint (tenant_id, name, position, created_at, created_by, updated_at)
+            VALUES (@TenantId, @name, @position, @now, @user, @now)
             ON CONFLICT (tenant_id, name) DO UPDATE
-                SET position = greatest(process_checkpoint.position, excluded.position), updated_at = excluded.updated_at
+                SET position = greatest(process_checkpoint.position, excluded.position), updated_at = excluded.updated_at, updated_by = @user
             """,
             name,
             position,
@@ -58,10 +59,10 @@ internal sealed class CheckpointStore(ScopeConnectionFactory connections, TimePr
     public Task HoldAsync(string name, DateTimeOffset position, CancellationToken cancellationToken) =>
         SaveAsync(
             """
-            INSERT INTO infra.process_checkpoint (tenant_id, name, position, updated_at)
-            VALUES (@TenantId, @name, @position, @now)
+            INSERT INTO infra.process_checkpoint (tenant_id, name, position, created_at, created_by, updated_at)
+            VALUES (@TenantId, @name, @position, @now, @user, @now)
             ON CONFLICT (tenant_id, name) DO UPDATE
-                SET position = least(process_checkpoint.position, excluded.position), updated_at = excluded.updated_at
+                SET position = least(process_checkpoint.position, excluded.position), updated_at = excluded.updated_at, updated_by = @user
             """,
             name,
             position,
@@ -102,7 +103,7 @@ internal sealed class CheckpointStore(ScopeConnectionFactory connections, TimePr
         await using var scope = await connections.BeginAsync(cancellationToken);
         await scope.Connection.ExecuteAsync(new CommandDefinition(
             sql,
-            new { TenantId = connections.ScopeTenantId, name, position = position.UtcDateTime, now = clock.GetUtcNow().UtcDateTime },
+            new { TenantId = connections.ScopeTenantId, name, position = position.UtcDateTime, now = clock.GetUtcNow().UtcDateTime, user = SystemUser.Id },
             scope.Transaction,
             cancellationToken: cancellationToken));
         await scope.CommitAsync(cancellationToken);

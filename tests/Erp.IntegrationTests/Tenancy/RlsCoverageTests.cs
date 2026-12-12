@@ -66,6 +66,27 @@ public sealed class RlsCoverageTests(PostgresFixture fixture)
         (await FindViolationsAsync(connection)).ShouldBe(["demo.leaky: política permisiva sin filtro de tenant"]);
     }
 
+    [Theory]
+    [MemberData(nameof(Databases))]
+    public async Task Every_table_has_the_audit_columns(string database)
+    {
+        // Sin ellas a propósito: mensajería (de Wolverine), historial de EF y las bitácoras de solo inserción.
+        await using var connection = new NpgsqlConnection(fixture.ForDatabase(database, owner: true));
+        var missing = await connection.QueryAsync<string>(
+            """
+            SELECT n.nspname || '.' || c.relname || ': ' || required.name
+              FROM pg_class c
+              JOIN pg_namespace n ON n.oid = c.relnamespace
+             CROSS JOIN unnest(ARRAY['created_at', 'created_by', 'updated_at', 'updated_by']) AS required(name)
+             WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition
+               AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'wolverine', 'audit')
+               AND c.relname NOT LIKE '\_\_%'
+               AND NOT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = required.name AND NOT a.attisdropped)
+            """);
+
+        missing.ShouldBeEmpty();
+    }
+
     private static async Task<List<string>> FindViolationsAsync(string ownerConnectionString)
     {
         await using var connection = new NpgsqlConnection(ownerConnectionString);
