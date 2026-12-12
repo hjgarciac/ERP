@@ -164,6 +164,12 @@ public abstract class ModuleDbContext : DbContext
             if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
                 entry.Entity is ITenantOwned owned)
             {
+                // EF no usa el generador cuando tenant_id también es parte de una clave foránea a otra tabla del módulo.
+                if (entry.State == EntityState.Added && owned.TenantId == Guid.Empty)
+                {
+                    entry.Property(nameof(ITenantOwned.TenantId)).CurrentValue = CurrentTenantId;
+                }
+
                 if (owned.TenantId != CurrentTenantId)
                 {
                     throw new InvalidOperationException(

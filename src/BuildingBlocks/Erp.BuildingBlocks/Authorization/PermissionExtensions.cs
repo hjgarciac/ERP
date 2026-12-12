@@ -23,11 +23,56 @@ public static class PermissionExtensions
             services.AddSingleton(definition);
         }
 
-        services.TryAddSingleton<PermissionCatalog>();
+        return services.AddErpAccessControl();
+    }
+
+    /// <summary>Declara restricciones de valor propias de un módulo, además de <see cref="StandardLimits"/>.</summary>
+    public static IServiceCollection AddAccessLimits(this IServiceCollection services, params LimitDefinition[] definitions)
+    {
+        ArgumentNullException.ThrowIfNull(definitions);
+        foreach (var definition in definitions)
+        {
+            services.AddSingleton(definition);
+        }
+
         return services;
     }
 
-    /// <summary>Exige el permiso en todo el tenant del usuario.</summary>
+    /// <summary>Declara los documentos de un módulo sujetos a "quien crea no aprueba" (<see cref="ISegregationOfDuties"/>).</summary>
+    public static IServiceCollection AddApprovableResources(
+        this IServiceCollection services, string moduleName, params ApprovableResource[] resources)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(moduleName);
+        ArgumentNullException.ThrowIfNull(resources);
+        foreach (var resource in resources)
+        {
+            if (!resource.Type.StartsWith(moduleName + ".", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"El módulo '{moduleName}' no puede declarar el recurso aprobable '{resource.Type}' de otro módulo.");
+            }
+
+            services.AddSingleton(resource);
+        }
+
+        return services;
+    }
+
+    /// <summary>Catálogos y comprobaciones comunes. Idempotente; lo llama <see cref="AddPermissions"/>.</summary>
+    public static IServiceCollection AddErpAccessControl(this IServiceCollection services)
+    {
+        services.TryAddSingleton<PermissionCatalog>();
+        services.TryAddSingleton<LimitCatalog>();
+        services.TryAddSingleton<ApprovableResourceCatalog>();
+        services.TryAddScoped<IScopeResolver, FlatScopeResolver>();
+        services.TryAddScoped<ISegregationRules, NoSegregationRules>();
+        services.TryAddScoped<PermissionEvaluator>();
+        services.TryAddScoped<IAccessControl, AccessControl>();
+        services.TryAddScoped<ISegregationOfDuties, SegregationOfDuties>();
+        return services;
+    }
+
+    /// <summary>Exige el permiso en todo el tenant: un rol asignado con alcance no basta.</summary>
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permission)
         where TBuilder : IEndpointConventionBuilder =>
         builder.RequireAuthorization(new RequirePermissionAttribute(permission));
@@ -44,6 +89,14 @@ public static class PermissionExtensions
             ScopeRouteParameter = routeParameter,
         });
     }
+
+    /// <summary>
+    /// Exige el permiso en todo el tenant o en algún alcance. El endpoint se compromete a devolver solo los datos de
+    /// <see cref="IAccessControl.GetAllowedScopesAsync"/> (o no devuelve datos propios de una empresa, sucursal o almacén).
+    /// </summary>
+    public static TBuilder RequirePermissionInAnyScope<TBuilder>(this TBuilder builder, string permission)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.RequireAuthorization(new RequirePermissionAttribute(permission) { AnyScope = true });
 
     /// <summary>Marca el endpoint como exento de permiso, con el motivo por escrito.</summary>
     public static TBuilder AllowWithoutPermission<TBuilder>(this TBuilder builder, string reason)

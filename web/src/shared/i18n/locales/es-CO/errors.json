@@ -11,7 +11,9 @@
     "forbidden": "No tienes acceso a este recurso.",
     "permission_denied": "No tienes el permiso necesario para esta acción.",
     "plan_feature_disabled": "Tu plan no incluye esta funcionalidad.",
-    "scope_denied": "No tienes acceso a esta empresa, sucursal o almacén."
+    "scope_denied": "No tienes acceso a esta empresa, sucursal o almacén.",
+    "limit_exceeded": "Supera el máximo que permite tu rol.",
+    "creator_cannot_approve": "Quien crea un documento no puede aprobarlo: debe hacerlo otra persona."
   },
   "user": {
     "blocked": "Tu usuario está bloqueado. Habla con el administrador de tu organización.",
@@ -45,7 +47,27 @@
       "invitation_too_soon": "La invitación se envió hace un momento. Espera un minuto antes de reenviarla.",
       "cannot_block_self": "No puedes bloquear tu propio usuario.",
       "administrator_required": "Solo un administrador puede invitar a otro administrador.",
-      "last_administrator": "Es el único administrador activo: invita a otro antes de bloquearlo."
+      "last_administrator": "Es el único administrador activo: da ese rol a otra persona primero."
+    },
+    "role": {
+      "name_invalid": "Escribe el nombre del rol (máximo 100 caracteres).",
+      "description_too_long": "La descripción es demasiado larga.",
+      "permission_unknown": "Uno de los permisos ya no existe. Recarga la página.",
+      "limit_invalid": "Revisa las restricciones: el porcentaje va de 0 a 100 y el monto necesita una moneda de tres letras.",
+      "scope_invalid": "La empresa, sucursal o almacén no existe.",
+      "administrator_scope": "El administrador lo es de toda la organización: no admite alcance.",
+      "not_found": "El rol no existe.",
+      "assignment_not_found": "El usuario ya no tenía ese rol.",
+      "name_taken": "Ya hay un rol con ese nombre.",
+      "in_use": "Hay usuarios con este rol. Quítaselo antes de eliminarlo.",
+      "already_assigned": "El usuario ya tiene ese rol con ese alcance.",
+      "predefined": "Los roles predefinidos no se pueden cambiar. Duplícalo para personalizarlo.",
+      "administrator_required": "Solo un administrador puede dar o quitar este rol.",
+      "exceeds_own_access": "No puedes dar más acceso del que tienes.",
+      "own_access": "No puedes cambiar tu propio acceso. Pídeselo a un administrador."
+    },
+    "segregation": {
+      "resource_not_found": "Ese tipo de documento no existe."
     },
     "session": {
       "not_found": "La sesión ya había terminado.",

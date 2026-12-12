@@ -1,15 +1,19 @@
 using System.Net;
 using System.Net.Http.Json;
+using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Support;
+using Erp.Modules.Identity;
 using Erp.Modules.Identity.Application;
 using Erp.Modules.Identity.Application.Events;
 using Erp.Modules.Identity.Application.IdentityProvider;
 using Erp.Modules.Identity.Application.Users;
 using Erp.Modules.Identity.Contracts.Users;
+using Erp.Modules.Identity.Domain.Roles;
 using Erp.Modules.Identity.Domain.Users;
 using Erp.Modules.Identity.Endpoints;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +57,42 @@ public sealed class TransactionPoolerTests(PostgresFixture fixture)
 
         var page = (await asAdmin.GetFromJsonAsync<CursorPage<UserResponse>>($"{Users}?search=example.test", Ct))!;
         page.Items.Count.ShouldBe(3, "Se ven todos los del tenant, no una lista vacía por falta de tenant en la sesión.");
+    }
+
+    [Fact]
+    public async Task Every_role_endpoint_works_behind_a_transaction_pooler()
+    {
+        await using var factory = new IdentityApiFactory(fixture, TenantSessionMode.TransactionPooler, withTestingModule: true);
+        await AccessTestData.SynchronizeAsync(factory.Services);
+        var tenant = await fixture.CreateTenantAsync();
+        var admin = factory.ClientFor(await IdentityTestData.CreateUserAsync(fixture.AppServices, tenant, administrator: true));
+        var member = await IdentityTestData.CreateUserAsync(fixture.AppServices, tenant);
+        var seller = PredefinedRoles.All.Single(r => r.Value == DefaultRoles.Seller).Key;
+        const string roles = RoleEndpoints.RolesRoute;
+
+        var role = await AccessTestData.CreateRoleAsync(admin, "Consulta", [IdentityPermissions.UsersRead]);
+        await AccessTestData.AssignAsync(admin, member.Id, role.Id);
+        await AccessTestData.AssignAsync(admin, member.Id, seller, "branch", Guid.CreateVersion7());
+        await ExpectAsync(HttpStatusCode.OK, factory.ClientFor(member), HttpMethod.Get, Users);
+        await ExpectAsync(HttpStatusCode.OK, admin, HttpMethod.Get, RoleEndpoints.CatalogRoute);
+        await ExpectAsync(HttpStatusCode.OK, admin, HttpMethod.Get, $"{roles}/{role.Id}");
+        await ExpectAsync(
+            HttpStatusCode.OK, admin, HttpMethod.Put, $"{roles}/{role.Id}", new { name = "Nada", permissions = Array.Empty<string>(), version = role.Version });
+        await ExpectAsync(HttpStatusCode.Forbidden, factory.ClientFor(member), HttpMethod.Get, Users);
+
+        var page = (await admin.GetFromJsonAsync<CursorPage<RoleSummaryResponse>>(roles, Ct))!;
+        page.Items.ShouldHaveSingleItem().Name.ShouldBe("Nada");
+        var assigned = (await admin.GetFromJsonAsync<UserRoleListResponse>($"{Users}/{member.Id}/roles", Ct))!.Items;
+        assigned.Count.ShouldBe(2);
+        foreach (var assignment in assigned)
+        {
+            await ExpectAsync(HttpStatusCode.NoContent, admin, HttpMethod.Delete, $"{Users}/{member.Id}/roles/{assignment.Id}");
+        }
+
+        await ExpectAsync(HttpStatusCode.NoContent, admin, HttpMethod.Delete, $"{roles}/{role.Id}");
+        var rule = $"{RoleEndpoints.SegregationRoute}/{TestingModule.DocumentType}";
+        await ExpectAsync(HttpStatusCode.OK, admin, HttpMethod.Put, rule, new { enforced = false });
+        await ExpectAsync(HttpStatusCode.OK, admin, HttpMethod.Get, RoleEndpoints.SegregationRoute);
     }
 
     [Fact]

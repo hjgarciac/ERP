@@ -120,8 +120,9 @@ del plan del tenant (403 `auth.plan_feature_disabled`), permiso concedido al usu
 (403 `auth.permission_denied`) y alcance de datos (403 `auth.scope_denied`). Un permiso concedido solo sobre una
 empresa, sucursal o almacén no abre endpoints sin alcance. **La Api no arranca** si un endpoint de `/api` no exige
 permiso ni declara `.AllowWithoutPermission("motivo")`, si exige un permiso no declarado o si su alcance apunta a
-un parámetro de ruta inexistente. **Provisional hasta que existan roles (P08) y planes (P09)**, el módulo Identity concede al
-administrador del tenant los permisos `identity.*` y habilita solo esa funcionalidad; el resto se niega.
+un parámetro de ruta inexistente. **Provisional hasta que existan planes (P09)**, todos los tenants tienen
+solo la funcionalidad `identity`; el resto se niega aunque el rol lo conceda. Roles, alcance, límites y segregación de
+funciones: [ADR-0011](docs/adr/0011-autorizacion-roles-alcance.md).
 
 **Usuarios.** Además del token, la Api exige que el usuario esté registrado en el tenant y no esté bloqueado (403
 `user.not_registered` / `user.blocked`). Invitar, bloquear y la política de 2FA necesitan `Erp.Worker` en marcha, que es

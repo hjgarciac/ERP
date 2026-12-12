@@ -86,6 +86,228 @@ namespace Erp.Modules.Identity.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.Role", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("TemplateKey")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("template_key");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_role");
+
+                    b.HasIndex(new[] { "TenantId", "Name" }, "ix_role_tenant_id_name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_role_tenant_id_name")
+                        .HasFilter("template_key IS NULL");
+
+                    b.ToTable("role", "identity");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.RoleLimit", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("LimitKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("limit_key");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<decimal>("MaximumValue")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("maximum_value");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "RoleId", "LimitKey")
+                        .HasName("pk_role_limit");
+
+                    b.ToTable("role_limit", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_role_limit_maximum_value", "maximum_value >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.RolePermission", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("PermissionCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("permission_code");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "RoleId", "PermissionCode")
+                        .HasName("pk_role_permission");
+
+                    b.ToTable("role_permission", "identity");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.UserRole", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_user_role");
+
+                    b.HasIndex("TenantId", "RoleId")
+                        .HasDatabaseName("ix_user_role_tenant_id_role_id");
+
+                    b.HasIndex(new[] { "TenantId", "UserId", "RoleId", "CompanyId", "BranchId", "WarehouseId" }, "ix_user_role_assignment")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_role_assignment");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "UserId", "RoleId", "CompanyId", "BranchId", "WarehouseId" }, "ix_user_role_assignment"), false);
+
+                    b.ToTable("user_role", "identity", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_role_single_scope", "num_nonnulls(company_id, branch_id, warehouse_id) <= 1");
+                        });
+                });
+
             modelBuilder.Entity("Erp.Modules.Identity.Domain.Security.SecurityPolicy", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -134,6 +356,51 @@ namespace Erp.Modules.Identity.Infrastructure.Migrations
                         .HasName("pk_security_policy");
 
                     b.ToTable("security_policy", "identity");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Security.SegregationRule", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<string>("ResourceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("resource_type");
+
+                    b.Property<bool>("Enforced")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enforced");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "ResourceType")
+                        .HasName("pk_segregation_rule");
+
+                    b.ToTable("segregation_rule", "identity");
                 });
 
             modelBuilder.Entity("Erp.Modules.Identity.Domain.Users.AppUser", b =>
@@ -268,6 +535,108 @@ namespace Erp.Modules.Identity.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_app_user_sync_status", "sync_status IN ('pending', 'synced', 'failed')");
                         });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Infrastructure.PermissionRecord", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("DescriptionKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description_key");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("module");
+
+                    b.Property<string>("PlanFeature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("plan_feature");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Code")
+                        .HasName("pk_permission");
+
+                    b.ToTable("permission", "identity");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.RoleLimit", b =>
+                {
+                    b.HasOne("Erp.Modules.Identity.Domain.Roles.Role", null)
+                        .WithMany("Limits")
+                        .HasForeignKey("TenantId", "RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_limit_role_tenant_id_role_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.RolePermission", b =>
+                {
+                    b.HasOne("Erp.Modules.Identity.Infrastructure.PermissionRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PermissionCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_permission_permission_permission_code");
+
+                    b.HasOne("Erp.Modules.Identity.Domain.Roles.Role", null)
+                        .WithMany("Permissions")
+                        .HasForeignKey("TenantId", "RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_permission_role_tenant_id_role_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.UserRole", b =>
+                {
+                    b.HasOne("Erp.Modules.Identity.Domain.Roles.Role", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_role_role_tenant_id_role_id");
+
+                    b.HasOne("Erp.Modules.Identity.Domain.Users.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_role_app_user_tenant_id_user_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Identity.Domain.Roles.Role", b =>
+                {
+                    b.Navigation("Limits");
+
+                    b.Navigation("Permissions");
                 });
 #pragma warning restore 612, 618
         }

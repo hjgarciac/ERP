@@ -1,4 +1,4 @@
-import { House, MonitorSmartphone, Package, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { House, KeyRound, MonitorSmartphone, Package, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { ShortcutId } from '@/shared/shortcuts/catalog';
 
 /**
@@ -9,7 +9,7 @@ export interface NavItem {
   id: string;
   /** Clave en common.json. */
   labelKey: string;
-  to: '/' | '/catalog/products' | '/settings' | '/admin/users' | '/admin/security' | '/account/profile' | '/account/sessions';
+  to: '/' | '/catalog/products' | '/settings' | '/admin/users' | '/admin/roles' | '/admin/security' | '/account/profile' | '/account/sessions';
   icon: LucideIcon;
   shortcut?: ShortcutId;
   permission?: string;
@@ -55,6 +55,14 @@ export const navigation: NavSection[] = [
         icon: Users,
         permission: 'identity.users.read',
         keywordsKey: 'nav.keywords.users',
+      },
+      {
+        id: 'roles',
+        labelKey: 'nav.roles',
+        to: '/admin/roles',
+        icon: KeyRound,
+        permission: 'identity.roles.read',
+        keywordsKey: 'nav.keywords.roles',
       },
       {
         id: 'security',

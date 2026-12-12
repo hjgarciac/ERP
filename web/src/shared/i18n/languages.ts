@@ -11,7 +11,7 @@ export type LanguageCode = (typeof supportedLanguages)[number]['code'];
 
 export const defaultLanguage: LanguageCode = 'es-CO';
 
-export const namespaces = ['common', 'errors', 'catalog', 'identity'] as const;
+export const namespaces = ['common', 'errors', 'catalog', 'identity', 'access'] as const;
 export type Namespace = (typeof namespaces)[number];
 
 export function isSupportedLanguage(value: unknown): value is LanguageCode {

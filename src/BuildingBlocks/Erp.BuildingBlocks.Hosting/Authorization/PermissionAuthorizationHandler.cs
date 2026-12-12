@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Hosting.Authentication;
+using Erp.SharedKernel.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -8,14 +9,10 @@ using Microsoft.Extensions.Logging;
 namespace Erp.BuildingBlocks.Hosting.Authorization;
 
 /// <summary>Motivo de denegación con código estable; <see cref="ErpAuthorizationResultHandler"/> lo devuelve en el 403.</summary>
-internal sealed class PermissionFailureReason(IAuthorizationHandler handler, string code, string message)
-    : AuthorizationFailureReason(handler, message)
+internal sealed class PermissionFailureReason(IAuthorizationHandler handler, Error error)
+    : AuthorizationFailureReason(handler, error.Message)
 {
-    public const string PlanFeatureDisabled = "auth.plan_feature_disabled";
-    public const string PermissionDenied = "auth.permission_denied";
-    public const string ScopeDenied = "auth.scope_denied";
-
-    public string Code { get; } = code;
+    public string Code { get; } = error.Code;
 }
 
 /// <summary>
@@ -23,10 +20,7 @@ internal sealed class PermissionFailureReason(IAuthorizationHandler handler, str
 /// tenant (ambos del token) y alcance de datos. Cualquier duda deniega.
 /// </summary>
 internal sealed partial class PermissionAuthorizationHandler(
-    PermissionCatalog catalog,
-    IPermissionResolver permissions,
-    IPlanEntitlements plans,
-    ILogger<PermissionAuthorizationHandler> logger)
+    PermissionCatalog catalog, PermissionEvaluator evaluator, ILogger<PermissionAuthorizationHandler> logger)
     : AuthorizationHandler<PermissionRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
@@ -38,60 +32,39 @@ internal sealed partial class PermissionAuthorizationHandler(
             return;
         }
 
-        var http = context.Resource as HttpContext;
-        var cancellationToken = http?.RequestAborted ?? CancellationToken.None;
-
-        if (!catalog.TryGet(requirement.Permission, out var definition))
+        if (!catalog.TryGet(requirement.Permission, out _))
         {
             // La validación de arranque lo impide; si ocurre, se deniega y se deja rastro.
             LogUndeclaredPermission(logger, requirement.Permission);
-            Fail(context, PermissionFailureReason.PermissionDenied, "Permiso no declarado.");
+            context.Fail(new PermissionFailureReason(this, AccessErrors.PermissionDenied));
             return;
         }
 
-        if (!await plans.HasFeatureAsync(tenantId, definition.PlanFeature, cancellationToken))
-        {
-            Fail(context, PermissionFailureReason.PlanFeatureDisabled, "El plan del tenant no incluye esta funcionalidad.");
-            return;
-        }
-
-        DataScopeRef? requestedScope = null;
+        var http = context.Resource as HttpContext;
+        var demand = requirement.AnyScope ? ScopeDemand.Anywhere : ScopeDemand.WholeTenant;
         if (requirement.ScopeKind is { } scopeKind)
         {
             var routeValue = http?.GetRouteValue(requirement.ScopeRouteParameter ?? string.Empty)?.ToString();
             if (!Guid.TryParse(routeValue, out var scopeId))
             {
-                Fail(context, PermissionFailureReason.ScopeDenied, "Alcance de datos ausente o inválido.");
+                context.Fail(new PermissionFailureReason(this, AccessErrors.ScopeDenied));
                 return;
             }
 
-            requestedScope = new DataScopeRef(scopeKind, scopeId);
+            demand = ScopeDemand.On(new DataScopeRef(scopeKind, scopeId));
         }
 
-        var grants = (await permissions.GetGrantsAsync(tenantId, userId, cancellationToken))
-            .Where(g => string.Equals(g.Permission, requirement.Permission, StringComparison.Ordinal))
-            .ToList();
-
-        // Concesión en todo el tenant, o exactamente sobre el alcance pedido. Un permiso limitado a un alcance no
-        // sirve para endpoints sin alcance (devolverían datos de todo el tenant).
-        if (grants.Any(g => g.Scope is null || (requestedScope is not null && g.Scope == requestedScope)))
+        var result = await evaluator.EvaluateAsync(
+            tenantId, userId, requirement.Permission, demand, http?.RequestAborted ?? CancellationToken.None);
+        if (result.IsSuccess)
         {
             context.Succeed(requirement);
-            return;
-        }
-
-        if (grants.Count > 0)
-        {
-            Fail(context, PermissionFailureReason.ScopeDenied, "El permiso no cubre este alcance de datos.");
         }
         else
         {
-            Fail(context, PermissionFailureReason.PermissionDenied, "El usuario no tiene el permiso requerido.");
+            context.Fail(new PermissionFailureReason(this, result.Error));
         }
     }
-
-    private void Fail(AuthorizationHandlerContext context, string code, string message) =>
-        context.Fail(new PermissionFailureReason(this, code, message));
 
     [LoggerMessage(EventId = 2001, Level = LogLevel.Error, Message = "El endpoint exige el permiso no declarado '{Permission}'; se deniega.")]
     private static partial void LogUndeclaredPermission(ILogger logger, string permission);

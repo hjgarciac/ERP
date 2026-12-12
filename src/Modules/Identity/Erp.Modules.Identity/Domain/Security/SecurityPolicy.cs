@@ -18,8 +18,8 @@ public sealed class SecurityPolicy : TenantOwnedAggregateRoot<Guid>
     public bool MfaRequired { get; private set; }
 
     /// <summary>
-    /// Roles que lo exigen aunque el tenant no. Los roles llegan en P08: hasta entonces la lista queda vacía y no se
-    /// expone en la API, porque no habría contra qué validarla.
+    /// Roles que lo exigen aunque el tenant no. La API aún no permite fijarlos, así que la lista está vacía. Al exponerla,
+    /// asignar o quitar uno de estos roles debe publicar <c>UserChanged</c> para que la cuenta lo refleje.
     /// </summary>
     public IReadOnlyList<Guid> MfaRequiredRoleIds => _mfaRequiredRoleIds;
 
