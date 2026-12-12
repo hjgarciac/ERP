@@ -39,6 +39,17 @@ public static class WolverineTenancyExtensions
         options.CodeGeneration.AlwaysUseServiceLocationFor<ITenantShardResolver>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<ITenantConnectionFactory>();
 
+        // Los DbContext de módulo se configuran con una lambda (shard del tenant del alcance): Wolverine no puede
+        // construirlos en línea y, sin esto, ningún handler podría pedirlos. Exige registrar los módulos
+        // (AddModules) antes de AddWolverine.
+        foreach (var registration in options.Services
+                     .Where(d => d.ServiceType == typeof(ModuleDbContextRegistration))
+                     .Select(d => d.ImplementationInstance)
+                     .OfType<ModuleDbContextRegistration>())
+        {
+            options.CodeGeneration.AlwaysUseServiceLocationFor(registration.ContextType);
+        }
+
         // Reintentar no arregla un mensaje sin tenant válido.
         options.OnException<TenantResolutionException>().MoveToErrorQueue();
         return options;

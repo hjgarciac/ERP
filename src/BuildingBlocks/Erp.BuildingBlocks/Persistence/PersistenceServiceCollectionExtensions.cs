@@ -33,6 +33,8 @@ public static class PersistenceServiceCollectionExtensions
         AddCommonServices(services, configuration);
         services.TryAddScoped<TenantSessionInterceptor>();
         services.TryAddScoped<TenantTransactionInterceptor>();
+        services.TryAddScoped<TenantShardConnectionInterceptor>();
+        services.TryAddScoped<TenantTransactionRequiredInterceptor>();
 
         services.AddDbContext<TContext>((serviceProvider, options) =>
         {
@@ -41,9 +43,12 @@ public static class PersistenceServiceCollectionExtensions
                 ? null
                 : serviceProvider.GetRequiredService<ShardConnectionValidator>().Validate(shard.ConnectionString);
             ConfigureNpgsql(options, connectionString, TContext.SchemaName);
+            // Si el tenant aún no está fijado, la conexión al shard se resuelve al abrirla (TenantShardConnectionInterceptor).
             options.AddInterceptors(
+                serviceProvider.GetRequiredService<TenantShardConnectionInterceptor>(),
                 serviceProvider.GetRequiredService<TenantSessionInterceptor>(),
-                serviceProvider.GetRequiredService<TenantTransactionInterceptor>());
+                serviceProvider.GetRequiredService<TenantTransactionInterceptor>(),
+                serviceProvider.GetRequiredService<TenantTransactionRequiredInterceptor>());
         });
 
         services.AddSingleton(Registration<TContext>(ModuleDatabaseTarget.TenantShard));

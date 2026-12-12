@@ -7,6 +7,8 @@ using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Catalog;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog;
+using Erp.Modules.Catalog.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Erp.Modules.Platform;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,7 +44,7 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
         builder.Services.AddWolverine(options =>
         {
             options.UseErpTenancy();
-            options.Discovery.DisableConventionalDiscovery().IncludeType(typeof(TenantProbeHandler));
+            options.Discovery.DisableConventionalDiscovery().IncludeType(typeof(TenantProbeHandler)).IncludeType(typeof(EfTenantProbeHandler));
         });
         _host = builder.Build();
         await _host.StartAsync(Ct);
@@ -75,6 +77,24 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
             new ProbeObservation(nameof(TenantProbe), tenant, ProductsVisible: 2),
             new ProbeObservation(nameof(TenantProbeFollowUp), tenant, ProductsVisible: 2),
         ]);
+    }
+
+    [Fact]
+    public async Task Handler_using_a_module_DbContext_reads_only_its_tenant_from_its_shard()
+    {
+        var tenant = await fixture.CreateTenantAsync();
+        await fixture.SeedProductAsync(tenant);
+        await fixture.SeedProductAsync(Guid.CreateVersion7());
+        var probe = new EfTenantProbe(Guid.NewGuid());
+
+        await Host.TrackActivity().Timeout(Timeout)
+            .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(_ => Host.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
+                tenant,
+                (services, _) => services.GetRequiredService<IMessageBus>().PublishAsync(probe).AsTask(),
+                Ct)));
+
+        Host.Services.GetRequiredService<ProbeLog>().For(probe.Id)
+            .ShouldBe([new ProbeObservation(nameof(EfTenantProbe), tenant, ProductsVisible: 1)]);
     }
 
     [Fact]
@@ -120,6 +140,8 @@ public sealed record TenantProbe(Guid Id, bool Cascade);
 
 public sealed record TenantProbeFollowUp(Guid Id);
 
+public sealed record EfTenantProbe(Guid Id);
+
 public sealed record ProbeObservation(string Message, Guid? TenantId, long ProductsVisible);
 
 public sealed class ProbeLog
@@ -157,5 +179,18 @@ public static class TenantProbeHandler
     {
         await using var connection = await connections.OpenConnectionAsync(cancellationToken);
         return await connection.ExecuteScalarAsync<long>(new CommandDefinition("SELECT count(*) FROM catalog.products", cancellationToken: cancellationToken));
+    }
+}
+
+/// <summary>Handler de prueba con el DbContext del módulo (filtro EF + RLS sobre el shard del tenant del mensaje).</summary>
+public static class EfTenantProbeHandler
+{
+    public static async Task Handle(
+        EfTenantProbe probe, CatalogDbContext db, ITenantContext tenant, ProbeLog log, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(log);
+        log.Add(probe.Id, new ProbeObservation(nameof(EfTenantProbe), tenant?.TenantId, await db.Products.LongCountAsync(cancellationToken)));
     }
 }

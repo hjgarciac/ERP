@@ -101,19 +101,21 @@ public sealed class NoTenantFailsClosedTests(PostgresFixture fixture)
         await using var scope = fixture.CreateScope(tenant, services: poolerServices);
         var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
 
-        // Fuera de transacción no se fija estado de sesión: RLS no devuelve filas (cerrado por defecto).
-        (await db.Products.IgnoreQueryFilters([ModuleDbContext.TenantFilter]).CountAsync(Ct)).ShouldBe(0);
+        // Fuera de transacción el tenant no existe: en lugar de leer "vacío" sin avisar, EF Core se niega.
+        (await Should.ThrowAsync<InvalidOperationException>(() => db.Products.CountAsync(Ct)))
+            .Message.ShouldBe(TenantTransactionRequiredInterceptor.Message);
 
-        await using (var tx = await db.Database.BeginTransactionAsync(Ct))
-        {
-            (await db.Products.CountAsync(Ct)).ShouldBe(1);
-            await tx.CommitAsync(Ct);
-        }
+        (await db.ExecuteInTenantTransactionAsync(ct => db.Products.CountAsync(ct), Ct)).ShouldBe(1);
+
+        // SaveChanges abre su propia transacción: escribe con el tenant fijado y RLS lo acepta.
+        db.Products.Add(CatalogTestData.NewProduct(name: "Producto PgBouncer"));
+        await db.SaveChangesAsync(Ct);
+        (await db.ExecuteInTenantTransactionAsync(ct => db.Products.CountAsync(ct), Ct)).ShouldBe(2);
 
         var factory = scope.ServiceProvider.GetRequiredService<ITenantConnectionFactory>();
         await Should.ThrowAsync<InvalidOperationException>(() => factory.OpenConnectionAsync(Ct));
         await using var dapperTx = await factory.BeginTransactionAsync(Ct);
         (await dapperTx.Connection.ExecuteScalarAsync<long>("SELECT count(*) FROM catalog.products", transaction: dapperTx.Transaction))
-            .ShouldBe(1);
+            .ShouldBe(2);
     }
 }
