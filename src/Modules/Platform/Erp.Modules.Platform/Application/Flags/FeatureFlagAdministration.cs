@@ -99,6 +99,7 @@ internal sealed class FeatureFlagAdministration(
             cancellationToken);
     }
 
+    /// <summary>Enciende, apaga o deja según el porcentaje un flag para un tenant.</summary>
     /// <param name="tenantId">Tenant.</param>
     /// <param name="flag">Nombre del flag.</param>
     /// <param name="enabled"><c>null</c> = quitar la decisión y seguir el porcentaje.</param>
@@ -120,19 +121,20 @@ internal sealed class FeatureFlagAdministration(
                 }
 
                 var decision = (await session.ListFlagsAsync(ct)).FirstOrDefault(f => f.Flag == flag);
-                switch (decision, enabled)
+                if (enabled is { } value)
                 {
-                    case (null, { } value):
+                    if (decision is null)
+                    {
                         session.Add(new TenantFeatureFlag(flag, value));
-                        break;
-                    case ({ } existing, { } value):
-                        existing.Set(value);
-                        break;
-                    case ({ } existing, null):
-                        session.Remove(existing);
-                        break;
-                    default:
-                        break;
+                    }
+                    else
+                    {
+                        decision.Set(value);
+                    }
+                }
+                else if (decision is not null)
+                {
+                    session.Remove(decision);
                 }
 
                 await session.SaveChangesAsync(ct);

@@ -9,12 +9,15 @@ namespace Erp.Modules.Platform.Application.Usage;
 /// <summary>Contadores de uso del tenant actual.</summary>
 internal interface IUsageLedger
 {
+    /// <summary>Suma al contador del mes.</summary>
     /// <returns>El total del mes tras sumar.</returns>
     Task<long> AddAsync(string metric, DateOnly period, long amount, CancellationToken cancellationToken);
 
+    /// <summary>Cuenta a un usuario una sola vez al mes.</summary>
     /// <returns>Usuarios activos del mes, o <c>null</c> si este ya estaba contado.</returns>
     Task<long?> AddActiveUserAsync(DateOnly period, Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Deja constancia del aviso, una vez por métrica y mes.</summary>
     /// <returns><c>false</c> si ya se había avisado este mes.</returns>
     Task<bool> RaiseAlertAsync(string metric, DateOnly period, long value, long included, CancellationToken cancellationToken);
 

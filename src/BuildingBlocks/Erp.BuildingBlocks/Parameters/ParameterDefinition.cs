@@ -97,6 +97,7 @@ public abstract partial record ParameterDefinition
             Maximum = maximum.ToString(CultureInfo.InvariantCulture),
         };
 
+    /// <summary>Texto libre, sin espacios en los extremos.</summary>
     /// <param name="key">Clave.</param>
     /// <param name="defaultValue">Valor por defecto.</param>
     /// <param name="level">Nivel más concreto.</param>

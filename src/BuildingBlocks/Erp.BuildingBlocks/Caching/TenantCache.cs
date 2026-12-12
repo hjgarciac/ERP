@@ -21,6 +21,7 @@ public interface ITenantCache
     Task<CachedValue<T>> ReadAsync<T>(Guid tenantId, string area, string key)
         where T : class;
 
+    /// <summary>Guarda lo calculado, salvo que el área haya cambiado desde que se leyó.</summary>
     /// <param name="generation">La que devolvió <see cref="ReadAsync{T}"/>.</param>
     /// <param name="lifetime">Lo máximo que viviría un dato viejo si se perdiera la invalidación.</param>
     Task WriteAsync<T>(Guid tenantId, string area, string key, string generation, T value, TimeSpan lifetime)

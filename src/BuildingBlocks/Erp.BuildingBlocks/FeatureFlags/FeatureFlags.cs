@@ -15,6 +15,7 @@ namespace Erp.BuildingBlocks.FeatureFlags;
 /// </summary>
 public sealed partial record FeatureFlagDefinition
 {
+    /// <summary>Valida el nombre al declararlo, no al usarlo.</summary>
     /// <param name="name"><c>modulo.funcion</c> en minúsculas; estable.</param>
     /// <param name="descriptionKey">Clave de traducción para la consola de plataforma.</param>
     public FeatureFlagDefinition(string name, string descriptionKey)

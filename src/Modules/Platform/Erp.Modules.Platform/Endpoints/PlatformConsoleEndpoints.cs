@@ -145,6 +145,7 @@ internal static class PlatformConsoleEndpoints
 /// <summary>Body de <c>PUT /platform/tenants/{id}/plan</c>.</summary>
 public sealed record ChangePlanRequest(string? Plan);
 
+/// <summary>Body de <c>POST /platform/tenants/{id}/add-ons</c>.</summary>
 /// <param name="ValidFrom">Desde cuándo; ausente = ya.</param>
 /// <param name="ValidTo">Hasta cuándo; ausente = sin fecha de fin.</param>
 public sealed record AddTenantAddOnRequest(
@@ -156,6 +157,7 @@ public sealed record AddEntitlementExceptionRequest(
 
 public sealed record SetFlagRolloutRequest(int? Percentage);
 
+/// <summary>Body de <c>PUT /platform/tenants/{id}/flags/{flag}</c>.</summary>
 /// <param name="Enabled"><c>null</c> = sin decisión propia: sigue el porcentaje general.</param>
 public sealed record SetTenantFlagRequest(bool? Enabled);
 
@@ -206,6 +208,7 @@ public sealed record PlanCatalogResponse(
         [.. catalog.AddOns.Select(a => new AddOnResponse(a.Code, a.NameKey, a.ModuleCode))]);
 }
 
+/// <summary>Módulo del catálogo comercial.</summary>
 /// <param name="IsCore">Incluido siempre.</param>
 public sealed record ProductModuleResponse(string Code, string NameKey, bool IsCore);
 
@@ -218,6 +221,7 @@ public sealed record AddOnResponse(string Code, string NameKey, string? ModuleCo
 
 public sealed record TenantSummaryResponse(Guid Id, string Name, string Status, string PlanCode, string Region);
 
+/// <summary>Tenant con su contrato y lo que puede usar.</summary>
 /// <param name="Modules">Lo que puede usar ahora, ya sumado todo.</param>
 public sealed record TenantDetailResponse(
     Guid Id,
@@ -251,10 +255,12 @@ public sealed record TenantDetailResponse(
 
 public sealed record PlanPeriodResponse(string PlanCode, DateTimeOffset ValidFrom, DateTimeOffset? ValidTo);
 
+/// <summary>Complemento contratado.</summary>
 /// <param name="Status"><c>active</c>, <c>scheduled</c> o <c>ended</c>.</param>
 public sealed record TenantAddOnResponse(
     Guid Id, string AddOnCode, int Quantity, DateTimeOffset ValidFrom, DateTimeOffset? ValidTo, string Status);
 
+/// <summary>Módulo o funcionalidad fuera del plan.</summary>
 /// <param name="Status"><c>active</c>, <c>scheduled</c> o <c>ended</c>.</param>
 public sealed record EntitlementExceptionResponse(
     Guid Id, string? ModuleCode, string? FeatureCode, string Reason, DateTimeOffset ValidFrom, DateTimeOffset? ValidTo, string Status);
@@ -274,9 +280,11 @@ public sealed record TenantUsageResponse(string? PlanCode, IReadOnlyList<MetricU
             m.Metric, m.Included, [.. m.Months.Select(u => new UsageMonthResponse(u.Period, u.Value, u.AlertedAt))]))]);
 }
 
+/// <summary>Consumo de una métrica, por mes.</summary>
 /// <param name="Included">Incluido ahora; <c>null</c> = sin límite.</param>
 public sealed record MetricUsageResponse(string Metric, long? Included, IReadOnlyList<UsageMonthResponse> Months);
 
+/// <summary>Consumo de un mes.</summary>
 /// <param name="Period">Día 1 del mes (UTC).</param>
 /// <param name="AlertedAt">Cuándo se avisó de que llegaba a lo incluido.</param>
 public sealed record UsageMonthResponse(DateOnly Period, long Value, DateTimeOffset? AlertedAt);
@@ -287,6 +295,7 @@ public sealed record FeatureFlagResponse(string Name, string DescriptionKey, int
 
 public sealed record TenantFlagListResponse(IReadOnlyList<TenantFlagResponse> Flags);
 
+/// <summary>Feature flag visto desde un tenant.</summary>
 /// <param name="Decision">Decisión para este tenant; <c>null</c> = sigue el porcentaje.</param>
 /// <param name="Enabled">Cómo lo ve el tenant.</param>
 public sealed record TenantFlagResponse(string Name, string DescriptionKey, int Percentage, bool? Decision, bool Enabled);

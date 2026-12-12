@@ -15,6 +15,7 @@ public sealed record PermissionGrant(
 /// </summary>
 public interface IPermissionResolver
 {
+    /// <summary>Permisos vigentes del usuario, cada uno con su alcance y sus límites.</summary>
     /// <param name="userId">Id en el proveedor de identidad (claim <c>sub</c>).</param>
     Task<IReadOnlyCollection<PermissionGrant>> GetGrantsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
 }

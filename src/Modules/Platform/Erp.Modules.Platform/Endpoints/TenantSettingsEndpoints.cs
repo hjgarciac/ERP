@@ -86,6 +86,7 @@ internal static class TenantSettingsEndpoints
     }
 }
 
+/// <summary>Body de <c>PUT /platform/parameters/{key}</c>.</summary>
 /// <param name="CompanyId">Empresa; obligatoria si se indica sucursal.</param>
 /// <param name="BranchId">Sucursal.</param>
 /// <param name="Value">Valor en formato invariante; <c>null</c> = quitarlo de este nivel y heredar.</param>
@@ -94,6 +95,7 @@ public sealed record SetParameterRequest(Guid? CompanyId, Guid? BranchId, string
 
 public sealed record ParameterListResponse(IReadOnlyList<ParameterResponse> Parameters);
 
+/// <summary>Parámetro con el valor que rige en el nivel consultado.</summary>
 /// <param name="Key"><c>modulo.grupo.nombre</c>.</param>
 /// <param name="Module">Módulo que lo declara.</param>
 /// <param name="NameKey">Clave de traducción del nombre.</param>
@@ -147,6 +149,7 @@ public sealed record ParameterResponse(
 
 public sealed record ParameterHistoryResponse(IReadOnlyList<ParameterChangeResponse> Changes);
 
+/// <summary>Valor que tuvo un parámetro y entre qué fechas.</summary>
 /// <param name="SetBy">Nombre de quien lo fijó, si sigue registrado.</param>
 /// <param name="ClosedBy">Nombre de quien lo cambió o lo quitó.</param>
 public sealed record ParameterChangeResponse(

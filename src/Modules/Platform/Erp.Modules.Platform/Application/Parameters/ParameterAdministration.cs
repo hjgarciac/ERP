@@ -79,6 +79,7 @@ internal sealed class ParameterAdministration(
         ]);
     }
 
+    /// <summary>Fija o quita el valor de un nivel, conservando el anterior en el historial.</summary>
     /// <param name="key">Parámetro.</param>
     /// <param name="companyId">Empresa, si se fija para una (o para una de sus sucursales).</param>
     /// <param name="branchId">Sucursal.</param>
@@ -187,6 +188,7 @@ internal sealed class ParameterAdministration(
 /// <summary>Herencia sucursal → empresa → tenant. La única: la usan la lectura de los módulos y el panel.</summary>
 internal static class ParameterResolution
 {
+    /// <summary>El valor que rige: el del nivel más concreto que lo tenga.</summary>
     /// <param name="candidates">Valores vigentes de un parámetro.</param>
     /// <param name="companyOf">Empresa del valor.</param>
     /// <param name="branchOf">Sucursal del valor.</param>

@@ -45,6 +45,7 @@ internal sealed record TenantListItem(Guid Id, string Name, string Status, strin
 
 internal interface ITenantQueries
 {
+    /// <summary>Tenants de la plataforma con su plan.</summary>
     /// <param name="search">Parte del nombre, sin distinguir mayúsculas.</param>
     /// <param name="page">Página por cursor.</param>
     /// <param name="cancellationToken">Cancelación.</param>
