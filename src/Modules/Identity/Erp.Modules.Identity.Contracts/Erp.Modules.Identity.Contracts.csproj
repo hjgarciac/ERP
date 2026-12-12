@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+    <!-- IIntegrationEvent. -->
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+  </ItemGroup>
+</Project>

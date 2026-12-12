@@ -1,0 +1,12 @@
+using Erp.BuildingBlocks.Messaging;
+
+namespace Erp.Modules.Identity.Contracts.Users;
+
+/// <summary>Se invitó a un usuario (o se reenvió su invitación): falta crear su cuenta y enviarle el correo.</summary>
+public sealed record UserInvited(Guid UserId) : IIntegrationEvent;
+
+/// <summary>Cambió el estado, el idioma o la zona horaria de un usuario.</summary>
+public sealed record UserChanged(Guid UserId) : IIntegrationEvent;
+
+/// <summary>Cambió la política de seguridad del tenant (p. ej. segundo factor obligatorio).</summary>
+public sealed record SecurityPolicyChanged : IIntegrationEvent;

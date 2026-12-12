@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\Erp.Modules.Platform.Contracts\Erp.Modules.Platform.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />

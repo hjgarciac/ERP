@@ -1,3 +1,4 @@
+using System.Reflection;
 using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.BuildingBlocks.Hosting.Authorization;
 using Erp.BuildingBlocks.Hosting.Errors;
@@ -34,6 +35,13 @@ builder.Services.AddWolverine(options =>
     }
 });
 
+// Al exportar el documento OpenAPI (npm run gen:api) la herramienta levanta este host: sin base de datos ni RabbitMQ.
+if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
+{
+    builder.Services.DisableAllWolverineMessagePersistence();
+    builder.Services.DisableAllExternalWolverineTransports();
+}
+
 // Documento OpenAPI (contrato del frontend). Se publica en /openapi/v1.json solo en Development y se versiona en
 // openapi/Erp.Api.json (ver Erp.Api.csproj).
 builder.Services.AddOpenApi("v1");
@@ -44,6 +52,8 @@ app.UseErpErrorHandling();
 app.UseAuthentication();
 // Tenant del token validado en el catálogo (403 si falta, no existe o está inactivo) antes de autorizar.
 app.UseErpTenantResolution();
+// Usuario registrado y no bloqueado en ese tenant: un token vigente no basta si el administrador lo bloqueó.
+app.UseErpUserAccess();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

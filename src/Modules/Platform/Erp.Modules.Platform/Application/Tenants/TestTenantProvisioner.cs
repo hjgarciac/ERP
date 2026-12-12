@@ -19,6 +19,7 @@ public sealed record CreatedTestTenant(Guid TenantId, Guid AdminUserId, string A
 internal sealed partial class TestTenantProvisioner(
     ITenantRepository tenants,
     IIdentityProvisioning identity,
+    ITenantAdministratorRegistrar administrators,
     ITenantResolutionCache cache,
     ILogger<TestTenantProvisioner> logger)
 {
@@ -72,6 +73,22 @@ internal sealed partial class TestTenantProvisioner(
         }
 
         cache.Invalidate(tenant.Id);
+
+        // 4. Ficha del administrador en el shard (otra base: no cabe en la transacción anterior). Sin ella nadie podría
+        //    entrar, así que si falla el tenant queda suspendido.
+        try
+        {
+            await administrators.RegisterAsync(tenant.Id, admin.Value, command.Admin!, CancellationToken.None);
+        }
+        catch
+        {
+            await identity.DeleteUserAsync(admin.Value, CancellationToken.None);
+            tenant.Suspend();
+            await tenants.SaveChangesAsync(CancellationToken.None);
+            cache.Invalidate(tenant.Id);
+            throw;
+        }
+
         LogProvisioned(logger, tenant.Id, tenant.ShardKey);
         return Result.Success(new CreatedTestTenant(tenant.Id, admin.Value, command.Admin!.Username, password));
     }

@@ -28,6 +28,13 @@ internal interface IIdentityProvisioning
     Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken);
 }
 
+/// <summary>Ficha de usuario del administrador inicial dentro del tenant (módulo de identidad): sin ella no puede entrar.</summary>
+internal interface ITenantAdministratorRegistrar
+{
+    /// <summary>El tenant ya debe estar activo.</summary>
+    Task RegisterAsync(Guid tenantId, Guid userId, TenantAdminUser admin, CancellationToken cancellationToken);
+}
+
 /// <summary>Invalida la caché de resolución de un tenant cuando cambia su estado.</summary>
 internal interface ITenantResolutionCache
 {

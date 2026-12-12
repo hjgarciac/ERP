@@ -47,6 +47,7 @@ public sealed class PlatformModule : IModule
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IPlatformTenantsApi, PlatformTenantsApi>();
+        services.AddScoped<ITenantAdministratorRegistrar, TenantAdministratorRegistrar>();
         services.AddScoped<TestTenantProvisioner>();
         services.AddHttpClient<IIdentityProvisioning, KeycloakIdentityProvisioning>(client => client.Timeout = TimeSpan.FromSeconds(15));
     }
