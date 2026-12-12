@@ -39,3 +39,9 @@ export function usePermissions(): (permission: string | undefined) => boolean {
   const permissions = useMe().data?.permissions;
   return useCallback((permission) => permission === undefined || (permissions?.includes(permission) ?? false), [permissions]);
 }
+
+/** Interruptores técnicos encendidos para el tenant. Como con los permisos, quien decide es la Api. */
+export function useFlags(): (flag: string | undefined) => boolean {
+  const flags = useMe().data?.flags;
+  return useCallback((flag) => flag === undefined || (flags?.includes(flag) ?? false), [flags]);
+}

@@ -1,4 +1,5 @@
 using Erp.Modules.Platform.Application.Tenants;
+using Erp.Modules.Platform.Domain.Subscriptions;
 using Erp.Modules.Platform.Domain.Tenants;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -14,7 +15,8 @@ public sealed class TestTenantProvisionerTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private TestTenantProvisioner Provisioner => new(_tenants, _administrators, _cache, NullLogger<TestTenantProvisioner>.Instance);
+    private TestTenantProvisioner Provisioner => 
+        new(_tenants, _administrators, _cache, TimeProvider.System, NullLogger<TestTenantProvisioner>.Instance);
 
     [Fact]
     public async Task Success_creates_an_active_tenant_and_invites_its_administrator()
@@ -24,6 +26,7 @@ public sealed class TestTenantProvisionerTests
         result.IsSuccess.ShouldBeTrue();
         var tenant = _tenants.Added.ShouldHaveSingleItem();
         _tenants.SavedStatuses.ShouldBe([TenantStatus.Active]);
+        _tenants.Subscriptions.ShouldHaveSingleItem().PlanId.ShouldBe(tenant.PlanId);
         _administrators.Invited.ShouldBe([(tenant.Id, Admin)]);
         result.Value.ShouldBe(new CreatedTestTenant(tenant.Id, _administrators.UserId, Admin.Email));
     }
@@ -51,6 +54,18 @@ public sealed class TestTenantProvisionerTests
         _administrators.Invited.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task Unknown_plan_is_rejected_before_saving_or_inviting()
+    {
+        _tenants.PlanExists = false;
+
+        var result = await Provisioner.CreateAsync(Command(), Ct);
+
+        result.Error.ShouldBe(SubscriptionErrors.PlanNotFound);
+        _tenants.Added.ShouldBeEmpty();
+        _administrators.Invited.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(" ", "Admin")]
     [InlineData("sin-arroba", "Admin")]
@@ -69,6 +84,10 @@ public sealed class TestTenantProvisionerTests
     {
         public bool ShardExists { get; set; } = true;
 
+        public bool PlanExists { get; set; } = true;
+
+        public List<Subscription> Subscriptions { get; } = [];
+
         public List<Tenant> Added { get; } = [];
 
         public List<TenantStatus> SavedStatuses { get; } = [];
@@ -78,11 +97,19 @@ public sealed class TestTenantProvisionerTests
 
         public Task<bool> ShardExistsAsync(string shardKey, CancellationToken cancellationToken) => Task.FromResult(ShardExists);
 
-        public void Add(Tenant tenant) => Added.Add(tenant);
+        public Task<bool> PlanExistsAsync(Guid planId, CancellationToken cancellationToken) => Task.FromResult(PlanExists);
 
-        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        public Task AddAsync(Tenant tenant, Subscription subscription, CancellationToken cancellationToken)
         {
-            SavedStatuses.Add(Added.Single().Status);
+            Added.Add(tenant);
+            Subscriptions.Add(subscription);
+            SavedStatuses.Add(tenant.Status);
+            return Task.CompletedTask;
+        }
+
+        public Task UpdateAsync(Tenant tenant, CancellationToken cancellationToken)
+        {
+            SavedStatuses.Add(tenant.Status);
             return Task.CompletedTask;
         }
     }

@@ -1,6 +1,8 @@
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Identity.Application.Users;
+using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Identity.Domain.Users;
 using Erp.SharedKernel.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -84,7 +86,15 @@ internal sealed partial class TenantUserResolver(
             return TenantUserResolution.Blocked;
         }
 
-        if (user.RecordAccess(clock.GetUtcNow()))
+        var now = clock.GetUtcNow();
+        var firstOfMonth = user.RecordActivity(now);
+        if (firstOfMonth)
+        {
+            // Con la marca del mes en la misma transacción: cada usuario se cuenta una vez al mes.
+            services.GetRequiredService<IIntegrationEventPublisher>().Publish(new UserWasActive(user.Id, now));
+        }
+
+        if (user.RecordAccess(now) || firstOfMonth)
         {
             await users.SaveChangesAsync(cancellationToken);
         }

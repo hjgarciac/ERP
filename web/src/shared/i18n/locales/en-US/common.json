@@ -8,6 +8,8 @@
     "users": "Users",
     "roles": "Roles",
     "security": "Security",
+    "parameters": "Parameters",
+    "usage": "Plan and usage",
     "profile": "My profile",
     "sessions": "My sessions",
     "settings": "Preferences",
@@ -17,6 +19,8 @@
       "users": "people,invite,block,access",
       "roles": "permissions,access,profiles",
       "security": "policy,two-step verification,2fa,mfa",
+      "parameters": "configuration,settings,defaults",
+      "usage": "subscription,limits,documents,consumption",
       "profile": "account,language,time zone",
       "sessions": "devices,sign out",
       "settings": "settings,configuration,options,theme"

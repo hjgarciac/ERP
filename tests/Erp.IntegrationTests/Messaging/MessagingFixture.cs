@@ -5,6 +5,7 @@ using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog;
 using Erp.Modules.Identity;
 using Erp.Modules.Platform;
+using Erp.Modules.Platform.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -83,6 +84,7 @@ public sealed class MessagingFixture(PostgresFixture postgres) : IAsyncLifetime
             if (role == MessagingRole.Consumer)
             {
                 options.Discovery.IncludeType(typeof(OutboxProbeHandler));
+                options.Discovery.IncludeType(typeof(UsageEventsHandler));
                 options.Durability.ScheduledJobPollingTime = TimeSpan.FromMilliseconds(250);
                 options.Durability.NodeReassignmentPollingTime = TimeSpan.FromSeconds(1);
                 options.Durability.FirstHealthCheckExecution = TimeSpan.FromSeconds(1);

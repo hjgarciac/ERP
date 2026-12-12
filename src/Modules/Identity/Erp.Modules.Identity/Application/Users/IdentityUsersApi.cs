@@ -69,6 +69,10 @@ internal sealed class IdentityUsersApi(
         return AdministratorLinkOutcome.Linked;
     }
 
+    public Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(
+        IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken) =>
+        users.GetDisplayNamesAsync(subjects, cancellationToken);
+
     private UserPreferences DefaultPreferences() =>
         Require(UserPreferences.Create(options.Value.DefaultLanguage, options.Value.DefaultTimeZone));
 

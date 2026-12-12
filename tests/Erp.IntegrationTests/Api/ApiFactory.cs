@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.FeatureFlags;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -37,6 +39,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Usuarios del tenant: por defecto todo token es de alguien registrado y sin bloquear.</summary>
     public InMemoryTenantUsers Users { get; } = new();
+
+    public InMemoryFeatureFlags Flags { get; } = new();
 
     public static RsaSecurityKey SigningKey { get; } = new(Rsa) { KeyId = "test-signing-key" };
 
@@ -110,9 +114,13 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             services.RemoveAll<ITenantUserResolver>();
             services.AddSingleton<ITenantUserResolver>(Users);
-            // Sin base no hay roles que leer: nadie tiene ningún permiso.
+            // Sin base no hay roles ni planes que leer: nadie tiene ningún permiso ni derecho, y los flags están apagados.
             services.RemoveAll<IPermissionResolver>();
             services.AddSingleton<IPermissionResolver>(new InMemoryAccess());
+            services.RemoveAll<IEntitlements>();
+            services.AddSingleton<IEntitlements>(new InMemoryAccess());
+            services.RemoveAll<IFeatureFlags>();
+            services.AddSingleton<IFeatureFlags>(Flags);
             services.RemoveAll<ISecurityLog>();
             services.AddSingleton<ISecurityLog>(SecurityLog);
             // Mensajería sin PostgreSQL ni RabbitMQ; el outbox real se prueba en Messaging/.

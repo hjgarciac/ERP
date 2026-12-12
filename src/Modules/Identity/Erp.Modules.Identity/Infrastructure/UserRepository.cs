@@ -22,6 +22,13 @@ internal sealed class UserRepository(IdentityDbContext db, ITenantContext tenant
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(ct => db.Users.AnyAsync(u => u.Email == email, ct), cancellationToken);
 
+    public Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(
+        IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync<IReadOnlyDictionary<Guid, string>>(
+            async ct => await db.Users.Where(u => u.KeycloakSubject != null && subjects.Contains(u.KeycloakSubject.Value))
+                .ToDictionaryAsync(u => u.KeycloakSubject!.Value, u => u.DisplayName, ct),
+            cancellationToken);
+
     public Task<IReadOnlyList<Guid>> ListIdsAsync(Guid after, int limit, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync<IReadOnlyList<Guid>>(
             async ct => await db.Users.Where(u => u.Id > after).OrderBy(u => u.Id).Select(u => u.Id).Take(limit).ToListAsync(ct),

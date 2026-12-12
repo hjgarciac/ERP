@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.SharedKernel.Results;
 
@@ -45,7 +46,7 @@ public readonly record struct ScopeDemand
 
 /// <summary>Plan ∩ rol ∩ alcance. La única evaluación: la usan los endpoints y <see cref="IAccessControl"/>.</summary>
 public sealed class PermissionEvaluator(
-    PermissionCatalog catalog, IPermissionResolver permissions, IPlanEntitlements plans, IScopeResolver scopes)
+    PermissionCatalog catalog, IPermissionResolver permissions, IEntitlements entitlements, IScopeResolver scopes)
 {
     /// <summary>Concesiones que cubren lo pedido, o el motivo de la denegación si no hay ninguna.</summary>
     public async Task<Result<IReadOnlyList<PermissionGrant>>> EvaluateAsync(
@@ -56,9 +57,9 @@ public sealed class PermissionEvaluator(
             throw new InvalidOperationException($"Ningún módulo declaró el permiso '{permission}'.");
         }
 
-        if (!await plans.HasFeatureAsync(tenantId, definition.PlanFeature, cancellationToken))
+        if (definition.MissingEntitlement(await entitlements.GetAsync(tenantId, cancellationToken)) is { } missing)
         {
-            return Result.Failure<IReadOnlyList<PermissionGrant>>(AccessErrors.PlanFeatureDisabled);
+            return Result.Failure<IReadOnlyList<PermissionGrant>>(missing);
         }
 
         var grants = (await permissions.GetGrantsAsync(tenantId, userId, cancellationToken))

@@ -36,15 +36,17 @@ const callbackRoute = createRoute({
   component: CallbackPage,
 });
 
+function requireSession({ context, location }: { context: RouterContext; location: { href: string } }) {
+  if (!context.auth.isAuthenticated) {
+    throw redirect({ to: '/login', search: { returnTo: location.href }, replace: true });
+  }
+}
+
 // ---- Protegidas: todo lo que cuelga de "app" exige sesión ----
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
-  beforeLoad: ({ context, location }) => {
-    if (!context.auth.isAuthenticated) {
-      throw redirect({ to: '/login', search: { returnTo: location.href }, replace: true });
-    }
-  },
+  beforeLoad: requireSession,
   component: AppLayout,
   errorComponent: RouteErrorPage,
   notFoundComponent: NotFoundPage,
@@ -93,6 +95,16 @@ const securityRoute = createRoute({
   path: '/admin/security',
   component: lazyRouteComponent(() => import('@/features/identity/SecurityPage'), 'SecurityPage'),
 });
+const parametersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/parameters',
+  component: lazyRouteComponent(() => import('@/features/platform/ParametersPage'), 'ParametersPage'),
+});
+const usageRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/usage',
+  component: lazyRouteComponent(() => import('@/features/platform/UsagePage'), 'UsagePage'),
+});
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
@@ -109,6 +121,36 @@ const settingsRoute = createRoute({
   component: lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage'),
 });
 
+// ---- Consola de los operadores de la plataforma: sin tenant y con su propia carcasa ----
+const platformRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform',
+  beforeLoad: requireSession,
+  component: lazyRouteComponent(() => import('@/features/platform/PlatformLayout'), 'PlatformLayout'),
+  errorComponent: RouteErrorPage,
+  notFoundComponent: NotFoundPage,
+});
+const tenantsRoute = createRoute({
+  getParentRoute: () => platformRoute,
+  path: '/',
+  component: lazyRouteComponent(() => import('@/features/platform/TenantsPage'), 'TenantsPage'),
+});
+const tenantRoute = createRoute({
+  getParentRoute: () => platformRoute,
+  path: '/tenants/$tenantId',
+  component: lazyRouteComponent(() => import('@/features/platform/TenantPage'), 'TenantPage'),
+});
+const plansRoute = createRoute({
+  getParentRoute: () => platformRoute,
+  path: '/plans',
+  component: lazyRouteComponent(() => import('@/features/platform/PlansPage'), 'PlansPage'),
+});
+const flagsRoute = createRoute({
+  getParentRoute: () => platformRoute,
+  path: '/flags',
+  component: lazyRouteComponent(() => import('@/features/platform/FlagsPage'), 'FlagsPage'),
+});
+
 export const routeTree = rootRoute.addChildren([
   loginRoute,
   callbackRoute,
@@ -121,10 +163,13 @@ export const routeTree = rootRoute.addChildren([
     newRoleRoute,
     roleRoute,
     securityRoute,
+    parametersRoute,
+    usageRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,
   ]),
+  platformRoute.addChildren([tenantsRoute, tenantRoute, plansRoute, flagsRoute]),
 ]);
 
 export function createAppRouter(context: RouterContext) {

@@ -1,0 +1,174 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema.gen';
+import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
+import type { CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
+
+type Schemas = components['schemas'];
+export type PlanCatalog = Schemas['PlanCatalogResponse'];
+export type Plan = Schemas['PlanResponse'];
+export type Tenant = Schemas['TenantSummaryResponse'];
+export type TenantDetail = Schemas['TenantDetailResponse'];
+export type TenantFlag = Schemas['TenantFlagResponse'];
+export type PlatformFlag = Schemas['FeatureFlagResponse'];
+export type Usage = Schemas['TenantUsageResponse'];
+export type Parameter = Schemas['ParameterResponse'];
+
+export const permissions = {
+  parametersRead: 'platform.parameters.read',
+  parametersManage: 'platform.parameters.manage',
+  usageRead: 'platform.usage.read',
+} as const;
+
+export const tenantListKey = ['platform', 'tenants'] as const;
+const tenantKey = (tenantId: string) => ['platform', 'tenant', tenantId] as const;
+const flagsKey = ['platform', 'flags'] as const;
+const parametersKey = ['platform', 'parameters'] as const;
+
+// ---- Consola de plataforma ----
+
+/** Planes, módulos, funcionalidades y complementos. Solo responde a un operador de la plataforma. */
+export function usePlanCatalog() {
+  return useQuery({
+    queryKey: ['platform', 'plans'],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/plans', { signal })),
+  });
+}
+
+export async function fetchTenants({ cursor, limit, filters }: DataTableQuery, signal: AbortSignal): Promise<CursorPage<Tenant>> {
+  return unwrap(
+    api.GET('/api/v1/platform/tenants', {
+      signal,
+      params: { query: { Limit: limit, ...(cursor ? { Cursor: cursor } : {}), ...(filters['q'] ? { search: filters['q'] } : {}) } },
+    }),
+  );
+}
+
+export function useTenant(tenantId: string) {
+  return useQuery({
+    queryKey: tenantKey(tenantId),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/tenants/{tenantId}', { signal, params: { path: { tenantId } } })),
+  });
+}
+
+export function useTenantUsage(tenantId: string) {
+  return useQuery({
+    queryKey: [...tenantKey(tenantId), 'usage'],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/tenants/{tenantId}/usage', { signal, params: { path: { tenantId } } })),
+  });
+}
+
+export function useTenantFlags(tenantId: string) {
+  return useQuery({
+    queryKey: [...tenantKey(tenantId), 'flags'],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/tenants/{tenantId}/flags', { signal, params: { path: { tenantId } } })),
+  });
+}
+
+/** Un cambio del operador en un tenant. */
+export type TenantChange =
+  | { kind: 'plan'; body: Schemas['ChangePlanRequest'] }
+  | { kind: 'addAddOn'; body: Schemas['AddTenantAddOnRequest'] }
+  | { kind: 'endAddOn'; itemId: string }
+  | { kind: 'addException'; body: Schemas['AddEntitlementExceptionRequest'] }
+  | { kind: 'endException'; itemId: string }
+  | { kind: 'flag'; flag: string; enabled: boolean | null };
+
+function send(tenantId: string, change: TenantChange, key: string): Promise<unknown> {
+  const headers = idempotencyHeaders(key);
+  const path = { tenantId };
+  switch (change.kind) {
+    case 'plan':
+      return unwrap(api.PUT('/api/v1/platform/tenants/{tenantId}/plan', { params: { path }, body: change.body, headers }));
+    case 'addAddOn':
+      return unwrap(api.POST('/api/v1/platform/tenants/{tenantId}/add-ons', { params: { path }, body: change.body, headers }));
+    case 'endAddOn':
+      return unwrap(
+        api.DELETE('/api/v1/platform/tenants/{tenantId}/add-ons/{itemId}', { params: { path: { ...path, itemId: change.itemId } }, headers }),
+      );
+    case 'addException':
+      return unwrap(api.POST('/api/v1/platform/tenants/{tenantId}/exceptions', { params: { path }, body: change.body, headers }));
+    case 'endException':
+      return unwrap(
+        api.DELETE('/api/v1/platform/tenants/{tenantId}/exceptions/{itemId}', {
+          params: { path: { ...path, itemId: change.itemId } },
+          headers,
+        }),
+      );
+    case 'flag':
+      return unwrap(
+        api.PUT('/api/v1/platform/tenants/{tenantId}/flags/{flag}', {
+          params: { path: { ...path, flag: change.flag } },
+          body: { enabled: change.enabled },
+          headers,
+        }),
+      );
+  }
+}
+
+/** @param inlineErrors El formulario muestra el error: sin toast. */
+export function useTenantChange(tenantId: string, inlineErrors = false) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    mutationFn: (change: TenantChange, key) => send(tenantId, change, key),
+    // También si falla: puede que otro operador ya lo hubiera cambiado.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: tenantKey(tenantId) }),
+        queryClient.invalidateQueries({ queryKey: tenantListKey }),
+      ]),
+    meta: { suppressErrorToast: inlineErrors },
+  });
+}
+
+export function usePlatformFlags() {
+  return useQuery({ queryKey: flagsKey, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/flags', { signal })) });
+}
+
+export function useSetRollout(flag: string) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    mutationFn: ({ percentage }: { percentage: number }, key) =>
+      unwrap(
+        api.PUT('/api/v1/platform/flags/{flag}', { params: { path: { flag } }, body: { percentage }, headers: idempotencyHeaders(key) }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['platform'] }),
+  });
+}
+
+// ---- Administrador del tenant ----
+
+/** Valores del tenant. Los de empresa y sucursal se fijarán aquí cuando existan (P13); la Api ya los admite. */
+export function useParameters() {
+  return useQuery({ queryKey: parametersKey, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/parameters', { signal })) });
+}
+
+export function useParameterHistory(key: string) {
+  return useQuery({
+    queryKey: [...parametersKey, key, 'history'],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/parameters/{key}/history', { signal, params: { path: { key } } })),
+    // Siempre al abrirlo: otro administrador pudo cambiarlo.
+    staleTime: 0,
+  });
+}
+
+export function useSetParameter(parameter: Parameter) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    /** `null` = volver al valor por defecto. */
+    mutationFn: ({ value }: { value: string | null }, key) =>
+      unwrap(
+        api.PUT('/api/v1/platform/parameters/{key}', {
+          params: { path: { key: parameter.key } },
+          body: { companyId: null, branchId: null, value, valueId: parameter.valueId },
+          headers: idempotencyHeaders(key),
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: parametersKey }),
+    meta: { suppressErrorToast: true },
+  });
+}
+
+export function useOwnUsage() {
+  return useQuery({ queryKey: ['platform', 'usage'], queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/usage', { signal })) });
+}

@@ -78,6 +78,38 @@
       "account_missing": "La cuenta ya no existe en el servicio de identidad."
     }
   },
+  "platform": {
+    "module_not_licensed": "Tu plan no incluye este módulo.",
+    "function_unavailable": "Esta función no está disponible.",
+    "plan": {
+      "not_found": "El plan no existe."
+    },
+    "add_on": {
+      "not_found": "El complemento no existe."
+    },
+    "tenant": {
+      "not_found": "La organización no existe."
+    },
+    "flag": {
+      "not_found": "Esa función ya no existe. Recarga la página.",
+      "percentage_invalid": "El porcentaje va de 0 a 100, sin decimales."
+    },
+    "subscription": {
+      "product_not_found": "El módulo o la funcionalidad no existe.",
+      "item_not_found": "Ya no existe en esta organización.",
+      "already_ended": "Ya había terminado.",
+      "period_invalid": "Revisa las fechas: el fin debe ser posterior al inicio y a hoy.",
+      "quantity_invalid": "La cantidad debe ser un número entero desde 1.",
+      "exception_target_invalid": "Elige un módulo o una funcionalidad.",
+      "reason_invalid": "Escribe el motivo."
+    },
+    "parameter": {
+      "not_found": "Ese parámetro ya no existe. Recarga la página.",
+      "value_invalid": "El valor no es válido para este parámetro.",
+      "level_not_allowed": "Este parámetro no se puede fijar en ese nivel.",
+      "scope_invalid": "La empresa o la sucursal no existe."
+    }
+  },
   "http": {
     "bad_request": "La solicitud no es válida.",
     "not_found": "El recurso no existe o fue eliminado.",

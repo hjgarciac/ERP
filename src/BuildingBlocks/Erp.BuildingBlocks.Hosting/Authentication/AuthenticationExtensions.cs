@@ -3,7 +3,9 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Hosting.Authorization;
 using Erp.BuildingBlocks.Hosting.Errors;
 using Erp.BuildingBlocks.Hosting.Health;
+using Erp.BuildingBlocks.FeatureFlags;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -119,11 +121,11 @@ public static class AuthenticationExtensions
             .SetFallbackPolicy(tenantUser);
 
         // Permiso modulo.recurso.accion + derecho del plan + alcance de datos. Las asignaciones las resuelve el
-        // módulo de identidad registrando IPermissionResolver/IPlanEntitlements; sin él se niega todo.
+        // módulo de identidad (IPermissionResolver) y los derechos el de plataforma (IEntitlements); sin ellos se niega todo.
         services.AddErpAccessControl();
+        services.AddErpFeatureFlags();
         services.TryAddScoped<IPermissionResolver, FailClosedAccess>();
         services.TryAddScoped<ITenantUserResolver, FailClosedAccess>();
-        services.TryAddScoped<IPlanEntitlements, FailClosedAccess>();
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
         services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, ErpAuthorizationResultHandler>();
@@ -149,8 +151,8 @@ public static class AuthenticationExtensions
         // TypedResults: el tipo de respuesta queda en la metadata y el documento OpenAPI lo describe.
         endpoints.MapGet("/api/v1/me", async (
                 HttpContext http, ICurrentUser current, ITenantContext tenant, IUserContext context,
-                PermissionCatalog catalog, IPermissionResolver permissions, IPlanEntitlements plans) =>
-                TypedResults.Ok(await DescribeAsync(http, current, tenant, context, catalog, permissions, plans)))
+                PermissionCatalog catalog, IPermissionResolver permissions, IEntitlements entitlements, IFeatureFlags flags) =>
+                TypedResults.Ok(await DescribeAsync(http, current, tenant, context, catalog, permissions, entitlements, flags)))
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .RequireAuthorization(TenantUserPolicy)
@@ -165,22 +167,32 @@ public static class AuthenticationExtensions
 
     private static async Task<CurrentIdentity> DescribeAsync(
         HttpContext http, ICurrentUser current, ITenantContext tenant, IUserContext context,
-        PermissionCatalog catalog, IPermissionResolver permissions, IPlanEntitlements plans)
+        PermissionCatalog catalog, IPermissionResolver permissions, IEntitlements entitlements, IFeatureFlags flags)
     {
         var tenantId = tenant.TenantId ?? throw new InvalidOperationException("La política exige tenant_id.");
         var user = context.User ?? throw new InvalidOperationException("El middleware de acceso exige un usuario registrado.");
+        var licensed = await entitlements.GetAsync(tenantId, http.RequestAborted);
         var usable = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var grant in await permissions.GetGrantsAsync(tenantId, current.UserId, http.RequestAborted))
         {
-            if (catalog.TryGet(grant.Permission, out var definition) &&
-                await plans.HasFeatureAsync(tenantId, definition.PlanFeature, http.RequestAborted))
+            if (catalog.TryGet(grant.Permission, out var definition) && definition.MissingEntitlement(licensed) is null)
             {
                 usable.Add(grant.Permission);
             }
         }
 
         return new CurrentIdentity(
-            current.UserId, tenantId, http.User.Identity?.Name, user.Email, user.DisplayName, user.Language, user.TimeZone, [.. usable]);
+            current.UserId,
+            tenantId,
+            http.User.Identity?.Name,
+            user.Email,
+            user.DisplayName,
+            user.Language,
+            user.TimeZone,
+            [.. usable],
+            [.. licensed.Modules.Order(StringComparer.Ordinal)],
+            [.. licensed.Features.Order(StringComparer.Ordinal)],
+            [.. (await flags.GetEnabledAsync(tenantId, http.RequestAborted)).Order(StringComparer.Ordinal)]);
     }
 
     private static async Task WriteUnauthorizedAsync(JwtBearerChallengeContext context)
@@ -207,8 +219,8 @@ public static class AuthenticationExtensions
 }
 
 /// <summary>
-/// Respuesta de <c>GET /api/v1/me</c>. <paramref name="Permissions"/> sirve a la UI para ocultar lo que no se puede usar; la
-/// Api vuelve a comprobar cada permiso en cada petición.
+/// Respuesta de <c>GET /api/v1/me</c>. <paramref name="Permissions"/>, <paramref name="Modules"/>, <paramref name="Features"/> y
+/// <paramref name="Flags"/> sirven a la UI para ocultar lo que no se puede usar; la Api lo vuelve a comprobar en cada petición.
 /// </summary>
 public sealed record CurrentIdentity(
     Guid UserId,
@@ -218,4 +230,7 @@ public sealed record CurrentIdentity(
     string DisplayName,
     string Language,
     string TimeZone,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    IReadOnlyList<string> Modules,
+    IReadOnlyList<string> Features,
+    IReadOnlyList<string> Flags);

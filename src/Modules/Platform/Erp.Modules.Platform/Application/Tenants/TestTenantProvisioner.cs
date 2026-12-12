@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using Erp.Modules.Platform.Domain.Subscriptions;
 using Erp.Modules.Platform.Domain.Tenants;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ internal sealed partial class TestTenantProvisioner(
     ITenantRepository tenants,
     ITenantAdministratorInviter administrators,
     ITenantResolutionCache cache,
+    TimeProvider clock,
     ILogger<TestTenantProvisioner> logger)
 {
     public async Task<Result<CreatedTestTenant>> CreateAsync(CreateTestTenantCommand command, CancellationToken cancellationToken)
@@ -38,10 +40,14 @@ internal sealed partial class TestTenantProvisioner(
             return Result.Failure<CreatedTestTenant>(PlatformErrors.ShardNotFound);
         }
 
+        if (!await tenants.PlanExistsAsync(command.PlanId, cancellationToken))
+        {
+            return Result.Failure<CreatedTestTenant>(SubscriptionErrors.PlanNotFound);
+        }
+
         var tenant = registered.Value;
         tenant.Activate();
-        tenants.Add(tenant);
-        await tenants.SaveChangesAsync(cancellationToken);
+        await tenants.AddAsync(tenant, Subscription.Start(command.PlanId, clock.GetUtcNow()), cancellationToken);
 
         // Otra base (el shard): no cabe en la transacción anterior. Sin administrador nadie podría entrar, así que si falla
         // el tenant queda suspendido. CancellationToken.None: si el cliente se va a mitad, el estado debe quedar coherente.
@@ -53,7 +59,7 @@ internal sealed partial class TestTenantProvisioner(
         catch
         {
             tenant.Suspend();
-            await tenants.SaveChangesAsync(CancellationToken.None);
+            await tenants.UpdateAsync(tenant, CancellationToken.None);
             cache.Invalidate(tenant.Id);
             throw;
         }

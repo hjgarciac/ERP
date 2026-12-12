@@ -427,7 +427,9 @@ public sealed class UserEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var admin = (await _factory.ClientFor(_admin).GetFromJsonAsync<CurrentIdentity>(Me, Ct))!;
         admin.Language.ShouldBe("es-CO", "Solo cambia lo propio.");
         admin.Permissions.ShouldContain("identity.users.manage");
-        admin.Permissions.ShouldAllBe(p => p.StartsWith("identity.", StringComparison.Ordinal));
+        admin.Permissions.ShouldContain("catalog.products.read", "Su plan incluye el catálogo.");
+        admin.Modules.ShouldContain("catalog");
+        admin.Modules.ShouldNotContain("purchasing");
     }
 
     private async Task<CursorPage<UserResponse>> ListAsync(TestUser caller, string query = "") =>

@@ -8,6 +8,8 @@
     "users": "Usuarios",
     "roles": "Roles",
     "security": "Seguridad",
+    "parameters": "Parámetros",
+    "usage": "Plan y uso",
     "profile": "Mi perfil",
     "sessions": "Mis sesiones",
     "settings": "Preferencias",
@@ -17,6 +19,8 @@
       "users": "personas,invitar,bloquear,accesos",
       "roles": "permisos,perfiles,accesos,cargos",
       "security": "política,verificación en dos pasos,2fa,mfa",
+      "parameters": "configuración,ajustes,valores por defecto",
+      "usage": "consumo,suscripción,límites,documentos",
       "profile": "cuenta,idioma,zona horaria",
       "sessions": "dispositivos,cerrar sesión",
       "settings": "ajustes,configuración,opciones,tema"

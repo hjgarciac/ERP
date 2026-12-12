@@ -1,7 +1,16 @@
+using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.FeatureFlags;
+using Erp.BuildingBlocks.Licensing;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
+using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.Modules.Platform.Application.Flags;
+using Erp.Modules.Platform.Application.Parameters;
+using Erp.Modules.Platform.Application.Subscriptions;
 using Erp.Modules.Platform.Application.Tenants;
+using Erp.Modules.Platform.Application.Usage;
 using Erp.Modules.Platform.Contracts.Tenants;
 using Erp.Modules.Platform.Endpoints;
 using Erp.Modules.Platform.Infrastructure;
@@ -15,20 +24,23 @@ namespace Erp.Modules.Platform;
 
 /// <summary>
 /// Plataforma: catálogo de tenants y shards (base <c>erp_catalog</c>), resolución tenant → shard para el resto del
-/// sistema y alta de tenants de prueba.
+/// sistema, planes y derechos, feature flags, medición de uso y parámetros (ADR-0012).
 /// </summary>
 public sealed class PlatformModule : IModule
 {
     /// <summary>Nombre de aplicación de Data Protection: Api, Worker y Migrator deben compartir claves.</summary>
     public const string DataProtectionApplicationName = "erp";
 
-    public string Name => "platform";
+    public const string ModuleName = "platform";
+
+    public string Name => ModuleName;
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(PlatformOptions.SectionName);
         services.AddOptions<PlatformOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
         services.AddCatalogDbContext<PlatformDbContext>(configuration);
+        services.AddModuleDbContext<PlatformTenantDbContext>(configuration);
         services.AddMemoryCache();
 
         var dataProtection = services.AddDataProtection().SetApplicationName(DataProtectionApplicationName);
@@ -48,7 +60,59 @@ public sealed class PlatformModule : IModule
         services.AddScoped<IPlatformTenantsApi, PlatformTenantsApi>();
         services.AddScoped<ITenantAdministratorInviter, TenantAdministratorInviter>();
         services.AddScoped<TestTenantProvisioner>();
+
+        AddLicensing(services);
+        AddFlags(services);
+        AddUsage(services);
+        AddTenantParameters(services);
+        services.AddPermissions(
+            Name,
+            Permission(PlatformPermissions.ParametersRead),
+            Permission(PlatformPermissions.ParametersManage),
+            Permission(PlatformPermissions.UsageRead));
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapPlatformEndpoints();
+
+    private static void AddLicensing(IServiceCollection services)
+    {
+        services.AddScoped<IPlanCatalogReader, PlanCatalogReader>();
+        services.AddScoped<ITenantContracts, TenantContracts>();
+        services.AddScoped<ITenantQueries, TenantQueries>();
+        services.AddScoped<TenantSubscriptions>();
+        services.AddSingleton<CachedEntitlements>();
+        services.AddSingleton<IEntitlementsCache>(sp => sp.GetRequiredService<CachedEntitlements>());
+        services.RemoveAll<IEntitlements>();
+        services.AddSingleton<IEntitlements>(sp => sp.GetRequiredService<CachedEntitlements>());
+    }
+
+    private static void AddFlags(IServiceCollection services)
+    {
+        services.AddFeatureFlags(ModuleName, PlatformFlags.TenantUsage);
+        services.AddScoped<IFlagRolloutRepository, FlagRolloutRepository>();
+        services.AddScoped<FeatureFlagAdministration>();
+        services.AddSingleton<CachedFeatureFlags>();
+        services.AddSingleton<IFeatureFlagCache>(sp => sp.GetRequiredService<CachedFeatureFlags>());
+        services.RemoveAll<IFeatureFlags>();
+        services.AddSingleton<IFeatureFlags>(sp => sp.GetRequiredService<CachedFeatureFlags>());
+    }
+
+    private static void AddUsage(IServiceCollection services)
+    {
+        services.AddScoped<IUsageLedger, UsageLedger>();
+        services.AddScopedForMessageHandlers<IUsageRecorder, UsageRecorder>();
+        services.AddScoped<UsageReport>();
+    }
+
+    private static void AddTenantParameters(IServiceCollection services)
+    {
+        services.AddParameters(ModuleName, PlatformParameters.UsageAlertPercentage);
+        services.AddScoped<IParameterValueRepository, ParameterValueRepository>();
+        services.AddSingleton<IParameterCache, ParameterCache>();
+        services.AddScoped<IParameters, TenantParameters>();
+        services.AddScoped<ParameterAdministration>();
+    }
+
+    private static PermissionDefinition Permission(string name) =>
+        new(name, "permissions." + name, ModuleName) { AdministersTenant = true };
 }

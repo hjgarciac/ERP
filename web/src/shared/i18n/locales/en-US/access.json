@@ -1,7 +1,8 @@
 {
   "modules": {
     "catalog": "Catalog",
-    "identity": "Users and security"
+    "identity": "Users and security",
+    "platform": "Platform"
   },
   "resources": {
     "catalog": {
@@ -12,6 +13,10 @@
       "roles": "Roles",
       "sessions": "Sessions",
       "policy": "Security policy"
+    },
+    "platform": {
+      "parameters": "Parameters",
+      "usage": "Plan and usage"
     }
   },
   "actions": {
@@ -23,6 +28,15 @@
     "revoke": "Close"
   },
   "permissions": {
+    "platform": {
+      "parameters": {
+        "read": "View parameters",
+        "manage": "Change parameters"
+      },
+      "usage": {
+        "read": "View plan and usage"
+      }
+    },
     "catalog": {
       "products": {
         "read": "View products",

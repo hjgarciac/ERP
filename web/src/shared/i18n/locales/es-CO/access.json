@@ -1,7 +1,8 @@
 {
   "modules": {
     "catalog": "Catálogo",
-    "identity": "Usuarios y seguridad"
+    "identity": "Usuarios y seguridad",
+    "platform": "Plataforma"
   },
   "resources": {
     "catalog": {
@@ -12,6 +13,10 @@
       "roles": "Roles",
       "sessions": "Sesiones",
       "policy": "Política de seguridad"
+    },
+    "platform": {
+      "parameters": "Parámetros",
+      "usage": "Plan y uso"
     }
   },
   "actions": {
@@ -23,6 +28,15 @@
     "revoke": "Cerrar"
   },
   "permissions": {
+    "platform": {
+      "parameters": {
+        "read": "Consultar los parámetros",
+        "manage": "Cambiar los parámetros"
+      },
+      "usage": {
+        "read": "Consultar el plan y el uso"
+      }
+    },
     "catalog": {
       "products": {
         "read": "Consultar productos",

@@ -14,6 +14,9 @@ const me: CurrentIdentity = {
   language: 'es-CO',
   timeZone: 'America/Bogota',
   permissions: ['identity.users.read', 'identity.roles.read', 'identity.roles.manage', 'identity.roles.assign'],
+  modules: ['platform', 'identity'],
+  features: [],
+  flags: [],
 };
 
 const permission = (name: string, module: string) => ({

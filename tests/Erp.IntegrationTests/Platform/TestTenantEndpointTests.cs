@@ -227,7 +227,7 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         var suffix = Guid.NewGuid().ToString("N")[..10];
         return new CreateBody(
             $"Empresa de prueba {suffix}",
-            Guid.CreateVersion7(),
+            new Guid("019b0000-0000-7000-8000-000000000001"),
             shardKey: null,
             "local",
             new AdminBody($"admin.{suffix}@example.test", "Admin", "Prueba"));

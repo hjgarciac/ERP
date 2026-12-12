@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Caching;
 using Erp.BuildingBlocks.Diagnostics;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Identity;
@@ -10,8 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using StackExchange.Redis;
 
 namespace Erp.BuildingBlocks.Persistence;
 
@@ -65,22 +68,24 @@ public static class PersistenceServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registra un DbContext de la base de plataforma (<see cref="PlatformConnectionStringName"/>). Sus tablas no son
-    /// de un tenant: no llevan RLS ni filtro por tenant. Su auditoría sí, con el tenant <see cref="PlatformTenant"/>.
+    /// Registra un DbContext de la base de plataforma (<see cref="PlatformConnectionStringName"/>). Sus tablas generales no
+    /// son de un tenant: no llevan RLS ni filtro, y su auditoría va con el tenant <see cref="PlatformTenant"/>. Las que sí
+    /// son de uno (p. ej. su suscripción) llevan <c>tenant_id</c> y RLS como en un shard, y solo se llega a ellas con
+    /// <see cref="CatalogDbContextFactory{TContext}"/>.
     /// </summary>
     public static IServiceCollection AddCatalogDbContext<TContext>(this IServiceCollection services, IConfiguration configuration)
         where TContext : ModuleDbContext, IModuleSchema
     {
         AddCommonServices(services, configuration);
         services.AddDbContext<TContext>((serviceProvider, options) =>
+            ConfigureCatalog<TContext>(options, serviceProvider, configuration, PlatformTenant.Instance));
+        services.AddScoped(serviceProvider => new CatalogDbContextFactory<TContext>(tenantId =>
         {
-            ConfigureNpgsql(options, PlatformConnectionString(configuration), TContext.SchemaName);
-            var sessionOptions = serviceProvider.GetRequiredService<IOptions<TenantConnectionOptions>>();
-            options.AddInterceptors(
-                new TenantSessionInterceptor(PlatformTenant.Instance, sessionOptions),
-                new TenantTransactionInterceptor(PlatformTenant.Instance, sessionOptions),
-                CreateAuditInterceptor(serviceProvider, PlatformTenant.Instance));
-        });
+            var tenant = new CatalogTenant(tenantId);
+            var options = new DbContextOptionsBuilder<TContext>();
+            ConfigureCatalog<TContext>(options, serviceProvider, configuration, tenant);
+            return ActivatorUtilities.CreateInstance<TContext>(serviceProvider, options.Options, tenant);
+        }));
 
         services.AddSingleton(Registration<TContext>(ModuleDatabaseTarget.Catalog));
         return services;
@@ -130,6 +135,18 @@ public static class PersistenceServiceCollectionExtensions
             : options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, schema));
     }
 
+    private static void ConfigureCatalog<TContext>(
+        DbContextOptionsBuilder options, IServiceProvider services, IConfiguration configuration, ITenantContext tenant)
+        where TContext : ModuleDbContext, IModuleSchema
+    {
+        ConfigureNpgsql(options, PlatformConnectionString(configuration), TContext.SchemaName);
+        var sessionOptions = services.GetRequiredService<IOptions<TenantConnectionOptions>>();
+        options.AddInterceptors(
+            new TenantSessionInterceptor(tenant, sessionOptions),
+            new TenantTransactionInterceptor(tenant, sessionOptions),
+            CreateAuditInterceptor(services, tenant));
+    }
+
     internal static string PlatformConnectionString(IConfiguration configuration) =>
         configuration.GetConnectionString(PlatformConnectionStringName)
             ?? throw new InvalidOperationException($"Falta la cadena de conexión 'ConnectionStrings:{PlatformConnectionStringName}'.");
@@ -147,6 +164,9 @@ public static class PersistenceServiceCollectionExtensions
         services.AddErpTenancy(configuration);
         services.TryAddScoped<ICurrentUser, SystemUser>();
         services.TryAddSingleton(TimeProvider.System);
+        // La conexión la registran los hosts; las herramientas no tienen Redis y leen siempre de la base.
+        services.TryAddSingleton<ITenantCache>(sp => new RedisTenantCache(
+            sp.GetService<IConnectionMultiplexer>(), sp.GetRequiredService<ILogger<RedisTenantCache>>()));
         if (services.Any(d => d.ServiceType == typeof(RequestInfo)))
         {
             return;

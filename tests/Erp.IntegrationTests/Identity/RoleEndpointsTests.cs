@@ -313,7 +313,7 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         rows.ShouldContain(("catalog.products.read", false));
         var catalog = (await Admin.GetFromJsonAsync<AccessCatalogResponse>(RoleEndpoints.CatalogRoute, Ct))!;
         catalog.Permissions.Select(p => p.Name).ShouldBeSubsetOf(rows.Where(r => !r.Retired).Select(r => r.Code));
-        catalog.Permissions.Single(p => p.Name == "catalog.products.read").IncludedInPlan.ShouldBeFalse();
+        catalog.Permissions.Single(p => p.Name == "catalog.products.read").IncludedInPlan.ShouldBeTrue();
         catalog.Limits.Select(l => (l.Key, l.Kind)).ShouldBe([(StandardLimits.MaxDiscountPercent, "percent"), (StandardLimits.MaxApprovalAmount, "amount")]);
     }
 

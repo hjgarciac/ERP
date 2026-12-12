@@ -1,18 +1,20 @@
-import { House, KeyRound, MonitorSmartphone, Package, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Gauge, House, KeyRound, MonitorSmartphone, Package, Settings, ShieldCheck, SlidersHorizontal, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { ShortcutId } from '@/shared/shortcuts/catalog';
 
 /**
  * Menú principal. Estático por ahora: P10 lo construirá desde la Api según derechos del plan y alcance. Las entradas con
- * `permission` (modulo.recurso.accion) solo se muestran a quien lo tiene.
+ * `permission` (modulo.recurso.accion) solo se muestran a quien lo tiene, y las que llevan `flag`, si está encendido.
  */
 export interface NavItem {
   id: string;
   /** Clave en common.json. */
   labelKey: string;
-  to: '/' | '/catalog/products' | '/settings' | '/admin/users' | '/admin/roles' | '/admin/security' | '/account/profile' | '/account/sessions';
+  to: '/' | '/catalog/products' | '/settings' | '/admin/users' | '/admin/roles' | '/admin/security' | '/admin/parameters' | '/admin/usage' | '/account/profile' | '/account/sessions';
   icon: LucideIcon;
   shortcut?: ShortcutId;
   permission?: string;
+  /** Interruptor técnico: apagado, la función no existe para el tenant. */
+  flag?: string;
   /** Palabras extra para la paleta de comandos (claves de traducción). */
   keywordsKey?: string;
 }
@@ -72,6 +74,23 @@ export const navigation: NavSection[] = [
         permission: 'identity.policy.read',
         keywordsKey: 'nav.keywords.security',
       },
+      {
+        id: 'parameters',
+        labelKey: 'nav.parameters',
+        to: '/admin/parameters',
+        icon: SlidersHorizontal,
+        permission: 'platform.parameters.read',
+        keywordsKey: 'nav.keywords.parameters',
+      },
+      {
+        id: 'usage',
+        labelKey: 'nav.usage',
+        to: '/admin/usage',
+        icon: Gauge,
+        permission: 'platform.usage.read',
+        flag: 'platform.tenant_usage',
+        keywordsKey: 'nav.keywords.usage',
+      },
     ],
   },
   {
@@ -93,8 +112,11 @@ export const navigation: NavSection[] = [
 ];
 
 /** Menú que ve el usuario, sin secciones vacías. */
-export function visibleNavigation(can: (permission: string | undefined) => boolean): NavSection[] {
+export function visibleNavigation(
+  can: (permission: string | undefined) => boolean,
+  isOn: (flag: string | undefined) => boolean,
+): NavSection[] {
   return navigation
-    .map((section) => ({ ...section, items: section.items.filter((item) => can(item.permission)) }))
+    .map((section) => ({ ...section, items: section.items.filter((item) => can(item.permission) && isOn(item.flag)) }))
     .filter((section) => section.items.length > 0);
 }

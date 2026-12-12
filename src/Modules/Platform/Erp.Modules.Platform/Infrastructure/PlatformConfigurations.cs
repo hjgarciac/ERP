@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Persistence;
+using Erp.Modules.Platform.Domain.Plans;
 using Erp.Modules.Platform.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -34,6 +35,9 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .HasForeignKey(t => t.ShardKey)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(t => t.ShardKey);
+        builder.HasOne<Plan>().WithMany().HasForeignKey(t => t.PlanId).OnDelete(DeleteBehavior.Restrict);
+        // Orden de la lista de la consola de plataforma.
+        builder.HasIndex(t => new { t.Name, t.Id });
 
         builder.UseXminConcurrency();
         builder.Ignore(t => t.DomainEvents);

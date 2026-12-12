@@ -1,0 +1,179 @@
+{
+  "saved": "Cambios guardados.",
+  "console": {
+    "title": "Consola de plataforma",
+    "tenants": "Organizaciones",
+    "plans": "Planes",
+    "flags": "Despliegue"
+  },
+  "tenants": {
+    "title": "Organizaciones",
+    "description": "Clientes de la plataforma y el plan que tienen contratado.",
+    "back": "Volver a organizaciones",
+    "name": "Nombre",
+    "plan": "Plan",
+    "status": "Estado",
+    "region": "Región",
+    "statuses": {
+      "provisioning": "En preparación",
+      "active": "Activa",
+      "suspended": "Suspendida",
+      "provisioning_failed": "Falló la preparación"
+    }
+  },
+  "tenant": {
+    "planLabel": "Plan contratado",
+    "changePlan": "Cambiar plan",
+    "history": "Historial",
+    "changePlanTitle": "¿Cambiar {{tenant}} al plan {{plan}}?",
+    "changePlanDescription": "El cambio se aplica de inmediato.",
+    "changePlanLoses": "El cambio se aplica de inmediato. Sus usuarios dejarán de entrar a: {{modules}}. Los datos no se borran.",
+    "entitlements": "Qué puede usar hoy",
+    "entitlementsHelp": "Suma del plan, los complementos y las excepciones vigentes.",
+    "notIncluded": "No incluido"
+  },
+  "items": {
+    "empty": "Ninguno.",
+    "noEnd": "sin fecha de fin",
+    "end": "Terminar",
+    "endLabel": "Terminar {{name}}",
+    "endTitle": "¿Terminar {{name}}?",
+    "endDescription": "Deja de tener efecto de inmediato. Queda en el historial.",
+    "addDescription": "Para {{tenant}}.",
+    "from": "Desde",
+    "fromHelp": "Vacío: desde ahora.",
+    "to": "Hasta (incluido)",
+    "toOptional": "Vacío: sin fecha de fin.",
+    "toRequired": "Obligatorio: una excepción siempre vence.",
+    "status": {
+      "active": "Vigente",
+      "scheduled": "Programado",
+      "ended": "Terminado"
+    }
+  },
+  "addOns": {
+    "title": "Complementos",
+    "add": "Añadir complemento",
+    "addOn": "Complemento",
+    "quantity": "Cantidad"
+  },
+  "exceptions": {
+    "title": "Excepciones",
+    "add": "Añadir excepción",
+    "target": "Qué se concede",
+    "modules": "Módulos",
+    "features": "Funcionalidades",
+    "reason": "Motivo",
+    "reasonHelp": "Para quien la revise después."
+  },
+  "limits": {
+    "title": "Incluido",
+    "unlimited": "Sin límite",
+    "companies": "Empresas",
+    "branches": "Sucursales",
+    "users": "Usuarios activos al mes",
+    "fiscalDocuments": "Documentos fiscales al mes",
+    "storageBytes": "Almacenamiento"
+  },
+  "plansPage": {
+    "title": "Planes",
+    "description": "Qué incluye cada plan.",
+    "included": "Incluido"
+  },
+  "usage": {
+    "title": "Uso por mes",
+    "pageTitle": "Plan y uso",
+    "description": "Lo que consume tu organización frente a lo incluido en su plan. Superarlo no bloquea nada.",
+    "metric": "Consumo",
+    "included": "Incluido",
+    "alerted": "Aviso",
+    "metrics": {
+      "fiscal_documents": "Documentos fiscales emitidos",
+      "active_users": "Usuarios activos",
+      "storage_bytes": "Almacenamiento"
+    }
+  },
+  "flagsPage": {
+    "title": "Despliegue de funciones",
+    "description": "Porcentaje de organizaciones que ya ven cada función nueva. No cambia lo que incluye su plan.",
+    "tenantDescription": "Decide si esta organización ve una función antes o después que las demás.",
+    "percentage": "Organizaciones (%)",
+    "rollout": "desplegada al {{percentage}} %",
+    "enabledNow": "La ve",
+    "disabledNow": "No la ve",
+    "byRollout": "Según el despliegue",
+    "on": "Siempre",
+    "off": "Nunca"
+  },
+  "parametersPage": {
+    "title": "Parámetros",
+    "description": "Cómo se comporta cada módulo en toda la organización.",
+    "default": "Por defecto: {{value}}.",
+    "range": "Entre {{minimum}} y {{maximum}}.",
+    "yes": "Sí",
+    "no": "No",
+    "reset": "Volver al valor por defecto de {{name}}",
+    "history": "Historial de {{name}}",
+    "historyDescription": "Valores que ha tenido, del más reciente al más antiguo.",
+    "historyEmpty": "Nunca se ha cambiado.",
+    "setBy": "Lo puso {{name}} el {{date}}",
+    "closedBy": "Lo cambió {{name}} el {{date}}",
+    "unknownUser": "un usuario que ya no existe"
+  },
+  "plans": {
+    "names": {
+      "entrepreneur": "Emprendedor",
+      "sme": "Pyme",
+      "business": "Empresa",
+      "corporate": "Corporativo"
+    },
+    "modules": {
+      "platform": "Plataforma",
+      "identity": "Usuarios y seguridad",
+      "parties": "Terceros",
+      "catalog": "Catálogo",
+      "inventory": "Inventario",
+      "sales": "Ventas",
+      "purchasing": "Compras",
+      "receivables": "Cartera",
+      "currencies": "Monedas",
+      "taxes": "Impuestos",
+      "reports": "Reportes",
+      "accounting": "Contabilidad",
+      "integrations": "Integraciones",
+      "pos": "Punto de venta"
+    },
+    "features": {
+      "e_invoicing": "Facturación electrónica",
+      "multi_warehouse": "Varios almacenes",
+      "multi_currency": "Varias monedas",
+      "lots_serials": "Lotes y seriales",
+      "transit_transfers": "Traslados en tránsito",
+      "approvals": "Aprobaciones",
+      "public_api": "API pública",
+      "journal_entries": "Asientos contables",
+      "dedicated_database": "Base de datos dedicada",
+      "sso": "Inicio de sesión único (SSO)",
+      "sandbox": "Ambiente de pruebas"
+    },
+    "add_ons": {
+      "pos_register": "Caja de punto de venta",
+      "extra_branch": "Sucursal adicional",
+      "users_5": "5 usuarios adicionales",
+      "documents_1000": "1.000 documentos al mes adicionales"
+    }
+  },
+  "flags": {
+    "platform": {
+      "tenant_usage": "Página «Plan y uso» para la organización"
+    }
+  },
+  "parameters": {
+    "platform": {
+      "usage": {
+        "alert_percentage": "Aviso de consumo (%)",
+        "alert_percentage_help": "Se avisa al superar este porcentaje de lo incluido en el plan. Nunca bloquea."
+      }
+    }
+  }
+}

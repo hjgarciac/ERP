@@ -11,6 +11,8 @@ internal interface IUserRepository
 
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 
+    Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken);
+
     /// <summary>Ids en orden, para recorrer el tenant por lotes.</summary>
     Task<IReadOnlyList<Guid>> ListIdsAsync(Guid after, int limit, CancellationToken cancellationToken);
 

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { visibleNavigation } from './navigation';
 import { shell } from './ui-state';
-import { usePermissions } from '@/shared/auth/me';
+import { useFlags, usePermissions } from '@/shared/auth/me';
 import { useSwitchLanguage } from '@/shared/auth/profile';
 import { signOut } from '@/shared/auth/session';
 import { supportedLanguages } from '@/shared/i18n/languages';
@@ -27,6 +27,7 @@ export function CommandPalette({ open }: { open: boolean }) {
   const navigate = useNavigate();
   const isMac = useIsMac();
   const can = usePermissions();
+  const isOn = useFlags();
   const switchLanguage = useSwitchLanguage();
 
   const run = (action: () => void) => {
@@ -56,7 +57,7 @@ export function CommandPalette({ open }: { open: boolean }) {
             <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{t('palette.empty')}</Command.Empty>
 
             <Command.Group heading={t('palette.groups.navigation')} className={groupClass}>
-              {visibleNavigation(can).flatMap((s) => s.items).map((item) => {
+              {visibleNavigation(can, isOn).flatMap((s) => s.items).map((item) => {
                 const Icon = item.icon;
                 return (
                   <Command.Item

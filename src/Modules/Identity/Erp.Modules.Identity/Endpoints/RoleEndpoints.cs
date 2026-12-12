@@ -1,5 +1,7 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Idempotency;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.BuildingBlocks.Validation;
@@ -63,17 +65,12 @@ internal static class RoleEndpoints
     }
 
     private static async Task<Ok<AccessCatalogResponse>> GetCatalogAsync(
-        PermissionCatalog permissions, LimitCatalog limits, IPlanEntitlements plans, ITenantContext tenant, CancellationToken cancellationToken)
+        PermissionCatalog permissions, LimitCatalog limits, IEntitlements entitlements, ITenantContext tenant, CancellationToken cancellationToken)
     {
-        var features = new Dictionary<string, bool>(StringComparer.Ordinal);
-        foreach (var feature in permissions.All.Select(p => p.PlanFeature).Distinct(StringComparer.Ordinal))
-        {
-            features[feature] = await plans.HasFeatureAsync(tenant.TenantId!.Value, feature, cancellationToken);
-        }
-
+        var licensed = await entitlements.GetAsync(tenant.TenantId!.Value, cancellationToken);
         return TypedResults.Ok(new AccessCatalogResponse(
             [.. permissions.All.OrderBy(p => p.Name, StringComparer.Ordinal)
-                .Select(p => new PermissionResponse(p.Name, p.Module, p.DescriptionKey, features[p.PlanFeature], p.AdministersTenant))],
+                .Select(p => new PermissionResponse(p.Name, p.Module, p.DescriptionKey, p.MissingEntitlement(licensed) is null, p.AdministersTenant))],
             [.. limits.All.Select(LimitDefinitionResponse.From)]));
     }
 

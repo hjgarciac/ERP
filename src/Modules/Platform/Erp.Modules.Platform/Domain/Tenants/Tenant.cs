@@ -23,7 +23,7 @@ public sealed partial class Tenant : AggregateRoot<Guid>
 
     public TenantStatus Status { get; private set; }
 
-    /// <summary>Plan contratado. TODO: FK al catálogo de planes cuando exista.</summary>
+    /// <summary>Plan vigente; su historial está en las suscripciones del tenant.</summary>
     public Guid PlanId { get; private set; }
 
     /// <summary>Última migración aplicada a la base del tenant (la anota Erp.Migrator).</summary>
@@ -74,6 +74,13 @@ public sealed partial class Tenant : AggregateRoot<Guid>
     public Result MarkProvisioningFailed() => Transition(TenantStatus.Provisioning, TenantStatus.ProvisioningFailed);
 
     public Result Suspend() => Transition(TenantStatus.Active, TenantStatus.Suspended);
+
+    /// <summary>Quien llama abre además el nuevo periodo de suscripción, en la misma transacción.</summary>
+    public void ChangePlan(Guid planId)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(planId, Guid.Empty);
+        PlanId = planId;
+    }
 
     public void RecordSchemaVersion(string schemaVersion)
     {

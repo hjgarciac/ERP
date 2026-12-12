@@ -78,6 +78,38 @@
       "account_missing": "The account no longer exists in the identity service."
     }
   },
+  "platform": {
+    "module_not_licensed": "Your plan does not include this module.",
+    "function_unavailable": "This feature is not available.",
+    "plan": {
+      "not_found": "The plan does not exist."
+    },
+    "add_on": {
+      "not_found": "The add-on does not exist."
+    },
+    "tenant": {
+      "not_found": "The organization does not exist."
+    },
+    "flag": {
+      "not_found": "That feature no longer exists. Reload the page.",
+      "percentage_invalid": "The percentage goes from 0 to 100, without decimals."
+    },
+    "subscription": {
+      "product_not_found": "The module or feature does not exist.",
+      "item_not_found": "It no longer exists in this organization.",
+      "already_ended": "It had already ended.",
+      "period_invalid": "Check the dates: the end must be after the start and after today.",
+      "quantity_invalid": "The quantity must be a whole number, 1 or more.",
+      "exception_target_invalid": "Choose a module or a feature.",
+      "reason_invalid": "Enter the reason."
+    },
+    "parameter": {
+      "not_found": "That parameter no longer exists. Reload the page.",
+      "value_invalid": "The value is not valid for this parameter.",
+      "level_not_allowed": "This parameter cannot be set at that level.",
+      "scope_invalid": "The company or branch does not exist."
+    }
+  },
   "http": {
     "bad_request": "The request is not valid.",
     "not_found": "The resource does not exist or was deleted.",

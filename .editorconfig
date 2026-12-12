@@ -90,5 +90,5 @@ dotnet_diagnostic.CA1062.severity = none          # cubierto por nullable refere
 dotnet_diagnostic.CA1716.severity = none          # palabras reservadas de VB: el producto es solo C#
 
 # Migraciones de EF Core: código generado (se revisa, pero no se le aplican reglas de estilo)
-[**/Migrations/*.cs]
+[**/Migrations/**.cs]
 generated_code = true

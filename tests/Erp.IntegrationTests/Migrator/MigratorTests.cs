@@ -103,7 +103,7 @@ public sealed class MigratorTests(PostgresFixture fixture)
         await connection.ExecuteAsync(
             """
             INSERT INTO platform.tenant (id, name, status, plan_id, shard_key, region, created_at, created_by)
-            VALUES (@id, 'Migrador', 'active', @id, @shardKey, 'local', now(), @id)
+            SELECT @id, 'Migrador', 'active', p.id, @shardKey, 'local', now(), @id FROM platform.plan p WHERE p.code = 'sme'
             """,
             new { id, shardKey });
         return id;
