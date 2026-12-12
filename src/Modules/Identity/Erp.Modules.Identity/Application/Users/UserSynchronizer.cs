@@ -1,6 +1,8 @@
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Identity.Application.IdentityProvider;
 using Erp.Modules.Identity.Application.Security;
+using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Identity.Domain.Users;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +19,11 @@ public interface IUserSynchronizer
 {
     Task SyncAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>Todos los usuarios del tenant (cambió la política de seguridad).</summary>
+    /// <summary>
+    /// Cambió la política de seguridad: pide sincronizar a cada usuario del tenant con su propio mensaje. No llama al
+    /// proveedor: Wolverine cancela un mensaje a los 60 s y un tenant grande no cabe en uno solo. Además, si una cuenta
+    /// falla se reintenta solo esa.
+    /// </summary>
     Task SyncAllAsync(Guid tenantId, CancellationToken cancellationToken);
 
     /// <summary>El usuario de una cuenta; no hace nada si no tiene ficha en el tenant.</summary>
@@ -28,7 +34,7 @@ internal sealed partial class UserSynchronizer(
     TenantScopeFactory scopes, IIdentityProvider provider, TimeProvider clock, ILogger<UserSynchronizer> logger)
     : IUserSynchronizer
 {
-    private const int BatchSize = 200;
+    internal const int BatchSize = 200;
     private const int MaxPasses = 5;
 
     public async Task SyncAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken)
@@ -115,38 +121,14 @@ internal sealed partial class UserSynchronizer(
     public async Task SyncAllAsync(Guid tenantId, CancellationToken cancellationToken)
     {
         var after = Guid.Empty;
-        List<Exception> failures = [];
-        while (true)
+        IReadOnlyList<Guid> ids;
+        do
         {
             var from = after;
-            var ids = await scopes.ExecuteAsync(
-                tenantId, (services, ct) => services.GetRequiredService<IUserRepository>().ListIdsAsync(from, BatchSize, ct), cancellationToken);
-            foreach (var id in ids)
-            {
-                try
-                {
-                    await SyncAsync(tenantId, id, cancellationToken);
-                }
-#pragma warning disable CA1031 // Un usuario que falla no impide aplicar la política a los demás; al final se relanza.
-                catch (Exception ex) when (ex is not OperationCanceledException)
-#pragma warning restore CA1031
-                {
-                    failures.Add(ex);
-                }
-            }
-
-            if (ids.Count < BatchSize)
-            {
-                break;
-            }
-
-            after = ids[^1];
+            ids = await scopes.ExecuteAsync(tenantId, (services, ct) => PublishBatchAsync(services, from, ct), cancellationToken);
+            after = ids.Count > 0 ? ids[^1] : after;
         }
-
-        if (failures.Count > 0)
-        {
-            throw new AggregateException("No se pudo aplicar la política a todos los usuarios; se reintentará.", failures);
-        }
+        while (ids.Count == BatchSize);
     }
 
     public async Task SyncBySubjectAsync(Guid tenantId, Guid subject, CancellationToken cancellationToken)
@@ -155,6 +137,22 @@ internal sealed partial class UserSynchronizer(
         {
             await SyncAsync(tenantId, userId, cancellationToken);
         }
+    }
+
+    private static async Task<IReadOnlyList<Guid>> PublishBatchAsync(
+        IServiceProvider services, Guid after, CancellationToken cancellationToken)
+    {
+        var users = services.GetRequiredService<IUserRepository>();
+        var events = services.GetRequiredService<IIntegrationEventPublisher>();
+        var ids = await users.ListIdsAsync(after, BatchSize, cancellationToken);
+        foreach (var id in ids)
+        {
+            events.Publish(new UserChanged(id));
+        }
+
+        // Guarda los eventos en el outbox del shard; las fichas no cambian.
+        await users.SaveChangesAsync(cancellationToken);
+        return ids;
     }
 
     private Task<Guid?> FindIdAsync(Guid tenantId, Guid subject, CancellationToken cancellationToken) =>

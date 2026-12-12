@@ -9,6 +9,7 @@ using Erp.Modules.Identity.Application.Events;
 using Erp.Modules.Identity.Application.IdentityProvider;
 using Erp.Modules.Identity.Application.Security;
 using Erp.Modules.Identity.Application.Users;
+using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Identity.Domain.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,7 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
 {
     private readonly PostgresFixture _fixture;
     private readonly FakeIdentityProvider _provider = new();
+    private readonly RecordingPublisher _published = new();
     private readonly ServiceProvider _services;
 
     public UserSynchronizerTests(PostgresFixture fixture)
@@ -31,7 +33,7 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
             }),
             fixture.DataProtection);
         services.AddSingleton<IIdentityProvider>(_provider);
-        services.AddSingleton<IIntegrationEventPublisher>(new RecordingPublisher());
+        services.AddSingleton<IIntegrationEventPublisher>(_published);
         services.AddSingleton<SecurityEventImport>();
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
@@ -76,6 +78,11 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
         await _services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
             tenant, (scope, ct) => scope.GetRequiredService<SecurityPolicies>().RequireMfaAsync(true, ct), Ct);
         await Synchronizer.SyncAllAsync(tenant, Ct);
+        // Lo que haría el worker con los mensajes resultantes.
+        foreach (var message in _published.Events.OfType<UserChanged>())
+        {
+            await Synchronizer.SyncAsync(tenant, message.UserId, Ct);
+        }
 
         foreach (var id in users)
         {
@@ -86,6 +93,26 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
         var late = await InviteAsync(tenant);
         await Synchronizer.SyncAsync(tenant, late, Ct);
         _provider.Invitations.Last().ConfigureMfa.ShouldBeTrue("A quien se invita después también se le pide.");
+    }
+
+    [Fact]
+    public async Task A_policy_change_in_a_large_tenant_is_split_into_one_message_per_user_without_calling_the_provider()
+    {
+        // Wolverine cancela un mensaje a los 60 s: aplicar la política a miles de cuentas en uno solo no terminaría.
+        var (tenant, other) = (await _fixture.CreateTenantAsync(), await _fixture.CreateTenantAsync());
+        var users = await IdentityTestData.InTenantAsync(_services, tenant, async repository =>
+        {
+            var created = Enumerable.Range(0, UserSynchronizer.BatchSize + 1).Select(_ => NewInvitation()).ToList();
+            created.ForEach(repository.Add);
+            await repository.SaveChangesAsync(Ct);
+            return created.ConvertAll(u => u.Id);
+        });
+        await InviteAsync(other);
+        _provider.Down = true;
+
+        await Synchronizer.SyncAllAsync(tenant, Ct);
+
+        _published.Events.OfType<UserChanged>().Select(e => e.UserId).ShouldBe(users, ignoreOrder: true);
     }
 
     [Fact]
@@ -214,11 +241,14 @@ public sealed class UserSynchronizerTests : IAsyncDisposable
         return (await ReadAsync(tenant, id)).KeycloakSubject!.Value;
     }
 
-    private async Task<Guid> InviteAsync(Guid tenant, string? email = null)
-    {
-        var user = AppUser.Invite(
+    private static AppUser NewInvitation(string? email = null) =>
+        AppUser.Invite(
             email ?? $"i{Guid.NewGuid():N}@example.test", "Ana", "Pérez",
             UserPreferences.Create("es-CO", "America/Bogota").Value, false, DateTimeOffset.UtcNow).Value;
+
+    private async Task<Guid> InviteAsync(Guid tenant, string? email = null)
+    {
+        var user = NewInvitation(email);
         await IdentityTestData.InTenantAsync(_services, tenant, async users =>
         {
             users.Add(user);

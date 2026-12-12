@@ -38,6 +38,20 @@ public sealed class OutboxTests(MessagingFixture messaging)
     }
 
     [Fact]
+    public async Task Events_saved_without_any_other_change_are_published_too()
+    {
+        // Así reparte el worker un cambio de política: solo publica, sin tocar entidades.
+        var tenant = await messaging.Postgres.CreateTenantAsync();
+        await using var scope = messaging.Postgres.CreateScope(tenant, services: messaging.Publisher.Services);
+        var probe = new OutboxProbe(Guid.NewGuid());
+
+        Publish(scope, probe);
+        await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().SaveChangesAsync(Ct);
+
+        await WaitUntilAsync(() => messaging.Log.For(probe.Id).Count > 0);
+    }
+
+    [Fact]
     public async Task If_the_transaction_fails_the_event_is_not_published()
     {
         var tenant = await messaging.Postgres.CreateTenantAsync();
