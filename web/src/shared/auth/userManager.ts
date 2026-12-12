@@ -1,15 +1,30 @@
-import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
+import { UserManager, WebStorageStateStore, type SigninSilentArgs, type User } from 'oidc-client-ts';
 import { env } from '@/shared/config/env';
 
 export const CALLBACK_PATH = '/auth/callback';
 export const LOGIN_PATH = '/login';
 
 /**
+ * Keycloak rota el refresh token y rechaza uno ya usado (se trataría como robado): si varias peticiones reciben 401 a la
+ * vez, o coinciden con la renovación automática, todas esperan la misma renovación.
+ */
+class SingleRenewalUserManager extends UserManager {
+  private renewal: Promise<User | null> | null = null;
+
+  override signinSilent(args?: SigninSilentArgs): Promise<User | null> {
+    this.renewal ??= super.signinSilent(args).finally(() => {
+      this.renewal = null;
+    });
+    return this.renewal;
+  }
+}
+
+/**
  * Cliente OIDC: Authorization Code + PKCE (S256) contra el cliente público erp-web de Keycloak.
  * - Refresco silencioso con refresh token (automaticSilentRenew) antes de que expire el access token.
  * - Sesión en sessionStorage: se pierde al cerrar la pestaña y no la comparten otras pestañas ni otros orígenes.
  */
-export const userManager = new UserManager({
+export const userManager = new SingleRenewalUserManager({
   authority: env.oidcAuthority,
   client_id: env.oidcClientId,
   redirect_uri: `${window.location.origin}${CALLBACK_PATH}`,

@@ -18,4 +18,11 @@ public sealed class KeycloakOptions
 
     /// <summary>Exige HTTPS para leer la metadata OIDC. Solo se desactiva en desarrollo local.</summary>
     public bool RequireHttpsMetadata { get; set; } = true;
+
+    /// <summary>
+    /// Vida máxima (<c>exp - iat</c>) de un access token. Se rechaza uno más largo aunque la firma sea válida: acota lo
+    /// que dura un acceso ya revocado si alguien amplía la vida de los tokens en el realm.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:01:00", "00:15:00", ConvertValueInInvariantCulture = true, ParseLimitsInInvariantCulture = true)]
+    public TimeSpan MaxAccessTokenLifetime { get; set; } = TimeSpan.FromMinutes(15);
 }

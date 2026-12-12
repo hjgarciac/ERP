@@ -1,10 +1,13 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { initI18n } from '@/shared/i18n';
 
 // Las pruebas corren en es-CO (idioma por defecto) con los JSON reales: una clave faltante se nota.
 await initI18n('es-CO');
+
+// Las pantallas se cargan en diferido: con varias pruebas en paralelo, la primera carga supera 1 s.
+configure({ asyncUtilTimeout: 5_000 });
 
 afterEach(() => {
   cleanup();

@@ -1,15 +1,15 @@
-import { House, Package, Settings, type LucideIcon } from 'lucide-react';
+import { House, MonitorSmartphone, Package, Settings, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import type { ShortcutId } from '@/shared/shortcuts/catalog';
 
 /**
- * Menú principal. Estático por ahora: P10 lo construirá desde la Api según permisos (modulo.recurso.accion),
- * derechos del plan y alcance. Mantener `permission` para ese filtrado.
+ * Menú principal. Estático por ahora: P10 lo construirá desde la Api según derechos del plan y alcance. Las entradas con
+ * `permission` (modulo.recurso.accion) solo se muestran a quien lo tiene.
  */
 export interface NavItem {
   id: string;
   /** Clave en common.json. */
   labelKey: string;
-  to: '/' | '/catalog/products' | '/settings';
+  to: '/' | '/catalog/products' | '/settings' | '/admin/users' | '/admin/security' | '/account/profile' | '/account/sessions';
   icon: LucideIcon;
   shortcut?: ShortcutId;
   permission?: string;
@@ -39,7 +39,7 @@ export const navigation: NavSection[] = [
         to: '/catalog/products',
         icon: Package,
         shortcut: 'nav.products',
-        permission: 'catalog.products.read',
+        // Datos de demostración, sin Api: el módulo de catálogo añadirá permission: 'catalog.products.read'.
         keywordsKey: 'nav.keywords.products',
       },
     ],
@@ -48,6 +48,30 @@ export const navigation: NavSection[] = [
     id: 'admin',
     labelKey: 'nav.sections.admin',
     items: [
+      {
+        id: 'users',
+        labelKey: 'nav.users',
+        to: '/admin/users',
+        icon: Users,
+        permission: 'identity.users.read',
+        keywordsKey: 'nav.keywords.users',
+      },
+      {
+        id: 'security',
+        labelKey: 'nav.security',
+        to: '/admin/security',
+        icon: ShieldCheck,
+        permission: 'identity.policy.read',
+        keywordsKey: 'nav.keywords.security',
+      },
+    ],
+  },
+  {
+    id: 'account',
+    labelKey: 'nav.sections.account',
+    items: [
+      { id: 'profile', labelKey: 'nav.profile', to: '/account/profile', icon: UserRound, keywordsKey: 'nav.keywords.profile' },
+      { id: 'sessions', labelKey: 'nav.sessions', to: '/account/sessions', icon: MonitorSmartphone, keywordsKey: 'nav.keywords.sessions' },
       {
         id: 'settings',
         labelKey: 'nav.settings',
@@ -60,4 +84,9 @@ export const navigation: NavSection[] = [
   },
 ];
 
-export const navItems: NavItem[] = navigation.flatMap((s) => s.items);
+/** Menú que ve el usuario, sin secciones vacías. */
+export function visibleNavigation(can: (permission: string | undefined) => boolean): NavSection[] {
+  return navigation
+    .map((section) => ({ ...section, items: section.items.filter((item) => can(item.permission)) }))
+    .filter((section) => section.items.length > 0);
+}

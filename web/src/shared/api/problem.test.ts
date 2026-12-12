@@ -1,6 +1,6 @@
 import { ApiError, errorMessageKey, toApiError } from './problem';
 import i18n from '@/shared/i18n';
-import { translateError } from './queryClient';
+import { fieldErrorMessage, translateError } from './queryClient';
 
 describe('toApiError', () => {
   it('conserva el código estable y las extensiones del ProblemDetails', () => {
@@ -16,8 +16,10 @@ describe('toApiError', () => {
   });
 
   it('expone los errores de validación por campo', () => {
-    const error = toApiError(400, { code: 'catalog.product.invalid', errors: { sku: ['catalog.sku.required'] } });
-    expect(error.fieldErrors).toEqual({ sku: ['catalog.sku.required'] });
+    const error = toApiError(400, { code: 'catalog.product.invalid', errors: { sku: [{ code: 'validation.not_empty' }] } });
+    expect(error.fieldErrors).toEqual({ sku: [{ code: 'validation.not_empty' }] });
+    expect(fieldErrorMessage(error, 'sku')).toBe('Este campo es obligatorio.');
+    expect(fieldErrorMessage(error, 'name')).toBeUndefined();
   });
 });
 

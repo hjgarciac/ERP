@@ -78,7 +78,13 @@ services:
       KEYCLOAK_ERP_API_CLIENT_SECRET: ${KEYCLOAK_ERP_API_CLIENT_SECRET:?Falta KEYCLOAK_ERP_API_CLIENT_SECRET}
       KEYCLOAK_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?Falta KEYCLOAK_DEV_USER_PASSWORD}
       KEYCLOAK_DEV_TENANT_ID: ${KEYCLOAK_DEV_TENANT_ID:?Falta KEYCLOAK_DEV_TENANT_ID}
+      # Con valor por defecto para no romper un .env creado antes de existir el usuario platform-admin.
+      KEYCLOAK_DEV_SUPERADMIN_PASSWORD: ${KEYCLOAK_DEV_SUPERADMIN_PASSWORD:-superadmin_local_dev}
       KEYCLOAK_WEB_ORIGIN: ${KEYCLOAK_WEB_ORIGIN:-http://localhost:5173}
+      # Correo del realm (invitaciones, recuperación de contraseña): en local lo atrapa Mailpit.
+      KEYCLOAK_SMTP_HOST: ${KEYCLOAK_SMTP_HOST:-mailpit}
+      KEYCLOAK_SMTP_PORT: ${KEYCLOAK_SMTP_PORT:-1025}
+      KEYCLOAK_SMTP_FROM: ${KEYCLOAK_SMTP_FROM:-no-responder@erp.example}
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
     volumes:
@@ -97,6 +103,21 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+
+  # Atrapa todo el correo saliente: nada llega a buzones reales. Bandeja en http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 
   # Observabilidad: colector OTLP + Prometheus (métricas) + Loki (logs) + Tempo (trazas) + Grafana, en un contenedor.
   observability:

@@ -9,6 +9,8 @@
 *.rsuser
 *.nupkg
 *.snupkg
+# Código que Wolverine genera al ejecutar los hosts
+src/Host/*/Internal/Generated/
 artifacts/
 TestResults/
 coverage/

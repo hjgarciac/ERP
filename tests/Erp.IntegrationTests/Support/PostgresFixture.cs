@@ -1,9 +1,8 @@
-using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Support;
-using Erp.Modules.Catalog;
-using Microsoft.Extensions.Configuration;
+using Erp.Migrator;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -13,50 +12,73 @@ using Testcontainers.PostgreSql;
 namespace Erp.IntegrationTests.Support;
 
 /// <summary>
-/// PostgreSQL real (Testcontainers) con las migraciones aplicadas como lo hace Erp.Migrator.
-/// Las pruebas se conectan con un rol de aplicación SIN superusuario, porque los superusuarios ignoran RLS.
+/// PostgreSQL real (Testcontainers) con la topología del ERP: base de plataforma (<see cref="CatalogDatabase"/>) y dos
+/// shards, migrados con <see cref="MigrationRunner"/> como lo hace tools/Erp.Migrator. Las pruebas se conectan con
+/// un rol de aplicación SIN superusuario ni BYPASSRLS, porque esos roles ignoran RLS.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
     public const string AppRole = "erp_app";
+    public const string CatalogDatabase = "erp_catalog";
+    public const string Shard1 = "shard_01";
+    public const string Shard2 = "shard_02";
 
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly Dictionary<string, string> _shardAppConnections = new(StringComparer.Ordinal);
     private ServiceProvider? _appServices;
+    private string _appPassword = string.Empty;
 
-    /// <summary>Conexión del dueño de los esquemas (aplica migraciones).</summary>
-    public string OwnerConnectionString { get; private set; } = string.Empty;
+    /// <summary>Claves de Data Protection compartidas por migrador y aplicación (como un almacén de claves común).</summary>
+    public IDataProtectionProvider DataProtection { get; } = new EphemeralDataProtectionProvider();
 
-    /// <summary>Conexión del rol de aplicación, sujeto a RLS.</summary>
-    public string AppConnectionString { get; private set; } = string.Empty;
+    /// <summary>Superusuario, base <c>postgres</c> (crear bases y roles).</summary>
+    public string AdminConnectionString { get; private set; } = string.Empty;
 
+    /// <summary>Dueño de los esquemas en <see cref="Shard1"/> (ignora RLS; para comprobar el estado real).</summary>
+    public string OwnerConnectionString => ForDatabase(DatabaseOf(Shard1), owner: true);
+
+    /// <summary>Rol de aplicación en <see cref="Shard1"/>, sujeto a RLS.</summary>
+    public string AppConnectionString => _shardAppConnections[Shard1];
+
+    public string CatalogAppConnectionString => ForDatabase(CatalogDatabase, owner: false);
+
+    public string CatalogOwnerConnectionString => ForDatabase(CatalogDatabase, owner: true);
+
+    public IReadOnlyDictionary<string, string> ShardAppConnectionStrings => _shardAppConnections;
+
+    /// <summary>Esquemas de módulos de negocio presentes en cada shard.</summary>
     public IReadOnlyList<string> ModuleSchemas { get; private set; } = [];
+
+    public IServiceProvider AppServices => _appServices!;
+
+    public static string DatabaseOf(string shardKey) => $"erp_{shardKey}";
 
     public async ValueTask InitializeAsync()
     {
         await _container.StartAsync();
-        OwnerConnectionString = _container.GetConnectionString();
-
-        await using (var owner = BuildServices(OwnerConnectionString))
-        await using (var scope = owner.CreateAsyncScope())
+        AdminConnectionString = _container.GetConnectionString();
+        _appPassword = Guid.NewGuid().ToString("N");
+        await ExecuteAsync(AdminConnectionString, $"CREATE ROLE {AppRole} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '{_appPassword}'");
+        foreach (var database in new[] { CatalogDatabase, DatabaseOf(Shard1), DatabaseOf(Shard2) })
         {
-            var databases = scope.ServiceProvider.GetServices<IModuleDatabase>().ToList();
-            foreach (var database in databases)
-            {
-                await database.MigrateAsync(CancellationToken.None);
-            }
-
-            ModuleSchemas = [.. databases.Select(d => d.Schema)];
+            await ExecuteAsync(AdminConnectionString, $"CREATE DATABASE {database}");
         }
 
-        var appPassword = Guid.NewGuid().ToString("N");
-        await CreateAppRoleAsync(appPassword);
-        AppConnectionString = new NpgsqlConnectionStringBuilder(OwnerConnectionString)
+        foreach (var shard in new[] { Shard1, Shard2 })
         {
-            Username = AppRole,
-            Password = appPassword,
-        }.ConnectionString;
+            _shardAppConnections[shard] = ForDatabase(DatabaseOf(shard), owner: false);
+        }
 
-        _appServices = BuildServices(AppConnectionString);
+        var report = await MigrateAsync(CatalogOwnerConnectionString, _shardAppConnections);
+        report.Succeeded.ShouldBeTrue(string.Join("; ", report.Databases.Select(d => $"{d.Database}: {d.Error}")));
+        ModuleSchemas = [.. report.Databases.First(d => d.Target == ModuleDatabaseTarget.TenantShard).Schemas.Select(s => s.Schema)];
+
+        foreach (var database in new[] { CatalogDatabase, DatabaseOf(Shard1), DatabaseOf(Shard2) })
+        {
+            await GrantApplicationRoleAsync(ForDatabase(database, owner: true));
+        }
+
+        _appServices = BuildAppServices(TenantSessionMode.Session);
     }
 
     public async ValueTask DisposeAsync()
@@ -69,18 +91,99 @@ public sealed class PostgresFixture : IAsyncLifetime
         await _container.DisposeAsync();
     }
 
-    /// <summary>Alcance de DI con el tenant indicado (o sin tenant).</summary>
-    public AsyncServiceScope CreateScope(Guid? tenantId)
+    /// <summary>Cadena de conexión a una base del contenedor, como dueño (superusuario) o como rol de aplicación.</summary>
+    public string ForDatabase(string database, bool owner) =>
+        new NpgsqlConnectionStringBuilder(AdminConnectionString)
+        {
+            Database = database,
+            Username = owner ? new NpgsqlConnectionStringBuilder(AdminConnectionString).Username : AppRole,
+            Password = owner ? new NpgsqlConnectionStringBuilder(AdminConnectionString).Password : _appPassword,
+        }.ConnectionString;
+
+    /// <summary>Aplica el migrador: catálogo en <paramref name="catalogOwnerConnection"/> y los shards indicados.</summary>
+    public async Task<MigrationReport> MigrateAsync(
+        string catalogOwnerConnection,
+        IReadOnlyDictionary<string, string> shardAppConnections,
+        int parallelism = 4,
+        int maxAttempts = 3,
+        MigrationCommand command = MigrationCommand.Up)
     {
-        var scope = _appServices!.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<TestTenantContext>().TenantId = tenantId;
+        var admin = new NpgsqlConnectionStringBuilder(AdminConnectionString);
+        var values = new Dictionary<string, string?>
+        {
+            [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.PlatformConnectionStringName}"] = catalogOwnerConnection,
+            ["Migrator:Parallelism"] = parallelism.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Migrator:MaxAttempts"] = maxAttempts.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Migrator:RetryBaseDelay"] = "00:00:00.050",
+            ["Migrator:ShardCredentials:Username"] = admin.Username,
+            ["Migrator:ShardCredentials:Password"] = admin.Password,
+        };
+        var index = 0;
+        foreach (var (key, connection) in shardAppConnections)
+        {
+            values[$"Migrator:Shards:{index}:Key"] = key;
+            values[$"Migrator:Shards:{index}:ConnectionString"] = connection;
+            values[$"Migrator:Shards:{index}:Kind"] = nameof(TenantDatabaseKind.Shared);
+            index++;
+        }
+
+        await using var migrator = ErpServices.Migrator(ErpServices.Configuration(values), DataProtection);
+        return await migrator.GetRequiredService<MigrationRunner>().RunAsync(command, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Servicios de aplicación contra el catálogo y los shards de este contenedor.</summary>
+    public ServiceProvider BuildAppServices(TenantSessionMode mode)
+    {
+        var configuration = ErpServices.Configuration(new Dictionary<string, string?>
+        {
+            [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.PlatformConnectionStringName}"] = CatalogAppConnectionString,
+            [$"{TenantConnectionOptions.SectionName}:{nameof(TenantConnectionOptions.SessionMode)}"] = mode.ToString(),
+        });
+        return ErpServices.Application(configuration, DataProtection)
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+    }
+
+    /// <summary>
+    /// Alcance de DI con el tenant fijado directamente sobre un shard (sin pasar por el catálogo), o sin tenant.
+    /// Para pasar por el catálogo use <see cref="TenantScopeFactory"/> con un tenant de <see cref="CreateTenantAsync"/>.
+    /// </summary>
+    public AsyncServiceScope CreateScope(Guid? tenantId, string shardKey = Shard1, IServiceProvider? services = null)
+    {
+        var scope = (services ?? AppServices).CreateAsyncScope();
+        if (tenantId is { } id)
+        {
+            scope.ServiceProvider.GetRequiredService<TenantContext>()
+                .Set(id, new TenantShard(shardKey, _shardAppConnections[shardKey], TenantDatabaseKind.Shared));
+        }
+
         return scope;
     }
 
-    /// <summary>Conexión directa del rol de aplicación con <c>app.tenant_id</c> fijado (sin EF, para probar RLS).</summary>
-    public async Task<NpgsqlConnection> OpenAppConnectionAsync(Guid? tenantId)
+    /// <summary>Registra un tenant en el catálogo (por defecto activo).</summary>
+    public async Task<Guid> CreateTenantAsync(string shardKey = Shard1, string status = "active")
     {
-        var connection = new NpgsqlConnection(AppConnectionString);
+        var tenantId = Guid.CreateVersion7();
+        await using var connection = new NpgsqlConnection(CatalogOwnerConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO platform.tenant (id, name, status, plan_id, shard_key, region, created_at, created_by)
+            VALUES (@id, @name, @status, @plan, @shard, 'local', now(), @id)
+            """,
+            connection);
+        command.Parameters.AddWithValue("id", tenantId);
+        command.Parameters.AddWithValue("name", $"Tenant {tenantId:N}");
+        command.Parameters.AddWithValue("status", status);
+        command.Parameters.AddWithValue("plan", Guid.CreateVersion7());
+        command.Parameters.AddWithValue("shard", shardKey);
+        await command.ExecuteNonQueryAsync();
+        return tenantId;
+    }
+
+    /// <summary>Conexión directa del rol de aplicación con <c>app.tenant_id</c> fijado (sin EF, para probar RLS).</summary>
+    public async Task<NpgsqlConnection> OpenAppConnectionAsync(Guid? tenantId, string shardKey = Shard1)
+    {
+        var connection = new NpgsqlConnection(_shardAppConnections[shardKey]);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand($"SELECT set_config('{RowLevelSecurity.TenantSetting}', @t, false)", connection);
         command.Parameters.AddWithValue("t", tenantId?.ToString() ?? string.Empty);
@@ -88,48 +191,40 @@ public sealed class PostgresFixture : IAsyncLifetime
         return connection;
     }
 
-    public async Task<NpgsqlConnection> OpenOwnerConnectionAsync()
+    public async Task<NpgsqlConnection> OpenOwnerConnectionAsync(string shardKey = Shard1)
     {
-        var connection = new NpgsqlConnection(OwnerConnectionString);
+        var connection = new NpgsqlConnection(ForDatabase(DatabaseOf(shardKey), owner: true));
         await connection.OpenAsync();
         return connection;
     }
 
-    private static ServiceProvider BuildServices(string connectionString)
+    public static async Task ExecuteAsync(string connectionString, string sql)
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.ConnectionStringName}"] = connectionString,
-            })
-            .Build();
-
-        var services = new ServiceCollection();
-        services.AddScoped<TestTenantContext>();
-        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TestTenantContext>());
-        services.AddModules(configuration, [new CatalogModule()]);
-        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+#pragma warning disable CA2100 // SQL de preparación de pruebas: valores generados aquí, no entrada externa.
+        await using var command = new NpgsqlCommand(sql, connection);
+#pragma warning restore CA2100
+        await command.ExecuteNonQueryAsync();
     }
 
-    private async Task CreateAppRoleAsync(string password)
+    /// <summary>
+    /// DML para el rol de aplicación sobre todo lo que crearon las migraciones (en el entorno local lo hacen los
+    /// privilegios por defecto de deploy/local/postgres/init).
+    /// </summary>
+    public static async Task GrantApplicationRoleAsync(string ownerConnectionString)
     {
-        await using var connection = await OpenOwnerConnectionAsync();
-        var statements = new List<string>
-        {
-            $"CREATE ROLE {AppRole} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '{password}'",
-        };
-        foreach (var schema in ModuleSchemas)
-        {
-            statements.Add($"GRANT USAGE ON SCHEMA \"{schema}\" TO {AppRole}");
-            statements.Add($"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA \"{schema}\" TO {AppRole}");
-        }
-
-        foreach (var sql in statements)
-        {
-#pragma warning disable CA2100 // SQL de preparación de pruebas: valores generados aquí, no entrada externa.
-            await using var command = new NpgsqlCommand(sql, connection);
-#pragma warning restore CA2100
-            await command.ExecuteNonQueryAsync();
-        }
+        await ExecuteAsync(ownerConnectionString, $"""
+            DO $$
+            DECLARE s text;
+            BEGIN
+              FOR s IN SELECT nspname FROM pg_namespace
+                        WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema' LOOP
+                EXECUTE format('GRANT USAGE ON SCHEMA %I TO {AppRole}', s);
+                EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO {AppRole}', s);
+                EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO {AppRole}', s);
+              END LOOP;
+            END $$;
+            """);
     }
 }

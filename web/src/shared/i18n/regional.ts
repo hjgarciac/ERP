@@ -5,8 +5,8 @@ import { storage } from '@/shared/lib/storage';
 const KEY = 'erp.regional';
 
 /**
- * Preferencias regionales de formato. La zona horaria es la de la sucursal activa: mientras el módulo de
- * plataforma no la aporte, se configura aquí (por defecto VITE_DEFAULT_TIME_ZONE o la del navegador).
+ * Preferencias regionales de formato. La zona horaria es la del perfil del usuario (ver shared/auth/profile.ts); se
+ * recuerda aquí para la carga siguiente. Las fechas contables no la usan: siguen la zona de la sucursal.
  */
 export interface RegionalSettings {
   timeZone: string;

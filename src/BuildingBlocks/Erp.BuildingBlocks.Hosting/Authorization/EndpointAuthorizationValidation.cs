@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Idempotency;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,7 +10,9 @@ public static class EndpointAuthorizationValidation
     /// <summary>
     /// Falla al arrancar si un endpoint de <c>/api</c> no exige permiso ni declara
     /// <see cref="AllowWithoutPermissionAttribute"/>, si exige un permiso que ningún módulo declaró, o si su alcance
-    /// apunta a un parámetro de ruta inexistente. Llamar DESPUÉS de mapear todos los endpoints.
+    /// apunta a un parámetro de ruta inexistente, o si es una escritura
+    /// (POST, PUT, PATCH, DELETE) sin <c>Idempotency-Key</c> (<see cref="IdempotencyEndpointExtensions.RequireIdempotency{TRequest}"/>)
+    /// ni <see cref="AllowWithoutIdempotencyAttribute"/>. Llamar DESPUÉS de mapear todos los endpoints.
     /// </summary>
     public static IEndpointRouteBuilder ValidateErpEndpointAuthorization(this IEndpointRouteBuilder endpoints)
     {
@@ -31,6 +34,15 @@ public static class EndpointAuthorizationValidation
             if (permissions.Count == 0 && endpoint.Metadata.GetMetadata<AllowWithoutPermissionAttribute>() is null)
             {
                 errors.Add($"{name}: no exige permiso (RequirePermission) ni declara AllowWithoutPermission.");
+            }
+
+            var writes = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()?.HttpMethods
+                .Any(m => m is "POST" or "PUT" or "PATCH" or "DELETE") ?? false;
+            if (writes &&
+                endpoint.Metadata.GetMetadata<IdempotentEndpointMetadata>() is null &&
+                endpoint.Metadata.GetMetadata<AllowWithoutIdempotencyAttribute>() is null)
+            {
+                errors.Add($"{name}: es una escritura y no acepta Idempotency-Key (RequireIdempotency) ni declara AllowWithoutIdempotency.");
             }
 
             foreach (var permission in permissions)

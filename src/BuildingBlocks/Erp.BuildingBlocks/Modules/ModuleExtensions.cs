@@ -1,12 +1,14 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Erp.BuildingBlocks.Modules;
 
 public static class ModuleExtensions
 {
-    /// <summary>Registra los servicios de cada módulo y deja la lista de módulos disponible en DI.</summary>
+    /// <summary>Registra los servicios y validadores (FluentValidation) de cada módulo y deja la lista de módulos disponible en DI.</summary>
     public static IServiceCollection AddModules(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -16,6 +18,10 @@ public static class ModuleExtensions
         foreach (var module in modules)
         {
             module.RegisterServices(services, configuration);
+            foreach (var validator in AssemblyScanner.FindValidatorsInAssembly(module.GetType().Assembly, includeInternalTypes: true))
+            {
+                services.TryAddSingleton(validator.InterfaceType, validator.ValidatorType);
+            }
         }
 
         services.AddSingleton(modules);

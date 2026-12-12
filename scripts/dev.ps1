@@ -56,6 +56,7 @@ function Start-Environment {
     Write-Host '  Redis       localhost:6379'
     Write-Host '  RabbitMQ    localhost:5672  consola http://localhost:15672'
     Write-Host '  Keycloak    http://localhost:8080  (realm erp)'
+    Write-Host '  Mailpit     http://localhost:8025  (todo el correo local)'
     Write-Host '  Grafana     http://localhost:3000  OTLP gRPC localhost:4317 / HTTP localhost:4318'
     Write-Host '(Puertos por defecto; se cambian en deploy/local/.env.)'
 }

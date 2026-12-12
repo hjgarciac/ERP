@@ -32,6 +32,7 @@ Servicios listos:
   Redis       localhost:6379
   RabbitMQ    localhost:5672  consola http://localhost:15672
   Keycloak    http://localhost:8080  (realm erp)
+  Mailpit     http://localhost:8025  (todo el correo local)
   Grafana     http://localhost:3000  OTLP gRPC localhost:4317 / HTTP localhost:4318
 (Puertos por defecto; se cambian en deploy/local/.env.)
 EOF

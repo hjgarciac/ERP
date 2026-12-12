@@ -10,9 +10,16 @@ export interface ProblemDetails {
   instance?: string | null;
   code?: string | null;
   traceId?: string | null;
-  /** Errores de validación por campo (formato de ASP.NET Core: campo → mensajes/códigos). */
-  errors?: Record<string, string[]> | null;
+  /** Errores de validación por campo (ruta en camelCase, como en el JSON enviado). */
+  errors?: Record<string, FieldError[]> | null;
   [extension: string]: unknown;
+}
+
+/** Error de un campo: `code` es la clave de traducción (errors:<code>) y `args` los valores del mensaje. */
+export interface FieldError {
+  code: string;
+  messageKey?: string;
+  args?: Record<string, unknown> | null;
 }
 
 /** Códigos de error propios del cliente (no vienen de la Api). */
@@ -46,7 +53,7 @@ export class ApiError extends Error {
     return this.status === 0 || this.status === 408 || this.status === 429 || this.status >= 502;
   }
 
-  get fieldErrors(): Record<string, string[]> {
+  get fieldErrors(): Record<string, FieldError[]> {
     return this.problem.errors ?? {};
   }
 

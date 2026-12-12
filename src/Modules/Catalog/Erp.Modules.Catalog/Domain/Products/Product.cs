@@ -4,23 +4,21 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Catalog.Domain.Products;
 
 /// <summary>Producto del catálogo (agregado de ejemplo; se ampliará en el módulo real).</summary>
-public sealed class Product : AggregateRoot<Guid>, ITenantOwned
+public sealed class Product : TenantOwnedAggregateRoot<Guid>
 {
-    private Product(Guid id, Guid tenantId, string sku, string name)
+    private Product(Guid id, string sku, string name)
         : base(id)
     {
-        TenantId = tenantId;
         Sku = sku;
         Name = name;
     }
-
-    public Guid TenantId { get; }
 
     public string Sku { get; private set; }
 
     public string Name { get; private set; }
 
-    public static Result<Product> Create(Guid tenantId, string sku, string name)
+    /// <summary>Crea un producto; el tenant lo asigna la infraestructura al guardarlo.</summary>
+    public static Result<Product> Create(string sku, string name)
     {
         sku = sku?.Trim() ?? string.Empty;
         if (sku.Length == 0)
@@ -39,7 +37,7 @@ public sealed class Product : AggregateRoot<Guid>, ITenantOwned
             return Result.Failure<Product>(nameError);
         }
 
-        return Result.Success(new Product(Guid.CreateVersion7(), tenantId, sku, name));
+        return Result.Success(new Product(Guid.CreateVersion7(), sku, name));
     }
 
     public Result Rename(string name)

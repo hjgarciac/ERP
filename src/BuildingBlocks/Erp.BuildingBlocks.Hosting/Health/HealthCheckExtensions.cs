@@ -18,7 +18,7 @@ public static class HealthCheckExtensions
     public const string ReadyTag = "ready";
 
     /// <summary>Base de plataforma (catálogo de tenants). La de negocio es <see cref="PersistenceServiceCollectionExtensions.ConnectionStringName"/>.</summary>
-    public const string PlatformConnectionStringName = "Platform";
+    public const string PlatformConnectionStringName = PersistenceServiceCollectionExtensions.PlatformConnectionStringName;
 
     public const string RedisConnectionStringName = "Redis";
 

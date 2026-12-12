@@ -14,12 +14,20 @@ declare module '@tanstack/react-query' {
 export interface QueryClientHooks {
   /** La Api respondió 401 aun tras intentar renovar el token: hay que volver a iniciar sesión. */
   onUnauthorized: () => void;
+  /** La Api negó la petición (403): puede ser un permiso o que el usuario perdió todo el acceso. */
+  onForbidden?: (error: ApiError) => void;
 }
 
 /** Mensaje traducido para un error cualquiera (ProblemDetails `code` → errors:<code>, con respaldo por status). */
 export function translateError(error: unknown): string {
   const { key, fallbackKey } = errorMessageKey(error);
   return i18n.t(key, { defaultValue: i18n.t(fallbackKey) });
+}
+
+/** Primer error de validación del campo, traducido; undefined si el campo no tiene. */
+export function fieldErrorMessage(error: unknown, field: string): string | undefined {
+  const first = error instanceof ApiError ? error.fieldErrors[field]?.[0] : undefined;
+  return first && i18n.t(`errors:${first.code}`, { ...first.args, defaultValue: i18n.t('errors:validation.invalid') });
 }
 
 export function notifyError(error: unknown): void {
@@ -48,6 +56,7 @@ export function createQueryClient(hooks: QueryClientHooks): QueryClient {
       hooks.onUnauthorized();
       return;
     }
+    if (error instanceof ApiError && error.status === 403) hooks.onForbidden?.(error);
     if (showToast) notifyError(error);
   };
 

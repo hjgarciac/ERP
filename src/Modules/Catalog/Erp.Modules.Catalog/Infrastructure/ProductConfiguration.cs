@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Catalog.Domain.Products;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,7 +23,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(p => new { p.TenantId, p.Sku }).IsUnique();
 
         // Concurrencia optimista con la columna de sistema xmin de PostgreSQL.
-        builder.Property<uint>("xmin").IsRowVersion();
+        builder.UseXminConcurrency();
 
         builder.Ignore(p => p.DomainEvents);
     }

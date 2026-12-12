@@ -1,4 +1,3 @@
-using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +15,6 @@ internal sealed class CatalogDesignTimeDbContextFactory : IDesignTimeDbContextFa
     {
         var options = new DbContextOptionsBuilder<CatalogDbContext>();
         PersistenceServiceCollectionExtensions.ConfigureNpgsql(options, "Host=localhost;Database=erp_design", CatalogDbContext.SchemaName);
-        return new CatalogDbContext(options.Options, new UnresolvedTenantContext(), new SystemUser(), TimeProvider.System);
+        return new CatalogDbContext(options.Options, new UnresolvedTenantContext());
     }
 }

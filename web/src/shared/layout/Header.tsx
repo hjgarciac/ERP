@@ -1,12 +1,12 @@
-import { Building2, ChevronDown, CircleHelp, Languages, LogOut, Menu, Monitor, Moon, Search, Settings, Sun } from 'lucide-react';
+import { Building2, ChevronDown, CircleHelp, Languages, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, UserRound } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from 'react-oidc-context';
 import { useTranslation } from 'react-i18next';
 import { shell } from './ui-state';
 import { useOrgSelection, setOrgSelection, placeholderCompanies } from './org';
 import { userDisplay } from '@/shared/auth/claims';
+import { useSwitchLanguage } from '@/shared/auth/profile';
 import { signOut } from '@/shared/auth/session';
-import { changeLanguage } from '@/shared/i18n';
 import { isSupportedLanguage, supportedLanguages } from '@/shared/i18n/languages';
 import { setTheme, useTheme, type ThemePreference } from '@/shared/theme/theme';
 import { shortcutLabels } from '@/shared/shortcuts/keys';
@@ -114,6 +114,7 @@ function OrgSwitcher() {
 
 function LanguageMenu() {
   const { t, i18n } = useTranslation();
+  const switchLanguage = useSwitchLanguage();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -126,7 +127,7 @@ function LanguageMenu() {
         <DropdownMenuRadioGroup
           value={i18n.language}
           onValueChange={(code) => {
-            if (isSupportedLanguage(code)) void changeLanguage(code);
+            if (isSupportedLanguage(code)) switchLanguage(code);
           }}
         >
           {supportedLanguages.map((l) => (
@@ -197,6 +198,10 @@ function UserMenu() {
           {user.email ? <p className="truncate text-xs text-muted-foreground">{user.email}</p> : null}
         </div>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void navigate({ to: '/account/profile' })}>
+          <UserRound aria-hidden />
+          {t('nav.profile')}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void navigate({ to: '/settings' })}>
           <Settings aria-hidden />
           {t('nav.settings')}
