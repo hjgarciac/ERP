@@ -1,0 +1,327 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '../button';
+import { ErrorState } from '../ErrorState';
+import { Input, NativeSelect } from '../input';
+import { toast } from '../toast-store';
+import { downloadCsv, toCsv } from './csv';
+import type { CursorPage, DataTableColumn, DataTableQuery, SortState } from './types';
+import { useDebouncedValue } from './useDebouncedValue';
+import { notifyError } from '@/shared/api/queryClient';
+import { cn } from '@/shared/lib/cn';
+import { useShortcut } from '@/shared/shortcuts/context';
+
+const PAGE_SIZES = [10, 25, 50, 100] as const;
+const EXPORT_PAGE_SIZE = 500;
+
+export interface DataTableProps<T> {
+  /** Título accesible de la tabla (caption). */
+  caption: string;
+  columns: DataTableColumn<T>[];
+  /** Prefijo de la clave de TanStack Query; se le añaden cursor, orden y filtros. */
+  queryKey: readonly unknown[];
+  fetchPage: (query: DataTableQuery, signal: AbortSignal) => Promise<CursorPage<T>>;
+  getRowId: (row: T) => string;
+  /** Muestra la búsqueda general (filtro "q"). */
+  searchable?: boolean;
+  initialSort?: SortState | null;
+  initialPageSize?: (typeof PAGE_SIZES)[number];
+  /** Nombre del archivo CSV (sin extensión). Sin él no se ofrece exportar. */
+  exportFileName?: string;
+  /** Máximo de filas a exportar (se recorren las páginas con el mismo orden y filtros). */
+  maxExportRows?: number;
+  /** Enlaza los atajos "/", "[" y "]" (desactivar si hay varias tablas en pantalla). */
+  enableShortcuts?: boolean;
+}
+
+function nextSort(current: SortState | null, columnId: string): SortState | null {
+  if (current?.columnId !== columnId) return { columnId, direction: 'asc' };
+  return current.direction === 'asc' ? { columnId, direction: 'desc' } : null;
+}
+
+function activeFilters(filters: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()]));
+}
+
+/**
+ * Tabla de datos con paginación por cursor (anterior/siguiente con pila de cursores), orden por columna, filtros
+ * (búsqueda general, texto y lista por columna) y exportación CSV de todas las páginas.
+ */
+export function DataTable<T>({
+  caption,
+  columns,
+  queryKey,
+  fetchPage,
+  getRowId,
+  searchable = true,
+  initialSort = null,
+  initialPageSize = 25,
+  exportFileName,
+  maxExportRows = 10_000,
+  enableShortcuts = true,
+}: DataTableProps<T>) {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [sort, setSort] = useState<SortState | null>(initialSort);
+  const [pageSize, setPageSize] = useState<number>(initialPageSize);
+  const [rawFilters, setRawFilters] = useState<Record<string, string>>({});
+  // Pila de cursores: cursors[i] abre la página i (la primera es null).
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [exporting, setExporting] = useState(false);
+
+  const filters = useDebouncedValue(useMemo(() => activeFilters(rawFilters), [rawFilters]), 300);
+  const pageIndex = cursors.length - 1;
+  const query: DataTableQuery = { cursor: cursors[pageIndex] ?? null, limit: pageSize, sort, filters };
+
+  const result = useQuery({
+    queryKey: [...queryKey, query],
+    queryFn: ({ signal }) => fetchPage(query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+  const page = result.data;
+  const hasNext = Boolean(page?.nextCursor);
+  const hasPrevious = pageIndex > 0;
+  const resetPaging = () => setCursors([null]);
+
+  const goNext = () => {
+    if (page?.nextCursor && !result.isPlaceholderData) setCursors((c) => [...c, page.nextCursor]);
+  };
+  const goPrevious = () => setCursors((c) => (c.length > 1 ? c.slice(0, -1) : c));
+
+  useShortcut('table.search', () => searchRef.current?.focus(), enableShortcuts && searchable);
+  useShortcut('table.next', goNext, enableShortcuts);
+  useShortcut('table.previous', goPrevious, enableShortcuts);
+
+  const setFilter = (columnId: string, value: string) => {
+    setRawFilters((f) => ({ ...f, [columnId]: value }));
+    resetPaging();
+  };
+
+  const exportCsv = async () => {
+    if (!exportFileName) return;
+    const exportable = columns.filter((c) => c.csv);
+    setExporting(true);
+    try {
+      const rows: T[] = [];
+      let cursor: string | null = null;
+      const controller = new AbortController();
+      do {
+        const next: CursorPage<T> = await fetchPage(
+          { cursor, limit: EXPORT_PAGE_SIZE, sort, filters },
+          controller.signal,
+        );
+        rows.push(...next.items);
+        cursor = next.nextCursor;
+      } while (cursor && rows.length < maxExportRows);
+      const truncated = rows.length > maxExportRows || cursor !== null;
+      const content = toCsv(
+        exportable.map((c) => c.header),
+        rows.slice(0, maxExportRows).map((row) => exportable.map((c) => c.csv?.(row))),
+        { locale: i18n.language },
+      );
+      downloadCsv(exportFileName, content);
+      toast({
+        variant: 'success',
+        title: t('table.exported', { count: Math.min(rows.length, maxExportRows) }),
+        ...(truncated ? { description: t('table.exportTruncated', { max: maxExportRows }) } : {}),
+      });
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const selectFilters = columns.filter((c) => c.filter?.type === 'select');
+  const textFilters = columns.filter((c) => c.filter?.type === 'text');
+  const statusId = `${id}-status`;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3" role="search" aria-label={t('table.filters')}>
+        {searchable ? (
+          <div className="relative w-full max-w-xs">
+            <label htmlFor={`${id}-q`} className="sr-only">
+              {t('table.search')}
+            </label>
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden />
+            <Input
+              ref={searchRef}
+              id={`${id}-q`}
+              type="search"
+              className="pl-8"
+              placeholder={t('table.searchPlaceholder')}
+              value={rawFilters['q'] ?? ''}
+              onChange={(e) => setFilter('q', e.target.value)}
+            />
+          </div>
+        ) : null}
+        {textFilters.map((column) => (
+          <div key={column.id} className="w-44">
+            <label htmlFor={`${id}-f-${column.id}`} className="mb-1 block text-xs text-muted-foreground">
+              {column.header}
+            </label>
+            <Input
+              id={`${id}-f-${column.id}`}
+              value={rawFilters[column.id] ?? ''}
+              placeholder={column.filter?.type === 'text' ? column.filter.placeholder : undefined}
+              onChange={(e) => setFilter(column.id, e.target.value)}
+            />
+          </div>
+        ))}
+        {selectFilters.map((column) => (
+          <div key={column.id} className="w-44">
+            <label htmlFor={`${id}-f-${column.id}`} className="mb-1 block text-xs text-muted-foreground">
+              {column.header}
+            </label>
+            <NativeSelect
+              id={`${id}-f-${column.id}`}
+              value={rawFilters[column.id] ?? ''}
+              onChange={(e) => setFilter(column.id, e.target.value)}
+            >
+              <option value="">{t('table.all')}</option>
+              {column.filter?.type === 'select'
+                ? column.filter.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))
+                : null}
+            </NativeSelect>
+          </div>
+        ))}
+        {exportFileName ? (
+          <Button variant="outline" className="ml-auto" onClick={() => void exportCsv()} disabled={exporting}>
+            <Download aria-hidden />
+            {exporting ? t('table.exporting') : t('table.exportCsv')}
+          </Button>
+        ) : null}
+      </div>
+
+      {result.isError && !page ? (
+        <ErrorState error={result.error} onRetry={() => void result.refetch()} />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table
+            className="w-full border-collapse text-sm"
+            aria-busy={result.isFetching}
+            aria-describedby={statusId}
+          >
+            <caption className="sr-only">{caption}</caption>
+            <thead className="bg-muted/60">
+              <tr>
+                {columns.map((column) => {
+                  const sorted = sort?.columnId === column.id ? sort.direction : null;
+                  const ariaSort = sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined;
+                  const SortIcon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
+                  return (
+                    <th
+                      key={column.id}
+                      scope="col"
+                      aria-sort={column.sortable ? (ariaSort ?? 'none') : undefined}
+                      className={cn(
+                        'h-10 px-3 text-left font-medium text-muted-foreground',
+                        column.align === 'end' && 'text-right',
+                        column.className,
+                      )}
+                    >
+                      {column.sortable ? (
+                        <button
+                          type="button"
+                          className={cn(
+                            '-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-foreground',
+                            column.align === 'end' && 'flex-row-reverse',
+                          )}
+                          onClick={() => {
+                            setSort((s) => nextSort(s, column.id));
+                            resetPaging();
+                          }}
+                        >
+                          {column.header}
+                          <SortIcon className="size-3.5" aria-hidden />
+                        </button>
+                      ) : (
+                        column.header
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody className={cn(result.isPlaceholderData && 'opacity-60')}>
+              {page === undefined
+                ? Array.from({ length: Math.min(pageSize, 8) }, (_, i) => (
+                    <tr key={i} className="border-t border-border">
+                      {columns.map((c) => (
+                        <td key={c.id} className="h-10 px-3">
+                          <span className="block h-3 w-3/4 animate-pulse rounded bg-muted" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                : page.items.map((row) => (
+                    <tr key={getRowId(row)} className="border-t border-border hover:bg-muted/40">
+                      {columns.map((column) => (
+                        <td
+                          key={column.id}
+                          className={cn('h-10 px-3', column.align === 'end' && 'text-right tabular-nums', column.className)}
+                        >
+                          {column.cell(row)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+              {page?.items.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length} className="h-24 px-3 text-center text-muted-foreground">
+                    {Object.keys(filters).length ? t('table.noResultsFiltered') : t('table.empty')}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div className="flex items-center gap-2">
+          <label htmlFor={`${id}-size`} className="text-muted-foreground">
+            {t('table.rowsPerPage')}
+          </label>
+          <NativeSelect
+            id={`${id}-size`}
+            className="w-20"
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              resetPaging();
+            }}
+          >
+            {PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <p id={statusId} className="text-muted-foreground" aria-live="polite">
+          {page ? t('table.pageStatus', { page: pageIndex + 1, count: page.items.length }) : t('table.loading')}
+        </p>
+        <nav className="flex gap-2" aria-label={t('table.pagination')}>
+          <Button variant="outline" size="sm" onClick={goPrevious} disabled={!hasPrevious}>
+            <ChevronLeft aria-hidden />
+            {t('table.previous')}
+          </Button>
+          <Button variant="outline" size="sm" onClick={goNext} disabled={!hasNext || result.isPlaceholderData}>
+            {t('table.next')}
+            <ChevronRight aria-hidden />
+          </Button>
+        </nav>
+      </div>
+    </div>
+  );
+}

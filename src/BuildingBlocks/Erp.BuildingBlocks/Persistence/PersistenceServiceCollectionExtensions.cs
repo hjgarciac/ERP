@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Erp.BuildingBlocks.Persistence;
 
@@ -31,12 +32,28 @@ public static class PersistenceServiceCollectionExtensions
         {
             var connectionString = configuration.GetConnectionString(ConnectionStringName)
                 ?? throw new InvalidOperationException($"Falta la cadena de conexión 'ConnectionStrings:{ConnectionStringName}'.");
+            EnsureSessionIsResetOnClose(connectionString);
             ConfigureNpgsql(options, connectionString, TContext.SchemaName);
             options.AddInterceptors(serviceProvider.GetRequiredService<TenantSessionInterceptor>());
         });
 
         services.AddScoped<IModuleDatabase, ModuleDatabase<TContext>>();
         return services;
+    }
+
+    /// <summary>
+    /// <see cref="TenantSessionInterceptor"/> fija <c>app.tenant_id</c> a nivel de sesión. Si Npgsql no limpia la
+    /// sesión al devolver la conexión al pool (<c>No Reset On Close=true</c>), una conexión reutilizada sin el
+    /// interceptor (SQL crudo, Dapper) heredaría el tenant de la petición anterior. Se rechaza al arrancar.
+    /// </summary>
+    public static void EnsureSessionIsResetOnClose(string connectionString)
+    {
+        if (new NpgsqlConnectionStringBuilder(connectionString).NoResetOnClose)
+        {
+            throw new InvalidOperationException(
+                $"La cadena de conexión '{ConnectionStringName}' tiene No Reset On Close=true: las conexiones del pool " +
+                "conservarían app.tenant_id entre peticiones. Quite esa opción.");
+        }
     }
 
     /// <summary>Opciones de Npgsql comunes (también para las fábricas de diseño de <c>dotnet ef</c>).</summary>

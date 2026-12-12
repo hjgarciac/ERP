@@ -1,0 +1,25 @@
+{
+  "code": "Código: {{code}}",
+  "trace": "Referencia: {{traceId}}",
+  "client": {
+    "network_unavailable": "No hay conexión con el servidor. Revisa tu red e intenta de nuevo.",
+    "unexpected": "Ocurrió un error inesperado.",
+    "invalid_response": "El servidor devolvió una respuesta no válida."
+  },
+  "auth": {
+    "unauthenticated": "Tu sesión expiró. Inicia sesión de nuevo.",
+    "forbidden": "No tienes acceso a este recurso.",
+    "permission_denied": "No tienes el permiso necesario para esta acción.",
+    "plan_feature_disabled": "Tu plan no incluye esta funcionalidad.",
+    "scope_denied": "No tienes acceso a esta empresa, sucursal o almacén."
+  },
+  "http": {
+    "bad_request": "La solicitud no es válida.",
+    "not_found": "El recurso no existe o fue eliminado.",
+    "conflict": "Otro usuario modificó este registro. Recarga e intenta de nuevo.",
+    "precondition_failed": "El registro cambió desde que lo abriste. Recarga e intenta de nuevo.",
+    "validation_failed": "Revisa los datos ingresados.",
+    "too_many_requests": "Demasiadas solicitudes. Espera un momento.",
+    "server_error": "El servidor tuvo un problema. Intenta más tarde."
+  }
+}

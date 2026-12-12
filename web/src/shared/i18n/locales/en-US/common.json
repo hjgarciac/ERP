@@ -1,0 +1,128 @@
+{
+  "app": { "name": "ERP" },
+  "actions": { "close": "Close", "retry": "Retry" },
+  "nav": {
+    "main": "Main menu",
+    "home": "Home",
+    "products": "Products",
+    "settings": "Preferences",
+    "sections": { "general": "General", "catalog": "Catalog", "admin": "Administration" },
+    "keywords": { "products": "items,articles,sku", "settings": "settings,configuration,options,language,time zone,theme" },
+    "toggleMenu": "Show or hide the menu",
+    "closeMenu": "Close the menu",
+    "skipToContent": "Skip to content"
+  },
+  "palette": {
+    "open": "Search or jump to…",
+    "title": "Command palette",
+    "description": "Type to search screens and actions. Use the arrow keys to move and Enter to run.",
+    "placeholder": "Search a screen or action…",
+    "empty": "No results.",
+    "results": "Results",
+    "groups": { "navigation": "Go to", "preferences": "Preferences", "help": "Help and session" },
+    "themeTo": "Theme: {{theme}}"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "They work across the app except while typing in a field (unless they use Ctrl/⌘).",
+    "footer": "Sequences such as “G then H” are typed one key after another, within one second.",
+    "then": "then",
+    "groups": { "general": "General", "navigation": "Navigation", "table": "Tables" },
+    "items": {
+      "paletteOpen": "Open the command palette",
+      "helpOpen": "Show this help",
+      "sidebarToggle": "Show or hide the side menu",
+      "navHome": "Go to Home",
+      "navProducts": "Go to Products",
+      "navSettings": "Go to Preferences",
+      "tableSearch": "Search in the table",
+      "tableNext": "Next page",
+      "tablePrevious": "Previous page"
+    }
+  },
+  "org": {
+    "switcherLabel": "Company and branch: {{company}}, {{branch}}. Change",
+    "branch": "Company and branch",
+    "placeholderNote": "Sample data: real companies and branches will come with the platform module.",
+    "placeholder": {
+      "company1": "Sample Company Inc.",
+      "company2": "Sample Trading Co.",
+      "branchMain": "Main branch",
+      "branchNorth": "North branch"
+    }
+  },
+  "language": { "change": "Change language", "label": "Language" },
+  "theme": { "change": "Change theme (current: {{current}})", "label": "Theme", "light": "Light", "dark": "Dark", "system": "System" },
+  "user": { "menu": "User menu for {{name}}" },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signInTitle": "Sign in",
+    "signInDescription": "Use your company account. We will take you to the identity service and bring you back.",
+    "signedOut": "You have signed out.",
+    "signInError": "Sign-in failed. Please try again.",
+    "redirecting": "Redirecting…",
+    "completing": "Completing sign-in…",
+    "backToLogin": "Back to sign in",
+    "loading": "Loading…"
+  },
+  "offline": {
+    "title": "You are offline.",
+    "description": "Check your network; data will refresh when you reconnect.",
+    "pending_one": "{{count}} pending change will be sent when you reconnect.",
+    "pending_other": "{{count}} pending changes will be sent when you reconnect."
+  },
+  "toast": { "region": "Notifications ({hotkey})" },
+  "table": {
+    "filters": "Table filters",
+    "search": "Search",
+    "searchPlaceholder": "Search…  /",
+    "all": "All",
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting…",
+    "exported_one": "{{count}} row exported.",
+    "exported_other": "{{count}} rows exported.",
+    "exportTruncated": "The {{max}}-row limit was reached: refine the filters to export the rest.",
+    "noResultsFiltered": "No records match the filters.",
+    "empty": "No records yet.",
+    "rowsPerPage": "Rows per page",
+    "pageStatus_one": "Page {{page}} · {{count}} row",
+    "pageStatus_other": "Page {{page}} · {{count}} rows",
+    "loading": "Loading…",
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "home": {
+    "welcome": "Hello, {{name}}",
+    "description": "Summary of your session and the active regional format.",
+    "identity": {
+      "title": "API session",
+      "username": "Username",
+      "userId": "User id",
+      "tenantId": "Tenant",
+      "note": "Data that Erp.Api resolved from the token (GET /api/v1/me)."
+    },
+    "format": {
+      "title": "Regional format",
+      "language": "Language",
+      "timeZone": "Branch time zone",
+      "number": "Quantity",
+      "money": "Money",
+      "date": "Accounting date",
+      "instant": "Instant",
+      "instantNote": "{{instant}} (UTC) shown in the branch time zone"
+    }
+  },
+  "settings": {
+    "title": "Preferences",
+    "description": "Language, time zone and theme. Saved in this browser.",
+    "timeZone": "Branch time zone",
+    "timeZoneHelp": "Temporary until the branch provides it. Current time there: {{now}}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The address does not exist or has moved.",
+    "home": "Go home"
+  }
+}

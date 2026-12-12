@@ -57,3 +57,6 @@ desktop.ini
 *.pfx
 *.p12
 *.key
+
+# Configuración local de Claude Code (launch.json del panel del navegador, ajustes personales)
+.claude/

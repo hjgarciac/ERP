@@ -1,0 +1,18 @@
+{
+  "products": {
+    "title": "Productos",
+    "description": "Maestro de productos del catálogo.",
+    "demoNotice": "Datos de demostración: el endpoint de productos de la Api aún no existe. La tabla ya usa paginación por cursor, orden, filtros y exportación CSV.",
+    "columns": {
+      "sku": "SKU",
+      "name": "Nombre",
+      "category": "Categoría",
+      "status": "Estado",
+      "unitPrice": "Precio unitario",
+      "currency": "Moneda",
+      "updatedAt": "Actualizado"
+    },
+    "categories": { "hardware": "Ferretería", "electrical": "Eléctricos", "plumbing": "Plomería", "paint": "Pinturas" },
+    "status": { "active": "Activo", "inactive": "Inactivo" }
+  }
+}

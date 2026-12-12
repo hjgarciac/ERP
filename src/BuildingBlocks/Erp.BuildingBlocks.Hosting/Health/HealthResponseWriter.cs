@@ -8,8 +8,9 @@ using Microsoft.Extensions.Hosting;
 namespace Erp.BuildingBlocks.Hosting.Health;
 
 /// <summary>
-/// Respuesta JSON de los endpoints de salud. El mensaje de la excepción solo se incluye en Development:
-/// en otros entornos puede revelar hosts o usuarios internos.
+/// Respuesta JSON de los endpoints de salud. Los endpoints son anónimos (sondas del orquestador), así que fuera de
+/// Development solo se publica el estado de cada check: descripción, datos y errores revelan bases, roles, versiones
+/// y hosts internos. El detalle completo queda en los logs.
 /// </summary>
 internal static class HealthResponseWriter
 {
@@ -18,7 +19,7 @@ internal static class HealthResponseWriter
 
     public static async Task WriteAsync(HttpContext context, HealthReport report)
     {
-        var includeErrors = context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
+        var includeDetails = context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
         context.Response.ContentType = "application/json; charset=utf-8";
 
         await using var json = new Utf8JsonWriter(context.Response.Body, Options);
@@ -31,17 +32,17 @@ internal static class HealthResponseWriter
             json.WriteStartObject(name);
             json.WriteString("status", entry.Status.ToString());
             json.WriteNumber("durationMs", Math.Round(entry.Duration.TotalMilliseconds, 1));
-            if (entry.Description is not null)
+            if (includeDetails && entry.Description is not null)
             {
                 json.WriteString("description", entry.Description);
             }
 
-            if (includeErrors && entry.Exception is not null)
+            if (includeDetails && entry.Exception is not null)
             {
                 json.WriteString("error", entry.Exception.Message);
             }
 
-            if (entry.Data.Count > 0)
+            if (includeDetails && entry.Data.Count > 0)
             {
                 json.WriteStartObject("data");
                 foreach (var (key, value) in entry.Data)

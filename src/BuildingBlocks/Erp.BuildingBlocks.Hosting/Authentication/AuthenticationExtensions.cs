@@ -1,0 +1,167 @@
+using System.ComponentModel.DataAnnotations;
+using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Hosting.Authorization;
+using Erp.BuildingBlocks.Hosting.Health;
+using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Tenancy;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Erp.BuildingBlocks.Hosting.Authentication;
+
+public static class AuthenticationExtensions
+{
+    /// <summary>
+    /// Política por defecto y de reserva: usuario autenticado con <c>sub</c> y <c>tenant_id</c> UUID.
+    /// Todo endpoint la exige salvo que declare otra cosa (p. ej. <c>AllowAnonymous</c> en las sondas de salud).
+    /// </summary>
+    public const string TenantUserPolicy = "tenant-user";
+
+    /// <summary>Códigos de error estables de las respuestas 401/403 (ProblemDetails, extensión <c>code</c>).</summary>
+    public const string UnauthenticatedCode = "auth.unauthenticated";
+
+    public const string ForbiddenCode = "auth.forbidden";
+
+    private static readonly TimeSpan HealthCheckTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Autenticación JWT Bearer contra Keycloak (sección <see cref="KeycloakOptions.SectionName"/>), política por
+    /// defecto <see cref="TenantUserPolicy"/>, tenant y usuario tomados del token, y check de Keycloak en
+    /// <c>/health/ready</c>. Reemplaza las implementaciones sin HTTP de <see cref="ITenantContext"/> e
+    /// <see cref="ICurrentUser"/>, sin importar si los módulos se registraron antes o después.
+    /// </summary>
+    public static IServiceCollection AddErpAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var section = configuration.GetSection(KeycloakOptions.SectionName);
+        var keycloak = section.Get<KeycloakOptions>() ?? new KeycloakOptions();
+        ValidateOrThrow(keycloak);
+        var issuer = keycloak.Authority.TrimEnd('/');
+
+        services.AddOptions<KeycloakOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddHttpContextAccessor();
+        services.RemoveAll<ITenantContext>();
+        services.AddScoped<ITenantContext, ClaimsTenantContext>();
+        services.RemoveAll<ICurrentUser>();
+        services.AddScoped<ICurrentUser, ClaimsCurrentUser>();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(jwt =>
+            {
+                jwt.Authority = issuer;
+                jwt.Audience = keycloak.Audience;
+                jwt.RequireHttpsMetadata = keycloak.RequireHttpsMetadata;
+                // Claims con sus nombres OIDC (sub, tenant_id), sin traducir a los URIs de WS-Federation.
+                jwt.MapInboundClaims = false;
+                jwt.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = issuer,
+                    ValidateAudience = true,
+                    ValidAudience = keycloak.Audience,
+                    ValidateLifetime = true,
+                    RequireExpirationTime = true,
+                    RequireSignedTokens = true,
+                    ValidateIssuerSigningKey = true,
+                    // Keycloak firma con RS256; se rechaza cualquier otro algoritmo (incluido "none").
+                    ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                    NameClaimType = ErpClaims.Username,
+                };
+                jwt.Events = new JwtBearerEvents
+                {
+                    OnChallenge = WriteUnauthorizedAsync,
+                    OnForbidden = context => ErpProblems.WriteAsync(
+                        context.HttpContext,
+                        StatusCodes.Status403Forbidden,
+                        "Acceso denegado.",
+                        ForbiddenCode),
+                };
+            });
+
+        var tenantUser = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context =>
+                ErpClaims.ReadGuid(context.User, ErpClaims.Subject) is not null &&
+                ErpClaims.ReadGuid(context.User, ErpClaims.TenantId) is not null)
+            .Build();
+        services.AddAuthorizationBuilder()
+            .AddPolicy(TenantUserPolicy, tenantUser)
+            .SetDefaultPolicy(tenantUser)
+            .SetFallbackPolicy(tenantUser);
+
+        // Permiso modulo.recurso.accion + derecho del plan + alcance de datos. Las asignaciones las resuelve el
+        // módulo de plataforma registrando IPermissionResolver/IPlanEntitlements; mientras tanto se niega todo.
+        services.TryAddSingleton<PermissionCatalog>();
+        services.TryAddScoped<IPermissionResolver, FailClosedAccess>();
+        services.TryAddScoped<IPlanEntitlements, FailClosedAccess>();
+        services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, ErpAuthorizationResultHandler>();
+
+        var discoveryUrl = $"{issuer}/.well-known/openid-configuration";
+        services.AddHttpClient(KeycloakHealthCheck.HttpClientName, client => client.Timeout = HealthCheckTimeout);
+        services.AddHealthChecks().Add(new HealthCheckRegistration(
+            "keycloak",
+            serviceProvider => new KeycloakHealthCheck(serviceProvider.GetRequiredService<IHttpClientFactory>(), discoveryUrl),
+            HealthStatus.Unhealthy,
+            [HealthCheckExtensions.ReadyTag],
+            HealthCheckTimeout));
+
+        return services;
+    }
+
+    /// <summary>
+    /// <c>GET /api/v1/me</c>: usuario y tenant que la Api resolvió del token. Lo usa el frontend tras el login y
+    /// sirve para comprobar la configuración de Keycloak.
+    /// </summary>
+    public static IEndpointRouteBuilder MapErpIdentityEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        // TypedResults: el tipo de respuesta queda en la metadata y el documento OpenAPI lo describe.
+        endpoints.MapGet("/api/v1/me", (HttpContext http, ICurrentUser user, ITenantContext tenant) => TypedResults.Ok(new CurrentIdentity(
+                user.UserId,
+                tenant.TenantId ?? throw new InvalidOperationException("La política exige tenant_id."),
+                http.User.Identity?.Name)))
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .RequireAuthorization(TenantUserPolicy)
+            .AllowWithoutPermission("Identidad del propio usuario: no expone datos de negocio.")
+            .WithTags("Identity")
+            .WithName("GetCurrentIdentity");
+        return endpoints;
+    }
+
+    private static async Task WriteUnauthorizedAsync(JwtBearerChallengeContext context)
+    {
+        // Se conserva el header estándar (RFC 6750) sin la descripción del error, que podría orientar a un atacante.
+        context.HandleResponse();
+        context.Response.Headers.WWWAuthenticate = context.Error is null
+            ? JwtBearerDefaults.AuthenticationScheme
+            : $"{JwtBearerDefaults.AuthenticationScheme} error=\"{context.Error}\"";
+        await ErpProblems.WriteAsync(context.HttpContext, StatusCodes.Status401Unauthorized, "Se requiere autenticación.", UnauthenticatedCode);
+    }
+
+    private static void ValidateOrThrow(KeycloakOptions options)
+    {
+        var results = new List<ValidationResult>();
+        if (!Validator.TryValidateObject(options, new ValidationContext(options), results, validateAllProperties: true))
+        {
+            throw new InvalidOperationException(
+                $"Configuración '{KeycloakOptions.SectionName}' inválida: " +
+                string.Join(" ", results.Select(r => r.ErrorMessage)) +
+                " (appsettings o variables Authentication__Authority / Authentication__Audience).");
+        }
+    }
+}
+
+/// <summary>Respuesta de <c>GET /api/v1/me</c>.</summary>
+public sealed record CurrentIdentity(Guid UserId, Guid TenantId, string? Username);
