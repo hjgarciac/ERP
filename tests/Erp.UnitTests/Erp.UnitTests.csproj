@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.BuildingBlocks.Hosting\Erp.BuildingBlocks.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Platform\Erp.Modules.Platform\Erp.Modules.Platform.csproj" />
     <ProjectReference Include="..\..\tools\Erp.Migrator\Erp.Migrator.csproj" />
   </ItemGroup>

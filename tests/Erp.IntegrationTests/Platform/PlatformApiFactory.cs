@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
+using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Platform.Application.Tenants;
+using Erp.Modules.Platform.Infrastructure;
 using Erp.SharedKernel.Results;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -31,6 +33,9 @@ public sealed class PlatformApiFactory(PostgresFixture fixture) : ApiFactory
         // Las cadenas de conexión de los shards se cifraron con las claves del fixture.
         services.RemoveAll<IDataProtectionProvider>();
         services.AddSingleton(fixture.DataProtection);
+        // El alta abre un alcance del tenant recién creado para registrar a su administrador: hace falta el catálogo real.
+        services.RemoveAll<ITenantShardResolver>();
+        services.AddScoped<ITenantShardResolver>(sp => sp.GetRequiredService<CatalogTenantShardResolver>());
         services.RemoveAll<IIdentityProvisioning>();
         services.AddSingleton<IIdentityProvisioning>(Identity);
     }

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -33,6 +34,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Eventos de seguridad registrados por la Api (en memoria: estas pruebas no tienen base).</summary>
     public InMemorySecurityLog SecurityLog { get; } = new();
 
+    /// <summary>Usuarios del tenant: por defecto todo token es de alguien registrado y sin bloquear.</summary>
+    public InMemoryTenantUsers Users { get; } = new();
+
     public static RsaSecurityKey SigningKey { get; } = new(Rsa) { KeyId = "test-signing-key" };
 
     /// <summary>Access token como los de Keycloak para el usuario y tenant dados.</summary>
@@ -44,12 +48,14 @@ public class ApiFactory : WebApplicationFactory<Program>
         SecurityKey? signingKey = null,
         bool withSignature = true,
         TimeSpan? expiresIn = null,
+        TimeSpan? lifetime = null,
         IDictionary<string, object>? extraClaims = null)
     {
         var now = DateTime.UtcNow;
-        var expires = now + (expiresIn ?? TimeSpan.FromMinutes(5));
-        // Un token ya vencido también se emitió en el pasado.
-        var issuedAt = expires - TimeSpan.FromMinutes(10) < now ? expires - TimeSpan.FromMinutes(10) : now;
+        // Emitido hace un momento (o, si ya venció, en el pasado), con la vigencia total indicada.
+        var validFor = lifetime ?? TimeSpan.FromMinutes(10);
+        var expires = now + (expiresIn ?? (lifetime ?? TimeSpan.FromMinutes(5)));
+        var issuedAt = expires - validFor;
         var claims = new Dictionary<string, object>(extraClaims ?? new Dictionary<string, object>());
         if (userId is { } sub)
         {
@@ -101,6 +107,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<ITenantShardResolver>();
             services.AddSingleton<ITenantShardResolver>(Tenants);
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.RemoveAll<ITenantUserResolver>();
+            services.AddSingleton<ITenantUserResolver>(Users);
             services.RemoveAll<ISecurityLog>();
             services.AddSingleton<ISecurityLog>(SecurityLog);
             // Mensajería sin PostgreSQL ni RabbitMQ; el outbox real se prueba en Messaging/.
@@ -113,6 +121,25 @@ public class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Servicios adicionales de una fábrica derivada (se aplican después de los de la Api).</summary>
     protected virtual void ConfigureTestServices(IServiceCollection services)
     {
+    }
+}
+
+/// <summary>Sustituto de las fichas de usuario (módulo de identidad) para las pruebas de Api sin base de datos.</summary>
+public sealed class InMemoryTenantUsers : ITenantUserResolver
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, TenantUserResolution> _overrides = new();
+
+    public void MarkNotRegistered(Guid subject) => _overrides[subject] = TenantUserResolution.NotRegistered;
+
+    public void MarkBlocked(Guid subject) => _overrides[subject] = TenantUserResolution.Blocked;
+
+    public Task<TenantUserResolution> ResolveAsync(TokenIdentity identity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return Task.FromResult(_overrides.TryGetValue(identity.Subject, out var resolution)
+            ? resolution
+            : TenantUserResolution.Allowed(new TenantUser(
+                identity.Subject, identity.Subject, "usuario@example.test", "Usuario Prueba", "es-CO", "America/Bogota", IsAdministrator: false)));
     }
 }
 

@@ -77,7 +77,7 @@ public sealed class IdempotencyStoreTests(PostgresFixture fixture)
         (await connection.ExecuteScalarAsync<double>(
             "SELECT extract(epoch FROM expires_at - started_at) / 3600 FROM infra.idempotency_request WHERE key = @key", new { key })).ShouldBe(24);
 
-        await connection.ExecuteAsync("UPDATE infra.idempotency_request SET expires_at = now() WHERE key = @key", new { key });
+        await connection.ExecuteAsync("UPDATE infra.idempotency_request SET expires_at = now() - interval '1 minute' WHERE key = @key", new { key });
 
         (await BeginAsync(scope, key, "b", tenant)).Status.ShouldBe(IdempotencyBeginStatus.Started);
     }
@@ -89,7 +89,7 @@ public sealed class IdempotencyStoreTests(PostgresFixture fixture)
         var tenant = Guid.CreateVersion7();
         await BeginAsync(scope, expired, "a", tenant);
         await using var connection = await fixture.OpenAppConnectionAsync(tenant);
-        await connection.ExecuteAsync("UPDATE infra.idempotency_request SET expires_at = now()");
+        await connection.ExecuteAsync("UPDATE infra.idempotency_request SET expires_at = now() - interval '1 minute'");
 
         var current = Guid.NewGuid().ToString();
         await BeginAsync(scope, current, "a", tenant);

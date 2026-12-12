@@ -11,13 +11,14 @@ public sealed class TestTenantProvisionerTests
 
     private readonly FakeTenants _tenants = new();
     private readonly FakeIdentity _identity = new();
+    private readonly FakeAdministrators _administrators = new();
     private readonly FakeCache _cache = new();
 
     public TestTenantProvisionerTests() => _identity.ReadStatus = () => _tenants.Added.Single().Status;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private TestTenantProvisioner Provisioner => new(_tenants, _identity, _cache, NullLogger<TestTenantProvisioner>.Instance);
+    private TestTenantProvisioner Provisioner => new(_tenants, _identity, _administrators, _cache, NullLogger<TestTenantProvisioner>.Instance);
 
     [Fact]
     public async Task Success_saves_provisioning_first_then_activates_and_invalidates_the_cache()
@@ -32,6 +33,18 @@ public sealed class TestTenantProvisionerTests
         result.Value.TenantId.ShouldBe(tenant.Id);
         result.Value.TemporaryPassword.ShouldBe(_identity.Password);
         _cache.Invalidated.ShouldBe([tenant.Id]);
+        _administrators.Registered.ShouldBe([(tenant.Id, result.Value.AdminUserId)]);
+    }
+
+    [Fact]
+    public async Task If_the_administrator_cannot_be_registered_the_tenant_is_suspended_and_the_created_user_deleted()
+    {
+        _administrators.Fail = true;
+
+        await Should.ThrowAsync<InvalidOperationException>(() => Provisioner.CreateAsync(Command(), Ct));
+
+        _tenants.SavedStatuses.ShouldBe([TenantStatus.Provisioning, TenantStatus.Active, TenantStatus.Suspended]);
+        _identity.Deleted.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -151,6 +164,24 @@ public sealed class TestTenantProvisionerTests
         public Task DeleteUserAsync(Guid userId, CancellationToken cancellationToken)
         {
             Deleted.Add(userId);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeAdministrators : ITenantAdministratorRegistrar
+    {
+        public bool Fail { get; set; }
+
+        public List<(Guid Tenant, Guid User)> Registered { get; } = [];
+
+        public Task RegisterAsync(Guid tenantId, Guid userId, TenantAdminUser admin, CancellationToken cancellationToken)
+        {
+            if (Fail)
+            {
+                throw new InvalidOperationException("Fallo simulado al registrar.");
+            }
+
+            Registered.Add((tenantId, userId));
             return Task.CompletedTask;
         }
     }

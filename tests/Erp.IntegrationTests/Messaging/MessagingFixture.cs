@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog;
+using Erp.Modules.Identity;
 using Erp.Modules.Platform;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,7 +73,7 @@ public sealed class MessagingFixture(PostgresFixture postgres) : IAsyncLifetime
             ["Messaging:RetryCooldowns:0"] = "00:00:00.050",
             ["Messaging:ScheduledRetries:0"] = "00:00:00.200",
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new PlatformModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new IdentityModule(), new PlatformModule()]);
         builder.Services.AddSingleton(postgres.DataProtection);
         builder.Services.AddSingleton<EventLog>();
         builder.Services.AddWolverine(options =>
