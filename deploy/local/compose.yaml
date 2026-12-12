@@ -67,7 +67,8 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     restart: unless-stopped
-    # Modo dev (HTTP, H2 en archivo). El realm se importa solo si no existe todavía.
+    # Modo dev (HTTP, H2 en archivo). El realm se importa si no existe; si existe, start.sh le aplica los cambios del archivo.
+    entrypoint: ["bash", "/opt/keycloak/start.sh"]
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?Falta KEYCLOAK_ADMIN_USER}
@@ -91,11 +92,14 @@ services:
       # Volumen sobre /opt/keycloak/data (existe en la imagen con el dueño correcto); el realm se monta encima.
       - keycloak-data:/opt/keycloak/data
       - ./keycloak/realm-erp.json:/opt/keycloak/data/import/realm-erp.json:ro
+      - ./keycloak/start.sh:/opt/keycloak/start.sh:ro
     healthcheck:
+      # Sano = responde y start.sh ya puso al día el realm.
       # La imagen no trae curl: petición HTTP mínima al puerto de gestión (9000) con /dev/tcp de bash.
       test:
         - CMD-SHELL
         - >-
+          test -f /tmp/realm-synced &&
           exec 3<>/dev/tcp/127.0.0.1/9000 &&
           printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
           grep -q '"UP"' <&3
