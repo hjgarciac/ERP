@@ -1,3 +1,5 @@
+using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Platform.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -33,7 +35,7 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(t => t.ShardKey);
 
-        builder.Property<uint>("xmin").IsRowVersion();
+        builder.UseXminConcurrency();
         builder.Ignore(t => t.DomainEvents);
     }
 }
@@ -52,12 +54,12 @@ internal sealed class TenantDatabaseConfiguration : IEntityTypeConfiguration<Ten
 
         builder.HasKey(d => d.ShardKey);
         builder.Property(d => d.ShardKey).HasMaxLength(PlatformErrors.ShardKeyMaxLength).ValueGeneratedNever();
-        builder.Property(d => d.ProtectedConnectionString).HasColumnName("connection_string_protected").IsRequired();
+        builder.Property(d => d.ProtectedConnectionString).HasColumnName("connection_string_protected").IsRequired().IsAuditSensitive();
         builder.Property(d => d.Kind)
             .HasConversion(k => TenantStatusNames.ToName(k), k => TenantStatusNames.ParseKind(k))
             .HasMaxLength(16)
             .IsRequired();
 
-        builder.Property<uint>("xmin").IsRowVersion();
+        builder.UseXminConcurrency();
     }
 }

@@ -1,4 +1,3 @@
-using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Catalog.Domain.Products;
@@ -9,10 +8,8 @@ namespace Erp.Modules.Catalog.Infrastructure;
 /// <summary>DbContext del módulo Catalog (esquema <c>catalog</c>).</summary>
 public sealed class CatalogDbContext(
     DbContextOptions<CatalogDbContext> options,
-    ITenantContext tenant,
-    ICurrentUser currentUser,
-    TimeProvider clock)
-    : ModuleDbContext(options, tenant, currentUser, clock), IModuleSchema
+    ITenantContext tenant)
+    : ModuleDbContext(options, tenant), IModuleSchema
 {
     public const string SchemaName = "catalog";
 

@@ -54,7 +54,8 @@ public sealed partial class MigrationRunner(
         var options = settings.Value;
         await using var rootScope = scopes.CreateAsyncScope();
         var registrations = rootScope.ServiceProvider.GetServices<ModuleDbContextRegistration>()
-            .OrderBy(r => r.Schema, StringComparer.Ordinal)
+            .OrderByDescending(r => r.IsInfrastructure)
+            .ThenBy(r => r.Schema, StringComparer.Ordinal)
             .ToList();
 
         var catalogConnection = configuration.GetConnectionString(PersistenceServiceCollectionExtensions.PlatformConnectionStringName)

@@ -1,3 +1,5 @@
+using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Hosting.Errors;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -14,7 +16,7 @@ namespace Erp.BuildingBlocks.Hosting.Authentication;
 /// </summary>
 internal sealed partial class TenantResolutionMiddleware(RequestDelegate next, ILogger<TenantResolutionMiddleware> logger)
 {
-    public async Task InvokeAsync(HttpContext http, ITenantShardResolver resolver)
+    public async Task InvokeAsync(HttpContext http, ITenantShardResolver resolver, ISecurityLog securityLog)
     {
         var endpoint = http.GetEndpoint();
         if (http.User.Identity?.IsAuthenticated != true ||
@@ -28,7 +30,7 @@ internal sealed partial class TenantResolutionMiddleware(RequestDelegate next, I
 
         if (ErpClaims.ReadGuid(http.User, ErpClaims.TenantId) is not { } tenantId)
         {
-            await RejectAsync(http, TenantResolutionException.MissingCode);
+            await RejectAsync(http, securityLog, TenantResolutionException.MissingCode, null);
             return;
         }
 
@@ -36,7 +38,7 @@ internal sealed partial class TenantResolutionMiddleware(RequestDelegate next, I
         if (resolution is not { Status: TenantResolutionStatus.Active, Shard: { } shard })
         {
             LogRejectedTenant(logger, tenantId, resolution.Status);
-            await RejectAsync(http, TenantResolutionException.CodeFor(resolution.Status));
+            await RejectAsync(http, securityLog, TenantResolutionException.CodeFor(resolution.Status), tenantId);
             return;
         }
 
@@ -44,8 +46,18 @@ internal sealed partial class TenantResolutionMiddleware(RequestDelegate next, I
         await next(http);
     }
 
-    private static Task RejectAsync(HttpContext http, string code) =>
-        ErpProblems.WriteAsync(http, StatusCodes.Status403Forbidden, "Tenant no válido para esta petición.", code);
+    private static async Task RejectAsync(HttpContext http, ISecurityLog securityLog, string code, Guid? tenantId)
+    {
+        // Sin tenant válido no hay shard: el evento queda en la bitácora de la base de plataforma.
+        await securityLog.WriteAsync(
+            new SecurityEvent(
+                SecurityEventCodes.TenantRejected,
+                SecurityOutcome.Denied,
+                ErpClaims.ReadGuid(http.User, ErpClaims.Subject),
+                new Dictionary<string, string?> { ["reason"] = code, ["tenantId"] = tenantId?.ToString(), ["path"] = http.Request.Path }),
+            http.RequestAborted);
+        await ErpProblems.WriteAsync(http, StatusCodes.Status403Forbidden, "Tenant no válido para esta petición.", code);
+    }
 
     [LoggerMessage(EventId = 2101, Level = LogLevel.Warning, Message = "Petición rechazada: el tenant {TenantId} está {Status}.")]
     private static partial void LogRejectedTenant(ILogger logger, Guid tenantId, TenantResolutionStatus status);

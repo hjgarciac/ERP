@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.SharedKernel.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +8,8 @@ namespace Erp.BuildingBlocks.Persistence;
 
 /// <summary>
 /// Base de los DbContext de módulo: esquema propio, filtro global por tenant, columnas de auditoría
-/// y nombres snake_case. La segunda defensa (RLS) la aplica <see cref="TenantSessionInterceptor"/>.
+/// y nombres snake_case. La segunda defensa (RLS) la aplica <see cref="TenantSessionInterceptor"/>; las columnas de
+/// auditoría y <c>audit.audit_log</c> los llena <see cref="AuditSaveChangesInterceptor"/>.
 /// </summary>
 public abstract class ModuleDbContext : DbContext
 {
@@ -16,19 +17,11 @@ public abstract class ModuleDbContext : DbContext
     public const string TenantFilter = "tenant";
 
     private readonly ITenantContext _tenant;
-    private readonly ICurrentUser _currentUser;
-    private readonly TimeProvider _clock;
 
-    protected ModuleDbContext(
-        DbContextOptions options,
-        ITenantContext tenant,
-        ICurrentUser currentUser,
-        TimeProvider clock)
+    protected ModuleDbContext(DbContextOptions options, ITenantContext tenant)
         : base(options)
     {
         _tenant = tenant;
-        _currentUser = currentUser;
-        _clock = clock;
     }
 
     /// <summary>Esquema de BD del módulo (p. ej. <c>catalog</c>).</summary>
@@ -43,13 +36,13 @@ public abstract class ModuleDbContext : DbContext
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        PrepareForSave();
+        EnsureTenantOwnership();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        PrepareForSave();
+        EnsureTenantOwnership();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -73,6 +66,7 @@ public abstract class ModuleDbContext : DbContext
             }
         }
 
+        AuditLogEntry.Configure(modelBuilder);
         ApplySnakeCaseNames(modelBuilder);
     }
 
@@ -162,11 +156,8 @@ public abstract class ModuleDbContext : DbContext
         }
     }
 
-    private void PrepareForSave()
+    private void EnsureTenantOwnership()
     {
-        var now = _clock.GetUtcNow();
-        var userId = _currentUser.UserId;
-
         foreach (var entry in ChangeTracker.Entries())
         {
             // También en borrados: RLS los bloquearía, pero como un conflicto de concurrencia que oculta la causa.
@@ -187,22 +178,6 @@ public abstract class ModuleDbContext : DbContext
                     throw new InvalidOperationException(
                         $"No se puede cambiar el tenant de {entry.Metadata.DisplayName()}.");
                 }
-            }
-
-            switch (entry.State)
-            {
-                case EntityState.Added:
-                    entry.Property(AuditColumns.CreatedAt).CurrentValue = now;
-                    entry.Property(AuditColumns.CreatedBy).CurrentValue = userId;
-                    break;
-                case EntityState.Modified:
-                    entry.Property(AuditColumns.CreatedAt).IsModified = false;
-                    entry.Property(AuditColumns.CreatedBy).IsModified = false;
-                    entry.Property(AuditColumns.UpdatedAt).CurrentValue = now;
-                    entry.Property(AuditColumns.UpdatedBy).CurrentValue = userId;
-                    break;
-                default:
-                    break;
             }
         }
     }

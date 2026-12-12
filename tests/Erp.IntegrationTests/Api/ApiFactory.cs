@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
@@ -11,6 +12,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Wolverine;
 
 namespace Erp.IntegrationTests.Api;
 
@@ -27,6 +29,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Tenants conocidos por la Api de prueba: por defecto todos activos.</summary>
     public InMemoryTenantCatalog Tenants { get; } = new();
+
+    /// <summary>Eventos de seguridad registrados por la Api (en memoria: estas pruebas no tienen base).</summary>
+    public InMemorySecurityLog SecurityLog { get; } = new();
 
     public static RsaSecurityKey SigningKey { get; } = new(Rsa) { KeyId = "test-signing-key" };
 
@@ -96,6 +101,11 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<ITenantShardResolver>();
             services.AddSingleton<ITenantShardResolver>(Tenants);
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.RemoveAll<ISecurityLog>();
+            services.AddSingleton<ISecurityLog>(SecurityLog);
+            // Mensajería sin PostgreSQL ni RabbitMQ; el outbox real se prueba en Messaging/.
+            services.DisableAllWolverineMessagePersistence();
+            services.DisableAllExternalWolverineTransports();
             ConfigureTestServices(services);
         });
     }
@@ -103,6 +113,17 @@ public class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Servicios adicionales de una fábrica derivada (se aplican después de los de la Api).</summary>
     protected virtual void ConfigureTestServices(IServiceCollection services)
     {
+    }
+}
+
+public sealed class InMemorySecurityLog : ISecurityLog
+{
+    public System.Collections.Concurrent.ConcurrentQueue<SecurityEvent> Events { get; } = new();
+
+    public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
+    {
+        Events.Enqueue(securityEvent);
+        return Task.CompletedTask;
     }
 }
 

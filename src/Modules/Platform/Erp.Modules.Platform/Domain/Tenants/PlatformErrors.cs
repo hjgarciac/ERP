@@ -37,5 +37,5 @@ public static class PlatformErrors
         Error.Conflict("platform.identity.username_taken", "Ya existe un usuario con ese nombre o correo en el proveedor de identidad.");
 
     public static readonly Error IdentityProviderFailed =
-        new("platform.identity.provisioning_failed", "El proveedor de identidad no pudo crear el usuario administrador.");
+        new("platform.identity.provisioning_failed", "El proveedor de identidad no pudo crear el usuario administrador.", ErrorType.ExternalFailure);
 }

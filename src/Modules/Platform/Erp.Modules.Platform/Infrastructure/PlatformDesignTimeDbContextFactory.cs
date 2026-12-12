@@ -1,4 +1,3 @@
-using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +12,6 @@ internal sealed class PlatformDesignTimeDbContextFactory : IDesignTimeDbContextF
     {
         var options = new DbContextOptionsBuilder<PlatformDbContext>();
         PersistenceServiceCollectionExtensions.ConfigureNpgsql(options, "Host=localhost;Database=erp_design", PlatformDbContext.SchemaName);
-        return new PlatformDbContext(options.Options, new UnresolvedTenantContext(), new SystemUser(), TimeProvider.System);
+        return new PlatformDbContext(options.Options, new UnresolvedTenantContext());
     }
 }

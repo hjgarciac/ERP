@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Hosting.Authorization;
+using Erp.BuildingBlocks.Hosting.Errors;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Tenancy;

@@ -1,14 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.SharedKernel.Results;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Erp.BuildingBlocks.Idempotency;
@@ -59,13 +60,6 @@ public static class IdempotencyEndpointExtensions
     public static TBuilder AllowWithoutIdempotency<TBuilder>(this TBuilder builder, string reason)
         where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(new AllowWithoutIdempotencyAttribute(reason));
-
-    /// <summary>Registra el almacén por defecto (rechaza todo) si ningún módulo registró uno.</summary>
-    public static IServiceCollection AddErpIdempotency(this IServiceCollection services)
-    {
-        services.TryAddScoped<IIdempotencyStore, UnconfiguredIdempotencyStore>();
-        return services;
-    }
 
     internal static bool IsValidKey(string? key) =>
         !string.IsNullOrEmpty(key) && key.Length <= MaxKeyLength && key.All(c => c is >= '!' and <= '~');
@@ -167,8 +161,7 @@ internal sealed class IdempotencyFilter(Type requestType) : IEndpointFilter
         }
     }
 
-    private static IResult Problem(int status, string title, string code) =>
-        Results.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
+    private static IResult Problem(int status, string title, string code) => ErrorResults.Problem(status, new Error(code, title));
 
     private sealed class ReplayResult(IdempotentResponse response) : IResult
     {

@@ -169,7 +169,8 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         var password = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("temporaryPassword").GetString()!;
 
         await using var connection = new NpgsqlConnection(fixture.CatalogOwnerConnectionString);
-        var stored = await connection.QueryAsync<string>("SELECT response_body_protected FROM platform.idempotency_request WHERE response_body_protected IS NOT NULL");
+        var stored = await connection.QueryAsync<string>("SELECT encode(response_body_protected, 'escape') FROM infra.idempotency_request WHERE response_body_protected IS NOT NULL");
+        stored.ShouldNotBeEmpty();
         stored.ShouldNotContain(body => body.Contains(password, StringComparison.Ordinal));
     }
 

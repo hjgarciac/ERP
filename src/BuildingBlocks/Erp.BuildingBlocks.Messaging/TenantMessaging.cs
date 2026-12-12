@@ -1,4 +1,5 @@
 using System.Reflection;
+using Erp.BuildingBlocks.Diagnostics;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,8 @@ public static class WolverineTenancyExtensions
         options.CodeGeneration.AlwaysUseServiceLocationFor<ITenantContext>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<ITenantShardResolver>();
         options.CodeGeneration.AlwaysUseServiceLocationFor<ITenantConnectionFactory>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRequestInfoInitializer>();
+        options.CodeGeneration.AlwaysUseServiceLocationFor<IRequestInfo>();
 
         // Los DbContext de módulo se configuran con una lambda (shard del tenant del alcance): Wolverine no puede
         // construirlos en línea y, sin esto, ningún handler podría pedirlos. Exige registrar los módulos
@@ -62,15 +65,21 @@ internal sealed class MessageBusTenantListener(IMessageBus bus) : ITenantScopeLi
     public void OnTenantEstablished(Guid tenantId) => bus.TenantId = tenantId.ToString();
 }
 
-/// <summary>Middleware de Wolverine: establece el tenant del mensaje entrante antes del handler.</summary>
+/// <summary>Middleware de Wolverine: establece el tenant y la correlación del mensaje entrante antes del handler.</summary>
 public static class TenantMessageMiddleware
 {
     public static async Task BeforeAsync(
-        Envelope envelope, ITenantScopeInitializer tenant, ITenantShardResolver resolver, CancellationToken cancellationToken)
+        Envelope envelope,
+        ITenantScopeInitializer tenant,
+        ITenantShardResolver resolver,
+        IRequestInfoInitializer request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(envelope);
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(request);
+        request.Set(envelope.CorrelationId, ipAddress: null);
         if (!Guid.TryParse(envelope.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
             throw new TenantResolutionException(

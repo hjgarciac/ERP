@@ -1,8 +1,8 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Platform.Application.Tenants;
-using Erp.SharedKernel.Results;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -55,7 +55,7 @@ internal static class PlatformEndpoints
         var result = await provisioner.CreateAsync(command, cancellationToken);
         if (result.IsFailure)
         {
-            return Problem(result.Error);
+            return result.Error.ToProblem();
         }
 
         // La respuesta lleva una contraseña temporal: no debe quedar en cachés.
@@ -65,19 +65,6 @@ internal static class PlatformEndpoints
             new CreateTestTenantResponse(created.TenantId, created.AdminUserId, created.AdminUsername, created.TemporaryPassword),
             statusCode: StatusCodes.Status201Created);
     }
-
-    private static IResult Problem(Error error) =>
-        Results.Problem(
-            statusCode: error.Type switch
-            {
-                ErrorType.Validation => StatusCodes.Status400BadRequest,
-                ErrorType.NotFound => StatusCodes.Status404NotFound,
-                ErrorType.Conflict => StatusCodes.Status409Conflict,
-                ErrorType.Forbidden => StatusCodes.Status403Forbidden,
-                _ => StatusCodes.Status502BadGateway,
-            },
-            title: error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }
 
 /// <summary>Body de <c>POST /api/v1/platform/test-tenants</c>. El id del tenant lo genera el servidor.</summary>

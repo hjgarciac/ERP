@@ -18,13 +18,17 @@ public sealed class ModuleDbContextRegistration(
     Type contextType,
     string schema,
     ModuleDatabaseTarget target,
-    Func<IServiceProvider, string, ModuleDbContext> createForMigration)
+    Func<IServiceProvider, string, ModuleDbContext> createForMigration,
+    bool isInfrastructure = false)
 {
     public Type ContextType { get; } = contextType;
 
     public string Schema { get; } = schema;
 
     public ModuleDatabaseTarget Target { get; } = target;
+
+    /// <summary>Tablas transversales que los módulos dan por creadas: se migran primero.</summary>
+    public bool IsInfrastructure { get; } = isInfrastructure;
 
     public ModuleDbContext CreateForMigration(IServiceProvider services, string connectionString) =>
         createForMigration(services, connectionString);

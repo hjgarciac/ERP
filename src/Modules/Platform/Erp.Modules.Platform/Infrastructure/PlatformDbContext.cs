@@ -1,4 +1,3 @@
-using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Platform.Domain.Tenants;
@@ -12,10 +11,8 @@ namespace Erp.Modules.Platform.Infrastructure;
 /// </summary>
 public sealed class PlatformDbContext(
     DbContextOptions<PlatformDbContext> options,
-    ITenantContext tenant,
-    ICurrentUser currentUser,
-    TimeProvider clock)
-    : ModuleDbContext(options, tenant, currentUser, clock), IModuleSchema
+    ITenantContext tenant)
+    : ModuleDbContext(options, tenant), IModuleSchema
 {
     public const string SchemaName = "platform";
 
@@ -26,8 +23,6 @@ public sealed class PlatformDbContext(
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
     public DbSet<TenantDatabase> TenantDatabases => Set<TenantDatabase>();
-
-    internal DbSet<Idempotency.IdempotencyRequest> IdempotencyRequests => Set<Idempotency.IdempotencyRequest>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);

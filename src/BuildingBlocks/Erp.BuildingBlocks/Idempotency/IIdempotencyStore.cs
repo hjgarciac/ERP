@@ -44,16 +44,3 @@ public interface IIdempotencyStore
     /// <summary>Libera la reserva (la ejecución falló sin respuesta): un reintento podrá ejecutarla de nuevo.</summary>
     Task ReleaseAsync(string scope, string key, CancellationToken cancellationToken);
 }
-
-/// <summary>Sin almacén registrado, un endpoint idempotente no puede atender peticiones con clave (cerrado por defecto).</summary>
-internal sealed class UnconfiguredIdempotencyStore : IIdempotencyStore
-{
-    public Task<IdempotencyBegin> BeginAsync(string scope, string key, string requestHash, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException("No hay almacén de idempotencia registrado (IIdempotencyStore).");
-
-    public Task CompleteAsync(string scope, string key, IdempotentResponse response, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException("No hay almacén de idempotencia registrado (IIdempotencyStore).");
-
-    public Task ReleaseAsync(string scope, string key, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException("No hay almacén de idempotencia registrado (IIdempotencyStore).");
-}

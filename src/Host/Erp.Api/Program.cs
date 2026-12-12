@@ -1,8 +1,8 @@
 using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.BuildingBlocks.Hosting.Authorization;
+using Erp.BuildingBlocks.Hosting.Errors;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Observability;
-using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
 using Wolverine;
@@ -20,14 +20,14 @@ builder.Services.AddHealthChecks().AddErpInfrastructureChecks(builder.Configurat
 // los de /api además exigen un permiso modulo.recurso.accion con su derecho de plan y alcance.
 // El tenant y el usuario de cada petición salen del token, nunca del body.
 builder.Services.AddErpAuthentication(builder.Configuration);
-builder.Services.AddProblemDetails();
-// Idempotency-Key en las escrituras: el almacén lo registra el módulo de plataforma.
-builder.Services.AddErpIdempotency();
+// Errores como ProblemDetails con código estable, clave de traducción y correlación.
+builder.Services.AddErpErrorHandling();
 
-// Mensajería (ADR-0005). Por ahora en memoria: el tenant de la petición viaja en cada mensaje publicado.
+// Mensajería (ADR-0005): la Api solo publica. Los eventos de integración se guardan en el outbox del shard con el
+// cambio de negocio y se envían a RabbitMQ tras el commit; los consume Erp.Worker.
 builder.Services.AddWolverine(options =>
 {
-    options.UseErpTenancy();
+    options.UseErpMessaging(builder.Configuration, MessagingRole.Publisher);
     foreach (var module in modules)
     {
         options.Discovery.IncludeAssembly(module.GetType().Assembly);
@@ -36,6 +36,7 @@ builder.Services.AddWolverine(options =>
 
 var app = builder.Build();
 
+app.UseErpErrorHandling();
 app.UseAuthentication();
 // Tenant del token validado en el catálogo (403 si falta, no existe o está inactivo) antes de autorizar.
 app.UseErpTenantResolution();

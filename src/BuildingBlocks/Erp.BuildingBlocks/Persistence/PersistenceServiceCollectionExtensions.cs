@@ -1,9 +1,15 @@
+using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Diagnostics;
+using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Infrastructure;
+using Erp.BuildingBlocks.Maintenance;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Erp.BuildingBlocks.Persistence;
@@ -48,7 +54,9 @@ public static class PersistenceServiceCollectionExtensions
                 serviceProvider.GetRequiredService<TenantShardConnectionInterceptor>(),
                 serviceProvider.GetRequiredService<TenantSessionInterceptor>(),
                 serviceProvider.GetRequiredService<TenantTransactionInterceptor>(),
-                serviceProvider.GetRequiredService<TenantTransactionRequiredInterceptor>());
+                serviceProvider.GetRequiredService<TenantTransactionRequiredInterceptor>(),
+                CreateAuditInterceptor(serviceProvider, serviceProvider.GetRequiredService<ITenantContext>()));
+            options.AddInterceptors(serviceProvider.GetServices<IModuleSaveInterceptor>());
         });
 
         services.AddSingleton(Registration<TContext>(ModuleDatabaseTarget.TenantShard));
@@ -57,17 +65,20 @@ public static class PersistenceServiceCollectionExtensions
 
     /// <summary>
     /// Registra un DbContext de la base de plataforma (<see cref="PlatformConnectionStringName"/>). Sus tablas no son
-    /// de un tenant: no llevan RLS ni filtro por tenant.
+    /// de un tenant: no llevan RLS ni filtro por tenant. Su auditoría sí, con el tenant <see cref="PlatformTenant"/>.
     /// </summary>
     public static IServiceCollection AddCatalogDbContext<TContext>(this IServiceCollection services, IConfiguration configuration)
         where TContext : ModuleDbContext, IModuleSchema
     {
         AddCommonServices(services, configuration);
-        services.AddDbContext<TContext>(options =>
+        services.AddDbContext<TContext>((serviceProvider, options) =>
         {
-            var connectionString = configuration.GetConnectionString(PlatformConnectionStringName)
-                ?? throw new InvalidOperationException($"Falta la cadena de conexión 'ConnectionStrings:{PlatformConnectionStringName}'.");
-            ConfigureNpgsql(options, connectionString, TContext.SchemaName);
+            ConfigureNpgsql(options, PlatformConnectionString(configuration), TContext.SchemaName);
+            var sessionOptions = serviceProvider.GetRequiredService<IOptions<TenantConnectionOptions>>();
+            options.AddInterceptors(
+                new TenantSessionInterceptor(PlatformTenant.Instance, sessionOptions),
+                new TenantTransactionInterceptor(PlatformTenant.Instance, sessionOptions),
+                CreateAuditInterceptor(serviceProvider, PlatformTenant.Instance));
         });
 
         services.AddSingleton(Registration<TContext>(ModuleDatabaseTarget.Catalog));
@@ -118,20 +129,51 @@ public static class PersistenceServiceCollectionExtensions
             : options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, schema));
     }
 
+    internal static string PlatformConnectionString(IConfiguration configuration) =>
+        configuration.GetConnectionString(PlatformConnectionStringName)
+            ?? throw new InvalidOperationException($"Falta la cadena de conexión 'ConnectionStrings:{PlatformConnectionStringName}'.");
+
+    private static AuditSaveChangesInterceptor CreateAuditInterceptor(IServiceProvider services, ITenantContext tenant) =>
+        new(
+            services.GetRequiredService<ICurrentUser>(),
+            services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<IRequestInfo>(),
+            tenant);
+
+    /// <summary>Piezas transversales que usan todos los módulos. Idempotente.</summary>
     private static void AddCommonServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddErpTenancy(configuration);
         services.TryAddScoped<ICurrentUser, SystemUser>();
         services.TryAddSingleton(TimeProvider.System);
+        if (services.Any(d => d.ServiceType == typeof(RequestInfo)))
+        {
+            return;
+        }
+
+        // Fábricas explícitas por lo mismo que TenantContext: una sola instancia por alcance también en Wolverine.
+        services.AddScoped(_ => new RequestInfo());
+        services.AddScoped<IRequestInfo>(sp => sp.GetRequiredService<RequestInfo>());
+        services.AddScoped<IRequestInfoInitializer>(sp => sp.GetRequiredService<RequestInfo>());
+        services.AddScoped<ScopeConnectionFactory>();
+        services.TryAddScoped<ISecurityLog, SecurityLog>();
+        services.AddDataProtection();
+        services.TryAddScoped<IIdempotencyStore, IdempotencyStore>();
+        services.AddOptions<PartitionMaintenanceOptions>()
+            .Bind(configuration.GetSection(PartitionMaintenanceOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddScoped<PartitionMaintainer>();
+        services.AddSingleton(Registration<InfrastructureDbContext>(ModuleDatabaseTarget.Catalog, isInfrastructure: true));
+        services.AddSingleton(Registration<InfrastructureDbContext>(ModuleDatabaseTarget.TenantShard, isInfrastructure: true));
     }
 
-    private static ModuleDbContextRegistration Registration<TContext>(ModuleDatabaseTarget target)
+    private static ModuleDbContextRegistration Registration<TContext>(ModuleDatabaseTarget target, bool isInfrastructure = false)
         where TContext : ModuleDbContext, IModuleSchema =>
         new(typeof(TContext), TContext.SchemaName, target, (services, connectionString) =>
         {
             var options = new DbContextOptionsBuilder<TContext>();
             ConfigureNpgsql(options, connectionString, TContext.SchemaName);
-            return ActivatorUtilities.CreateInstance<TContext>(
-                services, options.Options, new UnresolvedTenantContext(), new SystemUser(), TimeProvider.System);
-        });
+            return ActivatorUtilities.CreateInstance<TContext>(services, options.Options, new UnresolvedTenantContext());
+        }, isInfrastructure);
 }
