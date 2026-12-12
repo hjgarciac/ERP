@@ -8,6 +8,7 @@ namespace Erp.BuildingBlocks.Authorization;
 /// </summary>
 public sealed record ApprovableResource
 {
+    /// <summary>Declara un tipo de documento que se aprueba.</summary>
     /// <param name="type">Clave estable <c>modulo.recurso</c>.</param>
     /// <param name="descriptionKey">Clave de traducción del nombre visible.</param>
     public ApprovableResource(string type, string descriptionKey)

@@ -56,6 +56,7 @@ internal interface IEffectiveAccessReader
     Task<EffectiveAccess> GetAsync(Guid subject, CancellationToken cancellationToken);
 }
 
+/// <summary>Respuesta de la caché de permisos efectivos.</summary>
 /// <param name="Access">Lo guardado, o <c>null</c> si hay que calcularlo.</param>
 /// <param name="Generation">Para guardar lo que se calcule; <c>null</c> si la caché no está disponible.</param>
 public sealed record CachedAccess(EffectiveAccess? Access, string? Generation)

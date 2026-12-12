@@ -23,6 +23,7 @@ public sealed record EffectiveAccess(bool IsAdministrator, IReadOnlyList<Assigne
     }
 }
 
+/// <summary>Un rol del usuario, con el alcance en el que lo tiene.</summary>
 /// <param name="TemplateKey">Clave del rol predefinido, o <c>null</c> si es del tenant.</param>
 /// <param name="Permissions">Vacío en un rol predefinido.</param>
 public sealed record AssignedRole(

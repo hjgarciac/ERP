@@ -8,12 +8,14 @@ namespace Erp.Modules.Identity.Endpoints;
 /// <summary>Lo que se puede poner en un rol.</summary>
 public sealed record AccessCatalogResponse(IReadOnlyList<PermissionResponse> Permissions, IReadOnlyList<LimitDefinitionResponse> Limits);
 
+/// <summary>Permiso que se puede poner en un rol.</summary>
 /// <param name="Name"><c>modulo.recurso.accion</c>.</param>
 /// <param name="DescriptionKey">Clave de traducción.</param>
 /// <param name="IncludedInPlan">Si no, se puede poner en un rol pero no tendrá efecto hasta contratar la funcionalidad.</param>
 /// <param name="AdministersTenant">No se concede a través de un rol asignado con alcance.</param>
 public sealed record PermissionResponse(string Name, string Module, string DescriptionKey, bool IncludedInPlan, bool AdministersTenant);
 
+/// <summary>Restricción de valor que se puede poner en un rol.</summary>
 /// <param name="Kind"><c>percent</c> o <c>amount</c>.</param>
 public sealed record LimitDefinitionResponse(string Key, string Kind, string DescriptionKey)
 {
@@ -21,11 +23,13 @@ public sealed record LimitDefinitionResponse(string Key, string Kind, string Des
         new(limit.Key, limit.Kind == LimitKind.Percent ? "percent" : "amount", limit.DescriptionKey);
 }
 
+/// <summary>Rol en una lista, sin su contenido.</summary>
 /// <param name="TemplateKey">Clave del rol predefinido (su nombre se traduce), o <c>null</c> si es del tenant.</param>
 public sealed record RoleSummaryResponse(Guid Id, string? TemplateKey, string Name, string? Description, int PermissionCount);
 
 public sealed record PredefinedRolesResponse(IReadOnlyList<RoleSummaryResponse> Items);
 
+/// <summary>Rol con todo su contenido.</summary>
 /// <param name="Version">Se devuelve al guardar, para detectar cambios simultáneos. <c>0</c> en un rol predefinido.</param>
 public sealed record RoleResponse(
     Guid Id,
@@ -36,6 +40,7 @@ public sealed record RoleResponse(
     IReadOnlyList<RoleLimitDto> Limits,
     uint Version);
 
+/// <summary>Valor máximo de una restricción del rol.</summary>
 /// <param name="Maximum">Porcentaje (0–100) o importe, según la restricción.</param>
 /// <param name="Currency">ISO 4217; obligatoria en importes.</param>
 public sealed record RoleLimitDto(string? Key, decimal? Maximum, string? Currency);
@@ -47,11 +52,13 @@ public sealed record CreateRoleRequest(
 public sealed record UpdateRoleRequest(
     string? Name, string? Description, IReadOnlyList<string>? Permissions, IReadOnlyList<RoleLimitDto>? Limits, uint? Version);
 
+/// <summary>Rol que se da a un usuario y dónde vale.</summary>
 /// <param name="ScopeKind"><c>company</c>, <c>branch</c> o <c>warehouse</c>; sin él, todo el tenant.</param>
 public sealed record AssignRoleRequest(Guid? RoleId, string? ScopeKind, Guid? ScopeId);
 
 public sealed record UserRoleListResponse(IReadOnlyList<UserRoleResponse> Items);
 
+/// <summary>Rol asignado a un usuario, con su alcance.</summary>
 /// <param name="Id">Identifica la asignación, para quitarla.</param>
 public sealed record UserRoleResponse(Guid Id, Guid RoleId, string? TemplateKey, string RoleName, string? ScopeKind, Guid? ScopeId)
 {
@@ -66,6 +73,7 @@ public sealed record UserRoleResponse(Guid Id, Guid RoleId, string? TemplateKey,
 
 public sealed record SegregationRulesResponse(IReadOnlyList<SegregationRuleResponse> Items);
 
+/// <summary>Segregación de funciones de un tipo de documento.</summary>
 /// <param name="Enforced">Quien crea un documento de este tipo no puede aprobarlo.</param>
 public sealed record SegregationRuleResponse(string ResourceType, string DescriptionKey, bool Enforced)
 {
