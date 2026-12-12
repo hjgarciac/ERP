@@ -107,7 +107,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             directory = directory.Parent;
         }
 
-        return Path.Combine([directory.ShouldNotBeNull().FullName, .. path]);
+        return Path.Join([directory.ShouldNotBeNull().FullName, .. path]);
     }
 }
 
