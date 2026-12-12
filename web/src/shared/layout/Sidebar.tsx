@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { visibleNavigation } from './navigation';
 import { shell } from './ui-state';
-import { usePermissions } from '@/shared/auth/me';
+import { useFlags, usePermissions } from '@/shared/auth/me';
 import { cn } from '@/shared/lib/cn';
 import { shortcutLabels } from '@/shared/shortcuts/keys';
 import { getShortcut } from '@/shared/shortcuts/catalog';
@@ -12,6 +12,7 @@ export function Sidebar({ open, collapsed }: { open: boolean; collapsed: boolean
   const { t } = useTranslation();
   const isMac = useIsMac();
   const can = usePermissions();
+  const isOn = useFlags();
   return (
     <>
       {/* Capa para cerrar el menú en pantallas pequeñas. */}
@@ -37,7 +38,7 @@ export function Sidebar({ open, collapsed }: { open: boolean; collapsed: boolean
           <span className="font-semibold">{t('app.name')}</span>
         </div>
         <nav aria-label={t('nav.main')} className="flex-1 overflow-y-auto p-3">
-          {visibleNavigation(can).map((section) => (
+          {visibleNavigation(can, isOn).map((section) => (
             <div key={section.id} className="mb-4">
               <h2 className="mb-1 px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {t(section.labelKey)}

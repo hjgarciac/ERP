@@ -1,5 +1,6 @@
 using Erp.SharedKernel.Results;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Erp.BuildingBlocks.Errors;
 
@@ -20,6 +21,13 @@ public static class ErrorResults
     {
         ArgumentNullException.ThrowIfNull(error);
         return Problem(StatusCodeOf(error.Type), error);
+    }
+
+    /// <summary>Igual que <see cref="ToProblem(Error)"/>, para endpoints que declaran su tipo de respuesta (OpenAPI).</summary>
+    public static ProblemHttpResult ToTypedProblem(this Error error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return TypedResults.Problem(statusCode: StatusCodeOf(error.Type), title: error.Message, extensions: Extensions(error));
     }
 
     /// <summary>Igual que <see cref="ToProblem(Error)"/> con un código HTTP distinto del de su categoría.</summary>

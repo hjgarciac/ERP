@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Errors;
+using Erp.BuildingBlocks.FeatureFlags;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Modules;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -32,9 +34,9 @@ public class PermissionApiFactory : ApiFactory
         TestingModule.AddTo(services, _extraEndpoints);
 
         services.RemoveAll<IPermissionResolver>();
-        services.RemoveAll<IPlanEntitlements>();
+        services.RemoveAll<IEntitlements>();
         services.AddSingleton<IPermissionResolver>(Access);
-        services.AddSingleton<IPlanEntitlements>(Access);
+        services.AddSingleton<IEntitlements>(Access);
     }
 }
 
@@ -63,6 +65,12 @@ internal sealed class TestingModule(Action<IEndpointRouteBuilder>? extraEndpoint
     {
         var module = new TestingModule(extraEndpoints);
         module.RegisterServices(services, new ConfigurationBuilder().Build());
+        Discover(services, module);
+    }
+
+    /// <summary>Añade un módulo de prueba a los que la Api encontró al arrancar, para que mapee sus endpoints.</summary>
+    public static void Discover(IServiceCollection services, IModule module)
+    {
         var discovered = (IReadOnlyList<IModule>)services.Single(d => d.ServiceType == typeof(IReadOnlyList<IModule>)).ImplementationInstance!;
         services.RemoveAll<IReadOnlyList<IModule>>();
         services.AddSingleton<IReadOnlyList<IModule>>([.. discovered, module]);
@@ -115,8 +123,10 @@ internal sealed class TestingModule(Action<IEndpointRouteBuilder>? extraEndpoint
 public sealed record TestingDocument(Guid Id, Guid BranchId, decimal Amount, Guid CreatedBy);
 
 /// <summary>Roles y plan en memoria, por tenant y usuario (sustituto del módulo de plataforma).</summary>
-public sealed class InMemoryAccess : IPermissionResolver, IPlanEntitlements
+public sealed class InMemoryAccess : IPermissionResolver, IEntitlements
 {
+    private static readonly string[] Everything = ["platform", "identity", "catalog", TestingModule.PlanFeature];
+
     private readonly ConcurrentDictionary<(Guid Tenant, Guid User), List<PermissionGrant>> _grants = new();
     private readonly ConcurrentDictionary<(Guid Tenant, string Feature), bool> _features = new();
     private bool _everything;
@@ -126,12 +136,27 @@ public sealed class InMemoryAccess : IPermissionResolver, IPlanEntitlements
 
     public void EnableEverything() => _everything = true;
 
+    /// <summary>Contrata un módulo (o una funcionalidad fina: aquí no hace falta distinguirlos).</summary>
     public void EnableFeature(Guid tenantId, string feature) => _features[(tenantId, feature)] = true;
 
     public Task<IReadOnlyCollection<PermissionGrant>> GetGrantsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyCollection<PermissionGrant>>(
             _grants.TryGetValue((tenantId, userId), out var grants) ? [.. grants] : []);
 
-    public Task<bool> HasFeatureAsync(Guid tenantId, string feature, CancellationToken cancellationToken) =>
-        Task.FromResult(_everything || _features.ContainsKey((tenantId, feature)));
+    public Task<TenantEntitlements> GetAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        string[] codes = _everything ? Everything : [.. _features.Keys.Where(f => f.Tenant == tenantId).Select(f => f.Feature)];
+        return Task.FromResult(new TenantEntitlements(codes, codes, IncludedLimits.Nothing));
+    }
+}
+
+/// <summary>Flags en memoria: todos apagados salvo los que encienda la prueba.</summary>
+public sealed class InMemoryFeatureFlags : IFeatureFlags
+{
+    private readonly ConcurrentDictionary<string, bool> _enabled = new(StringComparer.Ordinal);
+
+    public void Enable(string flag) => _enabled[flag] = true;
+
+    public Task<IReadOnlyCollection<string>> GetEnabledAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyCollection<string>>([.. _enabled.Keys]);
 }

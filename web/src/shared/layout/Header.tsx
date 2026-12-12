@@ -112,7 +112,7 @@ function OrgSwitcher() {
   );
 }
 
-function LanguageMenu() {
+export function LanguageMenu() {
   const { t, i18n } = useTranslation();
   const switchLanguage = useSwitchLanguage();
   return (
@@ -143,7 +143,7 @@ function LanguageMenu() {
 
 const themeIcons = { light: Sun, dark: Moon, system: Monitor } as const;
 
-function ThemeMenu() {
+export function ThemeMenu() {
   const { t } = useTranslation();
   const theme = useTheme();
   const Icon = themeIcons[theme];

@@ -4,6 +4,9 @@ using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Catalog;
 using Erp.Modules.Catalog.Infrastructure;
+using Erp.Modules.Platform.Application.Usage;
+using Erp.Modules.Platform.Contracts.Usage;
+using Erp.Modules.Platform.Infrastructure;
 using Erp.SharedKernel.Domain;
 using Erp.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +18,9 @@ public sealed record OutboxProbe(Guid Id) : IIntegrationEvent;
 
 /// <summary>Evento cuyo handler guarda un producto y falla las primeras <paramref name="Failures"/> veces.</summary>
 public sealed record FailingProbe(Guid Id, string Sku, int Failures) : IIntegrationEvent;
+
+/// <summary>Como el handler de uso, pero falla después de contar las primeras <paramref name="Failures"/> veces.</summary>
+public sealed record FailingUsageProbe(Guid Id, int Failures) : IIntegrationEvent;
 
 /// <summary>Evento que incumple una regla de negocio: no tiene sentido reintentarlo.</summary>
 public sealed record RejectedProbe(Guid Id) : IIntegrationEvent;
@@ -48,6 +54,17 @@ public static class OutboxProbeHandler
         db.Products.Add(CatalogTestData.NewProduct(probe.Sku));
         await db.SaveChangesAsync(cancellationToken);
         if (log.Add(probe.Id, new EventObservation(tenant.TenantId, request.CorrelationId, 0)) <= probe.Failures)
+        {
+            throw new TimeoutException("Fallo transitorio de prueba.");
+        }
+    }
+
+    public static async Task Handle(
+        FailingUsageProbe probe, PlatformTenantDbContext db, IUsageRecorder recorder, EventLog log, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        await recorder.RecordAsync(new UsageRecorded(UsageMetrics.FiscalDocuments, 10, DateTimeOffset.UtcNow), cancellationToken);
+        if (log.Add(probe.Id, new EventObservation(null, string.Empty, 0)) <= probe.Failures)
         {
             throw new TimeoutException("Fallo transitorio de prueba.");
         }

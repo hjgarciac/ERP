@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Persistence;
@@ -28,11 +29,13 @@ namespace Erp.IntegrationTests.Identity;
 /// </summary>
 /// <param name="redis">Cadena de conexión; sin ella no hay caché de permisos y se leen siempre de la base.</param>
 /// <param name="withTestingModule">Añade <see cref="TestingModule"/>, con su funcionalidad incluida en el plan.</param>
+/// <param name="configure">Servicios propios de la prueba, después de todo lo demás.</param>
 public sealed class IdentityApiFactory(
     PostgresFixture fixture,
     TenantSessionMode sessionMode = TenantSessionMode.Session,
     string? redis = null,
-    bool withTestingModule = false) : ApiFactory
+    bool withTestingModule = false,
+    Action<IServiceCollection>? configure = null) : ApiFactory
 {
     internal FakeIdentityProvider Provider { get; } = new();
 
@@ -61,19 +64,21 @@ public sealed class IdentityApiFactory(
             services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redis));
         }
 
+        services.AddRealLicensing();
         if (withTestingModule)
         {
             TestingModule.AddTo(services);
             var access = new InMemoryAccess();
             access.EnableEverything();
-            services.RemoveAll<IPlanEntitlements>();
-            services.AddSingleton<IPlanEntitlements>(access);
+            services.RemoveAll<IEntitlements>();
+            services.AddSingleton<IEntitlements>(access);
         }
 
         services.RemoveAll<IIdentityProvider>();
         services.AddSingleton<IIdentityProvider>(Provider);
         services.RemoveAll<IIntegrationEventPublisher>();
         services.AddSingleton<IIntegrationEventPublisher>(Published);
+        configure?.Invoke(services);
     }
 
     /// <summary>Cliente HTTP con un token del usuario.</summary>

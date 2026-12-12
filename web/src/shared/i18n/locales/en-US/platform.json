@@ -1,0 +1,179 @@
+{
+  "saved": "Changes saved.",
+  "console": {
+    "title": "Platform console",
+    "tenants": "Organizations",
+    "plans": "Plans",
+    "flags": "Rollout"
+  },
+  "tenants": {
+    "title": "Organizations",
+    "description": "Platform customers and the plan they have.",
+    "back": "Back to organizations",
+    "name": "Name",
+    "plan": "Plan",
+    "status": "Status",
+    "region": "Region",
+    "statuses": {
+      "provisioning": "Being set up",
+      "active": "Active",
+      "suspended": "Suspended",
+      "provisioning_failed": "Setup failed"
+    }
+  },
+  "tenant": {
+    "planLabel": "Current plan",
+    "changePlan": "Change plan",
+    "history": "History",
+    "changePlanTitle": "Move {{tenant}} to the {{plan}} plan?",
+    "changePlanDescription": "The change takes effect immediately.",
+    "changePlanLoses": "The change takes effect immediately. Its users will lose access to: {{modules}}. No data is deleted.",
+    "entitlements": "What it can use today",
+    "entitlementsHelp": "Plan, add-ons and exceptions in force, combined.",
+    "notIncluded": "Not included"
+  },
+  "items": {
+    "empty": "None.",
+    "noEnd": "no end date",
+    "end": "End",
+    "endLabel": "End {{name}}",
+    "endTitle": "End {{name}}?",
+    "endDescription": "It stops applying immediately. It stays in the history.",
+    "addDescription": "For {{tenant}}.",
+    "from": "From",
+    "fromHelp": "Blank: starting now.",
+    "to": "Until (inclusive)",
+    "toOptional": "Blank: no end date.",
+    "toRequired": "Required: an exception always expires.",
+    "status": {
+      "active": "In force",
+      "scheduled": "Scheduled",
+      "ended": "Ended"
+    }
+  },
+  "addOns": {
+    "title": "Add-ons",
+    "add": "Add an add-on",
+    "addOn": "Add-on",
+    "quantity": "Quantity"
+  },
+  "exceptions": {
+    "title": "Exceptions",
+    "add": "Add an exception",
+    "target": "What is granted",
+    "modules": "Modules",
+    "features": "Features",
+    "reason": "Reason",
+    "reasonHelp": "For whoever reviews it later."
+  },
+  "limits": {
+    "title": "Included",
+    "unlimited": "Unlimited",
+    "companies": "Companies",
+    "branches": "Branches",
+    "users": "Monthly active users",
+    "fiscalDocuments": "Fiscal documents per month",
+    "storageBytes": "Storage"
+  },
+  "plansPage": {
+    "title": "Plans",
+    "description": "What each plan includes.",
+    "included": "Included"
+  },
+  "usage": {
+    "title": "Usage by month",
+    "pageTitle": "Plan and usage",
+    "description": "What your organization uses compared with what its plan includes. Going over never blocks anything.",
+    "metric": "Usage",
+    "included": "Included",
+    "alerted": "Alert",
+    "metrics": {
+      "fiscal_documents": "Fiscal documents issued",
+      "active_users": "Active users",
+      "storage_bytes": "Storage"
+    }
+  },
+  "flagsPage": {
+    "title": "Feature rollout",
+    "description": "Share of organizations that already see each new feature. It does not change what their plan includes.",
+    "tenantDescription": "Decide whether this organization sees a feature before or after the others.",
+    "percentage": "Organizations (%)",
+    "rollout": "rolled out to {{percentage}}%",
+    "enabledNow": "Sees it",
+    "disabledNow": "Does not see it",
+    "byRollout": "Follow the rollout",
+    "on": "Always",
+    "off": "Never"
+  },
+  "parametersPage": {
+    "title": "Parameters",
+    "description": "How each module behaves across the organization.",
+    "default": "Default: {{value}}.",
+    "range": "Between {{minimum}} and {{maximum}}.",
+    "yes": "Yes",
+    "no": "No",
+    "reset": "Reset {{name}} to its default",
+    "history": "History of {{name}}",
+    "historyDescription": "Values it has had, most recent first.",
+    "historyEmpty": "It has never been changed.",
+    "setBy": "Set by {{name}} on {{date}}",
+    "closedBy": "Changed by {{name}} on {{date}}",
+    "unknownUser": "a user who no longer exists"
+  },
+  "plans": {
+    "names": {
+      "entrepreneur": "Entrepreneur",
+      "sme": "SME",
+      "business": "Business",
+      "corporate": "Corporate"
+    },
+    "modules": {
+      "platform": "Platform",
+      "identity": "Users and security",
+      "parties": "Parties",
+      "catalog": "Catalog",
+      "inventory": "Inventory",
+      "sales": "Sales",
+      "purchasing": "Purchasing",
+      "receivables": "Receivables",
+      "currencies": "Currencies",
+      "taxes": "Taxes",
+      "reports": "Reports",
+      "accounting": "Accounting",
+      "integrations": "Integrations",
+      "pos": "Point of sale"
+    },
+    "features": {
+      "e_invoicing": "E-invoicing",
+      "multi_warehouse": "Multiple warehouses",
+      "multi_currency": "Multiple currencies",
+      "lots_serials": "Lots and serial numbers",
+      "transit_transfers": "In-transit transfers",
+      "approvals": "Approvals",
+      "public_api": "Public API",
+      "journal_entries": "Journal entries",
+      "dedicated_database": "Dedicated database",
+      "sso": "Single sign-on (SSO)",
+      "sandbox": "Sandbox environment"
+    },
+    "add_ons": {
+      "pos_register": "Point-of-sale register",
+      "extra_branch": "Extra branch",
+      "users_5": "5 extra users",
+      "documents_1000": "1,000 extra documents per month"
+    }
+  },
+  "flags": {
+    "platform": {
+      "tenant_usage": "\"Plan and usage\" page for the organization"
+    }
+  },
+  "parameters": {
+    "platform": {
+      "usage": {
+        "alert_percentage": "Usage alert (%)",
+        "alert_percentage_help": "You are alerted when usage goes over this share of what the plan includes. It never blocks."
+      }
+    }
+  }
+}

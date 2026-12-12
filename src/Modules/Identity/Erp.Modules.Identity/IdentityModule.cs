@@ -14,8 +14,6 @@ using Erp.Modules.Identity.Infrastructure.Keycloak;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using StackExchange.Redis;
 
 namespace Erp.Modules.Identity;
 
@@ -56,10 +54,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IPermissionResolver>(sp => sp.GetRequiredService<EffectivePermissions>());
         services.AddScoped<IEffectiveAccessReader>(sp => sp.GetRequiredService<EffectivePermissions>());
         services.AddScoped<IUserRoleReader>(sp => sp.GetRequiredService<EffectivePermissions>());
-        services.AddSingleton<IPlanEntitlements, ProvisionalPlan>();
-        // La conexión la registran los hosts; las herramientas no tienen Redis y leen siempre de la base.
-        services.AddSingleton<IEffectiveAccessCache>(sp => new RedisAccessCache(
-            sp.GetService<IConnectionMultiplexer>(), sp.GetRequiredService<ILogger<RedisAccessCache>>()));
+        services.AddSingleton<IEffectiveAccessCache, EffectiveAccessCache>();
         services.AddScoped<AccessDelegation>();
         services.AddScoped<RoleAdministration>();
         services.AddScoped<RoleAssignments>();

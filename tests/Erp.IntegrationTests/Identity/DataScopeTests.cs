@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Caching;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Support;
@@ -131,7 +132,7 @@ public sealed class DataScopeTests(PostgresFixture fixture, RedisFixture redis) 
     public async Task Without_Redis_permissions_are_read_from_the_database_and_the_worker_retries()
     {
         await using var down = await ConnectionMultiplexer.ConnectAsync("127.0.0.1:1,abortConnect=false,connectTimeout=100,syncTimeout=100,asyncTimeout=100");
-        var cache = new RedisAccessCache(down, NullLogger<RedisAccessCache>.Instance);
+        var cache = new EffectiveAccessCache(new RedisTenantCache(down, NullLogger<RedisTenantCache>.Instance));
 
         (await cache.ReadAsync(Guid.NewGuid(), Guid.NewGuid())).ShouldBe(CachedAccess.Unavailable);
         await cache.TryInvalidateAsync(Guid.NewGuid());

@@ -53,6 +53,14 @@ public static class WolverineTenancyExtensions
             options.CodeGeneration.AlwaysUseServiceLocationFor(registration.ContextType);
         }
 
+        foreach (var service in options.Services
+                     .Where(d => d.ServiceType == typeof(MessageHandlerService))
+                     .Select(d => d.ImplementationInstance)
+                     .OfType<MessageHandlerService>())
+        {
+            options.CodeGeneration.AlwaysUseServiceLocationFor(service.ServiceType);
+        }
+
         // Reintentar no arregla un mensaje sin tenant válido.
         options.OnException<TenantResolutionException>().MoveToErrorQueue();
         return options;

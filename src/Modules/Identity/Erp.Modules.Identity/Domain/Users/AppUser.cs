@@ -65,6 +65,9 @@ public sealed class AppUser : TenantOwnedAggregateRoot<Guid>
 
     public DateTimeOffset? BlockedAt { get; private set; }
 
+    /// <summary>Día 1 (UTC) del último mes en que usó el ERP.</summary>
+    public DateOnly? LastActiveMonth { get; private set; }
+
     /// <summary>Hay una invitación pedida que aún no salió.</summary>
     public bool InvitationPending =>
         Status == UserStatus.Invited && InvitationRequestedAt is { } requested && (InvitationSentAt is not { } sent || sent < requested);
@@ -152,6 +155,19 @@ public sealed class AppUser : TenantOwnedAggregateRoot<Guid>
 
         Status = UserStatus.Active;
         ActivatedAt = now;
+        return true;
+    }
+
+    /// <summary>Usó el ERP. Devuelve si es la primera vez en el mes.</summary>
+    public bool RecordActivity(DateTimeOffset now)
+    {
+        var month = new DateOnly(now.UtcDateTime.Year, now.UtcDateTime.Month, 1);
+        if (LastActiveMonth >= month)
+        {
+            return false;
+        }
+
+        LastActiveMonth = month;
         return true;
     }
 

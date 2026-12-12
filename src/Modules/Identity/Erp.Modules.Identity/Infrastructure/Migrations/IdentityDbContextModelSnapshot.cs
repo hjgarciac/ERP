@@ -464,6 +464,10 @@ namespace Erp.Modules.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("language");
 
+                    b.Property<DateOnly?>("LastActiveMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("last_active_month");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)

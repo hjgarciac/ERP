@@ -31,6 +31,9 @@ const me: CurrentIdentity = {
     'identity.policy.read',
     'identity.policy.manage',
   ],
+  modules: ['platform', 'identity'],
+  features: [],
+  flags: [],
 };
 
 const luis: User = {

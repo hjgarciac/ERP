@@ -32,7 +32,7 @@ internal static class PlatformEndpoints
                 .WithName("CreateTestTenant");
         }
 
-        return endpoints;
+        return endpoints.MapPlatformConsoleEndpoints().MapTenantSettingsEndpoints();
     }
 
     private static async Task<IResult> CreateTestTenantAsync(

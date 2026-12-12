@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
@@ -118,20 +119,21 @@ public sealed class AccessControlTests
         services.AddSingleton<IScopeResolver>(new Tree());
         services.AddPermissions("sales", new PermissionDefinition(Issue, "k", "sales"), new PermissionDefinition(Approve, "k", "sales"));
         services.AddSingleton<IPermissionResolver>(new Fixed(grants));
-        services.AddSingleton<IPlanEntitlements>(new Fixed(grants));
+        services.AddSingleton<IEntitlements>(new Fixed(grants));
         services.AddSingleton<ITenantContext>(new Fixed(grants));
         services.AddSingleton<ICurrentUser, SystemUser>();
         return services.BuildServiceProvider().GetRequiredService<IAccessControl>();
     }
 
-    private sealed class Fixed(PermissionGrant[] grants) : IPermissionResolver, IPlanEntitlements, ITenantContext
+    private sealed class Fixed(PermissionGrant[] grants) : IPermissionResolver, IEntitlements, ITenantContext
     {
         public Guid? TenantId { get; } = Guid.NewGuid();
 
         public Task<IReadOnlyCollection<PermissionGrant>> GetGrantsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyCollection<PermissionGrant>>(grants);
 
-        public Task<bool> HasFeatureAsync(Guid tenantId, string feature, CancellationToken cancellationToken) => Task.FromResult(true);
+        public Task<TenantEntitlements> GetAsync(Guid tenantId, CancellationToken cancellationToken) =>
+            Task.FromResult(new TenantEntitlements(["sales"], [], IncludedLimits.Nothing));
     }
 
     private sealed class Tree : IScopeResolver

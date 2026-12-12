@@ -64,7 +64,8 @@ o un usuario que **ya existe** sigue necesitando la consola o `reset`. Si falla,
   en Development ese tenant y lo registra como su administrador; si cambias el tenant, cambia también
   `Migrator:DevelopmentTenant:Id`.
 - Usuario `platform-admin` (clave `KEYCLOAK_DEV_SUPERADMIN_PASSWORD`) con el rol de realm `platform-superadmin`,
-  sin tenant: el único que puede llamar a `POST /api/v1/platform/test-tenants` (habilitado solo en Development con
+  sin tenant: al entrar a la web llega a la consola de plataforma (`/platform`: organizaciones, planes, uso y despliegue). También
+  es el único que puede llamar a `POST /api/v1/platform/test-tenants` (habilitado solo en Development con
   `Platform:TestTenants:Enabled`). Ese endpoint crea el tenant e invita a su administrador: con `Erp.Worker` en
   marcha, le llega el correo a Mailpit con el enlace para definir su contraseña.
 - La cuenta de servicio de `erp-api` tiene `realm-management` `manage-users`/`view-users`/`query-users`/`view-events`.

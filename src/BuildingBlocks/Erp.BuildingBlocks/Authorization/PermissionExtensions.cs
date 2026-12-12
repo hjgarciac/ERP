@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Licensing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -66,6 +67,7 @@ public static class PermissionExtensions
         services.TryAddSingleton<ApprovableResourceCatalog>();
         services.TryAddScoped<IScopeResolver, FlatScopeResolver>();
         services.TryAddScoped<ISegregationRules, NoSegregationRules>();
+        services.TryAddSingleton<IEntitlements, NoEntitlements>();
         services.TryAddScoped<PermissionEvaluator>();
         services.TryAddScoped<IAccessControl, AccessControl>();
         services.TryAddScoped<ISegregationOfDuties, SegregationOfDuties>();

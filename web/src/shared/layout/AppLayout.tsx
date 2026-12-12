@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from '@tanstack/react-router';
+import { Navigate, Outlet, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AccessDenied } from './AccessDenied';
 import { CommandPalette } from './CommandPalette';
@@ -28,6 +28,8 @@ export function AppLayout() {
   useShortcut('nav.products', () => void navigate({ to: '/catalog/products' }));
   useShortcut('nav.settings', () => void navigate({ to: '/settings' }));
 
+  // Una cuenta sin tenant solo puede ser de un operador de la plataforma; si no lo es, la consola tampoco lo deja entrar.
+  if (isAccessDenied(me.error) && me.error.code === 'tenant.missing') return <Navigate to="/platform" replace />;
   if (isAccessDenied(me.error)) return <AccessDenied error={me.error} onRetry={() => void me.refetch()} />;
 
   return (
@@ -43,7 +45,7 @@ export function AppLayout() {
         <Sidebar open={sidebarOpen} collapsed={sidebarCollapsed} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header sidebarExpanded={sidebarOpen || !sidebarCollapsed} />
-          <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto p-4 outline-none sm:p-6 lg:p-8">
+          <main id="main" tabIndex={-1} className="relative flex-1 overflow-y-auto p-4 outline-none sm:p-6 lg:p-8">
             <Outlet />
           </main>
         </div>

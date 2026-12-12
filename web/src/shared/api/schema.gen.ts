@@ -33,6 +33,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOwnUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/users": {
         parameters: {
             query?: never;
@@ -337,6 +353,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPlanCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetTenantUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ChangeTenantPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/add-ons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddTenantAddOn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/add-ons/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EndTenantAddOn"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddEntitlementException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/exceptions/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EndEntitlementException"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListTenantFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenantId}/flags/{flag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetTenantFlag"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFeatureFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/flags/{flag}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetFeatureFlagRollout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/parameters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListParameters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/parameters/{key}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetParameterHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/parameters/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetParameter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -345,12 +617,38 @@ export interface components {
             permissions: components["schemas"]["PermissionResponse"][];
             limits: components["schemas"]["LimitDefinitionResponse"][];
         };
+        AddEntitlementExceptionRequest: {
+            module: null | string;
+            feature: null | string;
+            reason: null | string;
+            /** Format: date-time */
+            validFrom: null | string;
+            /** Format: date-time */
+            validTo: null | string;
+        };
+        AddOnResponse: {
+            code: string;
+            nameKey: string;
+            moduleCode: null | string;
+        };
+        AddTenantAddOnRequest: {
+            addOn: null | string;
+            /** Format: int32 */
+            quantity: null | number | string;
+            /** Format: date-time */
+            validFrom: null | string;
+            /** Format: date-time */
+            validTo: null | string;
+        };
         AssignRoleRequest: {
             /** Format: uuid */
             roleId: null | string;
             scopeKind: null | string;
             /** Format: uuid */
             scopeId: null | string;
+        };
+        ChangePlanRequest: {
+            plan: null | string;
         };
         CreateRoleRequest: {
             name: null | string;
@@ -377,9 +675,17 @@ export interface components {
             language: string;
             timeZone: string;
             permissions: string[];
+            modules: string[];
+            features: string[];
+            flags: string[];
         };
         CursorPageOfRoleSummaryResponse: {
             items: components["schemas"]["RoleSummaryResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfTenantSummaryResponse: {
+            items: components["schemas"]["TenantSummaryResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -387,6 +693,39 @@ export interface components {
             items: components["schemas"]["UserResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
+        };
+        EntitlementExceptionResponse: {
+            /** Format: uuid */
+            id: string;
+            moduleCode: null | string;
+            featureCode: null | string;
+            reason: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: null | string;
+            status: string;
+        };
+        FeatureFlagListResponse: {
+            flags: components["schemas"]["FeatureFlagResponse"][];
+        };
+        FeatureFlagResponse: {
+            name: string;
+            descriptionKey: string;
+            /** Format: int32 */
+            percentage: number | string;
+        };
+        IncludedLimits: {
+            /** Format: int32 */
+            companies: null | number | string;
+            /** Format: int32 */
+            branches: null | number | string;
+            /** Format: int64 */
+            fiscalDocuments: null | number | string;
+            /** Format: int64 */
+            users: null | number | string;
+            /** Format: int64 */
+            storageBytes: null | number | string;
         };
         InviteUserRequest: {
             email: null | string;
@@ -402,12 +741,68 @@ export interface components {
             kind: string;
             descriptionKey: string;
         };
+        MetricUsageResponse: {
+            metric: string;
+            /** Format: int64 */
+            included: null | number | string;
+            months: components["schemas"]["UsageMonthResponse"][];
+        };
+        ParameterChangeResponse: {
+            value: string;
+            /** Format: date-time */
+            validFrom: string;
+            setBy: null | string;
+            /** Format: date-time */
+            validTo: null | string;
+            closedBy: null | string;
+        };
+        ParameterHistoryResponse: {
+            changes: components["schemas"]["ParameterChangeResponse"][];
+        };
+        ParameterListResponse: {
+            parameters: components["schemas"]["ParameterResponse"][];
+        };
+        ParameterResponse: {
+            key: string;
+            module: string;
+            nameKey: string;
+            kind: string;
+            level: string;
+            value: string;
+            defaultValue: string;
+            source: null | string;
+            /** Format: uuid */
+            valueId: null | string;
+            minimum: null | string;
+            maximum: null | string;
+            options: string[];
+        };
         PermissionResponse: {
             name: string;
             module: string;
             descriptionKey: string;
             includedInPlan: boolean;
             administersTenant: boolean;
+        };
+        PlanCatalogResponse: {
+            modules: components["schemas"]["ProductModuleResponse"][];
+            features: components["schemas"]["ProductFeatureResponse"][];
+            plans: components["schemas"]["PlanResponse"][];
+            addOns: components["schemas"]["AddOnResponse"][];
+        };
+        PlanPeriodResponse: {
+            planCode: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: null | string;
+        };
+        PlanResponse: {
+            code: string;
+            nameKey: string;
+            modules: string[];
+            features: string[];
+            included: components["schemas"]["IncludedLimits"];
         };
         PredefinedRolesResponse: {
             items: components["schemas"]["RoleSummaryResponse"][];
@@ -419,6 +814,16 @@ export interface components {
             status?: null | number | string;
             detail?: null | string;
             instance?: null | string;
+        };
+        ProductFeatureResponse: {
+            code: string;
+            moduleCode: string;
+            nameKey: string;
+        };
+        ProductModuleResponse: {
+            code: string;
+            nameKey: string;
+            isCore: boolean;
         };
         RoleLimitDto: {
             key: null | string;
@@ -469,10 +874,75 @@ export interface components {
             lastAccessAt: string;
             isCurrent: boolean;
         };
+        SetFlagRolloutRequest: {
+            /** Format: int32 */
+            percentage: null | number | string;
+        };
+        SetParameterRequest: {
+            /** Format: uuid */
+            companyId: null | string;
+            /** Format: uuid */
+            branchId: null | string;
+            value: null | string;
+            /** Format: uuid */
+            valueId: null | string;
+        };
+        SetTenantFlagRequest: {
+            enabled: null | boolean;
+        };
+        TenantAddOnResponse: {
+            /** Format: uuid */
+            id: string;
+            addOnCode: string;
+            /** Format: int32 */
+            quantity: number | string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: null | string;
+            status: string;
+        };
         TenantAdminRequest: {
             email: null | string;
             firstName: null | string;
             lastName: null | string;
+        };
+        TenantDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+            region: string;
+            planCode: null | string;
+            modules: string[];
+            features: string[];
+            included: components["schemas"]["IncludedLimits"];
+            planHistory: components["schemas"]["PlanPeriodResponse"][];
+            addOns: components["schemas"]["TenantAddOnResponse"][];
+            exceptions: components["schemas"]["EntitlementExceptionResponse"][];
+        };
+        TenantFlagListResponse: {
+            flags: components["schemas"]["TenantFlagResponse"][];
+        };
+        TenantFlagResponse: {
+            name: string;
+            descriptionKey: string;
+            /** Format: int32 */
+            percentage: number | string;
+            decision: null | boolean;
+            enabled: boolean;
+        };
+        TenantSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: string;
+            planCode: string;
+            region: string;
+        };
+        TenantUsageResponse: {
+            planCode: null | string;
+            metrics: components["schemas"]["MetricUsageResponse"][];
         };
         UpdateProfileRequest: {
             language: null | string;
@@ -491,6 +961,14 @@ export interface components {
         };
         UpdateSegregationRuleRequest: {
             enforced: null | boolean;
+        };
+        UsageMonthResponse: {
+            /** Format: date */
+            period: string;
+            /** Format: int64 */
+            value: number | string;
+            /** Format: date-time */
+            alertedAt: null | string;
         };
         UserResponse: {
             /** Format: uuid */
@@ -589,6 +1067,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessCatalogResponse"];
+                };
+            };
+        };
+    };
+    GetOwnUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantUsageResponse"];
                 };
             };
         };
@@ -1190,6 +1688,373 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetPlanCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanCatalogResponse"];
+                };
+            };
+        };
+    };
+    ListTenants: {
+        parameters: {
+            query?: {
+                search?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfTenantSummaryResponse"];
+                };
+            };
+        };
+    };
+    GetTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetailResponse"];
+                };
+            };
+        };
+    };
+    GetTenantUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantUsageResponse"];
+                };
+            };
+        };
+    };
+    ChangeTenantPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AddTenantAddOn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTenantAddOnRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EndTenantAddOn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AddEntitlementException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddEntitlementExceptionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EndEntitlementException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListTenantFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantFlagListResponse"];
+                };
+            };
+        };
+    };
+    SetTenantFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+                flag: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTenantFlagRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListFeatureFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagListResponse"];
+                };
+            };
+        };
+    };
+    SetFeatureFlagRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFlagRolloutRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListParameters: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                branchId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterListResponse"];
+                };
+            };
+        };
+    };
+    GetParameterHistory: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                branchId?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterHistoryResponse"];
+                };
+            };
+        };
+    };
+    SetParameter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetParameterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParameterResponse"];
+                };
             };
         };
     };

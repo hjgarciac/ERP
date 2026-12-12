@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Hosting.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -12,7 +13,7 @@ namespace Erp.IntegrationTests.Api;
 public sealed class ApiPermissionTests(PermissionApiFactory factory) : IClassFixture<PermissionApiFactory>
 {
     private const string PermissionDenied = "auth.permission_denied";
-    private const string PlanFeatureDisabled = "auth.plan_feature_disabled";
+    private const string ModuleNotLicensed = "platform.module_not_licensed";
     private const string ScopeDenied = "auth.scope_denied";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -50,7 +51,7 @@ public sealed class ApiPermissionTests(PermissionApiFactory factory) : IClassFix
     }
 
     [Fact]
-    public async Task Tenant_without_the_plan_feature_gets_403_even_with_the_permission()
+    public async Task Tenant_without_the_module_in_its_plan_gets_403_even_with_the_permission()
     {
         var tenant = Guid.CreateVersion7();
         var user = Guid.CreateVersion7();
@@ -58,7 +59,7 @@ public sealed class ApiPermissionTests(PermissionApiFactory factory) : IClassFix
 
         using var response = await GetAsync(TestingModule.WidgetsRoute, tenant, user);
 
-        await ShouldBeForbiddenAsync(response, PlanFeatureDisabled);
+        await ShouldBeForbiddenAsync(response, ModuleNotLicensed);
     }
 
     [Fact]
@@ -137,11 +138,10 @@ public sealed class ApiPermissionTests(PermissionApiFactory factory) : IClassFix
 
         var grants = await scope.ServiceProvider.GetRequiredService<IPermissionResolver>()
             .GetGrantsAsync(Guid.CreateVersion7(), Guid.CreateVersion7(), Ct);
-        var feature = await scope.ServiceProvider.GetRequiredService<IPlanEntitlements>()
-            .HasFeatureAsync(Guid.CreateVersion7(), "catalog", Ct);
+        var entitlements = await scope.ServiceProvider.GetRequiredService<IEntitlements>().GetAsync(Guid.CreateVersion7(), Ct);
 
         grants.ShouldBeEmpty();
-        feature.ShouldBeFalse();
+        entitlements.HasModule("catalog").ShouldBeFalse();
     }
 
     [Fact]

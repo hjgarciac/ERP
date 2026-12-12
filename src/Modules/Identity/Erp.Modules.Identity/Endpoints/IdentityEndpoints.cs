@@ -183,11 +183,4 @@ internal static class IdentityEndpoints
 
     private static Results<NoContent, ProblemHttpResult> ToNoContent(Result result) =>
         result.IsSuccess ? TypedResults.NoContent() : result.Error.ToTypedProblem();
-
-    internal static ProblemHttpResult ToTypedProblem(this Error error) =>
-        TypedResults.Problem(
-            statusCode: ErrorResults.StatusCodeOf(error.Type), title: error.Message, extensions: ErrorResults.Extensions(error));
 }
-
-/// <summary>Escrituras sin body: la idempotencia compara solo la ruta.</summary>
-internal sealed record NoBody;

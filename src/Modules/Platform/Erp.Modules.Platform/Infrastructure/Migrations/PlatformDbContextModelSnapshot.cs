@@ -85,6 +85,568 @@ namespace Erp.Modules.Platform.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Flags.FlagRollout", b =>
+                {
+                    b.Property<string>("Flag")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("flag");
+
+                    b.Property<int>("Percentage")
+                        .HasColumnType("integer")
+                        .HasColumnName("percentage");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Flag")
+                        .HasName("pk_feature_flag");
+
+                    b.ToTable("feature_flag", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_feature_flag_percentage", "percentage BETWEEN 0 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Flags.TenantFeatureFlag", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<string>("Flag")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("flag")
+                        .HasColumnOrder(1);
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Flag")
+                        .HasName("pk_tenant_feature_flag");
+
+                    b.ToTable("tenant_feature_flag", "platform");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.AddOn", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<int>("ExtraBranches")
+                        .HasColumnType("integer")
+                        .HasColumnName("extra_branches");
+
+                    b.Property<long>("ExtraFiscalDocuments")
+                        .HasColumnType("bigint")
+                        .HasColumnName("extra_fiscal_documents");
+
+                    b.Property<long>("ExtraStorageBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("extra_storage_bytes");
+
+                    b.Property<long>("ExtraUsers")
+                        .HasColumnType("bigint")
+                        .HasColumnName("extra_users");
+
+                    b.Property<string>("ModuleCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("module_code");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Code")
+                        .HasName("pk_add_on");
+
+                    b.ToTable("add_on", "platform");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.Plan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<long?>("IncludedFiscalDocuments")
+                        .HasColumnType("bigint")
+                        .HasColumnName("included_fiscal_documents");
+
+                    b.Property<long?>("IncludedStorageBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("included_storage_bytes");
+
+                    b.Property<long?>("IncludedUsers")
+                        .HasColumnType("bigint")
+                        .HasColumnName("included_users");
+
+                    b.Property<int?>("MaxBranches")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_branches");
+
+                    b.Property<int?>("MaxCompanies")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_companies");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_plan");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_plan_code");
+
+                    b.ToTable("plan", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_plan_limits", "least(max_companies, max_branches, included_fiscal_documents, included_users, included_storage_bytes) >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.PlanFeature", b =>
+                {
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("FeatureCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("feature_code");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("PlanId", "FeatureCode")
+                        .HasName("pk_plan_feature");
+
+                    b.ToTable("plan_feature", "platform");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.PlanModule", b =>
+                {
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("ModuleCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("module_code");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("PlanId", "ModuleCode")
+                        .HasName("pk_plan_module");
+
+                    b.ToTable("plan_module", "platform");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.ProductFeature", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("ModuleCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("module_code");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_key");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Code")
+                        .HasName("pk_feature");
+
+                    b.ToTable("feature", "platform");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.ProductModule", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("IsCore")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_core");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_key");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Code")
+                        .HasName("pk_module");
+
+                    b.ToTable("module", "platform");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Subscriptions.EntitlementGrant", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("FeatureCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("feature_code");
+
+                    b.Property<string>("ModuleCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("module_code");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateTimeOffset?>("ValidTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_to");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_tenant_entitlement_exception");
+
+                    b.ToTable("tenant_entitlement_exception", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_entitlement_exception_period", "valid_to IS NULL OR valid_to >= valid_from");
+
+                            t.HasCheckConstraint("ck_tenant_entitlement_exception_target", "num_nonnulls(module_code, feature_code) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Subscriptions.Subscription", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateTimeOffset?>("ValidTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_to");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_tenant_subscription");
+
+                    b.HasIndex(new[] { "TenantId" }, "ix_tenant_subscription_open")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tenant_subscription_open")
+                        .HasFilter("valid_to IS NULL");
+
+                    b.ToTable("tenant_subscription", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_subscription_period", "valid_to IS NULL OR valid_to >= valid_from");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Subscriptions.TenantAddOn", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("AddOnCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("add_on_code");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateTimeOffset?>("ValidTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_to");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_tenant_add_on");
+
+                    b.ToTable("tenant_add_on", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_add_on_period", "valid_to IS NULL OR valid_to >= valid_from");
+                        });
+                });
+
             modelBuilder.Entity("Erp.Modules.Platform.Domain.Tenants.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -152,6 +714,9 @@ namespace Erp.Modules.Platform.Infrastructure.Migrations
                     b.HasIndex("ShardKey")
                         .HasDatabaseName("ix_tenant_shard_key");
 
+                    b.HasIndex("Name", "Id")
+                        .HasDatabaseName("ix_tenant_name_id");
+
                     b.ToTable("tenant", "platform", t =>
                         {
                             t.HasCheckConstraint("ck_tenant_status", "status IN ('provisioning', 'active', 'suspended', 'provisioning_failed')");
@@ -210,14 +775,147 @@ namespace Erp.Modules.Platform.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Flags.TenantFeatureFlag", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_feature_flag_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.AddOn", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.ProductModule", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_add_on_module_module_code");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.PlanFeature", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.ProductFeature", null)
+                        .WithMany()
+                        .HasForeignKey("FeatureCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_feature_feature_feature_code");
+
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.Plan", null)
+                        .WithMany("Features")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_feature_plan_plan_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.PlanModule", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.ProductModule", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_module_module_module_code");
+
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.Plan", null)
+                        .WithMany("Modules")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_module_plan_plan_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.ProductFeature", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.ProductModule", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_feature_module_module_code");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Subscriptions.EntitlementGrant", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.ProductFeature", null)
+                        .WithMany()
+                        .HasForeignKey("FeatureCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tenant_entitlement_exception_feature_feature_code");
+
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.ProductModule", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tenant_entitlement_exception_module_module_code");
+
+                    b.HasOne("Erp.Modules.Platform.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_entitlement_exception_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Subscriptions.Subscription", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_subscription_plan_plan_id");
+
+                    b.HasOne("Erp.Modules.Platform.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_subscription_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Subscriptions.TenantAddOn", b =>
+                {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.AddOn", null)
+                        .WithMany()
+                        .HasForeignKey("AddOnCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_add_on_add_on_add_on_code");
+
+                    b.HasOne("Erp.Modules.Platform.Domain.Tenants.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_add_on_tenant_tenant_id");
+                });
+
             modelBuilder.Entity("Erp.Modules.Platform.Domain.Tenants.Tenant", b =>
                 {
+                    b.HasOne("Erp.Modules.Platform.Domain.Plans.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_plan_plan_id");
+
                     b.HasOne("Erp.Modules.Platform.Domain.Tenants.TenantDatabase", null)
                         .WithMany()
                         .HasForeignKey("ShardKey")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_tenant_tenant_database_shard_key");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Platform.Domain.Plans.Plan", b =>
+                {
+                    b.Navigation("Features");
+
+                    b.Navigation("Modules");
                 });
 #pragma warning restore 612, 618
         }

@@ -20,6 +20,9 @@ public interface IIdentityUsersApi
     /// tenga en el proveedor de identidad. Si hay varias no elige, porque daría permisos de administrador a ciegas.
     /// </summary>
     Task<AdministratorLinkOutcome> LinkExistingAdministratorAsync(CancellationToken cancellationToken);
+
+    /// <summary>Nombre visible de los usuarios del tenant con esas cuentas (claim <c>sub</c>); faltan los que no estén.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken);
 }
 
 public sealed record AdministratorInvitation(string Email, string FirstName, string LastName);
