@@ -147,7 +147,7 @@ public sealed class InMemorySecurityLog : ISecurityLog
 {
     public System.Collections.Concurrent.ConcurrentQueue<SecurityEvent> Events { get; } = new();
 
-    public Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
+    public Task WriteAsync(SecurityEvent securityEvent)
     {
         Events.Enqueue(securityEvent);
         return Task.CompletedTask;

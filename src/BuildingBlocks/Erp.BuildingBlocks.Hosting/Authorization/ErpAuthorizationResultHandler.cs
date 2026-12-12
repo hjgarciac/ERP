@@ -32,8 +32,7 @@ internal sealed class ErpAuthorizationResultHandler : IAuthorizationMiddlewareRe
                         ["reason"] = reason.Code,
                         ["method"] = context.Request.Method,
                         ["path"] = context.Request.Path,
-                    }),
-                context.RequestAborted);
+                    }));
             await ErpProblems.WriteAsync(context, StatusCodes.Status403Forbidden, "Acceso denegado.", reason.Code);
             return;
         }

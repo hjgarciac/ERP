@@ -38,8 +38,7 @@ internal sealed class SecurityPolicies(
                 SecurityCodes.MfaPolicyChanged,
                 SecurityOutcome.Succeeded,
                 current.User?.Subject,
-                new Dictionary<string, string?> { ["mfaRequired"] = required ? "true" : "false" }),
-            cancellationToken);
+                new Dictionary<string, string?> { ["mfaRequired"] = required ? "true" : "false" }));
         return policy;
     }
 }

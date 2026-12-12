@@ -66,7 +66,7 @@ internal sealed class UserSessions(
             return Result.Failure(IdentityErrors.ProviderUnavailable);
         }
 
-        await LogAsync(SecurityCodes.SessionRevoked, userId, cancellationToken);
+        await LogAsync(SecurityCodes.SessionRevoked, userId);
         return Result.Success();
     }
 
@@ -91,16 +91,15 @@ internal sealed class UserSessions(
             return Result.Failure(IdentityErrors.ProviderUnavailable);
         }
 
-        await LogAsync(SecurityCodes.AllSessionsRevoked, userId, cancellationToken);
+        await LogAsync(SecurityCodes.AllSessionsRevoked, userId);
         return Result.Success();
     }
 
-    private Task LogAsync(string code, Guid userId, CancellationToken cancellationToken) =>
+    private Task LogAsync(string code, Guid userId) =>
         securityLog.WriteAsync(
             new SecurityEvent(
                 code,
                 SecurityOutcome.Succeeded,
                 current.User?.Subject,
-                new Dictionary<string, string?> { ["targetUserId"] = userId.ToString() }),
-            cancellationToken);
+                new Dictionary<string, string?> { ["targetUserId"] = userId.ToString() }));
 }

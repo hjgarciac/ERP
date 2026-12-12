@@ -48,7 +48,7 @@ internal sealed class UserAdministration(
         users.Add(user);
         events.Publish(new UserInvited(user.Id));
         await users.SaveChangesAsync(cancellationToken);
-        await LogAsync(SecurityCodes.UserInvited, user, cancellationToken);
+        await LogAsync(SecurityCodes.UserInvited, user);
         return invited;
     }
 
@@ -67,7 +67,7 @@ internal sealed class UserAdministration(
 
         events.Publish(new UserInvited(user.Id));
         await users.SaveChangesAsync(cancellationToken);
-        await LogAsync(SecurityCodes.InvitationResent, user, cancellationToken);
+        await LogAsync(SecurityCodes.InvitationResent, user);
         return Result.Success(user);
     }
 
@@ -104,7 +104,7 @@ internal sealed class UserAdministration(
                 return Result.Success(user);
             },
             cancellationToken);
-        return blocked.IsFailure ? blocked : await CompleteAsync(blocked.Value, SecurityCodes.UserBlocked, cancellationToken);
+        return blocked.IsFailure ? blocked : await CompleteAsync(blocked.Value, SecurityCodes.UserBlocked);
     }
 
     public async Task<Result<AppUser>> ActivateAsync(Guid userId, CancellationToken cancellationToken)
@@ -122,26 +122,25 @@ internal sealed class UserAdministration(
 
         events.Publish(new UserChanged(user.Id));
         await users.SaveChangesAsync(cancellationToken);
-        return await CompleteAsync(user, SecurityCodes.UserActivated, cancellationToken);
+        return await CompleteAsync(user, SecurityCodes.UserActivated);
     }
 
-    private async Task<Result<AppUser>> CompleteAsync(AppUser user, string code, CancellationToken cancellationToken)
+    private async Task<Result<AppUser>> CompleteAsync(AppUser user, string code)
     {
         if (user.KeycloakSubject is { } subject)
         {
             accessCache.Invalidate(subject);
         }
 
-        await LogAsync(code, user, cancellationToken);
+        await LogAsync(code, user);
         return Result.Success(user);
     }
 
-    private Task LogAsync(string code, AppUser user, CancellationToken cancellationToken) =>
+    private Task LogAsync(string code, AppUser user) =>
         securityLog.WriteAsync(
             new SecurityEvent(
                 code,
                 SecurityOutcome.Succeeded,
                 current.User?.Subject,
-                new Dictionary<string, string?> { ["targetUserId"] = user.Id.ToString() }),
-            cancellationToken);
+                new Dictionary<string, string?> { ["targetUserId"] = user.Id.ToString() }));
 }

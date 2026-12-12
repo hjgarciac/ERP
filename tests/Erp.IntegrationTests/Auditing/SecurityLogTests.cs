@@ -15,8 +15,6 @@ public sealed class SecurityLogTests(PostgresFixture fixture)
     private const string SelectSql =
         "SELECT event_code || ' ' || outcome || ' ' || (detail->>'reason') || ' ' || host(ip_address) FROM audit.security_log WHERE correlation_id = @correlation";
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     [Fact]
     public async Task Event_is_stored_in_the_shard_of_the_tenant_and_only_that_tenant_sees_it()
     {
@@ -58,7 +56,7 @@ public sealed class SecurityLogTests(PostgresFixture fixture)
         await using var scope = fixture.CreateScope(Guid.CreateVersion7(), services: services);
         var invalidOutcome = new SecurityEvent(null!, SecurityOutcome.Denied, null); // event_code NOT NULL: la base lo rechaza.
 
-        await Should.NotThrowAsync(() => scope.ServiceProvider.GetRequiredService<ISecurityLog>().WriteAsync(invalidOutcome, Ct));
+        await Should.NotThrowAsync(() => scope.ServiceProvider.GetRequiredService<ISecurityLog>().WriteAsync(invalidOutcome));
     }
 
     private async Task<string> WriteAsync(Guid? tenant)
@@ -69,8 +67,7 @@ public sealed class SecurityLogTests(PostgresFixture fixture)
         await scope.ServiceProvider.GetRequiredService<ISecurityLog>().WriteAsync(
             new SecurityEvent(
                 SecurityEventCodes.PermissionDenied, SecurityOutcome.Denied, Guid.CreateVersion7(),
-                new Dictionary<string, string?> { ["reason"] = "no_grant" }),
-            Ct);
+                new Dictionary<string, string?> { ["reason"] = "no_grant" }));
         return correlation;
     }
 }

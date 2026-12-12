@@ -37,14 +37,19 @@ public interface ISecurityLog
     /// <summary>
     /// Registra el evento en el shard del tenant actual o, sin tenant, en la base de plataforma. Si la base falla, lo
     /// deja en el log del proceso como error y no lanza: la respuesta al usuario no depende de la bitácora.
+    /// No recibe un <see cref="CancellationToken"/> a propósito: quien corta la conexión no puede evitar que su intento
+    /// denegado, o un cambio ya confirmado, quede registrado.
     /// </summary>
-    Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken);
+    Task WriteAsync(SecurityEvent securityEvent);
 }
 
 internal sealed partial class SecurityLog(
     ScopeConnectionFactory connections, IRequestInfo request, TimeProvider clock, ILogger<SecurityLog> logger)
     : ISecurityLog
 {
+    /// <summary>Tope propio, ya que no depende de la petición.</summary>
+    private static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(5);
+
     private const string InsertSql = """
         INSERT INTO audit.security_log
             (tenant_id, occurred_at, id, user_id, event_code, outcome, detail, ip_address, correlation_id)
@@ -52,13 +57,14 @@ internal sealed partial class SecurityLog(
             (@TenantId, @OccurredAt, @Id, @UserId, @Code, @Outcome, @Detail::jsonb, @IpAddress::inet, @CorrelationId)
         """;
 
-    public async Task WriteAsync(SecurityEvent securityEvent, CancellationToken cancellationToken)
+    public async Task WriteAsync(SecurityEvent securityEvent)
     {
         ArgumentNullException.ThrowIfNull(securityEvent);
         var now = clock.GetUtcNow();
+        using var timeout = new CancellationTokenSource(WriteTimeout);
         try
         {
-            await using var scope = await connections.BeginAsync(cancellationToken);
+            await using var scope = await connections.BeginAsync(timeout.Token);
             await scope.Connection.ExecuteAsync(new CommandDefinition(
                 InsertSql,
                 new
@@ -74,10 +80,12 @@ internal sealed partial class SecurityLog(
                     request.CorrelationId,
                 },
                 scope.Transaction,
-                cancellationToken: cancellationToken));
-            await scope.CommitAsync(cancellationToken);
+                cancellationToken: timeout.Token));
+            await scope.CommitAsync(timeout.Token);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+#pragma warning disable CA1031 // La respuesta al usuario no depende de la bitácora.
+        catch (Exception ex)
+#pragma warning restore CA1031
         {
             LogNotStored(logger, ex, securityEvent.Code, securityEvent.Outcome, securityEvent.UserId, request.CorrelationId);
         }

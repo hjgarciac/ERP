@@ -54,8 +54,7 @@ internal sealed partial class TenantResolutionMiddleware(RequestDelegate next, I
                 SecurityEventCodes.TenantRejected,
                 SecurityOutcome.Denied,
                 ErpClaims.ReadGuid(http.User, ErpClaims.Subject),
-                new Dictionary<string, string?> { ["reason"] = code, ["tenantId"] = tenantId?.ToString(), ["path"] = http.Request.Path }),
-            http.RequestAborted);
+                new Dictionary<string, string?> { ["reason"] = code, ["tenantId"] = tenantId?.ToString(), ["path"] = http.Request.Path }));
         await ErpProblems.WriteAsync(http, StatusCodes.Status403Forbidden, "Tenant no válido para esta petición.", code);
     }
 

@@ -47,8 +47,7 @@ internal sealed class UserAccessMiddleware(RequestDelegate next)
                 SecurityEventCodes.UserRejected,
                 SecurityOutcome.Denied,
                 subject,
-                new Dictionary<string, string?> { ["reason"] = code, ["path"] = http.Request.Path }),
-            http.RequestAborted);
+                new Dictionary<string, string?> { ["reason"] = code, ["path"] = http.Request.Path }));
         await ErpProblems.WriteAsync(http, StatusCodes.Status403Forbidden, "El usuario no tiene acceso.", code);
     }
 }
