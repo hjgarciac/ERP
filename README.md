@@ -122,6 +122,8 @@ responde 403).
 | `ConnectionStrings:Erp` | `ConnectionStrings__Erp` | Base `erp_shard_01` (tenants), rol `erp_app`; en el Migrator, rol `erp_migrator` |
 | `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | `localhost:6379,password=...` |
 | `ConnectionStrings:RabbitMq` | `ConnectionStrings__RabbitMq` | `amqp://usuario:clave@localhost:5672/erp` |
+| `Messaging:RetryCooldowns`, `Messaging:ScheduledRetries` | `Messaging__RetryCooldowns__0`, ... | Esperas entre reintentos de un mensaje; opcionales |
+| `PartitionMaintenance:MonthsAhead`, `:Interval` | `PartitionMaintenance__MonthsAhead`, ... | Particiones mensuales por adelantado (Erp.Worker); por defecto 3 meses, cada día |
 | `Authentication:Authority` | `Authentication__Authority` | URL del realm (emisor), p. ej. `http://localhost:8080/realms/erp` |
 | `Authentication:Audience` | `Authentication__Audience` | Audiencia esperada; por defecto `erp-api` |
 | `Authentication:RequireHttpsMetadata` | `Authentication__RequireHttpsMetadata` | `true` salvo en desarrollo local |

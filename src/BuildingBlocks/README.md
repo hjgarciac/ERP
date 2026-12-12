@@ -6,3 +6,17 @@ paginación por cursor, idempotencia y motor de reglas.
 Reglas:
 - No depende de ningún módulo.
 - No menciona países, impuestos, organismos ni formatos legales concretos (ver CLAUDE.md, regla 3).
+
+## Piezas transversales
+
+| Necesidad | Qué usar |
+|-----------|----------|
+| Publicar un evento de integración | `record` en `.Contracts` que implemente `IIntegrationEvent`; `IIntegrationEventPublisher.Publish(evento)` **antes** de `SaveChangesAsync`. Si la transacción falla, no se publica. Entrega "al menos una vez". |
+| Escritura idempotente | `.RequireIdempotency<TRequest>()`. Misma clave con otro body → 422; la respuesta se repite durante 24 h. |
+| Auditoría | Automática en todo `ModuleDbContext` (`audit.audit_log`). `IsAuditSensitive()` oculta el valor; `ExcludeFromAudit("motivo")` excluye la entidad. `ExecuteUpdate`, `ExecuteDelete` y el SQL crudo no se auditan solos. |
+| Evento de seguridad | `ISecurityLog.WriteAsync(...)` (`audit.security_log`), en su propia transacción. |
+| Errores | `throw new DomainException(error)` o `error.ToProblem()`. El código (`inventory.insufficient_stock`) es contrato; el texto se traduce con `messageKey` (`errors.` + código) y `args`. |
+| Validación | `AbstractValidator<T>` en el módulo (se registra solo) y `.WithValidation<T>()` en el endpoint. |
+| Listas | `Keyset.For<T>().Descending(...).Unique(x => x.Id)` con `ToCursorPageAsync` (EF Core) o `QueryCursorPageAsync` (Dapper). |
+| Concurrencia en maestros | `UseXminConcurrency()` en la configuración; `GetVersion` al leer y `ExpectVersion` al editar → 409 `concurrency.conflict`. |
+| Tabla particionada por mes | En la migración: `PARTITION BY RANGE`, `EnableTenantRowLevelSecurity` y `EnableMonthlyPartitions`. Erp.Worker crea las particiones con 3 meses de margen. |
