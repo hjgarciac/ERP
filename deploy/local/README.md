@@ -14,6 +14,7 @@ desarrollo, no secretos reales. Todos los puertos se publican solo en `127.0.0.1
 | `redis` | `redis:8-alpine` (con contraseña, AOF) | 6379 | `redis-cli ping` |
 | `rabbitmq` | `rabbitmq:4-management-alpine`, vhost `erp` | 5672, consola 15672 | `rabbitmq-diagnostics check_port_connectivity` |
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2` (`start-dev`) | 8080 (gestión 9000 interno) | `/health/ready` |
+| `mailpit` | `axllent/mailpit:v1.35.0` | bandeja web 8025, SMTP 1025 | `mailpit readyz` |
 | `observability` | `grafana/otel-lgtm:0.42.0` | Grafana 3000, OTLP gRPC 4317 / HTTP 4318 | `/tmp/ready` |
 
 Volúmenes nombrados: `postgres-data`, `redis-data`, `rabbitmq-data`, `keycloak-data`, `observability-data`.
@@ -32,7 +33,7 @@ vacío (primer `up` o tras `reset`):
 
 | Base | Contenido |
 |------|-----------|
-| `erp_catalog` | Plataforma: catálogo de tenants, planes, usuarios (aún sin migraciones). |
+| `erp_catalog` | Catálogo de plataforma (esquema `platform`): `tenant` y `tenant_database` (shards con cadena de conexión cifrada con Data Protection). |
 | `erp_shard_01` | Base compartida de tenants: un esquema por módulo con RLS. |
 
 ```bash
@@ -50,10 +51,23 @@ con variables de entorno del contenedor. Si cambias el JSON, aplica con `reset` 
   `aud: erp-api` y el claim `tenant_id` (atributo de usuario, editable solo por administradores).
 - **`erp-api`**: cliente confidencial; audiencia de los tokens y cuenta de servicio (client credentials) para
   procesos internos. Secreto: `KEYCLOAK_ERP_API_CLIENT_SECRET`.
-- **2FA TOTP**: la acción requerida *Configure OTP* está habilitada pero no es por defecto. Un administrador
-  la asigna a un usuario (o el usuario la activa en la consola de cuenta); desde entonces el flujo de login
-  pide el código.
-- Usuario de prueba `dev` (clave `KEYCLOAK_DEV_USER_PASSWORD`, tenant `KEYCLOAK_DEV_TENANT_ID`).
+- **2FA TOTP**: la exige cada tenant en *Administración → Seguridad*. El worker asigna entonces la acción requerida
+  *Configure OTP* a quien no la tenga y Keycloak la pide en el siguiente inicio de sesión.
+- **Correo**: Keycloak envía las invitaciones por SMTP y en local las recibe **Mailpit** (http://localhost:8025); nada
+  llega a buzones reales. Se cambia con `KEYCLOAK_SMTP_HOST`, `KEYCLOAK_SMTP_PORT` y `KEYCLOAK_SMTP_FROM`.
+- **Cambio de correo**: Keycloak exige confirmarlo desde el buzón nuevo (acción requerida *Update Email*).
+- **Eventos**: el realm guarda los de acceso y credenciales; `Erp.Worker` los copia a `audit.security_log`.
+- **Refresh tokens rotativos**: cada uno sirve una sola vez.
+- Usuario de prueba `dev` (clave `KEYCLOAK_DEV_USER_PASSWORD`, tenant `KEYCLOAK_DEV_TENANT_ID`). `Erp.Migrator up` crea
+  en Development ese tenant y lo registra como su administrador; si cambias el tenant, cambia también
+  `Migrator:DevelopmentTenant:Id`.
+- Usuario `platform-admin` (clave `KEYCLOAK_DEV_SUPERADMIN_PASSWORD`) con el rol de realm `platform-superadmin`,
+  sin tenant: el único que puede llamar a `POST /api/v1/platform/test-tenants` (habilitado solo en Development con
+  `Platform:TestTenants:Enabled`). Ese endpoint crea el tenant e invita a su administrador: con `Erp.Worker` en
+  marcha, le llega el correo a Mailpit con el enlace para definir su contraseña.
+- La cuenta de servicio de `erp-api` tiene `realm-management` `manage-users`/`view-users`/`query-users`/`view-events`.
+- El realm solo se importa con el volumen vacío: un entorno creado antes de estos cambios necesita `reset` (**borra todos
+  los datos locales**) y volver a correr el migrador. Sin eso no hay correo, ni eventos, ni acceso para `dev`.
 
 ## Observabilidad
 

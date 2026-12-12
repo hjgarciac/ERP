@@ -1,47 +1,72 @@
-// Herramienta de migraciones: se ejecuta aparte, nunca al arrancar la app.
-// Uso: dotnet run --project tools/Erp.Migrator -- up | status
-
 using Erp.BuildingBlocks.Modules;
-using Erp.BuildingBlocks.Persistence;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-var command = args.Length > 0 ? args[0] : "help";
-if (command is not ("up" or "status"))
-{
-    Console.WriteLine("Uso: Erp.Migrator up | status");
-    return command == "help" ? 0 : 1;
-}
+namespace Erp.Migrator;
 
-var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+/// <summary>
+/// Herramienta de migraciones: se ejecuta aparte, nunca al arrancar la app.
+/// Uso: <c>dotnet run --project tools/Erp.Migrator -- up | status [--parallelism N] [--max-attempts N]</c>, o
+/// <c>link-administrators</c> (<see cref="AdministratorLinker"/>).
+/// Aplica primero la base de plataforma (catálogo) y luego todos los shards registrados en ella.
+/// (Clase explícita en lugar de instrucciones de nivel superior: el <c>Program</c> generado chocaría con el de Erp.Api
+/// en los proyectos de prueba que referencian ambos.)
+/// </summary>
+internal static class MigratorProgram
 {
-    ContentRootPath = AppContext.BaseDirectory,
-});
-builder.Services.AddModules(builder.Configuration, ModuleDiscovery.Discover(AppContext.BaseDirectory));
+    private const string LinkAdministrators = "link-administrators";
 
-using var host = builder.Build();
-using var scope = host.Services.CreateScope();
-using var cancellation = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) =>
-{
-    e.Cancel = true;
-    cancellation.Cancel();
-};
-
-foreach (var database in scope.ServiceProvider.GetServices<IModuleDatabase>().OrderBy(d => d.Schema, StringComparer.Ordinal))
-{
-    var pending = await database.GetPendingMigrationsAsync(cancellation.Token);
-    Console.WriteLine($"[{database.Schema}] migraciones pendientes: {pending.Count}");
-    foreach (var migration in pending)
+    public static async Task<int> Main(string[] args)
     {
-        Console.WriteLine($"  - {migration}");
-    }
+        if (args.Length == 0 || args[0] is not ("up" or "status" or LinkAdministrators))
+        {
+            Console.WriteLine("Uso: Erp.Migrator up | status [--parallelism N] [--max-attempts N] | link-administrators");
+            return args.Length == 0 || args[0] is "help" or "--help" ? 0 : 1;
+        }
 
-    if (command == "up" && pending.Count > 0)
-    {
-        await database.MigrateAsync(cancellation.Token);
-        Console.WriteLine($"[{database.Schema}] aplicadas.");
+        var command = args[0] == "up" ? MigrationCommand.Up : MigrationCommand.Status;
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+
+        // --parallelism / --max-attempts sobrescriben Migrator:Parallelism / Migrator:MaxAttempts.
+        builder.Configuration.AddCommandLine(args[1..], new Dictionary<string, string>
+        {
+            ["--parallelism"] = $"{MigratorSettings.SectionName}:{nameof(MigratorSettings.Parallelism)}",
+            ["--max-attempts"] = $"{MigratorSettings.SectionName}:{nameof(MigratorSettings.MaxAttempts)}",
+        });
+        builder.Services.AddModules(builder.Configuration, ModuleDiscovery.Discover(AppContext.BaseDirectory));
+        builder.Services.AddErpMigrator(builder.Configuration);
+
+        using var host = builder.Build();
+        using var cancellation = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            cancellation.Cancel();
+        };
+
+        if (args[0] == LinkAdministrators)
+        {
+            var results = await host.Services.GetRequiredService<AdministratorLinker>().RunAsync(cancellation.Token);
+            return AdministratorLinker.Write(results, Console.Out) ? 0 : 1;
+        }
+
+        var report = await host.Services.GetRequiredService<MigrationRunner>().RunAsync(command, cancellation.Token);
+        MigrationReportWriter.Write(report, Console.Out);
+        if (!report.Succeeded)
+        {
+            return 1;
+        }
+
+        if (command == MigrationCommand.Up &&
+            await host.Services.GetRequiredService<DevelopmentTenantSeeder>().SeedAsync(cancellation.Token))
+        {
+            Console.WriteLine("Tenant de desarrollo y su administrador: listos.");
+        }
+
+        return 0;
     }
 }
-
-return 0;

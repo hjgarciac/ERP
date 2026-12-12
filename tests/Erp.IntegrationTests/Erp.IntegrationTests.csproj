@@ -6,11 +6,17 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Dapper" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Platform\Erp.Modules.Platform\Erp.Modules.Platform.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Erp.BuildingBlocks.Messaging\Erp.BuildingBlocks.Messaging.csproj" />
     <ProjectReference Include="..\..\src\Host\Erp.Api\Erp.Api.csproj" />
+    <ProjectReference Include="..\..\tools\Erp.Migrator\Erp.Migrator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

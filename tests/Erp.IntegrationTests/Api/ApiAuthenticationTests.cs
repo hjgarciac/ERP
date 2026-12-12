@@ -3,7 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Hosting.Authentication;
+using Erp.BuildingBlocks.Tenancy;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Erp.IntegrationTests.Api;
@@ -102,7 +104,7 @@ public sealed class ApiAuthenticationTests(ApiFactory factory) : IClassFixture<A
         using var response = await GetMeAsync(token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await ReadProblemCodeAsync(response)).ShouldBe(AuthenticationExtensions.ForbiddenCode);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.MissingCode);
     }
 
     [Fact]
@@ -114,6 +116,66 @@ public sealed class ApiAuthenticationTests(ApiFactory factory) : IClassFixture<A
         using var response = await GetMeAsync(token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.MissingCode);
+    }
+
+    [Fact]
+    public async Task Token_for_a_tenant_missing_from_the_catalog_returns_403_tenant_not_found()
+    {
+        var tenant = Guid.CreateVersion7();
+        factory.Tenants.MarkNotFound(tenant);
+
+        using var response = await GetMeAsync(ApiFactory.CreateToken(Guid.CreateVersion7(), tenant));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.NotFoundCode);
+    }
+
+    [Fact]
+    public async Task Token_for_a_suspended_tenant_returns_403_tenant_inactive()
+    {
+        var tenant = Guid.CreateVersion7();
+        factory.Tenants.MarkInactive(tenant);
+
+        using var response = await GetMeAsync(ApiFactory.CreateToken(Guid.CreateVersion7(), tenant));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe(TenantResolutionException.InactiveCode);
+    }
+
+    [Fact]
+    public async Task Token_of_someone_without_a_record_in_the_tenant_returns_403_not_registered()
+    {
+        var user = Guid.CreateVersion7();
+        factory.Users.MarkNotRegistered(user);
+
+        using var response = await GetMeAsync(ApiFactory.CreateToken(user, Guid.CreateVersion7()));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe("user.not_registered");
+    }
+
+    [Fact]
+    public async Task Valid_token_of_a_blocked_user_returns_403_blocked_and_is_logged()
+    {
+        var user = Guid.CreateVersion7();
+        factory.Users.MarkBlocked(user);
+
+        using var response = await GetMeAsync(ApiFactory.CreateToken(user, Guid.CreateVersion7()));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ReadProblemCodeAsync(response)).ShouldBe("user.blocked");
+        factory.SecurityLog.Events.ShouldContain(e => e.Code == SecurityEventCodes.UserRejected && e.UserId == user);
+    }
+
+    [Fact]
+    public async Task Token_issued_for_longer_than_allowed_returns_401()
+    {
+        // Firmado por el emisor correcto, pero vigente una hora: un bloqueo o cambio de rol tardaría demasiado en notarse.
+        using var response = await GetMeAsync(
+            ApiFactory.CreateToken(Guid.CreateVersion7(), Guid.CreateVersion7(), lifetime: TimeSpan.FromHours(1)));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -136,8 +198,8 @@ public sealed class ApiAuthenticationTests(ApiFactory factory) : IClassFixture<A
         var meA = await GetIdentityAsync(client, ApiFactory.CreateToken(userA, tenantA));
         var meB = await GetIdentityAsync(client, ApiFactory.CreateToken(userB, tenantB));
 
-        meA.ShouldBe(new CurrentIdentity(userA, tenantA, "usuario.prueba"));
-        meB.ShouldBe(new CurrentIdentity(userB, tenantB, "usuario.prueba"));
+        (meA.UserId, meA.TenantId, meA.Username).ShouldBe((userA, tenantA, "usuario.prueba"));
+        (meB.UserId, meB.TenantId, meB.Username).ShouldBe((userB, tenantB, "usuario.prueba"));
     }
 
     [Fact]

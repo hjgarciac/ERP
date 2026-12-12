@@ -1,0 +1,37 @@
+using Erp.BuildingBlocks.Modules;
+using Erp.Migrator;
+using Erp.Modules.Catalog;
+using Erp.Modules.Identity;
+using Erp.Modules.Platform;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Erp.IntegrationTests.Support;
+
+/// <summary>Contenedores de DI como los de los hosts (módulos reales), con configuración en memoria.</summary>
+internal static class ErpServices
+{
+    public static IConfiguration Configuration(IDictionary<string, string?> values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+
+    /// <summary>Servicios de aplicación (Api/Worker) sin HTTP: módulos, tenancy y catálogo.</summary>
+    public static ServiceCollection Application(IConfiguration configuration, IDataProtectionProvider dataProtection)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(configuration);
+        services.AddModules(configuration, [new CatalogModule(), new IdentityModule(), new PlatformModule()]);
+        // Mismas claves que quien cifró las cadenas de conexión de los shards.
+        services.AddSingleton(dataProtection);
+        return services;
+    }
+
+    /// <summary>Servicios de tools/Erp.Migrator.</summary>
+    public static ServiceProvider Migrator(IConfiguration configuration, IDataProtectionProvider dataProtection)
+    {
+        var services = Application(configuration, dataProtection);
+        services.AddErpMigrator(configuration);
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+    }
+}

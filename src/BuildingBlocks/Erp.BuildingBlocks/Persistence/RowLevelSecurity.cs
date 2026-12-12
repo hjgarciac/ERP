@@ -11,21 +11,30 @@ public static class RowLevelSecurity
     public const string PolicyName = "tenant_isolation";
 
     /// <summary>
-    /// Activa y fuerza RLS (también para el dueño de la tabla) con una política que solo deja ver y escribir
-    /// filas del tenant de la sesión. Los superusuarios de PostgreSQL ignoran RLS: la app no debe usar uno.
+    /// Tenant de la sesión como <c>uuid</c>. Es <c>current_setting('app.tenant_id')::uuid</c> en versión cerrada por
+    /// defecto: si la variable no existe o está vacía da NULL (ninguna fila cumple) en lugar de un error o de un
+    /// <c>''::uuid</c> inválido. Así una consulta sin tenant devuelve cero filas.
+    /// </summary>
+    public const string TenantExpression = $"nullif(current_setting('{TenantSetting}', true), '')::uuid";
+
+    /// <summary>
+    /// Activa y fuerza RLS (también para el dueño de la tabla) con una política <c>USING</c> + <c>WITH CHECK</c> que
+    /// solo deja ver y escribir filas del tenant de la sesión. Idempotente. Toda tabla con <c>tenant_id</c> debe
+    /// llamarla en la migración que la crea (lo verifican las pruebas de arquitectura y de integración).
+    /// Los superusuarios y roles con BYPASSRLS ignoran RLS: la app no debe usar uno.
     /// </summary>
     public static void EnableTenantRowLevelSecurity(this MigrationBuilder migrationBuilder, string schema, string table)
     {
         ArgumentNullException.ThrowIfNull(migrationBuilder);
         var qualified = Qualify(schema, table);
-        const string tenantExpression = $"nullif(current_setting('{TenantSetting}', true), '')::uuid";
 
         migrationBuilder.Sql($"ALTER TABLE {qualified} ENABLE ROW LEVEL SECURITY;");
         migrationBuilder.Sql($"ALTER TABLE {qualified} FORCE ROW LEVEL SECURITY;");
+        migrationBuilder.Sql($"DROP POLICY IF EXISTS {PolicyName} ON {qualified};");
         migrationBuilder.Sql(
             $"CREATE POLICY {PolicyName} ON {qualified} " +
-            $"USING (tenant_id = {tenantExpression}) " +
-            $"WITH CHECK (tenant_id = {tenantExpression});");
+            $"USING (tenant_id = {TenantExpression}) " +
+            $"WITH CHECK (tenant_id = {TenantExpression});");
     }
 
     public static void DisableTenantRowLevelSecurity(this MigrationBuilder migrationBuilder, string schema, string table)

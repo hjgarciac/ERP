@@ -25,6 +25,9 @@ public static class ObservabilityExtensions
     /// <summary>Fuente de trazas y medidor que publica Npgsql (sin paquete adicional).</summary>
     private const string NpgsqlInstrumentationName = "Npgsql";
 
+    /// <summary>Fuente de trazas y medidor de Wolverine (envío, recepción y ejecución de mensajes).</summary>
+    private const string WolverineInstrumentationName = "Wolverine";
+
     /// <summary>Trazas, métricas y logs con OpenTelemetry, exportados por OTLP cuando hay endpoint configurado.</summary>
     public static TBuilder AddErpObservability<TBuilder>(this TBuilder builder, string defaultServiceName)
         where TBuilder : IHostApplicationBuilder
@@ -49,7 +52,8 @@ public static class ObservabilityExtensions
             .WithTracing(tracing => tracing
                 .AddAspNetCoreInstrumentation(options => options.Filter = IsNotHealthProbe)
                 .AddHttpClientInstrumentation()
-                .AddSource(NpgsqlInstrumentationName))
+                .AddSource(NpgsqlInstrumentationName)
+                .AddSource(WolverineInstrumentationName))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()

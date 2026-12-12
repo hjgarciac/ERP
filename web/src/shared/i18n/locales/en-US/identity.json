@@ -1,0 +1,81 @@
+{
+  "fields": {
+    "name": "Name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "role": "Role",
+    "administrator": "Administrator",
+    "status": "Status",
+    "language": "Language",
+    "timeZone": "Time zone",
+    "invitationSentAt": "Invitation sent",
+    "activatedAt": "First sign-in",
+    "blockedAt": "Blocked since"
+  },
+  "users": {
+    "title": "Users",
+    "description": "People with access to this organization.",
+    "back": "Back to users",
+    "data": "User details",
+    "member": "User",
+    "exportFileName": "users",
+    "status": { "invited": "Invited", "active": "Active", "blocked": "Blocked" }
+  },
+  "invite": {
+    "title": "Invite user",
+    "description": "They will get an email with a link to create their password and sign in.",
+    "administratorHelp": "Can invite, block and change the security policy.",
+    "submit": "Send invitation",
+    "sending": "Sending…",
+    "sent": "The invitation to {{email}} is on its way."
+  },
+  "actions": {
+    "resend": "Resend invitation",
+    "activate": "Activate",
+    "block": "Block",
+    "blockTitle": "Block {{name}}?",
+    "blockDescription": "They will lose access immediately and all their sessions will be closed. You can activate them again at any time.",
+    "done": {
+      "block": "{{name}} is now blocked.",
+      "activate": "{{name}} can sign in again.",
+      "invitation": "Another invitation to {{name}} is on its way."
+    }
+  },
+  "sync": {
+    "pending": "Updating the sign-in account…",
+    "failed": "The sign-in account could not be updated. {{reason}}"
+  },
+  "sessions": {
+    "title": "Active sessions",
+    "mine": "My sessions",
+    "mineDescription": "Devices where your account is open. Close any you don't recognize and change your password.",
+    "address": "IP address",
+    "unknownAddress": "Unknown",
+    "startedAt": "Started",
+    "lastAccessAt": "Last activity",
+    "actions": "Actions",
+    "current": "This session",
+    "empty": "There are no active sessions.",
+    "revoke": "Close",
+    "revokeLabel": "Close the session from {{address}} started on {{date}}",
+    "revokeAll": "Close all sessions",
+    "revokeOthers": "Close the other sessions",
+    "revokeAllDescription": "Those devices will have to sign in again within minutes, when their current access expires.",
+    "revoked": "Session closed.",
+    "revokedAll": "Sessions closed."
+  },
+  "security": {
+    "title": "Security",
+    "description": "Access rules for every user in the organization.",
+    "mfaRequired": "Require two-step verification",
+    "mfaHelp": "Anyone without it will have to set it up with an authenticator app the next time they sign in. Open sessions are not interrupted.",
+    "saved": "Security policy saved."
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Your language and time zone apply in any browser you sign in to.",
+    "timeZoneHelp": "Current time in that zone: {{now}}",
+    "saved": "Profile saved."
+  }
+}

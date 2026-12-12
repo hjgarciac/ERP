@@ -10,6 +10,8 @@
   "rememberMe": false,
   "bruteForceProtected": true,
   "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
   "internationalizationEnabled": true,
@@ -18,11 +20,72 @@
     "en"
   ],
   "defaultLocale": "es",
+  "localizationTexts": {
+    "es": {
+      "executeActionsSubject": "Te invitaron al ERP",
+      "executeActionsBody": "Te crearon una cuenta en {2}. Abre este enlace para completar tu registro ({3}):\n\n{0}\n\nEl enlace vence en {4}.\n\nSi no esperabas esta invitación, ignora este mensaje.",
+      "executeActionsBodyHtml": "<p>Te crearon una cuenta en {2}. Completa tu registro: {3}.</p><p><a href=\"{0}\">Completar registro</a></p><p>El enlace vence en {4}.</p><p>Si no esperabas esta invitación, ignora este mensaje.</p>"
+    },
+    "en": {
+      "executeActionsSubject": "You have been invited to the ERP",
+      "executeActionsBody": "An account was created for you in {2}. Open this link to complete your registration ({3}):\n\n{0}\n\nThe link expires in {4}.\n\nIf you were not expecting this invitation, ignore this message.",
+      "executeActionsBodyHtml": "<p>An account was created for you in {2}. Complete your registration: {3}.</p><p><a href=\"{0}\">Complete registration</a></p><p>The link expires in {4}.</p><p>If you were not expecting this invitation, ignore this message.</p>"
+    }
+  },
+  "smtpServer": {
+    "host": "${KEYCLOAK_SMTP_HOST}",
+    "port": "${KEYCLOAK_SMTP_PORT}",
+    "from": "${KEYCLOAK_SMTP_FROM}",
+    "fromDisplayName": "ERP",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "LOGOUT",
+    "UPDATE_CREDENTIAL",
+    "UPDATE_CREDENTIAL_ERROR",
+    "REMOVE_CREDENTIAL",
+    "UPDATE_PASSWORD",
+    "UPDATE_PASSWORD_ERROR",
+    "UPDATE_TOTP",
+    "REMOVE_TOTP",
+    "USER_DISABLED_BY_TEMPORARY_LOCKOUT",
+    "USER_DISABLED_BY_PERMANENT_LOCKOUT"
+  ],
+  "requiredActions": [
+    {"alias": "TERMS_AND_CONDITIONS", "name": "Terms and Conditions", "providerId": "TERMS_AND_CONDITIONS", "enabled": false, "defaultAction": false, "priority": 20, "config": {}},
+    {"alias": "UPDATE_PROFILE", "name": "Update Profile", "providerId": "UPDATE_PROFILE", "enabled": true, "defaultAction": false, "priority": 40, "config": {}},
+    {"alias": "VERIFY_EMAIL", "name": "Verify Email", "providerId": "VERIFY_EMAIL", "enabled": true, "defaultAction": false, "priority": 50, "config": {}},
+    {"alias": "CONFIGURE_TOTP", "name": "Configure OTP", "providerId": "CONFIGURE_TOTP", "enabled": true, "defaultAction": false, "priority": 54, "config": {}},
+    {"alias": "UPDATE_PASSWORD", "name": "Update Password", "providerId": "UPDATE_PASSWORD", "enabled": true, "defaultAction": false, "priority": 57, "config": {}},
+    {"alias": "delete_account", "name": "Delete Account", "providerId": "delete_account", "enabled": false, "defaultAction": false, "priority": 60, "config": {}},
+    {"alias": "UPDATE_EMAIL", "name": "Update Email", "providerId": "UPDATE_EMAIL", "enabled": true, "defaultAction": false, "priority": 70, "config": {"verifyEmail": "true"}},
+    {"alias": "webauthn-register", "name": "Webauthn Register", "providerId": "webauthn-register", "enabled": true, "defaultAction": false, "priority": 80, "config": {}},
+    {"alias": "webauthn-register-passwordless", "name": "Webauthn Register Passwordless", "providerId": "webauthn-register-passwordless", "enabled": true, "defaultAction": false, "priority": 90, "config": {}},
+    {"alias": "VERIFY_PROFILE", "name": "Verify Profile", "providerId": "VERIFY_PROFILE", "enabled": true, "defaultAction": false, "priority": 100, "config": {}},
+    {"alias": "delete_credential", "name": "Delete Credential", "providerId": "delete_credential", "enabled": true, "defaultAction": false, "priority": 110, "config": {}},
+    {"alias": "idp_link", "name": "Linking Identity Provider", "providerId": "idp_link", "enabled": true, "defaultAction": false, "priority": 120, "config": {}},
+    {"alias": "CONFIGURE_RECOVERY_AUTHN_CODES", "name": "Recovery Authentication Codes", "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES", "enabled": true, "defaultAction": false, "priority": 130, "config": {}},
+    {"alias": "update_user_locale", "name": "Update User Locale", "providerId": "update_user_locale", "enabled": true, "defaultAction": false, "priority": 1000, "config": {}}
+  ],
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
   "otpPolicyLookAheadWindow": 1,
+  "roles": {
+    "realm": [
+      {
+        "name": "platform-superadmin",
+        "description": "Operador de la plataforma: endpoints /api/v1/platform (p. ej. alta de tenants de prueba). Sin tenant."
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "erp-web",
@@ -92,11 +155,30 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
     }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "erp-api",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-events"
+        ]
+      }
+    ]
+  },
   "users": [
     {
+      "id": "0193f3a0-0000-7000-8000-000000000002",
       "username": "dev",
       "email": "dev@example.com",
       "firstName": "Dev",
@@ -116,6 +198,38 @@
         }
       ],
       "requiredActions": []
+    },
+    {
+      "username": "platform-admin",
+      "email": "platform-admin@example.com",
+      "firstName": "Plataforma",
+      "lastName": "Local",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": [
+        "platform-superadmin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_DEV_SUPERADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "service-account-erp-api",
+      "enabled": true,
+      "serviceAccountClientId": "erp-api",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-events"
+        ]
+      }
     }
   ],
   "components": {

@@ -1,13 +1,19 @@
 using System.Security.Cryptography;
+using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Tenancy;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Wolverine;
 
 namespace Erp.IntegrationTests.Api;
 
@@ -22,6 +28,15 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     private static readonly RSA Rsa = RSA.Create(2048);
 
+    /// <summary>Tenants conocidos por la Api de prueba: por defecto todos activos.</summary>
+    public InMemoryTenantCatalog Tenants { get; } = new();
+
+    /// <summary>Eventos de seguridad registrados por la Api (en memoria: estas pruebas no tienen base).</summary>
+    public InMemorySecurityLog SecurityLog { get; } = new();
+
+    /// <summary>Usuarios del tenant: por defecto todo token es de alguien registrado y sin bloquear.</summary>
+    public InMemoryTenantUsers Users { get; } = new();
+
     public static RsaSecurityKey SigningKey { get; } = new(Rsa) { KeyId = "test-signing-key" };
 
     /// <summary>Access token como los de Keycloak para el usuario y tenant dados.</summary>
@@ -33,12 +48,14 @@ public class ApiFactory : WebApplicationFactory<Program>
         SecurityKey? signingKey = null,
         bool withSignature = true,
         TimeSpan? expiresIn = null,
+        TimeSpan? lifetime = null,
         IDictionary<string, object>? extraClaims = null)
     {
         var now = DateTime.UtcNow;
-        var expires = now + (expiresIn ?? TimeSpan.FromMinutes(5));
-        // Un token ya vencido también se emitió en el pasado.
-        var issuedAt = expires - TimeSpan.FromMinutes(10) < now ? expires - TimeSpan.FromMinutes(10) : now;
+        // Emitido hace un momento (o, si ya venció, en el pasado), con la vigencia total indicada.
+        var validFor = lifetime ?? TimeSpan.FromMinutes(10);
+        var expires = now + (expiresIn ?? (lifetime ?? TimeSpan.FromMinutes(5)));
+        var issuedAt = expires - validFor;
         var claims = new Dictionary<string, object>(extraClaims ?? new Dictionary<string, object>());
         if (userId is { } sub)
         {
@@ -86,6 +103,17 @@ public class ApiFactory : WebApplicationFactory<Program>
                 configuration.SigningKeys.Add(SigningKey);
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
             });
+            // Catálogo de tenants en memoria (sin base de plataforma) y claves de Data Protection solo en memoria.
+            services.RemoveAll<ITenantShardResolver>();
+            services.AddSingleton<ITenantShardResolver>(Tenants);
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.RemoveAll<ITenantUserResolver>();
+            services.AddSingleton<ITenantUserResolver>(Users);
+            services.RemoveAll<ISecurityLog>();
+            services.AddSingleton<ISecurityLog>(SecurityLog);
+            // Mensajería sin PostgreSQL ni RabbitMQ; el outbox real se prueba en Messaging/.
+            services.DisableAllWolverineMessagePersistence();
+            services.DisableAllExternalWolverineTransports();
             ConfigureTestServices(services);
         });
     }
@@ -94,4 +122,53 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected virtual void ConfigureTestServices(IServiceCollection services)
     {
     }
+}
+
+/// <summary>Sustituto de las fichas de usuario (módulo de identidad) para las pruebas de Api sin base de datos.</summary>
+public sealed class InMemoryTenantUsers : ITenantUserResolver
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, TenantUserResolution> _overrides = new();
+
+    public void MarkNotRegistered(Guid subject) => _overrides[subject] = TenantUserResolution.NotRegistered;
+
+    public void MarkBlocked(Guid subject) => _overrides[subject] = TenantUserResolution.Blocked;
+
+    public Task<TenantUserResolution> ResolveAsync(TokenIdentity identity, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return Task.FromResult(_overrides.TryGetValue(identity.Subject, out var resolution)
+            ? resolution
+            : TenantUserResolution.Allowed(new TenantUser(
+                identity.Subject, identity.Subject, "usuario@example.test", "Usuario Prueba", "es-CO", "America/Bogota", IsAdministrator: false)));
+    }
+}
+
+public sealed class InMemorySecurityLog : ISecurityLog
+{
+    public System.Collections.Concurrent.ConcurrentQueue<SecurityEvent> Events { get; } = new();
+
+    public Task WriteAsync(SecurityEvent securityEvent)
+    {
+        Events.Enqueue(securityEvent);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Sustituto del catálogo de tenants para las pruebas de Api sin base de datos: todo tenant es activo (sobre un shard
+/// inexistente que estas pruebas no abren) salvo los marcados como inexistentes o inactivos.
+/// </summary>
+public sealed class InMemoryTenantCatalog : ITenantShardResolver
+{
+    private static readonly TenantShard UnusedShard =
+        new("test_shard", "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused", TenantDatabaseKind.Shared);
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, TenantResolution> _overrides = new();
+
+    public void MarkNotFound(Guid tenantId) => _overrides[tenantId] = TenantResolution.NotFound;
+
+    public void MarkInactive(Guid tenantId) => _overrides[tenantId] = TenantResolution.Inactive;
+
+    public ValueTask<TenantResolution> ResolveAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(_overrides.TryGetValue(tenantId, out var resolution) ? resolution : TenantResolution.Active(UnusedShard));
 }

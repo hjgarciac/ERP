@@ -9,6 +9,8 @@
 *.rsuser
 *.nupkg
 *.snupkg
+# Código que Wolverine genera al ejecutar los hosts
+src/Host/*/Internal/Generated/
 artifacts/
 TestResults/
 coverage/
@@ -57,3 +59,6 @@ desktop.ini
 *.pfx
 *.p12
 *.key
+
+# Configuración local de Claude Code (launch.json del panel del navegador, ajustes personales)
+.claude/

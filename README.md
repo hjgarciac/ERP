@@ -45,7 +45,7 @@ Las reglas de arquitectura y de modelado están en [CLAUDE.md](CLAUDE.md).
 
 ### 1. Infraestructura local (Docker)
 
-PostgreSQL 17, Redis, RabbitMQ, Keycloak y observabilidad (Grafana + Prometheus + Loki + Tempo).
+PostgreSQL 17, Redis, RabbitMQ, Keycloak, Mailpit y observabilidad (Grafana + Prometheus + Loki + Tempo).
 Los scripts crean `deploy/local/.env` desde `.env.example` si no existe y esperan a que todo esté *healthy*.
 
 ```powershell
@@ -73,6 +73,17 @@ Se aplican con el rol `erp_migrator` (dueño de los esquemas), nunca al arrancar
 ```bash
 dotnet run --project tools/Erp.Migrator -- up      # o: -- status
 ```
+
+En Development crea además el tenant de desarrollo con el usuario `dev` como administrador.
+
+Si hay tenants creados antes de que existieran las fichas de usuario, su administrador recibe 403. Una sola vez, con
+`Identity:KeycloakAdmin` configurado:
+
+```bash
+dotnet run --project tools/Erp.Migrator -- link-administrators
+```
+
+Registra la única cuenta habilitada de cada tenant sin usuarios. Si hay varias no elige: lo indica y termina con error.
 
 ### 3. Backend
 
@@ -109,9 +120,13 @@ del plan del tenant (403 `auth.plan_feature_disabled`), permiso concedido al usu
 (403 `auth.permission_denied`) y alcance de datos (403 `auth.scope_denied`). Un permiso concedido solo sobre una
 empresa, sucursal o almacén no abre endpoints sin alcance. **La Api no arranca** si un endpoint de `/api` no exige
 permiso ni declara `.AllowWithoutPermission("motivo")`, si exige un permiso no declarado o si su alcance apunta a
-un parámetro de ruta inexistente. Las asignaciones (roles, plan) las aportará el módulo de plataforma registrando
-`IPermissionResolver` e `IPlanEntitlements`; **mientras no exista, se niega todo** (todo endpoint con permiso
-responde 403).
+un parámetro de ruta inexistente. **Provisional hasta que existan roles (P08) y planes (P09)**, el módulo Identity concede al
+administrador del tenant los permisos `identity.*` y habilita solo esa funcionalidad; el resto se niega.
+
+**Usuarios.** Además del token, la Api exige que el usuario esté registrado en el tenant y no esté bloqueado (403
+`user.not_registered` / `user.blocked`). Invitar, bloquear y la política de 2FA necesitan `Erp.Worker` en marcha, que es
+quien habla con Keycloak; los correos se ven en Mailpit (http://localhost:8025). Diseño en
+[ADR-0006](docs/adr/0006-keycloak-identidad.md).
 
 **Configuración.** `appsettings.json` → `appsettings.Development.json` (valores locales que coinciden con
 `deploy/local/.env.example`) → variables de entorno, que tienen prioridad:
@@ -122,19 +137,32 @@ responde 403).
 | `ConnectionStrings:Erp` | `ConnectionStrings__Erp` | Base `erp_shard_01` (tenants), rol `erp_app`; en el Migrator, rol `erp_migrator` |
 | `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | `localhost:6379,password=...` |
 | `ConnectionStrings:RabbitMq` | `ConnectionStrings__RabbitMq` | `amqp://usuario:clave@localhost:5672/erp` |
+| `Messaging:RetryCooldowns`, `Messaging:ScheduledRetries` | `Messaging__RetryCooldowns__0`, ... | Esperas entre reintentos de un mensaje; opcionales |
+| `PartitionMaintenance:MonthsAhead`, `:Interval` | `PartitionMaintenance__MonthsAhead`, ... | Particiones mensuales por adelantado (Erp.Worker); por defecto 3 meses, cada día |
 | `Authentication:Authority` | `Authentication__Authority` | URL del realm (emisor), p. ej. `http://localhost:8080/realms/erp` |
 | `Authentication:Audience` | `Authentication__Audience` | Audiencia esperada; por defecto `erp-api` |
 | `Authentication:RequireHttpsMetadata` | `Authentication__RequireHttpsMetadata` | `true` salvo en desarrollo local |
+| `Authentication:MaxAccessTokenLifetime` | `Authentication__MaxAccessTokenLifetime` | Vida máxima aceptada de un token; por defecto 15 minutos |
+| `Identity:KeycloakAdmin:*` | `Identity__KeycloakAdmin__BaseUrl`, ... | Cuenta de servicio para administrar usuarios |
+| `Identity:Invitations:WebUrl`, `:LifespanHours` | `Identity__Invitations__WebUrl`, ... | A dónde vuelve el invitado y cuánto vale el enlace (48 h) |
+| `Identity:EventImport:Enabled`, `:IntervalSeconds` | `Identity__EventImport__Enabled`, ... | Copia de eventos de Keycloak; solo en Erp.Worker, cada 15 s |
+| `Identity:UserCacheSeconds` | `Identity__UserCacheSeconds` | Lo máximo que la Api tarda en notar un bloqueo; 10 s |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
 | `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |
 
-### 4. Frontend — pendiente
+### 4. Frontend
+
+Con Keycloak arriba (paso 1) y, opcionalmente, la Api (paso 3):
 
 ```bash
 cd web
 npm install
-npm run dev
+npm run dev        # http://localhost:5173 — usuario "dev", contraseña KEYCLOAK_DEV_USER_PASSWORD de deploy/local/.env
 ```
+
+`npm run lint | typecheck | test | e2e` y `npm run gen:api` (cliente tipado desde el OpenAPI de la Api, versionado en
+`src/Host/Erp.Api/openapi/Erp.Api.json`; en Development la Api lo publica en `/openapi/v1.json`). Detalles,
+estructura, atajos y decisiones en [web/README.md](web/README.md).
 
 > Si el repositorio está en una carpeta sincronizada (Google Drive, OneDrive…) y el build falla con
 > `MSB4018` por un archivo bloqueado en `bin/`, excluye `bin/` y `obj/` de la sincronización o compila con

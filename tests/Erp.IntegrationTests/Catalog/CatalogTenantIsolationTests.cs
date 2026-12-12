@@ -146,7 +146,7 @@ public sealed class CatalogTenantIsolationTests(PostgresFixture fixture)
     {
         await using var scope = fixture.CreateScope(Guid.CreateVersion7());
         var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
-        db.Products.Add(CatalogTestData.NewProduct(Guid.CreateVersion7()));
+        db.Products.Add(CatalogTestData.NewProductOfTenant(Guid.CreateVersion7()));
 
         await Should.ThrowAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }

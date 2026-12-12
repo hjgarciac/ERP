@@ -1,6 +1,6 @@
 namespace Erp.BuildingBlocks.Persistence;
 
-/// <summary>Columnas de auditoría que <see cref="ModuleDbContext"/> agrega a toda tabla como propiedades sombra.</summary>
+/// <summary>Columnas de auditoría que <see cref="ModuleDbContext"/> agrega a toda tabla como propiedades sombra; las llena la auditoría.</summary>
 public static class AuditColumns
 {
     public const string CreatedAt = "created_at";

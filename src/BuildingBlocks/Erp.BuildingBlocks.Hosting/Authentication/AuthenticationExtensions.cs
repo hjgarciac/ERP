@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Hosting.Authorization;
+using Erp.BuildingBlocks.Hosting.Errors;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Tenancy;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Erp.BuildingBlocks.Hosting.Authentication;
@@ -49,8 +51,8 @@ public static class AuthenticationExtensions
 
         services.AddOptions<KeycloakOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
         services.AddHttpContextAccessor();
-        services.RemoveAll<ITenantContext>();
-        services.AddScoped<ITenantContext, ClaimsTenantContext>();
+        // El tenant lo fija TenantResolutionMiddleware (UseErpTenantResolution) desde el claim, validado en el catálogo.
+        services.AddErpTenancy(configuration);
         services.RemoveAll<ICurrentUser>();
         services.AddScoped<ICurrentUser, ClaimsCurrentUser>();
 
@@ -79,6 +81,15 @@ public static class AuthenticationExtensions
                 };
                 jwt.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = context =>
+                    {
+                        if (context.SecurityToken is not JsonWebToken token || !HasShortLifetime(token, keycloak.MaxAccessTokenLifetime))
+                        {
+                            context.Fail("El access token no declara emisión o dura más de lo permitido.");
+                        }
+
+                        return Task.CompletedTask;
+                    },
                     OnChallenge = WriteUnauthorizedAsync,
                     OnForbidden = context => ErpProblems.WriteAsync(
                         context.HttpContext,
@@ -94,7 +105,15 @@ public static class AuthenticationExtensions
                 ErpClaims.ReadGuid(context.User, ErpClaims.Subject) is not null &&
                 ErpClaims.ReadGuid(context.User, ErpClaims.TenantId) is not null)
             .Build();
+        // Operadores de la plataforma: rol de realm, sin exigir tenant (los endpoints declaran AllowWithoutTenant).
+        var platformSuperAdmin = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context =>
+                ErpClaims.ReadGuid(context.User, ErpClaims.Subject) is not null &&
+                ErpClaims.HasRealmRole(context.User, PlatformPolicies.SuperAdminRole))
+            .Build();
         services.AddAuthorizationBuilder()
+            .AddPolicy(PlatformPolicies.SuperAdmin, platformSuperAdmin)
             .AddPolicy(TenantUserPolicy, tenantUser)
             .SetDefaultPolicy(tenantUser)
             .SetFallbackPolicy(tenantUser);
@@ -103,6 +122,7 @@ public static class AuthenticationExtensions
         // módulo de plataforma registrando IPermissionResolver/IPlanEntitlements; mientras tanto se niega todo.
         services.TryAddSingleton<PermissionCatalog>();
         services.TryAddScoped<IPermissionResolver, FailClosedAccess>();
+        services.TryAddScoped<ITenantUserResolver, FailClosedAccess>();
         services.TryAddScoped<IPlanEntitlements, FailClosedAccess>();
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
         services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
@@ -126,15 +146,41 @@ public static class AuthenticationExtensions
     /// </summary>
     public static IEndpointRouteBuilder MapErpIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/me", (HttpContext http, ICurrentUser user, ITenantContext tenant) => Results.Ok(new CurrentIdentity(
-                user.UserId,
-                tenant.TenantId ?? throw new InvalidOperationException("La política exige tenant_id."),
-                http.User.Identity?.Name)))
+        // TypedResults: el tipo de respuesta queda en la metadata y el documento OpenAPI lo describe.
+        endpoints.MapGet("/api/v1/me", async (
+                HttpContext http, ICurrentUser current, ITenantContext tenant, IUserContext context,
+                PermissionCatalog catalog, IPermissionResolver permissions, IPlanEntitlements plans) =>
+                TypedResults.Ok(await DescribeAsync(http, current, tenant, context, catalog, permissions, plans)))
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .RequireAuthorization(TenantUserPolicy)
             .AllowWithoutPermission("Identidad del propio usuario: no expone datos de negocio.")
             .WithTags("Identity")
             .WithName("GetCurrentIdentity");
         return endpoints;
+    }
+
+    private static bool HasShortLifetime(JsonWebToken token, TimeSpan maximum) =>
+        token.IssuedAt != DateTime.MinValue && token.ValidTo - token.IssuedAt <= maximum;
+
+    private static async Task<CurrentIdentity> DescribeAsync(
+        HttpContext http, ICurrentUser current, ITenantContext tenant, IUserContext context,
+        PermissionCatalog catalog, IPermissionResolver permissions, IPlanEntitlements plans)
+    {
+        var tenantId = tenant.TenantId ?? throw new InvalidOperationException("La política exige tenant_id.");
+        var user = context.User ?? throw new InvalidOperationException("El middleware de acceso exige un usuario registrado.");
+        var usable = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var grant in await permissions.GetGrantsAsync(tenantId, current.UserId, http.RequestAborted))
+        {
+            if (catalog.TryGet(grant.Permission, out var definition) &&
+                await plans.HasFeatureAsync(tenantId, definition.PlanFeature, http.RequestAborted))
+            {
+                usable.Add(grant.Permission);
+            }
+        }
+
+        return new CurrentIdentity(
+            current.UserId, tenantId, http.User.Identity?.Name, user.Email, user.DisplayName, user.Language, user.TimeZone, [.. usable]);
     }
 
     private static async Task WriteUnauthorizedAsync(JwtBearerChallengeContext context)
@@ -160,5 +206,16 @@ public static class AuthenticationExtensions
     }
 }
 
-/// <summary>Respuesta de <c>GET /api/v1/me</c>.</summary>
-public sealed record CurrentIdentity(Guid UserId, Guid TenantId, string? Username);
+/// <summary>
+/// Respuesta de <c>GET /api/v1/me</c>. <paramref name="Permissions"/> sirve a la UI para ocultar lo que no se puede usar; la
+/// Api vuelve a comprobar cada permiso en cada petición.
+/// </summary>
+public sealed record CurrentIdentity(
+    Guid UserId,
+    Guid TenantId,
+    string? Username,
+    string Email,
+    string DisplayName,
+    string Language,
+    string TimeZone,
+    IReadOnlyList<string> Permissions);
