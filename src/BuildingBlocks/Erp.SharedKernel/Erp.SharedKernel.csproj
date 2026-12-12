@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Kernel de dominio puro: sin dependencias de infraestructura (EF Core, ASP.NET). -->
+</Project>

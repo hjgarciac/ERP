@@ -1,0 +1,124 @@
+# Entorno de desarrollo local. Uso: scripts/dev.ps1 | scripts/dev.sh (o docker compose -f deploy/local/compose.yaml ...)
+# Variables: deploy/local/.env (copia de .env.example). Todos los puertos se publican solo en 127.0.0.1.
+name: ${COMPOSE_PROJECT_NAME:-erp-local}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Falta POSTGRES_SUPERUSER_PASSWORD en deploy/local/.env}
+      POSTGRES_DB: postgres
+      # Los lee postgres/init/10-roles-and-databases.sh (solo en el primer arranque, con volumen vacío).
+      ERP_MIGRATOR_PASSWORD: ${ERP_MIGRATOR_PASSWORD:?Falta ERP_MIGRATOR_PASSWORD}
+      ERP_APP_PASSWORD: ${ERP_APP_PASSWORD:?Falta ERP_APP_PASSWORD}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Por TCP: durante la inicialización el servidor temporal solo escucha en el socket Unix.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d erp_shard_01"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Falta REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    # Nombre de nodo fijo: RabbitMQ guarda sus datos por nodo; sin esto el volumen no se reutiliza.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Falta RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-erp}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    # Modo dev (HTTP, H2 en archivo). El realm se importa solo si no existe todavía.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?Falta KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Falta KEYCLOAK_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      # Marcadores ${...} usados por keycloak/realm-erp.json.
+      KEYCLOAK_ERP_API_CLIENT_SECRET: ${KEYCLOAK_ERP_API_CLIENT_SECRET:?Falta KEYCLOAK_ERP_API_CLIENT_SECRET}
+      KEYCLOAK_DEV_USER_PASSWORD: ${KEYCLOAK_DEV_USER_PASSWORD:?Falta KEYCLOAK_DEV_USER_PASSWORD}
+      KEYCLOAK_DEV_TENANT_ID: ${KEYCLOAK_DEV_TENANT_ID:?Falta KEYCLOAK_DEV_TENANT_ID}
+      KEYCLOAK_WEB_ORIGIN: ${KEYCLOAK_WEB_ORIGIN:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      # Volumen sobre /opt/keycloak/data (existe en la imagen con el dueño correcto); el realm se monta encima.
+      - keycloak-data:/opt/keycloak/data
+      - ./keycloak/realm-erp.json:/opt/keycloak/data/import/realm-erp.json:ro
+    healthcheck:
+      # La imagen no trae curl: petición HTTP mínima al puerto de gestión (9000) con /dev/tcp de bash.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Observabilidad: colector OTLP + Prometheus (métricas) + Loki (logs) + Tempo (trazas) + Grafana, en un contenedor.
+  observability:
+    image: grafana/otel-lgtm:0.42.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+      - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318"
+    volumes:
+      - observability-data:/data
+    healthcheck:
+      # run-all.sh crea /tmp/ready cuando Grafana, Prometheus, Loki, Tempo y el colector responden.
+      test: ["CMD-SHELL", "test -f /tmp/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  postgres-data:
+  redis-data:
+  rabbitmq-data:
+  keycloak-data:
+  observability-data:

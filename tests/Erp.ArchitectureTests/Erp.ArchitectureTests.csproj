@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Se referencian los hosts para que todos los ensamblados Erp.* (módulos incluidos)
+         lleguen a la carpeta de salida; las pruebas los descubren por convención de nombre. -->
+    <ProjectReference Include="..\..\src\Host\Erp.Api\Erp.Api.csproj" />
+    <ProjectReference Include="..\..\src\Host\Erp.Worker\Erp.Worker.csproj" />
+    <ProjectReference Include="..\..\tools\Erp.Migrator\Erp.Migrator.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+</Project>
