@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.Modules.Identity.Contracts.Users;
 
 namespace Erp.Migrator;
 
@@ -27,6 +28,21 @@ public sealed class MigratorSettings
 
     /// <summary>Shards que <c>up</c> registra (o actualiza) en el catálogo antes de migrar. Útil en desarrollo.</summary>
     public List<ShardSeed> Shards { get; set; } = [];
+
+    /// <summary>Solo desarrollo: tenant y administrador que <c>up</c> crea tras migrar. Vacío en los demás entornos.</summary>
+    public DevelopmentTenantSeed? DevelopmentTenant { get; set; }
+
+    public sealed class DevelopmentTenantSeed
+    {
+        public Guid Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public string ShardKey { get; set; } = string.Empty;
+
+        /// <summary>Su cuenta ya debe existir en Keycloak con este id y el atributo <c>tenant_id</c> de este tenant.</summary>
+        public TenantAdministrator Administrator { get; set; } = new(Guid.Empty, string.Empty, string.Empty, string.Empty);
+    }
 
     public sealed class ShardCredentialsSettings
     {

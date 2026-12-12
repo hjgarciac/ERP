@@ -13,6 +13,7 @@ public static class MigratorServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddSingleton<MigrationRunner>();
+        services.AddSingleton<DevelopmentTenantSeeder>();
         return services;
     }
 }

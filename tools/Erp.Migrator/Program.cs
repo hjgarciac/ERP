@@ -47,6 +47,17 @@ internal static class MigratorProgram
 
         var report = await host.Services.GetRequiredService<MigrationRunner>().RunAsync(command, cancellation.Token);
         MigrationReportWriter.Write(report, Console.Out);
-        return report.Succeeded ? 0 : 1;
+        if (!report.Succeeded)
+        {
+            return 1;
+        }
+
+        if (command == MigrationCommand.Up &&
+            await host.Services.GetRequiredService<DevelopmentTenantSeeder>().SeedAsync(cancellation.Token))
+        {
+            Console.WriteLine("Tenant de desarrollo y su administrador: listos.");
+        }
+
+        return 0;
     }
 }
