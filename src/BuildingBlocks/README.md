@@ -14,7 +14,9 @@ Reglas:
 | Publicar un evento de integración | `record` en `.Contracts` que implemente `IIntegrationEvent`; `IIntegrationEventPublisher.Publish(evento)` **antes** de `SaveChangesAsync`. Si la transacción falla, no se publica. Entrega "al menos una vez". |
 | Escritura idempotente | `.RequireIdempotency<TRequest>()`. Misma clave con otro body → 422; la respuesta se repite durante 24 h. |
 | Auditoría | Automática en todo `ModuleDbContext` (`audit.audit_log`). `IsAuditSensitive()` oculta el valor; `ExcludeFromAudit("motivo")` excluye la entidad. `ExecuteUpdate`, `ExecuteDelete` y el SQL crudo no se auditan solos. |
-| Evento de seguridad | `ISecurityLog.WriteAsync(...)` (`audit.security_log`), en su propia transacción. |
+| Evento de seguridad | `ISecurityLog.WriteAsync(...)` (`audit.security_log`), en su propia transacción. Los que vienen de otro sistema, con `SecurityEventImporter` (no repite ids). |
+| Quién llama | `IUserContext`: ficha del usuario en el tenant (id, idioma, zona horaria) y sesión. `ICurrentUser.UserId` es el `sub` del token. |
+| Punto de lectura de un proceso | `ICheckpointStore` (`infra.process_checkpoint`, base de plataforma); solo avanza. |
 | Errores | `throw new DomainException(error)` o `error.ToProblem()`. El código (`inventory.insufficient_stock`) es contrato; el texto se traduce con `messageKey` (`errors.` + código) y `args`. |
 | Validación | `AbstractValidator<T>` en el módulo (se registra solo) y `.WithValidation<T>()` en el endpoint. |
 | Listas | `Keyset.For<T>().Descending(...).Unique(x => x.Id)` con `ToCursorPageAsync` (EF Core) o `QueryCursorPageAsync` (Dapper). |

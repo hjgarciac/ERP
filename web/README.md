@@ -25,7 +25,7 @@ registrado del cliente `erp-web` en Keycloak. Configuración en [.env.example](.
 | `npm run lint` | ESLint (TypeScript con tipos, hooks, accesibilidad jsx-a11y), sin warnings |
 | `npm run typecheck` | `tsc` estricto |
 | `npm run test` | Vitest + Testing Library (jsdom) |
-| `npm run e2e` | Playwright: login real contra Keycloak local, layout, paleta, ayuda y logout |
+| `npm run e2e` | Playwright contra el entorno local: login y layout; alta completa de un usuario (invitación, 2FA, bloqueo), que necesita Api, worker y Mailpit |
 | `npm run gen:api` | Exporta el OpenAPI de Erp.Api (`dotnet build`) y regenera `src/shared/api/schema.gen.ts` |
 | `npm run gen:api:ts` | Solo regenera el cliente desde el documento versionado (`-- --check` para verificar en CI) |
 
@@ -36,10 +36,10 @@ La primera vez, `npx playwright install chromium`.
 ```
 src/
   app/                 Router (rutas públicas y protegidas), proveedores, QueryClient
-  features/<modulo>/   Pantallas por módulo (home, catalog, settings, auth). Cada una en su propio chunk.
+  features/<modulo>/   Pantallas por módulo (home, catalog, identity, account, settings, auth). Cada una en su propio chunk.
   shared/
     api/               Cliente openapi-fetch tipado, ProblemDetails → ApiError, QueryClient global, mutaciones idempotentes
-    auth/              UserManager OIDC (PKCE, refresco silencioso), sesión, claims
+    auth/              UserManager OIDC (PKCE, refresco silencioso), sesión, claims, usuario y permisos (useMe, usePermissions), perfil
     i18n/              i18next, idiomas, locales/<idioma>/<namespace>.json, formato Intl, zona horaria
     layout/            Carcasa: menú lateral, cabecera, paleta de comandos, ayuda de atajos, banner offline
     shortcuts/         Catálogo de atajos (fuente única), parser y proveedor de teclado
@@ -57,6 +57,12 @@ público `erp-web`. Sesión en `sessionStorage`. El access token (5 min) se renu
 token; si una llamada recibe 401 se intenta una renovación y se repite una vez; si falla, se descarta la sesión local
 y el guard de rutas manda a `/login?returnTo=...` (solo rutas del mismo origen: sin redirecciones abiertas). El
 cierre de sesión es RP-initiated logout en Keycloak. El tenant viaja en el token: el cliente nunca lo envía.
+Keycloak rota el refresh token, así que las renovaciones simultáneas comparten una sola petición. Al **duplicar una
+pestaña** ambas copian el mismo refresh token: la segunda en renovar tendrá que iniciar sesión de nuevo.
+
+**Usuario y permisos.** `useMe()` trae de la Api idioma, zona horaria y permisos; `usePermissions()` decide qué menús y
+botones se muestran (quien autoriza es la Api). Si la Api niega todo el acceso (`user.blocked`, `tenant.inactive`...) la
+carcasa muestra "Sin acceso".
 
 **Api.** `api.GET('/api/v1/me')` está tipado desde el OpenAPI (versionado en
 `src/Host/Erp.Api/openapi/Erp.Api.json`). `unwrap()` devuelve los datos o lanza `ApiError` con el `code` estable del
@@ -70,9 +76,9 @@ sobreviven a recargar la página.
 
 **i18n y formato.** Todo texto visible es clave de traducción (es-CO por defecto, en-US de ejemplo; cada idioma se
 descarga solo cuando se usa). Para añadir un idioma: `locales/<código>/*.json` y una línea en `i18n/languages.ts`.
-`useFormat()` formatea con `Intl` según el idioma y la zona horaria de la sucursal: los decimales llegan como string y
+`useFormat()` formatea con `Intl` según el idioma y la zona horaria del perfil: los decimales llegan como string y
 nunca pasan por `float`; las fechas contables (`date`) no se desplazan por zona horaria; los instantes (`timestamptz`)
-se muestran en la zona de la sucursal (de momento configurable en Preferencias).
+se muestran en la zona del perfil (*Mi perfil*; vale en cualquier navegador).
 
 **Accesibilidad.** Componentes Radix (foco atrapado en diálogos, roles ARIA, teclado), enlace "Saltar al contenido",
 foco visible en todo control, `aria-sort`/`caption` en tablas, regiones en vivo para estado y errores, contraste
