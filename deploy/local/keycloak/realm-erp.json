@@ -10,6 +10,8 @@
   "rememberMe": false,
   "bruteForceProtected": true,
   "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
   "internationalizationEnabled": true,
@@ -18,6 +20,43 @@
     "en"
   ],
   "defaultLocale": "es",
+  "localizationTexts": {
+    "es": {
+      "executeActionsSubject": "Te invitaron al ERP",
+      "executeActionsBody": "Te crearon una cuenta en {2}. Abre este enlace para completar tu registro ({3}):\n\n{0}\n\nEl enlace vence en {4}.\n\nSi no esperabas esta invitación, ignora este mensaje.",
+      "executeActionsBodyHtml": "<p>Te crearon una cuenta en {2}. Completa tu registro: {3}.</p><p><a href=\"{0}\">Completar registro</a></p><p>El enlace vence en {4}.</p><p>Si no esperabas esta invitación, ignora este mensaje.</p>"
+    },
+    "en": {
+      "executeActionsSubject": "You have been invited to the ERP",
+      "executeActionsBody": "An account was created for you in {2}. Open this link to complete your registration ({3}):\n\n{0}\n\nThe link expires in {4}.\n\nIf you were not expecting this invitation, ignore this message.",
+      "executeActionsBodyHtml": "<p>An account was created for you in {2}. Complete your registration: {3}.</p><p><a href=\"{0}\">Complete registration</a></p><p>The link expires in {4}.</p><p>If you were not expecting this invitation, ignore this message.</p>"
+    }
+  },
+  "smtpServer": {
+    "host": "${KEYCLOAK_SMTP_HOST}",
+    "port": "${KEYCLOAK_SMTP_PORT}",
+    "from": "${KEYCLOAK_SMTP_FROM}",
+    "fromDisplayName": "ERP",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "LOGOUT",
+    "UPDATE_CREDENTIAL",
+    "UPDATE_CREDENTIAL_ERROR",
+    "REMOVE_CREDENTIAL",
+    "UPDATE_PASSWORD",
+    "UPDATE_PASSWORD_ERROR",
+    "UPDATE_TOTP",
+    "REMOVE_TOTP",
+    "USER_DISABLED_BY_TEMPORARY_LOCKOUT",
+    "USER_DISABLED_BY_PERMANENT_LOCKOUT"
+  ],
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
@@ -100,11 +139,30 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
     }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "erp-api",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-events"
+        ]
+      }
+    ]
+  },
   "users": [
     {
+      "id": "0193f3a0-0000-7000-8000-000000000002",
       "username": "dev",
       "email": "dev@example.com",
       "firstName": "Dev",
@@ -152,7 +210,8 @@
         "realm-management": [
           "manage-users",
           "view-users",
-          "query-users"
+          "query-users",
+          "view-events"
         ]
       }
     }
