@@ -163,6 +163,15 @@ public sealed class ApiPermissionTests(PermissionApiFactory factory) : IClassFix
     }
 
     [Fact]
+    public void Api_does_not_start_with_a_write_endpoint_that_does_not_accept_idempotency_key()
+    {
+        using var api = new MisconfiguredApiFactory(e =>
+            e.MapPost("/api/v1/testing/widgets", () => "x").RequirePermission(TestingModule.WidgetsRead));
+
+        Should.Throw<InvalidOperationException>(() => api.CreateClient()).Message.ShouldContain("Idempotency-Key");
+    }
+
+    [Fact]
     public void Api_does_not_start_with_an_undeclared_permission()
     {
         using var api = new MisconfiguredApiFactory(e =>

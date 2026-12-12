@@ -27,6 +27,8 @@ public sealed class PlatformDbContext(
 
     public DbSet<TenantDatabase> TenantDatabases => Set<TenantDatabase>();
 
+    internal DbSet<Idempotency.IdempotencyRequest> IdempotencyRequests => Set<Idempotency.IdempotencyRequest>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
 }

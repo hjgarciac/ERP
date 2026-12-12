@@ -2,6 +2,7 @@ using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.BuildingBlocks.Hosting.Authorization;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Observability;
+using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
 using Wolverine;
@@ -20,6 +21,8 @@ builder.Services.AddHealthChecks().AddErpInfrastructureChecks(builder.Configurat
 // El tenant y el usuario de cada petición salen del token, nunca del body.
 builder.Services.AddErpAuthentication(builder.Configuration);
 builder.Services.AddProblemDetails();
+// Idempotency-Key en las escrituras: el almacén lo registra el módulo de plataforma.
+builder.Services.AddErpIdempotency();
 
 // Mensajería (ADR-0005). Por ahora en memoria: el tenant de la petición viaja en cada mensaje publicado.
 builder.Services.AddWolverine(options =>

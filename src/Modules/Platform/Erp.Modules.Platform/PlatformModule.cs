@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
@@ -5,6 +6,7 @@ using Erp.Modules.Platform.Application.Tenants;
 using Erp.Modules.Platform.Contracts.Tenants;
 using Erp.Modules.Platform.Endpoints;
 using Erp.Modules.Platform.Infrastructure;
+using Erp.Modules.Platform.Infrastructure.Idempotency;
 using Erp.Modules.Platform.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Routing;
@@ -48,6 +50,7 @@ public sealed class PlatformModule : IModule
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IPlatformTenantsApi, PlatformTenantsApi>();
         services.AddScoped<TestTenantProvisioner>();
+        services.AddScoped<IIdempotencyStore, CatalogIdempotencyStore>();
         services.AddHttpClient<IIdentityProvisioning, KeycloakIdentityProvisioning>(client => client.Timeout = TimeSpan.FromSeconds(15));
     }
 

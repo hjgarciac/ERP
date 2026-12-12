@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Platform.Application.Tenants;
 using Erp.SharedKernel.Results;
@@ -27,6 +28,7 @@ internal static class PlatformEndpoints
                 .RequireAuthorization(PlatformPolicies.SuperAdmin)
                 .AllowWithoutPermission("Operación de plataforma: exige el rol superadmin, no permisos de un tenant.")
                 .AllowWithoutTenant("El operador de plataforma no actúa dentro de un tenant.")
+                .RequireIdempotency<CreateTestTenantRequest>()
                 .WithName("CreateTestTenant");
         }
 

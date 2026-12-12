@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Dapper;
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Idempotency;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Platform.Domain.Tenants;
@@ -144,8 +145,99 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
-    private static string SuperAdminToken() =>
-        ApiFactory.CreateToken(Guid.CreateVersion7(), tenantId: null, extraClaims: RealmRoles(PlatformPolicies.SuperAdminRole));
+    [Fact]
+    public async Task Retry_with_the_same_idempotency_key_replays_the_response_without_creating_another_tenant()
+    {
+        var (admin, key, request) = (Guid.CreateVersion7(), Guid.NewGuid().ToString(), NewRequest());
+
+        using var first = await PostAsync(SuperAdminToken(admin), request, key);
+        using var retry = await PostAsync(SuperAdminToken(admin), request, key);
+
+        first.StatusCode.ShouldBe(HttpStatusCode.Created);
+        retry.StatusCode.ShouldBe(HttpStatusCode.Created);
+        retry.Headers.GetValues(IdempotencyEndpointExtensions.ReplayedHeaderName).ShouldBe(["true"]);
+        retry.Headers.CacheControl?.NoStore.ShouldBeTrue();
+        (await retry.Content.ReadAsStringAsync(Ct)).ShouldBe(await first.Content.ReadAsStringAsync(Ct));
+        (await CountTenantsNamedAsync(request.name)).ShouldBe(1);
+        _factory.Identity.Created.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Stored_response_is_encrypted_because_it_carries_the_temporary_password()
+    {
+        using var response = await PostAsync(SuperAdminToken(), NewRequest(), Guid.NewGuid().ToString());
+        var password = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("temporaryPassword").GetString()!;
+
+        await using var connection = new NpgsqlConnection(fixture.CatalogOwnerConnectionString);
+        var stored = await connection.QueryAsync<string>("SELECT response_body_protected FROM platform.idempotency_request WHERE response_body_protected IS NOT NULL");
+        stored.ShouldNotContain(body => body.Contains(password, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Failed_provisioning_is_replayed_too_so_a_retry_does_not_create_a_second_tenant()
+    {
+        var (admin, key, request) = (Guid.CreateVersion7(), Guid.NewGuid().ToString(), NewRequest());
+        _factory.Identity.Fail(request.admin.username, PlatformErrors.IdentityProviderFailed);
+
+        using var first = await PostAsync(SuperAdminToken(admin), request, key);
+        using var retry = await PostAsync(SuperAdminToken(admin), request, key);
+
+        first.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        retry.StatusCode.ShouldBe(HttpStatusCode.BadGateway);
+        retry.Headers.Contains(IdempotencyEndpointExtensions.ReplayedHeaderName).ShouldBeTrue();
+        (await CountTenantsNamedAsync(request.name)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Same_key_with_a_different_request_returns_422()
+    {
+        var (admin, key) = (Guid.CreateVersion7(), Guid.NewGuid().ToString());
+        using var first = await PostAsync(SuperAdminToken(admin), NewRequest(), key);
+        var other = NewRequest();
+
+        using var reused = await PostAsync(SuperAdminToken(admin), other, key);
+
+        reused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await ReadProblemCodeAsync(reused)).ShouldBe(IdempotencyEndpointExtensions.KeyReusedCode);
+        (await CountTenantsNamedAsync(other.name)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Same_key_from_another_user_is_an_independent_request()
+    {
+        var key = Guid.NewGuid().ToString();
+        using var first = await PostAsync(SuperAdminToken(), NewRequest(), key);
+        var other = NewRequest();
+
+        using var second = await PostAsync(SuperAdminToken(), other, key);
+
+        second.StatusCode.ShouldBe(HttpStatusCode.Created);
+        second.Headers.Contains(IdempotencyEndpointExtensions.ReplayedHeaderName).ShouldBeFalse();
+        (await CountTenantsNamedAsync(other.name)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Invalid_idempotency_key_returns_400()
+    {
+        var request = NewRequest();
+
+        using var response = await PostAsync(SuperAdminToken(), request, "clave con espacios");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ReadProblemCodeAsync(response)).ShouldBe(IdempotencyEndpointExtensions.KeyInvalidCode);
+        (await CountTenantsNamedAsync(request.name)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Too_long_idempotency_key_returns_400()
+    {
+        using var response = await PostAsync(SuperAdminToken(), NewRequest(), new string('k', IdempotencyEndpointExtensions.MaxKeyLength + 1));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    private static string SuperAdminToken(Guid? userId = null) =>
+        ApiFactory.CreateToken(userId ?? Guid.CreateVersion7(), tenantId: null, extraClaims: RealmRoles(PlatformPolicies.SuperAdminRole));
 
     private static Dictionary<string, object> RealmRoles(params string[] roles) =>
         new() { ["realm_access"] = new Dictionary<string, object> { ["roles"] = roles } };
@@ -167,12 +259,17 @@ public sealed class TestTenantEndpointTests(PostgresFixture fixture) : IAsyncLif
             new AdminBody($"admin.{suffix}", $"admin.{suffix}@example.test", "Admin", "Prueba"));
     }
 
-    private async Task<HttpResponseMessage> PostAsync<T>(string? token, T body)
+    private async Task<HttpResponseMessage> PostAsync<T>(string? token, T body, string? idempotencyKey = null)
     {
         using var client = _factory.CreateClient();
         if (token is not null)
         {
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        if (idempotencyKey is not null)
+        {
+            client.DefaultRequestHeaders.TryAddWithoutValidation(IdempotencyEndpointExtensions.HeaderName, idempotencyKey);
         }
 
         return await client.PostAsJsonAsync(Route, body, Ct);
