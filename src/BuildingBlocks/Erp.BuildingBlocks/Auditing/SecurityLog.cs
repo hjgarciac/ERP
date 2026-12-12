@@ -25,6 +25,7 @@ public static class SecurityEventCodes
 {
     public const string PermissionDenied = "access.permission_denied";
     public const string TenantRejected = "access.tenant_rejected";
+    public const string UserRejected = "access.user_rejected";
 }
 
 /// <summary>

@@ -145,6 +145,12 @@ internal sealed class IdempotencyFilter(Type requestType) : IEndpointFilter
 
     private static IdempotentResponse? Capture(object? result, JsonSerializerOptions json)
     {
+        // Los endpoints que declaran sus respuestas (Results<Ok<T>, ProblemHttpResult>) devuelven el resultado envuelto.
+        while (result is INestedHttpResult nested)
+        {
+            result = nested.Result;
+        }
+
         switch (result)
         {
             case IStatusCodeHttpResult status and IValueHttpResult { Value: { } value }:

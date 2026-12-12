@@ -14,6 +14,13 @@ public static class ErpClaims
 
     public const string Username = "preferred_username";
 
+    /// <summary>Sesión del proveedor de identidad. Texto opaco: Keycloak ya no garantiza que sea un UUID.</summary>
+    public const string SessionId = "sid";
+
+    public const string Email = "email";
+    public const string GivenName = "given_name";
+    public const string FamilyName = "family_name";
+
     /// <summary>Roles de realm de Keycloak: objeto JSON <c>{"roles": [...]}</c>.</summary>
     public const string RealmAccess = "realm_access";
 

@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Infrastructure;
 using Erp.BuildingBlocks.Maintenance;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -157,6 +158,11 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IRequestInfoInitializer>(sp => sp.GetRequiredService<RequestInfo>());
         services.AddScoped<ScopeConnectionFactory>();
         services.TryAddScoped<ISecurityLog, SecurityLog>();
+        services.TryAddScoped<ISecurityEventImporter, SecurityEventImporter>();
+        services.TryAddScoped<ICheckpointStore, CheckpointStore>();
+        services.TryAddScoped<IIntegrationEventPublisher, UnconfiguredEventPublisher>();
+        services.AddScoped(_ => new UserContext());
+        services.AddScoped<IUserContext>(sp => sp.GetRequiredService<UserContext>());
         services.AddDataProtection();
         services.TryAddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddOptions<PartitionMaintenanceOptions>()
