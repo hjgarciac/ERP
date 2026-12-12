@@ -1,15 +1,21 @@
+using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Platform.Contracts.Tenants;
 using Erp.Modules.Platform.Domain.Tenants;
 
 namespace Erp.Modules.Platform.Application.Tenants;
 
-internal sealed class PlatformTenantsApi(ITenantRepository tenants) : IPlatformTenantsApi
+internal sealed class PlatformTenantsApi(ITenantRepository tenants, ITenantContext tenant) : IPlatformTenantsApi
 {
-    public async Task<TenantInfoDto?> FindAsync(Guid tenantId, CancellationToken cancellationToken)
+    public async Task<TenantInfoDto?> GetCurrentAsync(CancellationToken cancellationToken)
     {
-        var tenant = await tenants.FindAsync(tenantId, cancellationToken);
-        return tenant is null
+        if (tenant.TenantId is not { } tenantId)
+        {
+            return null;
+        }
+
+        var current = await tenants.FindAsync(tenantId, cancellationToken);
+        return current is null
             ? null
-            : new TenantInfoDto(tenant.Id, tenant.Name, TenantStatusNames.ToName(tenant.Status), tenant.PlanId, tenant.Region);
+            : new TenantInfoDto(current.Id, current.Name, TenantStatusNames.ToName(current.Status), current.PlanId, current.Region);
     }
 }
