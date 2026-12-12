@@ -30,4 +30,9 @@ permisos finos (`modulo.recurso.accion`) y el alcance de datos se resuelven en e
 - **2FA obligatorio** rige desde el siguiente inicio de sesión; no interrumpe las sesiones abiertas.
 - **Eventos de seguridad**: el worker consulta la API de eventos de Keycloak (sin extensión propia que mantener) y los
   copia una sola vez a `audit.security_log`. Los intentos con un correo inexistente no tienen tenant y quedan en Keycloak.
+  Si falla la base de un tenant, los demás siguen y ese se reintenta aparte; hay que recuperarlo antes de que Keycloak
+  borre los eventos (30 días en el realm local). Los de un tenant suspendido también se guardan.
+- **Cambio de correo**: lo hace el usuario en Keycloak y solo vale tras confirmarlo desde el buzón nuevo (acción
+  `UPDATE_EMAIL` con `verifyEmail`). Sin eso, cualquiera podría ocupar el correo de otra persona e impedir que la inviten.
+  Todo realm del ERP debe tenerlo activado.
 - Un correo identifica una sola cuenta del realm, así que una persona no puede estar en dos tenants con el mismo correo.

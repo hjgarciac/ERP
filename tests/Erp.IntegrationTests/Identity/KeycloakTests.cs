@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -174,6 +175,50 @@ public sealed class KeycloakTests(KeycloakFixture keycloak) : IClassFixture<Keyc
             .ShouldBe(IdentityErrors.AccountMissing);
     }
 
+    [Fact]
+    public async Task Only_the_enabled_accounts_of_the_tenant_are_listed()
+    {
+        var (tenant, other) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var enabled = $"k{Guid.NewGuid():N}@example.test";
+        var subject = await NewAccountAsync(tenant, enabled);
+        await ApplyAsync(await NewAccountAsync(tenant, $"k{Guid.NewGuid():N}@example.test"), new AccountState(false, "es-CO", MfaRequired: false));
+        await NewAccountAsync(other, $"k{Guid.NewGuid():N}@example.test");
+
+        (await keycloak.Provider.ListEnabledAccountsAsync(tenant, Ct)).ShouldBe([new ExistingAccount(subject, enabled, "Ana", "Pérez")]);
+
+        async Task<Guid> NewAccountAsync(Guid tenantId, string email) =>
+            (await keycloak.Provider.EnsureAccountAsync(new NewAccount(tenantId, email, "Ana", "Pérez", "es-CO"), Ct)).Value;
+    }
+
+    [Theory]
+    [InlineData("UPDATE_PROFILE")]
+    [InlineData("UPDATE_EMAIL")]
+    public async Task A_user_cannot_take_an_email_without_confirming_it(string action)
+    {
+        // Si bastara con escribirlo, se podría ocupar el correo de otra persona e impedir que la inviten.
+        var (subject, email, password) = await CreateAccountAsync(new AccountState(true, "es-CO", MfaRequired: false));
+        var foreign = $"ajeno{Guid.NewGuid():N}@example.test";
+        using var browser = new KeycloakBrowser(keycloak.BaseUrl, action);
+        await browser.LoginAsync(email, password);
+        browser.ShowsForm.ShouldBeTrue("Keycloak no mostró la pantalla para cambiar los datos.");
+
+        await browser.SubmitAsync(new() { ["email"] = foreign, ["firstName"] = "Ana", ["lastName"] = "Cambiada" });
+
+        using var response = await keycloak.Admin.SendAsync(HttpMethod.Get, $"users/{subject}", null, Ct);
+        var account = await KeycloakAdminClient.ReadAsync<JsonObject>(response, Ct);
+        ((string?)account["email"]).ShouldBe(email);
+        if (action == "UPDATE_PROFILE")
+        {
+            // Keycloak rechaza el formulario entero; con su propio correo, el nombre sí lo cambia el usuario.
+            await browser.SubmitAsync(new() { ["email"] = email, ["firstName"] = "Ana", ["lastName"] = "Cambiada" });
+            using var renamed = await keycloak.Admin.SendAsync(HttpMethod.Get, $"users/{subject}", null, Ct);
+            ((string?)(await KeycloakAdminClient.ReadAsync<JsonObject>(renamed, Ct))["lastName"]).ShouldBe("Cambiada");
+        }
+
+        (await keycloak.Provider.EnsureAccountAsync(new NewAccount(Guid.CreateVersion7(), foreign, "Otra", "Persona", "es-CO"), Ct))
+            .IsSuccess.ShouldBeTrue("El dueño del correo puede ser invitado por otro tenant.");
+    }
+
     private async Task<(Guid Subject, string Email, string Password)> CreateAccountAsync(AccountState state)
     {
         var email = $"k{Guid.NewGuid():N}@example.test";
@@ -210,15 +255,18 @@ internal sealed partial class KeycloakBrowser : IDisposable
     private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
     private string _html = string.Empty;
 
-    public KeycloakBrowser(string baseUrl)
+    public KeycloakBrowser(string baseUrl, string? action = null)
     {
         // A mano: las redirecciones, porque el frontend no existe en la prueba; y las cookies, porque Keycloak las marca
         // Secure y .NET (a diferencia de los navegadores con localhost) no las devolvería por HTTP.
         _http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         var challenge = Convert.ToBase64String(SHA256.HashData(RandomNumberGenerator.GetBytes(32))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         _authorizeUrl = $"{baseUrl}/realms/erp/protocol/openid-connect/auth?client_id=erp-web&response_type=code&scope=openid" +
-            $"&redirect_uri={Uri.EscapeDataString(WebOrigin + "/")}&code_challenge={challenge}&code_challenge_method=S256";
+            $"&redirect_uri={Uri.EscapeDataString(WebOrigin + "/")}&code_challenge={challenge}&code_challenge_method=S256" +
+            (action is null ? "" : $"&kc_action={action}");
     }
+
+    public bool ShowsForm => FormActionPattern().IsMatch(_html);
 
     public void Dispose() => _http.Dispose();
 
@@ -234,7 +282,7 @@ internal sealed partial class KeycloakBrowser : IDisposable
         return SubmitAsync(new() { ["totpSecret"] = secret, ["totp"] = Totp(secret), ["userLabel"] = "prueba" });
     }
 
-    private async Task<LoginStep> SubmitAsync(Dictionary<string, string> fields)
+    public async Task<LoginStep> SubmitAsync(Dictionary<string, string> fields)
     {
         var action = WebUtility.HtmlDecode(FormActionPattern().Match(_html).Groups[1].Value);
         var completed = await NavigateAsync(new HttpRequestMessage(HttpMethod.Post, action) { Content = new FormUrlEncodedContent(fields) });

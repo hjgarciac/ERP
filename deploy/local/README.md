@@ -55,6 +55,7 @@ con variables de entorno del contenedor. Si cambias el JSON, aplica con `reset` 
   *Configure OTP* a quien no la tenga y Keycloak la pide en el siguiente inicio de sesión.
 - **Correo**: Keycloak envía las invitaciones por SMTP y en local las recibe **Mailpit** (http://localhost:8025); nada
   llega a buzones reales. Se cambia con `KEYCLOAK_SMTP_HOST`, `KEYCLOAK_SMTP_PORT` y `KEYCLOAK_SMTP_FROM`.
+- **Cambio de correo**: Keycloak exige confirmarlo desde el buzón nuevo (acción requerida *Update Email*).
 - **Eventos**: el realm guarda los de acceso y credenciales; `Erp.Worker` los copia a `audit.security_log`.
 - **Refresh tokens rotativos**: cada uno sirve una sola vez.
 - Usuario de prueba `dev` (clave `KEYCLOAK_DEV_USER_PASSWORD`, tenant `KEYCLOAK_DEV_TENANT_ID`). `Erp.Migrator up` crea
