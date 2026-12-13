@@ -118,5 +118,55 @@
     "validation_failed": "Revisa los datos ingresados.",
     "too_many_requests": "Demasiadas solicitudes. Espera un momento.",
     "server_error": "El servidor tuvo un problema. Intenta más tarde."
+  },
+  "rules": {
+    "definition": {
+      "not_found": "Ese tipo de reglas ya no existe."
+    },
+    "attribute": {
+      "not_registered": "El atributo {{attribute}} no se puede usar en este tipo de reglas."
+    },
+    "outcome": {
+      "not_registered": "El campo {{field}} no es de este tipo de reglas.",
+      "required": "Falta el campo {{field}} del resultado."
+    },
+    "value": {
+      "invalid": "El valor no es del tipo que se espera."
+    },
+    "condition": {
+      "malformed": "La condición está incompleta.",
+      "operator_unknown": "La comparación no existe.",
+      "operator_not_allowed": "Esa comparación no se puede usar con este atributo.",
+      "range_inverted": "El inicio del rango es mayor que el final.",
+      "too_complex": "La condición es demasiado larga. Divídela en varias reglas."
+    },
+    "rule": {
+      "code_invalid": "El código de la regla está vacío o repetido.",
+      "validity_inverted": "La regla termina antes de empezar.",
+      "description_too_long": "La descripción es demasiado larga.",
+      "not_found": "La regla ya no existe. Recarga la página."
+    },
+    "rule_set": {
+      "not_found": "El conjunto de reglas no existe.",
+      "code_invalid": "El código empieza por una letra y solo admite minúsculas, números, guiones y puntos.",
+      "name_invalid": "Escribe un nombre (máximo 200 caracteres).",
+      "reason_invalid": "Escribe el motivo de la publicación.",
+      "immutable": "Una versión publicada no se puede cambiar. Crea un borrador nuevo.",
+      "not_published": "Publica el borrador antes de crear otro.",
+      "empty": "Añade al menos una regla antes de publicar.",
+      "already_exists": "Ya hay un conjunto con ese código, o un borrador en curso.",
+      "no_published_version": "El conjunto de reglas no tiene ninguna versión publicada.",
+      "definition_mismatch": "El conjunto de reglas es de otro tipo."
+    },
+    "simulation": {
+      "too_many_cases": "Simula como máximo 100 casos a la vez."
+    },
+    "value_unit": {
+      "not_found": "Ese valor ya no existe. Recarga la página.",
+      "unknown": "La unidad {{unit}} no existe.",
+      "invalid": "Revisa el código, las fechas y el valor: debe ser mayor que cero, con 8 decimales como máximo.",
+      "overlap": "La unidad ya tiene un valor en esas fechas.",
+      "not_available": "La unidad {{unit}} no tiene un valor para esa fecha."
+    }
   }
 }

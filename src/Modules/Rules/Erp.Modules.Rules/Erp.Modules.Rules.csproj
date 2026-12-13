@@ -10,6 +10,8 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
     <ProjectReference Include="..\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
+    <!-- Nombre de quien publicó cada versión. -->
+    <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />

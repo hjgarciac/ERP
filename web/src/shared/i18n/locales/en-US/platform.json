@@ -141,7 +141,8 @@
       "reports": "Reports",
       "accounting": "Accounting",
       "integrations": "Integrations",
-      "pos": "Point of sale"
+      "pos": "Point of sale",
+      "rules": "Rules"
     },
     "features": {
       "e_invoicing": "E-invoicing",

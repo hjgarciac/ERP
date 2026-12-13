@@ -56,4 +56,9 @@ internal interface IValueUnitRepository
     void ExpectRowVersion(ValueUnitValue value, uint rowVersion);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// En una transacción y de uno en uno por tenant: si no, dos altas simultáneas podrían solapar sus periodos sin verse.
+    /// </summary>
+    Task<T> ExecuteExclusivelyAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken);
 }

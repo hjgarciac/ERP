@@ -119,4 +119,14 @@ internal sealed class ValueUnitRepository(RulesDbContext db) : IValueUnitReposit
             throw new DomainException(RuleErrors.ValueUnitOverlap);
         }
     }
+
+    public Task<T> ExecuteExclusivelyAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            async ct =>
+            {
+                await db.Database.ExecuteSqlAsync(
+                    $"SELECT pg_advisory_xact_lock(hashtextextended('rules.value_unit:' || current_setting('app.tenant_id'), 0))", ct);
+                return await work(ct);
+            },
+            cancellationToken);
 }

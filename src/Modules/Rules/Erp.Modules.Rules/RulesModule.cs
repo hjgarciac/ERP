@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Rules.Application;
@@ -13,7 +14,9 @@ namespace Erp.Modules.Rules;
 /// <summary>Guarda, versiona y publica los conjuntos de reglas que evalúa el motor <c>Erp.Rules</c> (ADR-0014).</summary>
 public sealed class RulesModule : IModule
 {
-    public string Name => "rules";
+    public const string ModuleName = "rules";
+
+    public string Name => ModuleName;
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
     {
@@ -25,7 +28,21 @@ public sealed class RulesModule : IModule
         services.AddSingleton<IRuleSetCache, RuleSetCache>();
         services.AddScoped<IRuleEvaluator, RuleEvaluator>();
         services.AddScoped<RuleSetPublisher>();
+        services.AddScoped<RuleSetEditor>();
+        services.AddScoped<ValueUnitAdministration>();
+        services.AddScoped<RuleSimulation>();
+        services.AddScoped<RulesQueries>();
+        services.AddScoped<RuleSetResponses>();
+        services.AddPermissions(
+            Name,
+            Permission(RulesPermissions.SetsRead),
+            Permission(RulesPermissions.SetsManage),
+            Permission(RulesPermissions.SetsPublish));
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapRulesEndpoints();
+
+    // Un conjunto vale para todo el tenant: un rol limitado a una empresa no puede cambiarlo.
+    private static PermissionDefinition Permission(string name) =>
+        new(name, "permissions." + name, ModuleName) { AdministersTenant = true };
 }

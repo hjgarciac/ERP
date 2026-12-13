@@ -2,7 +2,8 @@
   "modules": {
     "catalog": "Catálogo",
     "identity": "Usuarios y seguridad",
-    "platform": "Plataforma"
+    "platform": "Plataforma",
+    "rules": "Reglas"
   },
   "resources": {
     "catalog": {
@@ -17,6 +18,9 @@
     "platform": {
       "parameters": "Parámetros",
       "usage": "Plan y uso"
+    },
+    "rules": {
+      "sets": "Conjuntos de reglas"
     }
   },
   "actions": {
@@ -25,7 +29,8 @@
     "invite": "Invitar",
     "manage": "Administrar",
     "assign": "Asignar",
-    "revoke": "Cerrar"
+    "revoke": "Cerrar",
+    "publish": "Publicar"
   },
   "permissions": {
     "platform": {
@@ -61,6 +66,13 @@
       "policy": {
         "read": "Consultar la política de seguridad",
         "manage": "Cambiar la política de seguridad"
+      }
+    },
+    "rules": {
+      "sets": {
+        "read": "Consultar y simular reglas",
+        "manage": "Crear y editar borradores de reglas",
+        "publish": "Publicar reglas"
       }
     }
   },

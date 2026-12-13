@@ -27,6 +27,9 @@ public static class RuleSetErrors
     public static readonly Error DefinitionNotFound =
         Error.NotFound("rules.definition.not_found", "El tipo de reglas no existe.");
 
+    public static readonly Error TooManyCases =
+        Error.Validation("rules.simulation.too_many_cases", "Se simulan como máximo 100 casos a la vez.");
+
     public static readonly Error RuleNotFound = Error.NotFound("rules.rule.not_found", "La regla no existe.");
 
     public static readonly Error Immutable =

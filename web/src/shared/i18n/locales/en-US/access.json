@@ -2,7 +2,8 @@
   "modules": {
     "catalog": "Catalog",
     "identity": "Users and security",
-    "platform": "Platform"
+    "platform": "Platform",
+    "rules": "Rules"
   },
   "resources": {
     "catalog": {
@@ -17,6 +18,9 @@
     "platform": {
       "parameters": "Parameters",
       "usage": "Plan and usage"
+    },
+    "rules": {
+      "sets": "Rule sets"
     }
   },
   "actions": {
@@ -25,7 +29,8 @@
     "invite": "Invite",
     "manage": "Manage",
     "assign": "Assign",
-    "revoke": "Close"
+    "revoke": "Close",
+    "publish": "Publish"
   },
   "permissions": {
     "platform": {
@@ -61,6 +66,13 @@
       "policy": {
         "read": "View the security policy",
         "manage": "Change the security policy"
+      }
+    },
+    "rules": {
+      "sets": {
+        "read": "View and simulate rules",
+        "manage": "Create and edit rule drafts",
+        "publish": "Publish rules"
       }
     }
   },

@@ -30,6 +30,8 @@ editarse sin desplegar, y un documento ya emitido debe poder recalcularse igual 
 - **Publicar rige sin reiniciar.** La caché compartida solo guarda qué versión rige; se descarta al publicar y otra vez en el
   worker al recibir `RuleSetPublished`, por si la Api cayó entre medias. Las versiones compiladas quedan en la memoria de
   cada proceso y no se invalidan, porque no cambian.
+- **`rules` es un módulo incluido en todos los planes**: otros módulos calculan con él. Sus permisos separan editar de publicar
+  y administran el tenant, así que un rol limitado a una empresa no los concede.
 - **Una unidad sin valor para la fecha es un error**, no un «no se cumple»: la regla podría aplicarse o dejar de aplicarse
   sin que nadie lo note.
 

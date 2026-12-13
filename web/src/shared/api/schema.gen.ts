@@ -49,6 +49,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rules/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRuleDefinitions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/users": {
         parameters: {
             query?: never;
@@ -609,6 +625,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rules/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRuleSets"];
+        put?: never;
+        post: operations["CreateRuleSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/sets/{code}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRuleSetVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/sets/{code}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateRuleSetDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetRuleSetVersion"];
+        put: operations["RenameRuleSet"];
+        post?: never;
+        delete: operations["DiscardRuleSetDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/versions/{versionId}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/versions/{versionId}/rules/{ruleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateRule"];
+        post?: never;
+        delete: operations["RemoveRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/versions/{versionId}/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SimulateRuleSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/versions/{versionId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublishRuleSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/value-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListValueUnits"];
+        put?: never;
+        post: operations["CreateValueUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/value-units/{unitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ChangeValueUnit"];
+        post?: never;
+        delete: operations["RemoveValueUnit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -650,11 +826,33 @@ export interface components {
         ChangePlanRequest: {
             plan: null | string;
         };
+        ChangeValueUnitRequest: {
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            /** Format: double */
+            value: null | number | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        ConditionTraceResponse: {
+            path: string;
+            operator: string;
+            attribute: null | string;
+            passed: boolean;
+            children: components["schemas"]["ConditionTraceResponse"][];
+        };
         CreateRoleRequest: {
             name: null | string;
             description: null | string;
             permissions: null | string[];
             limits: null | components["schemas"]["RoleLimitDto"][];
+        };
+        CreateRuleSetRequest: {
+            code: null | string;
+            name: null | string;
+            definitionKey: null | string;
         };
         CreateTestTenantRequest: {
             name: null | string;
@@ -663,6 +861,15 @@ export interface components {
             shardKey: null | string;
             region: null | string;
             admin: null | components["schemas"]["TenantAdminRequest"];
+        };
+        CreateValueUnitRequest: {
+            code: null | string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            /** Format: double */
+            value: null | number | string;
         };
         CurrentIdentity: {
             /** Format: uuid */
@@ -684,6 +891,16 @@ export interface components {
             nextCursor: null | string;
             hasMore?: boolean;
         };
+        CursorPageOfRuleSetSummaryResponse: {
+            items: components["schemas"]["RuleSetSummaryResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfRuleSetVersionSummaryResponse: {
+            items: components["schemas"]["RuleSetVersionSummaryResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfTenantSummaryResponse: {
             items: components["schemas"]["TenantSummaryResponse"][];
             nextCursor: null | string;
@@ -691,6 +908,11 @@ export interface components {
         };
         CursorPageOfUserResponse: {
             items: components["schemas"]["UserResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfValueUnitResponse: {
+            items: components["schemas"]["ValueUnitResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -705,6 +927,21 @@ export interface components {
             /** Format: date-time */
             validTo: null | string;
             status: string;
+        };
+        EvaluatedRuleResponse: {
+            code: string;
+            status: string;
+            outcome: null | components["schemas"]["JsonElement"];
+            condition: null | components["schemas"]["ConditionTraceResponse"];
+        };
+        EvaluationErrorResponse: {
+            code: string;
+            messageKey: string;
+            args: null | Record<string, never>;
+        };
+        EvaluationResponse: {
+            error: null | components["schemas"]["EvaluationErrorResponse"];
+            rules: components["schemas"]["EvaluatedRuleResponse"][];
         };
         FeatureFlagListResponse: {
             flags: components["schemas"]["FeatureFlagResponse"][];
@@ -736,6 +973,7 @@ export interface components {
             /** @default false */
             isAdministrator?: boolean;
         };
+        JsonElement: unknown;
         LimitDefinitionResponse: {
             key: string;
             kind: string;
@@ -825,6 +1063,16 @@ export interface components {
             nameKey: string;
             isCore: boolean;
         };
+        PublishRuleSetRequest: {
+            reason: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        RenameRuleSetRequest: {
+            name: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         RoleLimitDto: {
             key: null | string;
             /** Format: double */
@@ -850,6 +1098,96 @@ export interface components {
             description: null | string;
             /** Format: int32 */
             permissionCount: number | string;
+        };
+        RuleDefinitionListResponse: {
+            items: components["schemas"]["RuleDefinitionResponse"][];
+        };
+        RuleDefinitionResponse: {
+            key: string;
+            attributes: components["schemas"]["RuleFieldResponse"][];
+            outcome: components["schemas"]["RuleFieldResponse"][];
+        };
+        RuleDifferenceResponse: {
+            kind: string;
+            ruleCode: string;
+            before: null | components["schemas"]["JsonElement"];
+            after: null | components["schemas"]["JsonElement"];
+        };
+        RuleFieldResponse: {
+            key: string;
+            kind: string;
+            required: boolean;
+            options: string[];
+        };
+        RuleResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            description: null | string;
+            /** Format: int32 */
+            priority: number | string;
+            combination: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            condition: null | components["schemas"]["JsonElement"];
+            outcome: components["schemas"]["JsonElement"];
+        };
+        RuleSetSummaryResponse: {
+            code: string;
+            name: string;
+            definitionKey: string;
+            /** Format: uuid */
+            latestVersionId: string;
+            /** Format: int32 */
+            publishedVersion: null | number | string;
+            /** Format: int32 */
+            draftVersion: null | number | string;
+        };
+        RuleSetVersionResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            version: number | string;
+            name: string;
+            definitionKey: string;
+            status: string;
+            /** Format: date-time */
+            publishedAt: null | string;
+            publishedBy: null | string;
+            publishReason: null | string;
+            rules: components["schemas"]["RuleResponse"][];
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        RuleSetVersionSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            version: number | string;
+            name: string;
+            status: string;
+            /** Format: date-time */
+            publishedAt: null | string;
+            publishedBy: null | string;
+            publishReason: null | string;
+        };
+        SaveRuleRequest: {
+            code: null | string;
+            description: null | string;
+            /** Format: int32 */
+            priority: null | number | string;
+            combination: null | string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            condition: null | components["schemas"]["JsonElement"];
+            outcome: null | components["schemas"]["JsonElement"];
+            /** Format: uint32 */
+            rowVersion: null | number | string;
         };
         SecurityPolicyResponse: {
             mfaRequired: boolean;
@@ -889,6 +1227,30 @@ export interface components {
         };
         SetTenantFlagRequest: {
             enabled: null | boolean;
+        };
+        SimulateRequest: {
+            cases: null | components["schemas"]["SimulationCaseRequest"][];
+        };
+        SimulationCaseRequest: {
+            name: null | string;
+            /** Format: date */
+            date: null | string;
+            context: null | components["schemas"]["JsonElement"];
+        };
+        SimulationCaseResponse: {
+            name: string;
+            /** Format: date */
+            date: string;
+            changed: boolean;
+            reordered: boolean;
+            draft: components["schemas"]["EvaluationResponse"];
+            published: null | components["schemas"]["EvaluationResponse"];
+            differences: components["schemas"]["RuleDifferenceResponse"][];
+        };
+        SimulationResponse: {
+            /** Format: int32 */
+            publishedVersion: null | number | string;
+            cases: components["schemas"]["SimulationCaseResponse"][];
         };
         TenantAddOnResponse: {
             /** Format: uuid */
@@ -1004,6 +1366,19 @@ export interface components {
             /** Format: uuid */
             scopeId: null | string;
         };
+        ValueUnitResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            /** Format: double */
+            value: number | string;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1087,6 +1462,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantUsageResponse"];
+                };
+            };
+        };
+    };
+    ListRuleDefinitions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDefinitionListResponse"];
                 };
             };
         };
@@ -2055,6 +2450,397 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ParameterResponse"];
                 };
+            };
+        };
+    };
+    ListRuleSets: {
+        parameters: {
+            query?: {
+                search?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfRuleSetSummaryResponse"];
+                };
+            };
+        };
+    };
+    CreateRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRuleSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    ListRuleSetVersions: {
+        parameters: {
+            query?: {
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfRuleSetVersionSummaryResponse"];
+                };
+            };
+        };
+    };
+    CreateRuleSetDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    GetRuleSetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    RenameRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameRuleSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    DiscardRuleSetDraft: {
+        parameters: {
+            query: {
+                rowVersion: number | string;
+            };
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AddRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    UpdateRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    RemoveRule: {
+        parameters: {
+            query: {
+                rowVersion: number | string;
+            };
+            header?: never;
+            path: {
+                versionId: string;
+                ruleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    SimulateRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationResponse"];
+                };
+            };
+        };
+    };
+    PublishRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRuleSetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetVersionResponse"];
+                };
+            };
+        };
+    };
+    ListValueUnits: {
+        parameters: {
+            query?: {
+                search?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfValueUnitResponse"];
+                };
+            };
+        };
+    };
+    CreateValueUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateValueUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueUnitResponse"];
+                };
+            };
+        };
+    };
+    ChangeValueUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeValueUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueUnitResponse"];
+                };
+            };
+        };
+    };
+    RemoveValueUnit: {
+        parameters: {
+            query: {
+                rowVersion: number | string;
+            };
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
