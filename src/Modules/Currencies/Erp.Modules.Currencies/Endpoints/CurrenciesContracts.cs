@@ -10,6 +10,7 @@ using FluentValidation;
 
 namespace Erp.Modules.Currencies.Endpoints;
 
+/// <summary>Monedas configuradas y las que se pueden habilitar.</summary>
 /// <param name="Items">Monedas que el tenant ha configurado.</param>
 /// <param name="Catalog">Todas las de ISO 4217, con sus decimales.</param>
 public sealed record CurrencyListResponse(IReadOnlyList<CurrencyResponse> Items, IReadOnlyList<IsoCurrencyResponse> Catalog);
@@ -25,10 +26,12 @@ public sealed record CurrencyResponse(string Code, int DecimalPlaces, string Rou
         new(currency.Code, currency.DecimalPlaces, CurrencyNames.Of(currency.Rounding), currency.IsActive, rowVersion);
 }
 
+/// <summary>Cómo queda configurada una moneda.</summary>
 /// <param name="DecimalPlaces"><c>null</c> = los que ya tenía o, si es nueva, los de ISO 4217.</param>
 /// <param name="RowVersion"><c>null</c> solo la primera vez.</param>
 public sealed record SaveCurrencyRequest(int? DecimalPlaces, string? Rounding, bool? IsActive, uint? RowVersion);
 
+/// <summary>Tipos de tasa y lo necesario para elegir fuente y monedas.</summary>
 /// <param name="Providers">Códigos de las fuentes automáticas disponibles.</param>
 /// <param name="Currencies">Monedas habilitadas: entre ellas se registran las tasas.</param>
 public sealed record RateTypeListResponse(
@@ -69,6 +72,7 @@ public sealed record ExchangeRateResponse(
 
 public sealed record ExchangeRateHistoryResponse(IReadOnlyList<ExchangeRateResponse> Items);
 
+/// <summary>Tasa que se registra a mano.</summary>
 /// <param name="ValueTime"><c>null</c> = desde las 00:00.</param>
 public sealed record RegisterRateRequest(
     string? From, string? To, string? RateType, DateOnly? ValueDate, TimeOnly? ValueTime, decimal? Rate);
@@ -77,10 +81,12 @@ public sealed record CorrectRateRequest(decimal? Rate, string? Reason);
 
 public sealed record AnnulRateRequest(string? Reason);
 
+/// <summary>Importe que se quiere convertir.</summary>
 /// <param name="Date">Fecha del documento, en la zona horaria de la sucursal.</param>
 /// <param name="Time">Hora en la misma zona; <c>null</c> = al final del día.</param>
 public sealed record ConvertRequest(decimal? Amount, string? From, string? To, DateOnly? Date, TimeOnly? Time, string? RateType);
 
+/// <summary>Importe convertido y la tasa usada.</summary>
 /// <param name="ExactAmount">Sin redondear.</param>
 /// <param name="Amount">Redondeado con la política de la moneda de destino.</param>
 /// <param name="Rate"><c>null</c> si las dos monedas son la misma.</param>
@@ -99,6 +105,7 @@ public sealed record ConversionResponse(
             : null);
 }
 
+/// <summary>Tasa con la que se convirtió.</summary>
 /// <param name="Inverted">Se dividió por la tasa, registrada en el sentido contrario.</param>
 /// <param name="IsStale">No había tasa del día y se usó la última anterior.</param>
 public sealed record AppliedRateResponse(
@@ -112,15 +119,18 @@ public sealed record AppliedRateResponse(
     bool IsStale,
     int AgeInDays);
 
+/// <summary>Archivo de tasas que se comprueba o se guarda.</summary>
 /// <param name="Content">Texto del CSV, con las columnas from, to, type, date, time y rate.</param>
 /// <param name="DecimalSeparator">«.» o «,».</param>
 /// <param name="DryRun">Solo comprueba el archivo.</param>
 public sealed record ImportRatesRequest(string? Content, string? DecimalSeparator, bool? DryRun);
 
+/// <summary>Resultado de comprobar o guardar un archivo.</summary>
 /// <param name="Saved">Con algún error, o si solo se comprobaba, no se guarda nada.</param>
 /// <param name="Unchanged">Ya estaban registradas con el mismo valor.</param>
 public sealed record ImportRatesResponse(bool Saved, int Created, int Unchanged, IReadOnlyList<ImportErrorResponse> Errors);
 
+/// <summary>Error en una línea del archivo.</summary>
 /// <param name="Line">Línea del archivo; la 1 son los títulos.</param>
 /// <param name="Code">Código de error estable.</param>
 /// <param name="Args">Valores del mensaje.</param>

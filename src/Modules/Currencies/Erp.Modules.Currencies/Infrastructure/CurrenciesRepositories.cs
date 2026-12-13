@@ -55,9 +55,9 @@ internal sealed class ExchangeRateRepository(CurrenciesDbContext db) : IExchange
         string from, string to, string rateType, DateOnly date, TimeOnly time, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
             ct => db.CurrentRates()
-                .Where(r => !r.IsVoid && r.RateType == rateType &&
-                            ((r.FromCurrency == from && r.ToCurrency == to) || (r.FromCurrency == to && r.ToCurrency == from)) &&
-                            r.ValueDate <= date && (r.ValueDate < date || r.ValueTime <= time))
+                .Where(r => !r.IsVoid && r.RateType == rateType)
+                .Where(r => (r.FromCurrency == from && r.ToCurrency == to) || (r.FromCurrency == to && r.ToCurrency == from))
+                .Where(r => r.ValueDate <= date && (r.ValueDate < date || r.ValueTime <= time))
                 .OrderByDescending(r => r.ValueDate).ThenByDescending(r => r.ValueTime)
                 .FirstOrDefaultAsync(ct),
             cancellationToken);

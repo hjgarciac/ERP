@@ -11,5 +11,6 @@ public interface IExchangeRateUsage
     Task<CursorPage<RateDocument>> ListIssuedDocumentsAsync(Guid rateId, PageRequest page, CancellationToken cancellationToken);
 }
 
+/// <summary>Documento emitido con una tasa.</summary>
 /// <param name="DocumentType">Tipo de documento (clave de traducción de quien lo emite).</param>
 public sealed record RateDocument(Guid Id, string DocumentType, string Number, DateOnly Date);

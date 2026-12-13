@@ -68,6 +68,7 @@ internal sealed class ExchangeRateAdministration(
             cancellationToken);
 }
 
+/// <summary>Lo que debe cumplir una tasa nueva.</summary>
 /// <param name="Currencies">Monedas habilitadas.</param>
 /// <param name="RateTypes">Tipos de tasa.</param>
 /// <param name="Directions">Sentidos ya registrados; se amplía con lo que se va aceptando.</param>

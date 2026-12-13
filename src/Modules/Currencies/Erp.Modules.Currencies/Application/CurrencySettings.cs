@@ -24,6 +24,7 @@ internal sealed class CurrencySettings(
     public IReadOnlyList<string> ProviderCodes { get; } =
         [.. providers.Select(p => p.Code).Order(StringComparer.Ordinal)];
 
+    /// <summary>Habilita una moneda o cambia su configuración.</summary>
     /// <param name="rowVersion"><c>null</c> al habilitarla por primera vez.</param>
     public Task<Result<EnabledCurrency>> SaveCurrencyAsync(
         string code, int? decimalPlaces, RoundingPolicy rounding, bool isActive, uint? rowVersion, CancellationToken cancellationToken) =>

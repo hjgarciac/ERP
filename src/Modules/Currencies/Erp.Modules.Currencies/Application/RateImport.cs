@@ -8,6 +8,7 @@ namespace Erp.Modules.Currencies.Application;
 /// <summary>Error de una línea del archivo; la primera es la 1, con los títulos.</summary>
 internal sealed record ImportError(int Line, Error Error);
 
+/// <summary>Resultado de cargar un archivo.</summary>
 /// <param name="Created">Tasas nuevas.</param>
 /// <param name="Unchanged">Ya estaban registradas con el mismo valor.</param>
 /// <param name="Errors">Con alguno no se guarda nada.</param>
@@ -148,6 +149,7 @@ internal static partial class RateCsv
 /// <summary>Carga un archivo de tasas: todo o nada.</summary>
 internal sealed class RateImport(IExchangeRateRepository rates, ExchangeRateAdministration administration)
 {
+    /// <summary>Comprueba el archivo y, si no tiene errores y no es una prueba, guarda sus tasas.</summary>
     /// <param name="content">Texto del archivo.</param>
     /// <param name="decimalSeparator">«.» o «,».</param>
     /// <param name="dryRun">Solo comprueba.</param>
