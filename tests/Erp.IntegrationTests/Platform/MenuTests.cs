@@ -184,6 +184,44 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     }
 
     [Fact]
+    public async Task A_module_that_returns_to_the_plan_is_where_it_was_although_the_menu_was_reordered_without_it()
+    {
+        await ChangePlanAsync("sme");
+        (await SectionsAsync()).ShouldBe(
+            ["platform.general", "catalog.section", "purchasing.section", "platform.administration", "platform.account"]);
+
+        await ChangePlanAsync("entrepreneur");
+        var smaller = await GetSettingsAsync();
+        await SaveAsync(smaller.Version, Changes(smaller)
+            .OrderByDescending(i => i.Code is "platform.account").ThenByDescending(i => i.Code is "catalog.section"));
+        (await SectionsAsync()).ShouldBe(["platform.account", "catalog.section", "platform.general", "platform.administration"]);
+
+        await ChangePlanAsync("sme");
+        (await SectionsAsync()).ShouldBe(
+            ["platform.account", "catalog.section", "purchasing.section", "platform.general", "platform.administration"]);
+
+        async Task<IEnumerable<string>> SectionsAsync() => (await GetMenuAsync(_admin)).Where(i => i.ParentCode is null).Select(i => i.Code);
+    }
+
+    [Fact]
+    public async Task The_application_can_read_the_declared_items_but_not_change_them()
+    {
+        await using var connection = new NpgsqlConnection(fixture.CatalogAppConnectionString);
+        (await connection.ExecuteScalarAsync<long>("SELECT count(*) FROM platform.menu_item")).ShouldBeGreaterThan(0);
+
+        foreach (var statement in new[]
+        {
+            "INSERT INTO platform.menu_item SELECT * FROM platform.menu_item",
+            "UPDATE platform.menu_item SET retired_at = now()",
+            "DELETE FROM platform.menu_item",
+        })
+        {
+            (await Should.ThrowAsync<PostgresException>(() => connection.ExecuteAsync(statement)))
+                .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege, statement);
+        }
+    }
+
+    [Fact]
     public async Task Two_administrators_saving_at_the_same_time_do_not_overwrite_each_other()
     {
         var settings = await GetSettingsAsync();
@@ -305,7 +343,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
         var codes = (await GetMenuAsync(_admin)).Where(i => i.Route is not null).Select(i => i.Code).ToList();
         codes.Count.ShouldBeGreaterThan(8);
 
-        for (var round = 0; round < 5; round++)
+        for (var round = 0; round < 20; round++)
         {
             await Task.WhenAll(codes.Select(code => MarkAsync(_admin, "PUT", "recents", code)));
             (await GetShortcutsAsync(_admin)).Recents.Count.ShouldBe(8);

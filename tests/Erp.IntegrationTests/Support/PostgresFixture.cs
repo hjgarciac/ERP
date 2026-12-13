@@ -66,6 +66,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         foreach (var database in new[] { CatalogDatabase, DatabaseOf(Shard1), DatabaseOf(Shard2) })
         {
             await ExecuteAsync(AdminConnectionString, $"CREATE DATABASE {database}");
+            await GrantApplicationRoleAsync(ForDatabase(database, owner: true));
         }
 
         foreach (var shard in new[] { Shard1, Shard2 })
@@ -76,11 +77,6 @@ public sealed class PostgresFixture : IAsyncLifetime
         var report = await MigrateAsync(CatalogOwnerConnectionString, _shardAppConnections);
         report.Succeeded.ShouldBeTrue(string.Join("; ", report.Databases.Select(d => $"{d.Database}: {d.Error}")));
         ModuleSchemas = [.. report.Databases.First(d => d.Target == ModuleDatabaseTarget.TenantShard).Schemas.Select(s => s.Schema)];
-
-        foreach (var database in new[] { CatalogDatabase, DatabaseOf(Shard1), DatabaseOf(Shard2) })
-        {
-            await GrantApplicationRoleAsync(ForDatabase(database, owner: true));
-        }
 
         _appServices = BuildAppServices(TenantSessionMode.Session);
         // Lo que hace la Api al arrancar: los roles referencian la tabla de permisos.
@@ -234,22 +230,12 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// DML para el rol de aplicación sobre todo lo que crearon las migraciones (en el entorno local lo hacen los
-    /// privilegios por defecto de deploy/local/postgres/init).
+    /// DML para el rol de aplicación sobre lo que creen las migraciones, con privilegios por defecto como
+    /// deploy/local/postgres/init. Se llama antes de migrar: así valen los que una migración retire después.
     /// </summary>
-    public static async Task GrantApplicationRoleAsync(string ownerConnectionString)
-    {
-        await ExecuteAsync(ownerConnectionString, $"""
-            DO $$
-            DECLARE s text;
-            BEGIN
-              FOR s IN SELECT nspname FROM pg_namespace
-                        WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema' LOOP
-                EXECUTE format('GRANT USAGE ON SCHEMA %I TO {AppRole}', s);
-                EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO {AppRole}', s);
-                EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO {AppRole}', s);
-              END LOOP;
-            END $$;
-            """);
-    }
+    private static Task GrantApplicationRoleAsync(string ownerConnectionString) => ExecuteAsync(ownerConnectionString, $"""
+        ALTER DEFAULT PRIVILEGES GRANT USAGE ON SCHEMAS TO {AppRole};
+        ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {AppRole};
+        ALTER DEFAULT PRIVILEGES GRANT USAGE, SELECT ON SEQUENCES TO {AppRole};
+        """);
 }

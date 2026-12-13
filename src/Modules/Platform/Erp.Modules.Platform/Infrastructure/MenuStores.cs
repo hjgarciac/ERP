@@ -81,6 +81,9 @@ internal sealed class MenuShortcutStore(PlatformTenantDbContext db, ITenantConte
         return db.ExecuteInTenantTransactionAsync(
             async ct =>
             {
+                // De una en una por usuario: cada apertura escribe su fila y borra otras, y dos a la vez se bloquearían entre sí.
+                var name = $"platform.menu_recent:{tenantId}:{userId}";
+                await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({name}, 0))", ct);
                 await db.Database.ExecuteSqlAsync(
                     $"""
                      INSERT INTO platform.menu_recent AS r (tenant_id, user_id, item_code, opened_at, created_at, created_by)

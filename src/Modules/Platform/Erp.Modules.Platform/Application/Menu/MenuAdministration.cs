@@ -43,7 +43,7 @@ internal sealed class MenuAdministration(
     {
         var language = translations.Resolve(requestedLanguages.Append(context.User?.Language));
         var changes = await overrides.ListAsync(cancellationToken);
-        var nodes = await ListAvailableAsync(changes, cancellationToken);
+        var nodes = await ArrangeAvailableAsync(await items.ListAsync(cancellationToken), changes, cancellationToken);
         var positions = nodes.GroupBy(n => n.Item.ParentCode)
             .SelectMany(siblings => MenuTree.InDeclaredOrder(siblings.Select(n => n.Item)).Select((item, position) => (item.Code, position)))
             .ToDictionary(p => p.Code, p => p.position, StringComparer.Ordinal);
@@ -58,14 +58,16 @@ internal sealed class MenuAdministration(
     }
 
     /// <summary>
-    /// Guarda el menú completo. Los ítems que no se envían (p. ej. de un módulo que ya no está en el plan) no se tocan.
+    /// Guarda el menú completo. Los ítems que no se envían (p. ej. de un módulo que ya no está en el plan) conservan su lugar, su nombre y si están ocultos.
     /// </summary>
     /// <param name="version">La que vio quien edita.</param>
     /// <param name="changes">El orden entre hermanos es el de la lista.</param>
     /// <param name="cancellationToken">Cancelación.</param>
     public async Task<Result> SaveAsync(string version, IReadOnlyList<MenuChange> changes, CancellationToken cancellationToken)
     {
-        var available = (await ListAvailableAsync([], cancellationToken)).ToDictionary(n => n.Item.Code, n => n.Item, StringComparer.Ordinal);
+        var all = await items.ListAsync(cancellationToken);
+        var available = (await ArrangeAvailableAsync(all, [], cancellationToken))
+            .ToDictionary(n => n.Item.Code, n => n.Item, StringComparer.Ordinal);
         var valid = new List<(MenuItem Item, bool Hidden, string? Label)>();
         foreach (var change in changes)
         {
@@ -98,7 +100,7 @@ internal sealed class MenuAdministration(
                     return Result.Failure<bool>(CommonErrors.ConcurrencyConflict);
                 }
 
-                if (!Apply(current.ToDictionary(o => o.ItemCode, StringComparer.Ordinal), valid))
+                if (!Apply(all, current.ToDictionary(o => o.ItemCode, StringComparer.Ordinal), valid))
                 {
                     return Result.Success(false);
                 }
@@ -121,46 +123,56 @@ internal sealed class MenuAdministration(
         return Result.Success();
     }
 
-    private bool Apply(Dictionary<string, MenuOverride> current, List<(MenuItem Item, bool Hidden, string? Label)> changes)
+    private bool Apply(
+        IReadOnlyList<MenuItem> all,
+        Dictionary<string, MenuOverride> current,
+        List<(MenuItem Item, bool Hidden, string? Label)> changes)
     {
         var changed = false;
-        foreach (var siblings in changes.GroupBy(c => c.Item.ParentCode))
+        var siblingsOf = all.ToLookup(i => i.ParentCode);
+        foreach (var group in changes.GroupBy(c => c.Item.ParentCode))
         {
-            var ordered = siblings.Select(s => s.Item).ToList();
-
-            // En el orden declarado no se guarda posición: los ítems que se añadan en el futuro caerán en su sitio.
-            var reordered = !ordered.SequenceEqual(MenuTree.InDeclaredOrder(ordered));
-            foreach (var (index, (item, hidden, label)) in siblings.Index())
+            var received = group.ToDictionary(c => c.Item.Code, StringComparer.Ordinal);
+            var positions = MenuTree.PositionsOf([.. siblingsOf[group.Key]], current, [.. group.Select(c => c.Item.Code)]);
+            foreach (var (code, position) in positions)
             {
-                int? position = reordered ? index : null;
-                var existing = current.GetValueOrDefault(item.Code);
-                if (position is null && !hidden && label is null)
-                {
-                    if (existing is not null)
-                    {
-                        overrides.Remove(existing);
-                        changed = true;
-                    }
-                }
-                else if (existing is null)
-                {
-                    overrides.Add(MenuOverride.For(item.Code, position, hidden, label));
-                    changed = true;
-                }
-                else
-                {
-                    changed |= existing.Change(position, hidden, label);
-                }
+                var existing = current.GetValueOrDefault(code);
+                var (hidden, label) = received.TryGetValue(code, out var change)
+                    ? (change.Hidden, change.Label)
+                    : (existing?.IsHidden ?? false, existing?.Label);
+                changed |= Set(code, existing, position, hidden, label);
             }
         }
 
         return changed;
     }
 
-    private async Task<IReadOnlyList<MenuNode>> ListAvailableAsync(
-        IReadOnlyCollection<MenuOverride> changes, CancellationToken cancellationToken) =>
+    /// <summary>Sin nada propio no queda fila: el ítem está como lo declara su módulo.</summary>
+    private bool Set(string code, MenuOverride? existing, int? position, bool hidden, string? label)
+    {
+        if (position is null && !hidden && label is null)
+        {
+            if (existing is not null)
+            {
+                overrides.Remove(existing);
+            }
+
+            return existing is not null;
+        }
+
+        if (existing is not null)
+        {
+            return existing.Change(position, hidden, label);
+        }
+
+        overrides.Add(MenuOverride.For(code, position, hidden, label));
+        return true;
+    }
+
+    private async Task<IReadOnlyList<MenuNode>> ArrangeAvailableAsync(
+        IReadOnlyList<MenuItem> all, IReadOnlyCollection<MenuOverride> changes, CancellationToken cancellationToken) =>
         MenuTree.ForAdministration(
-            await items.ListAsync(cancellationToken),
+            all,
             changes,
             await entitlements.GetAsync(TenantId, cancellationToken),
             await flags.GetEnabledAsync(TenantId, cancellationToken));

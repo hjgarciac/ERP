@@ -12,9 +12,10 @@ módulo nuevo obligaba a tocar la carcasa y a repetir allí las reglas de la Api
 - **Cada módulo declara sus ítems en código** (padre, orden, icono, ruta, permiso, funcionalidad, flag) con `AddMenuItems`, y
   sus textos en `Translations/{idioma}.json`. Una declaración incoherente impide arrancar.
 - **`platform.menu_item` es una copia de esas declaraciones**, en la base de plataforma. La actualiza `Erp.Migrator up`: la app
-  no escribe en ella al arrancar.
+  no escribe en ella al arrancar, y su rol en la base solo puede leerla.
 - **`platform.menu_override` guarda solo lo que el tenant cambia** (posición, oculto, nombre), en su propia base y con RLS. Los
-  grupos que nadie reordenó no guardan posición: un ítem nuevo cae en su sitio.
+  grupos que nadie reordenó no guardan posición: un ítem nuevo cae en su sitio. Lo que el administrador no ve al reordenar (un
+  módulo fuera del plan) conserva su lugar.
 - **`GET /me/menu` devuelve derechos ∩ permisos ∩ flags**, traducido y en orden; un grupo sin hijos visibles no sale. Se guarda
   en Redis por usuario e idioma, y depende de las generaciones (ADR-0011) de accesos, derechos, flags y menú: cambiar
   cualquiera lo descarta. El cambio del menú publica además `MenuChanged` por outbox.

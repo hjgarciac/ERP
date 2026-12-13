@@ -68,10 +68,7 @@ internal sealed class UserMenu(
     {
         var pages = await GetPagesAsync(cancellationToken);
         var saved = await shortcuts.GetAsync(User.Id, cancellationToken);
-
-        // Dos pestañas que guardan a la vez pueden dejar una fila de más hasta la próxima apertura.
-        return new MenuShortcuts(
-            [.. saved.Favorites.Where(pages.Contains)], [.. saved.Recents.Where(pages.Contains).Take(RecentLimit)]);
+        return new MenuShortcuts([.. saved.Favorites.Where(pages.Contains)], [.. saved.Recents.Where(pages.Contains)]);
     }
 
     public async Task<Result> AddFavoriteAsync(string itemCode, CancellationToken cancellationToken)

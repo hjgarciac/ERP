@@ -63,6 +63,25 @@ public sealed class MenuRulesTests
     }
 
     [Fact]
+    public void Reordering_keeps_the_place_of_what_the_administrator_cannot_see()
+    {
+        // «b» es de un módulo fuera del plan.
+        Reorder(["c", "a", "d"]).ShouldBe(["c", "b", "a", "d"]);
+        Reorder(["c", "a", "d"], ("d", 0), ("b", 1), ("a", 2), ("c", 3)).ShouldBe(["c", "b", "a", "d"]);
+        Reorder(["a", "c", "d"], ("c", 0), ("b", 1), ("a", 2), ("d", 3)).ShouldBe(["a", "b", "c", "d"]);
+    }
+
+    [Fact]
+    public void Positions_are_not_saved_in_the_declared_order_nor_touched_if_the_order_does_not_change()
+    {
+        Positions(["a", "c", "d"], ("c", 0), ("b", 1), ("a", 2), ("d", 3)).Values.ShouldAllBe(p => p == null);
+        Positions(["a", "c", "d"]).Values.ShouldAllBe(p => p == null);
+
+        var placed = Positions(["a", "c", "d"], ("b", 0));
+        (placed["b"], placed["a"], placed["c"], placed["d"]).ShouldBe((0, null, null, null));
+    }
+
+    [Fact]
     public void The_version_changes_with_every_change_and_does_not_depend_on_the_order_of_the_rows()
     {
         var first = MenuOverride.For("a.one", 1, false, null);
@@ -123,6 +142,15 @@ public sealed class MenuRulesTests
         catalog.Find("en-US", "a").ShouldBe("Uno");
         catalog.Find("en-US", "b").ShouldBeNull();
     }
+
+    private static IEnumerable<string> Reorder(string[] order, params (string Code, int Position)[] placed) =>
+        Positions(order, placed).OrderBy(p => p.Value ?? int.MaxValue).ThenBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key);
+
+    private static IReadOnlyDictionary<string, int?> Positions(string[] order, params (string Code, int Position)[] placed) =>
+        MenuTree.PositionsOf(
+            [.. "abcd".Select((letter, index) => new MenuItem { Code = letter.ToString(), SortOrder = index })],
+            placed.ToDictionary(p => p.Code, p => MenuOverride.For(p.Code, p.Position, false, null), StringComparer.Ordinal),
+            order);
 
     private static IEnumerable<string> Codes(MenuOverride[] overrides, MenuAccess access) =>
         MenuTree.ForUser(Items, overrides, access).Select(n => n.Item.Code);

@@ -40,6 +40,38 @@ internal static class MenuTree
     public static IEnumerable<MenuItem> InDeclaredOrder(IEnumerable<MenuItem> siblings) =>
         siblings.OrderBy(i => i.SortOrder).ThenBy(i => i.Code, StringComparer.Ordinal);
 
+    /// <summary>Orden actual entre hermanos: primero los que el administrador colocó.</summary>
+    public static IEnumerable<MenuItem> InCurrentOrder(
+        IEnumerable<MenuItem> siblings, IReadOnlyDictionary<string, MenuOverride> overrides) =>
+        siblings.OrderBy(i => overrides.GetValueOrDefault(i.Code)?.SortOrder ?? int.MaxValue)
+            .ThenBy(i => i.SortOrder)
+            .ThenBy(i => i.Code, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Posición que se guarda de cada hermano al recibir un orden nuevo. El administrador solo ve lo disponible: lo demás (p. ej.
+    /// de un módulo fuera del plan) conserva su lugar, para volver donde estaba.
+    /// </summary>
+    /// <param name="siblings">Todos los hermanos, también los que no están disponibles.</param>
+    /// <param name="overrides">Lo guardado hasta ahora.</param>
+    /// <param name="order">Los recibidos, en su orden nuevo.</param>
+    public static IReadOnlyDictionary<string, int?> PositionsOf(
+        IReadOnlyCollection<MenuItem> siblings, IReadOnlyDictionary<string, MenuOverride> overrides, IReadOnlyCollection<string> order)
+    {
+        var received = order.ToHashSet(StringComparer.Ordinal);
+        var current = InCurrentOrder(siblings, overrides).Select(i => i.Code).ToList();
+        if (current.Where(received.Contains).SequenceEqual(order))
+        {
+            return current.ToDictionary(code => code, code => overrides.GetValueOrDefault(code)?.SortOrder, StringComparer.Ordinal);
+        }
+
+        var next = new Queue<string>(order);
+        var arranged = current.ConvertAll(code => received.Contains(code) ? next.Dequeue() : code);
+
+        // En el orden declarado no se guarda posición: los ítems que se añadan en el futuro caerán en su sitio.
+        var isDeclared = arranged.SequenceEqual(InDeclaredOrder(siblings).Select(i => i.Code));
+        return arranged.Index().ToDictionary(p => p.Item, p => isDeclared ? (int?)null : p.Index, StringComparer.Ordinal);
+    }
+
     /// <summary>Huella de lo que el administrador ha cambiado, para no pisar los cambios de otro.</summary>
     public static string VersionOf(IEnumerable<MenuOverride> overrides)
     {
