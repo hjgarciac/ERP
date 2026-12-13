@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Aún sin contratos: la evaluación y el evento de publicación llegan con la publicación de conjuntos. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

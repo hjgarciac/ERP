@@ -9,8 +9,8 @@ Impuestos, aprobaciones, numeración y stock negativo dependen de reglas que cam
 editarse sin desplegar, y un documento ya emitido debe poder recalcularse igual años después.
 
 ## Decisión
-- **Motor puro en `Erp.Rules`**, sin EF Core, ASP.NET ni conceptos de país. Guardar, publicar y exponer reglas será tarea de
-  un módulo aparte.
+- **Motor puro en `Erp.Rules`**, sin EF Core, ASP.NET ni conceptos de país. Los conjuntos los guarda el módulo
+  `Rules` (esquema `rules`).
 - **Cada módulo declara en código un `RuleDefinition`**: atributos que pueden usar las condiciones y campos del resultado.
   Los conjuntos de reglas son datos.
 - **Condiciones declarativas en JSON**, no código ni expresiones de texto: se validan al guardar, se editan con un formulario
@@ -23,6 +23,10 @@ editarse sin desplegar, y un documento ya emitido debe poder recalcularse igual 
 - **Un atributo ausente hace falsa toda comparación**, también `neq` y `not_in`. Para preguntar por la ausencia está `exists`.
   Ojo: `not` de una comparación con un atributo ausente sí se cumple.
 - **Las unidades de valor van dentro de la versión.** Si se leyeran aparte, corregir una cambiaría documentos ya calculados.
+- **Una fila por versión** (`rule_set`), un solo borrador por conjunto, y rige la última publicada. Lo publicado es
+  inmutable: lo impiden el dominio y un trigger, también frente a SQL directo.
+- **Editar una regla cambia la versión de fila del conjunto**, así que publicar mientras otro edita da un conflicto en vez
+  de publicar reglas que nadie validó juntas.
 - **Una unidad sin valor para la fecha es un error**, no un «no se cumple»: la regla podría aplicarse o dejar de aplicarse
   sin que nadie lo note.
 
@@ -40,5 +44,6 @@ editarse sin desplegar, y un documento ya emitido debe poder recalcularse igual 
 - No hay atributos con varios valores; si un módulo los necesita, se ampliará el motor.
 
 ## Confirmación
+Pruebas de aislamiento, inmutabilidad y concurrencia en `tests/Erp.IntegrationTests/Rules`.
 Pruebas de propiedades (FsCheck) en `tests/Erp.UnitTests/Rules` y prueba de arquitectura de que `Erp.Rules` no depende de
 EF Core ni de ASP.NET.

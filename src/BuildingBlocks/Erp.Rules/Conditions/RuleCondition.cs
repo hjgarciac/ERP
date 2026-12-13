@@ -25,6 +25,16 @@ public abstract record RuleCondition
     private protected RuleCondition()
     {
     }
+
+    /// <summary>Códigos de las unidades de valor que usa; puede repetirlos.</summary>
+    public IEnumerable<string> ReferencedUnits() => this switch
+    {
+        AllCondition all => all.Conditions.SelectMany(c => c.ReferencedUnits()),
+        AnyCondition any => any.Conditions.SelectMany(c => c.ReferencedUnits()),
+        NotCondition not => not.Condition.ReferencedUnits(),
+        ComparisonCondition comparison => comparison.Operands.OfType<UnitsOperand>().Select(u => u.Unit),
+        _ => [],
+    };
 }
 
 /// <summary>Se cumplen todas.</summary>

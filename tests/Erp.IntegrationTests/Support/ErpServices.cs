@@ -3,6 +3,7 @@ using Erp.Migrator;
 using Erp.Modules.Catalog;
 using Erp.Modules.Identity;
 using Erp.Modules.Platform;
+using Erp.Modules.Rules;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,7 @@ internal static class ErpServices
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(configuration);
-        services.AddModules(configuration, [new CatalogModule(), new IdentityModule(), new PlatformModule()]);
+        services.AddModules(configuration, [new CatalogModule(), new IdentityModule(), new PlatformModule(), new RulesModule()]);
         // Mismas claves que quien cifró las cadenas de conexión de los shards.
         services.AddSingleton(dataProtection);
         return services;

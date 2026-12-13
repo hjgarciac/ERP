@@ -136,19 +136,10 @@ public sealed class CompiledRuleSet
         }
 
         return RuleConditionValidator.Validate(rule.Condition, source.Definition) ??
-               (UnitsIn(rule.Condition).FirstOrDefault(u => !source.Units.Contains(u)) is { } unknown
+               (rule.Condition.ReferencedUnits().FirstOrDefault(u => !source.Units.Contains(u)) is { } unknown
                    ? RuleErrors.ValueUnitUnknown.With("unit", unknown)
                    : null);
     }
-
-    private static IEnumerable<string> UnitsIn(RuleCondition condition) => condition switch
-    {
-        AllCondition all => all.Conditions.SelectMany(UnitsIn),
-        AnyCondition any => any.Conditions.SelectMany(UnitsIn),
-        NotCondition not => UnitsIn(not.Condition),
-        ComparisonCondition comparison => comparison.Operands.OfType<UnitsOperand>().Select(u => u.Unit),
-        _ => [],
-    };
 
     private sealed record CompiledRule(
         string Code,
