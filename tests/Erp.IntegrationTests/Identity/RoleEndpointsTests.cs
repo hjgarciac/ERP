@@ -205,6 +205,21 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_maximum_amount_of_a_role_travels_as_text_without_losing_decimals()
+    {
+        const string exact = "123456789012345.6789";
+        using var created = await SendAsync(Admin, "POST", Roles, new
+        {
+            name = "Gerencia", permissions = Array.Empty<string>(),
+            limits = new[] { new { key = StandardLimits.MaxApprovalAmount, maximum = exact, currency = "COP" } },
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Ct));
+        var role = (await created.Content.ReadFromJsonAsync<RoleResponse>(Ct))!;
+
+        (await Admin.GetStringAsync($"{Roles}/{role.Id}", Ct)).ShouldContain($"\"maximum\":\"{exact}\"");
+    }
+
+    [Fact]
     public async Task The_same_role_can_be_assigned_once_per_scope()
     {
         var (branchA, branchB) = (Guid.CreateVersion7(), Guid.CreateVersion7());
