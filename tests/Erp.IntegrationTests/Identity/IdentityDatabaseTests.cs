@@ -25,24 +25,25 @@ public sealed class IdentityDatabaseTests(PostgresFixture fixture)
     [Fact]
     public async Task The_development_tenant_is_created_with_its_administrator_and_seeding_again_changes_nothing()
     {
-        var seed = new MigratorSettings.DevelopmentTenantSeed
-        {
-            Id = Guid.CreateVersion7(),
-            Name = "Desarrollo",
-            ShardKey = PostgresFixture.Shard1,
-            Administrator = new TenantAdministrator(Guid.NewGuid(), $"s{Guid.NewGuid():N}@example.test", "Dev", "Local"),
-        };
-        var seeder = new DevelopmentTenantSeeder(
-            fixture.AppServices.GetRequiredService<TenantScopeFactory>(),
-            ErpServices.Configuration(new Dictionary<string, string?> { ["ConnectionStrings:Platform"] = fixture.CatalogOwnerConnectionString }),
-            Options.Create(new MigratorSettings { DevelopmentTenant = seed }));
+        var seed = DevelopmentTenant();
 
-        (await seeder.SeedAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
-        (await seeder.SeedAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
+        (await SeedAsync(seed)).ShouldBeTrue();
+        (await SeedAsync(seed)).ShouldBeTrue();
 
-        await using var connection = await fixture.OpenAppConnectionAsync(seed.Id);
-        (await connection.QueryAsync<(Guid Subject, bool IsAdministrator)>(
-            "SELECT keycloak_subject, is_administrator FROM identity.app_user")).ShouldBe([(seed.Administrator.Subject, true)]);
+        (await UsersAsync(seed.Id)).ShouldBe([(seed.Administrator.Subject, true)]);
+    }
+
+    [Fact]
+    public async Task Seeding_the_development_tenant_keeps_the_administrator_it_already_has_although_its_account_is_another_one()
+    {
+        // Un realm creado antes de fijar el id de la cuenta «dev»: su ficha se enlazó con link-administrators.
+        var seed = DevelopmentTenant();
+        await SeedAsync(seed);
+        var configured = DevelopmentTenant(seed.Id, seed.Administrator with { Subject = Guid.NewGuid() });
+
+        (await SeedAsync(configured)).ShouldBeTrue();
+
+        (await UsersAsync(seed.Id)).ShouldBe([(seed.Administrator.Subject, true)]);
     }
 
     [Fact]
@@ -88,6 +89,19 @@ public sealed class IdentityDatabaseTests(PostgresFixture fixture)
         (await UsersAsync(several)).ShouldBeEmpty();
         (await UsersAsync(current)).ShouldBe([(existing.Subject, false)]);
     }
+
+    private static MigratorSettings.DevelopmentTenantSeed DevelopmentTenant(Guid? id = null, TenantAdministrator? administrator = null) => new()
+    {
+        Id = id ?? Guid.CreateVersion7(),
+        Name = "Desarrollo",
+        ShardKey = PostgresFixture.Shard1,
+        Administrator = administrator ?? new TenantAdministrator(Guid.NewGuid(), $"s{Guid.NewGuid():N}@example.test", "Dev", "Local"),
+    };
+
+    private Task<bool> SeedAsync(MigratorSettings.DevelopmentTenantSeed seed) => new DevelopmentTenantSeeder(
+        fixture.AppServices.GetRequiredService<TenantScopeFactory>(),
+        ErpServices.Configuration(new Dictionary<string, string?> { ["ConnectionStrings:Platform"] = fixture.CatalogOwnerConnectionString }),
+        Options.Create(new MigratorSettings { DevelopmentTenant = seed })).SeedAsync(TestContext.Current.CancellationToken);
 
     private async Task<IEnumerable<(Guid Subject, bool IsAdministrator)>> UsersAsync(Guid tenantId)
     {

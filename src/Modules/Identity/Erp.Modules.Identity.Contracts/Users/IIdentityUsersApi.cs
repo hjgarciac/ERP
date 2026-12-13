@@ -5,9 +5,10 @@ public interface IIdentityUsersApi
 {
     /// <summary>
     /// Da de alta la ficha del primer administrador de un tenant cuya cuenta ya existe en el proveedor de identidad.
-    /// Repetirlo con el mismo <see cref="TenantAdministrator.Subject"/> no hace nada. Devuelve el id de la ficha.
+    /// Si el tenant ya tiene algún usuario no hace nada, aunque sea otra cuenta: sus administradores los deciden ellos.
     /// </summary>
-    Task<Guid> RegisterAdministratorAsync(TenantAdministrator administrator, CancellationToken cancellationToken);
+    /// <returns><c>false</c> si el tenant ya tenía usuarios.</returns>
+    Task<bool> RegisterAdministratorAsync(TenantAdministrator administrator, CancellationToken cancellationToken);
 
     /// <summary>
     /// Invita al primer administrador de un tenant nuevo, con el idioma y la zona horaria por defecto. El worker crea su
