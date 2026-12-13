@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.Modules.Platform.Domain.Menu;
 using Erp.Modules.Platform.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -25,6 +26,8 @@ public sealed class PlatformDbContext(
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
     public DbSet<TenantDatabase> TenantDatabases => Set<TenantDatabase>();
+
+    public DbSet<MenuItem> MenuItems => Set<MenuItem>();
 
     // Sin el índice que EF crea por cada clave foránea: los de las tablas de un tenant no empezarían por tenant_id, y los
     // planes, módulos y complementos no se borran. Los necesarios se declaran a mano.
@@ -52,5 +55,6 @@ public sealed class PlatformDbContext(
         modelBuilder.ApplyConfiguration(new EntitlementExceptionConfiguration());
         modelBuilder.ApplyConfiguration(new FlagRolloutConfiguration());
         modelBuilder.ApplyConfiguration(new TenantFeatureFlagConfiguration());
+        modelBuilder.ApplyConfiguration(new MenuItemConfiguration());
     }
 }

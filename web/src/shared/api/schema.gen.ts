@@ -625,6 +625,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMyMenu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/menu/shortcuts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMyMenuShortcuts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/menu/favorites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AddMyMenuFavorite"];
+        post?: never;
+        delete: operations["RemoveMyMenuFavorite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/menu/recents/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RecordMyMenuItemOpened"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMenuSettings"];
+        put: operations["SaveMenuSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules/sets": {
         parameters: {
             query?: never;
@@ -979,6 +1059,37 @@ export interface components {
             kind: string;
             descriptionKey: string;
         };
+        MenuItemResponse: {
+            code: string;
+            parentCode: null | string;
+            label: string;
+            icon: string;
+            route: null | string;
+            keywords: string[];
+        };
+        MenuResponse: {
+            items: components["schemas"]["MenuItemResponse"][];
+        };
+        MenuSettingResponse: {
+            code: string;
+            parentCode: null | string;
+            icon: string;
+            route: null | string;
+            defaultLabel: string;
+            label: null | string;
+            hidden: boolean;
+            canHide: boolean;
+            /** Format: int32 */
+            defaultPosition: number | string;
+        };
+        MenuSettingsResponse: {
+            version: string;
+            items: components["schemas"]["MenuSettingResponse"][];
+        };
+        MenuShortcutsResponse: {
+            favorites: string[];
+            recents: string[];
+        };
         MetricUsageResponse: {
             metric: string;
             /** Format: int64 */
@@ -1173,6 +1284,15 @@ export interface components {
             publishedAt: null | string;
             publishedBy: null | string;
             publishReason: null | string;
+        };
+        SaveMenuItemRequest: {
+            code: null | string;
+            hidden: boolean;
+            label: null | string;
+        };
+        SaveMenuRequest: {
+            version: null | string;
+            items: null | components["schemas"]["SaveMenuItemRequest"][];
         };
         SaveRuleRequest: {
             code: null | string;
@@ -2449,6 +2569,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParameterResponse"];
+                };
+            };
+        };
+    };
+    GetMyMenu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuResponse"];
+                };
+            };
+        };
+    };
+    GetMyMenuShortcuts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuShortcutsResponse"];
+                };
+            };
+        };
+    };
+    AddMyMenuFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RemoveMyMenuFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecordMyMenuItemOpened: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetMenuSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuSettingsResponse"];
+                };
+            };
+        };
+    };
+    SaveMenuSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMenuRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuSettingsResponse"];
                 };
             };
         };

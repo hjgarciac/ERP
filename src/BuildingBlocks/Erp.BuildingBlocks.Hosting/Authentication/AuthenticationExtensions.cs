@@ -172,15 +172,7 @@ public static class AuthenticationExtensions
         var tenantId = tenant.TenantId ?? throw new InvalidOperationException("La política exige tenant_id.");
         var user = context.User ?? throw new InvalidOperationException("El middleware de acceso exige un usuario registrado.");
         var licensed = await entitlements.GetAsync(tenantId, http.RequestAborted);
-        var usable = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var grant in await permissions.GetGrantsAsync(tenantId, current.UserId, http.RequestAborted))
-        {
-            if (catalog.TryGet(grant.Permission, out var definition) && definition.MissingEntitlement(licensed) is null)
-            {
-                usable.Add(grant.Permission);
-            }
-        }
-
+        var usable = await permissions.GetUsableAsync(catalog, licensed, tenantId, current.UserId, http.RequestAborted);
         return new CurrentIdentity(
             current.UserId,
             tenantId,

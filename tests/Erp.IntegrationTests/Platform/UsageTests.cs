@@ -46,6 +46,23 @@ public sealed class UsageTests(PostgresFixture fixture, RedisFixture redis) : IA
     }
 
     [Fact]
+    public async Task A_document_issued_on_the_last_night_of_the_month_counts_in_the_month_of_its_branch()
+    {
+        // Las 20:00 del último día en una sucursal a UTC-5: en UTC ya es el mes siguiente.
+        var issued = new DateTimeOffset(ThisMonth.AddDays(-1), new TimeOnly(20, 0), TimeSpan.FromHours(-5));
+        issued.UtcDateTime.Month.ShouldBe(ThisMonth.Month);
+
+        await RecordAsync(UsageMetrics.FiscalDocuments, 1, issued);
+
+        (await MetricAsync(UsageMetrics.FiscalDocuments)).Months.Take(2).Select(m => m.Value).ShouldBe([0, 1]);
+    }
+
+    [Fact]
+    public async Task A_document_without_its_date_is_rejected_instead_of_counting_in_the_wrong_month() =>
+        await Should.ThrowAsync<ArgumentException>(() => InWorkerAsync(
+            recorder => recorder.RecordAsync(new UsageRecorded(UsageMetrics.FiscalDocuments, 1, DateTimeOffset.UtcNow), Ct)));
+
+    [Fact]
     public async Task Going_over_what_the_plan_includes_alerts_once_and_keeps_counting()
     {
         await RecordAsync(UsageMetrics.FiscalDocuments, 300);
@@ -145,7 +162,10 @@ public sealed class UsageTests(PostgresFixture fixture, RedisFixture redis) : IA
         "PUT", $"{PlatformConsoleEndpoints.TenantsRoute}/{tenantId}/flags/{PlatformFlags.TenantUsage.Name}", new { enabled = true });
 
     private Task RecordAsync(string metric, long amount, DateTimeOffset? at = null) => InWorkerAsync(
-        recorder => recorder.RecordAsync(new UsageRecorded(metric, amount, at ?? DateTimeOffset.UtcNow), Ct));
+        recorder => recorder.RecordAsync(Usage(metric, amount, at ?? DateTimeOffset.UtcNow), Ct));
+
+    private static UsageRecorded Usage(string metric, long amount, DateTimeOffset at) =>
+        new(metric, amount, at, metric == UsageMetrics.FiscalDocuments ? DateOnly.FromDateTime(at.DateTime) : null);
 
     private Task RecordActiveAsync(UserWasActive active) =>
         InWorkerAsync(recorder => recorder.RecordActiveUserAsync(active.UserId, active.OccurredAt, Ct));

@@ -1,3 +1,5 @@
+using Erp.BuildingBlocks.Licensing;
+
 namespace Erp.BuildingBlocks.Authorization;
 
 /// <summary>
@@ -18,4 +20,25 @@ public interface IPermissionResolver
     /// <summary>Permisos vigentes del usuario, cada uno con su alcance y sus límites.</summary>
     /// <param name="userId">Id en el proveedor de identidad (claim <c>sub</c>).</param>
     Task<IReadOnlyCollection<PermissionGrant>> GetGrantsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
+}
+
+public static class PermissionResolverExtensions
+{
+    /// <summary>Permisos que el usuario tiene, en cualquier alcance, y que el contrato de su tenant le deja usar.</summary>
+    public static async Task<IReadOnlyCollection<string>> GetUsableAsync(
+        this IPermissionResolver permissions,
+        PermissionCatalog catalog,
+        TenantEntitlements entitlements,
+        Guid tenantId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        ArgumentNullException.ThrowIfNull(catalog);
+        var grants = await permissions.GetGrantsAsync(tenantId, userId, cancellationToken);
+        return new SortedSet<string>(
+            grants.Select(g => g.Permission)
+                .Where(p => catalog.TryGet(p, out var definition) && definition.MissingEntitlement(entitlements) is null),
+            StringComparer.Ordinal);
+    }
 }

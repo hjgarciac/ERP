@@ -1,0 +1,14 @@
+{
+  "menu.platform.general": "General",
+  "menu.platform.administration": "Administración",
+  "menu.platform.account": "Mi cuenta",
+  "menu.platform.home": "Inicio",
+  "menu.platform.parameters": "Parámetros",
+  "menu.platform.parameters.keywords": "configuración,ajustes,valores por defecto",
+  "menu.platform.menu": "Menú",
+  "menu.platform.menu.keywords": "navegación,ordenar,ocultar,renombrar",
+  "menu.platform.usage": "Plan y uso",
+  "menu.platform.usage.keywords": "consumo,suscripción,límites,documentos",
+  "menu.platform.settings": "Preferencias",
+  "menu.platform.settings.keywords": "ajustes,configuración,opciones,tema"
+}

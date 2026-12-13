@@ -105,6 +105,23 @@
     "on": "Always",
     "off": "Never"
   },
+  "menuPage": {
+    "title": "Menu",
+    "description": "How the menu looks for the whole organization.",
+    "help": "Drag the options to sort them within their group. Each person only sees what their roles allow: showing an option does not give access to it. A custom name looks the same in every language.",
+    "group": "Options in {{name}}",
+    "drag": "Drag to reorder",
+    "name": "Name of {{name}}",
+    "visible": "Visible",
+    "show": "Show {{name}}",
+    "showRequired": "Show {{name}} (always visible)",
+    "required": "Always visible: it is needed to manage the menu.",
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "moved": "{{name}} is now in position {{position}} of {{total}}.",
+    "restore": "Restore the original",
+    "saved": "Menu saved."
+  },
   "parametersPage": {
     "title": "Parameters",
     "description": "How each module behaves across the organization.",

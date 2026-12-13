@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { api, unwrap } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/problem';
@@ -21,14 +21,16 @@ export function isAccessDenied(error: unknown): error is ApiError {
   return error instanceof ApiError && accessDeniedCodes.includes(error.code);
 }
 
+export const meQueryOptions = queryOptions({
+  queryKey: meQueryKey,
+  queryFn: ({ signal }) => unwrap(api.GET('/api/v1/me', { signal })),
+  // La pantalla de acceso denegado ya muestra el error.
+  meta: { suppressErrorToast: true },
+});
+
 /** Usuario de la sesión según la Api: preferencias y permisos (GET /api/v1/me). */
 export function useMe() {
-  return useQuery({
-    queryKey: meQueryKey,
-    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/me', { signal })),
-    // La pantalla de acceso denegado ya muestra el error.
-    meta: { suppressErrorToast: true },
-  });
+  return useQuery(meQueryOptions);
 }
 
 /**

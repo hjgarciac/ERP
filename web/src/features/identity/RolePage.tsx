@@ -62,8 +62,11 @@ interface LimitInput {
   currency: string;
 }
 
+/** El importe llega como texto exacto con todos sus decimales ("500.0000"); nunca pasa por number. */
+const withoutTrailingZeros = (value: string) => (value.includes('.') ? value.replace(/\.?0+$/, '') : value);
+
 const toInputs = (limits: RoleLimit[]): Record<string, LimitInput> =>
-  Object.fromEntries(limits.map((l) => [l.key ?? '', { maximum: String(l.maximum ?? ''), currency: l.currency ?? '' }]));
+  Object.fromEntries(limits.map((l) => [l.key ?? '', { maximum: withoutTrailingZeros(String(l.maximum ?? '')), currency: l.currency ?? '' }]));
 
 /** `source`: de dónde sale el contenido inicial. `role`: el rol que se edita; sin él, se crea uno. */
 function RoleEditor({ catalog, source, role }: { catalog: AccessCatalog; source: Role | undefined; role: Role | undefined }) {
@@ -97,7 +100,7 @@ function RoleEditor({ catalog, source, role }: { catalog: AccessCatalog; source:
         permissions: [...selected],
         limits: catalog.limits.flatMap(({ key, kind }) => {
           const limit = limits[key];
-          return limit?.maximum ? [{ key, maximum: Number(limit.maximum), currency: kind === 'amount' ? limit.currency || null : null }] : [];
+          return limit?.maximum ? [{ key, maximum: limit.maximum, currency: kind === 'amount' ? limit.currency || null : null }] : [];
         }),
       },
       {

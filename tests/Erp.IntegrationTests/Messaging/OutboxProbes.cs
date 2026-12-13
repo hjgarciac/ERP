@@ -63,7 +63,7 @@ public static class OutboxProbeHandler
         FailingUsageProbe probe, PlatformTenantDbContext db, IUsageRecorder recorder, EventLog log, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(db);
-        await recorder.RecordAsync(new UsageRecorded(UsageMetrics.FiscalDocuments, 10, DateTimeOffset.UtcNow), cancellationToken);
+        await recorder.RecordAsync(new UsageRecorded(UsageMetrics.FiscalDocuments, 10, DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken);
         if (log.Add(probe.Id, new EventObservation(null, string.Empty, 0)) <= probe.Failures)
         {
             throw new TimeoutException("Fallo transitorio de prueba.");

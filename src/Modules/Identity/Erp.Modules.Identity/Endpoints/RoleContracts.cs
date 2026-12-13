@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Erp.BuildingBlocks.Authorization;
 using Erp.Modules.Identity.Application.Access;
 using Erp.Modules.Identity.Domain.Roles;
@@ -41,9 +42,12 @@ public sealed record RoleResponse(
     uint Version);
 
 /// <summary>Valor máximo de una restricción del rol.</summary>
-/// <param name="Maximum">Porcentaje (0–100) o importe, según la restricción.</param>
+/// <param name="Maximum">Porcentaje (0–100) o importe, según la restricción. Viaja como texto: un navegador redondearía el número.</param>
 /// <param name="Currency">ISO 4217; obligatoria en importes.</param>
-public sealed record RoleLimitDto(string? Key, decimal? Maximum, string? Currency);
+public sealed record RoleLimitDto(
+    string? Key,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? Maximum,
+    string? Currency);
 
 /// <summary>Contenido completo del rol. Una restricción que no aparece no limita.</summary>
 public sealed record CreateRoleRequest(

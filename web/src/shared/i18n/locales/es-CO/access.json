@@ -17,6 +17,7 @@
     },
     "platform": {
       "parameters": "Parámetros",
+      "menu": "Menú",
       "usage": "Plan y uso"
     },
     "rules": {
@@ -37,6 +38,9 @@
       "parameters": {
         "read": "Consultar los parámetros",
         "manage": "Cambiar los parámetros"
+      },
+      "menu": {
+        "manage": "Organizar el menú de todos"
       },
       "usage": {
         "read": "Consultar el plan y el uso"

@@ -130,7 +130,7 @@ internal static class IdentityTestData
         services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
             tenantId, (scope, _) => work(scope.GetRequiredService<IUserRepository>()), CancellationToken.None);
 
-    public static Task<Guid> RegisterAdministratorAsync(IServiceProvider services, Guid tenantId, TenantAdministrator administrator) =>
+    public static Task<bool> RegisterAdministratorAsync(IServiceProvider services, Guid tenantId, TenantAdministrator administrator) =>
         services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
             tenantId,
             (scope, ct) => scope.GetRequiredService<IIdentityUsersApi>().RegisterAdministratorAsync(administrator, ct),

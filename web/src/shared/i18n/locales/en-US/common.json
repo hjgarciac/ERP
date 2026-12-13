@@ -4,27 +4,11 @@
   "nav": {
     "main": "Main menu",
     "home": "Home",
-    "products": "Products",
-    "users": "Users",
-    "roles": "Roles",
-    "security": "Security",
-    "parameters": "Parameters",
-    "usage": "Plan and usage",
     "profile": "My profile",
-    "sessions": "My sessions",
     "settings": "Preferences",
-    "sections": { "general": "General", "catalog": "Catalog", "admin": "Administration", "account": "My account" },
-    "keywords": {
-      "products": "items,articles,sku",
-      "users": "people,invite,block,access",
-      "roles": "permissions,access,profiles",
-      "security": "policy,two-step verification,2fa,mfa",
-      "parameters": "configuration,settings,defaults",
-      "usage": "subscription,limits,documents,consumption",
-      "profile": "account,language,time zone",
-      "sessions": "devices,sign out",
-      "settings": "settings,configuration,options,theme"
-    },
+    "loading": "Loading the menu…",
+    "favorites": "Favorites",
+    "favorite": "{{name}} in favorites",
     "toggleMenu": "Show or hide the menu",
     "closeMenu": "Close the menu",
     "skipToContent": "Skip to content"
@@ -36,7 +20,7 @@
     "placeholder": "Search a screen or action…",
     "empty": "No results.",
     "results": "Results",
-    "groups": { "navigation": "Go to", "preferences": "Preferences", "help": "Help and session" },
+    "groups": { "recents": "Recent", "navigation": "Go to", "preferences": "Preferences", "help": "Help and session" },
     "themeTo": "Theme: {{theme}}"
   },
   "shortcuts": {

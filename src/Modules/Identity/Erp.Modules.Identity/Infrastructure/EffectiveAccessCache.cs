@@ -6,7 +6,7 @@ namespace Erp.Modules.Identity.Infrastructure;
 /// <summary>Permisos efectivos de cada usuario en la caché compartida; cambiar un rol descarta los de todo el tenant.</summary>
 internal sealed class EffectiveAccessCache(ITenantCache cache) : IEffectiveAccessCache
 {
-    private const string Area = "access";
+    private const string Area = CacheAreas.Access;
 
     private static readonly TimeSpan EntryLifetime = TimeSpan.FromMinutes(10);
 

@@ -4,27 +4,11 @@
   "nav": {
     "main": "Menú principal",
     "home": "Inicio",
-    "products": "Productos",
-    "users": "Usuarios",
-    "roles": "Roles",
-    "security": "Seguridad",
-    "parameters": "Parámetros",
-    "usage": "Plan y uso",
     "profile": "Mi perfil",
-    "sessions": "Mis sesiones",
     "settings": "Preferencias",
-    "sections": { "general": "General", "catalog": "Catálogo", "admin": "Administración", "account": "Mi cuenta" },
-    "keywords": {
-      "products": "artículos,ítems,referencias,sku",
-      "users": "personas,invitar,bloquear,accesos",
-      "roles": "permisos,perfiles,accesos,cargos",
-      "security": "política,verificación en dos pasos,2fa,mfa",
-      "parameters": "configuración,ajustes,valores por defecto",
-      "usage": "consumo,suscripción,límites,documentos",
-      "profile": "cuenta,idioma,zona horaria",
-      "sessions": "dispositivos,cerrar sesión",
-      "settings": "ajustes,configuración,opciones,tema"
-    },
+    "loading": "Cargando el menú…",
+    "favorites": "Favoritos",
+    "favorite": "{{name}} en favoritos",
     "toggleMenu": "Mostrar u ocultar el menú",
     "closeMenu": "Cerrar el menú",
     "skipToContent": "Saltar al contenido"
@@ -36,7 +20,7 @@
     "placeholder": "Busca una pantalla o acción…",
     "empty": "Sin resultados.",
     "results": "Resultados",
-    "groups": { "navigation": "Ir a", "preferences": "Preferencias", "help": "Ayuda y sesión" },
+    "groups": { "recents": "Recientes", "navigation": "Ir a", "preferences": "Preferencias", "help": "Ayuda y sesión" },
     "themeTo": "Tema: {{theme}}"
   },
   "shortcuts": {
