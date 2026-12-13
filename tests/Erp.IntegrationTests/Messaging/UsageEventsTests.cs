@@ -24,7 +24,7 @@ public sealed class UsageEventsTests(MessagingFixture messaging)
             var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
             db.Products.Add(CatalogTestData.NewProduct());
             scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher>()
-                .Publish(new UsageRecorded(UsageMetrics.FiscalDocuments, 120, DateTimeOffset.UtcNow));
+                .Publish(new UsageRecorded(UsageMetrics.FiscalDocuments, 120, DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)));
             await db.SaveChangesAsync(Ct);
         }
 

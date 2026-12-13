@@ -17,7 +17,8 @@ desplegar. Aparte, hay funciones que se encienden poco a poco y comportamientos 
   cualquiera, también a un administrador. Los endpoints no tienen que hacer nada.
 - **El uso se mide por eventos y nunca bloquea.** Los módulos publican `UsageRecorded` por outbox y el Worker suma en el
   contador del mes, en la misma transacción que marca el mensaje como recibido: un reintento no cuenta doble. Al superar el
-  porcentaje de aviso queda una alerta por métrica y mes.
+  porcentaje de aviso queda una alerta por métrica y mes. Los documentos fiscales cuentan en el mes de su fecha, en la zona
+  horaria de la sucursal (la envía quien los emite); lo demás, en el mes UTC.
 - **Flags**: un porcentaje general y, por tenant, «siempre» o «nunca». El reparto depende del nombre del flag y del tenant:
   subir el porcentaje añade tenants y no quita ninguno. Todos nacen apagados.
 - **Parámetros**: cada módulo los declara en código con tipo, valor por defecto, niveles y validación. Se lee sucursal →
