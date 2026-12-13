@@ -23,7 +23,7 @@ export function RateChart({ rates, label }: { rates: ExchangeRate[]; label: stri
   const [active, setActive] = useState<number | null>(null);
   useLayoutEffect(() => {
     const element = container.current;
-    if (!element || typeof ResizeObserver === 'undefined') return;
+    if (!element) return;
     const observer = new ResizeObserver(([entry]) => entry && setWidth(Math.max(entry.contentRect.width, 280)));
     observer.observe(element);
     return () => observer.disconnect();
