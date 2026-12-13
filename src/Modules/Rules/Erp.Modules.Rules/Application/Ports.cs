@@ -13,6 +13,9 @@ internal interface IRuleSetRepository
     /// <summary>La que rige: la última publicada.</summary>
     Task<RuleSet?> FindCurrentAsync(string code, CancellationToken cancellationToken);
 
+    /// <summary>Id de la que rige, sin leer sus reglas.</summary>
+    Task<Guid?> FindCurrentIdAsync(string code, CancellationToken cancellationToken);
+
     void Add(RuleSet ruleSet);
 
     /// <summary>Descarta un borrador con sus reglas.</summary>
@@ -27,6 +30,15 @@ internal interface IRuleSetRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken);
+}
+
+/// <summary>Olvida en todos los procesos qué versiones rigen en un tenant.</summary>
+public interface IRuleSetCache
+{
+    /// <summary>Falla si la caché no responde: el mensaje debe reintentarse.</summary>
+    Task InvalidateAsync(Guid tenantId);
+
+    Task TryInvalidateAsync(Guid tenantId);
 }
 
 /// <summary>Valores de las unidades del tenant actual.</summary>

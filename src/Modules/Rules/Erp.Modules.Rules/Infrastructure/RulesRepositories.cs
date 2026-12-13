@@ -21,6 +21,12 @@ internal sealed class RuleSetRepository(RulesDbContext db) : IRuleSetRepository
     public Task<RuleSet?> FindCurrentAsync(string code, CancellationToken cancellationToken) =>
         FindAsync(sets => sets.Where(s => s.Code == code && s.Status == RuleSetStatus.Published), cancellationToken);
 
+    public Task<Guid?> FindCurrentIdAsync(string code, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.RuleSets.Where(s => s.Code == code && s.Status == RuleSetStatus.Published)
+                .OrderByDescending(s => s.Version).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
+            cancellationToken);
+
     public void Add(RuleSet ruleSet) => db.RuleSets.Add(ruleSet);
 
     public void Remove(RuleSet ruleSet) => db.RuleSets.Remove(ruleSet);

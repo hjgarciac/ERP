@@ -21,6 +21,12 @@ public static class RuleSetErrors
     public static readonly Error DescriptionTooLong =
         Error.Validation("rules.rule.description_too_long", "La descripción de la regla es demasiado larga.");
 
+    public static readonly Error NotFound = Error.NotFound("rules.rule_set.not_found", "El conjunto de reglas no existe.");
+
+    /// <summary>Ningún módulo instalado declara ya ese tipo de reglas.</summary>
+    public static readonly Error DefinitionNotFound =
+        Error.NotFound("rules.definition.not_found", "El tipo de reglas no existe.");
+
     public static readonly Error RuleNotFound = Error.NotFound("rules.rule.not_found", "La regla no existe.");
 
     public static readonly Error Immutable =

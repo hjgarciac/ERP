@@ -27,14 +27,18 @@ editarse sin desplegar, y un documento ya emitido debe poder recalcularse igual 
   inmutable: lo impiden el dominio y un trigger, también frente a SQL directo.
 - **Editar una regla cambia la versión de fila del conjunto**, así que publicar mientras otro edita da un conflicto en vez
   de publicar reglas que nadie validó juntas.
+- **Publicar rige sin reiniciar.** La caché compartida solo guarda qué versión rige; se descarta al publicar y otra vez en el
+  worker al recibir `RuleSetPublished`, por si la Api cayó entre medias. Las versiones compiladas quedan en la memoria de
+  cada proceso y no se invalidan, porque no cambian.
 - **Una unidad sin valor para la fecha es un error**, no un «no se cumple»: la regla podría aplicarse o dejar de aplicarse
   sin que nadie lo note.
 
 ## Uso en un módulo
-- `CompiledRuleSet.Compile(version)` una vez por versión; el resultado es inmutable y se comparte entre hilos.
-- `RuleContext.Create(definición, valores)` y `rules.Evaluate(contexto, fecha)`. El documento guarda `RuleSetId` y
-  `RuleSetVersion`. Con `explain: true` devuelve también las reglas que no se aplicaron y por qué.
-- `RuleSimulator.Compare(borrador, publicada, casos)` antes de publicar.
+- Declara sus definiciones con `services.AddRuleDefinitions("modulo", definición)` y evalúa con `IRuleEvaluator`, ambos de
+  `Erp.Modules.Rules.Contracts`.
+- `EvaluateAsync(código, contexto, fecha)` usa la versión que rige. El documento guarda `RuleSetId` y `RuleSetVersion`, y se
+  recalcula con `EvaluateVersionAsync`.
+- Si el conjunto no tiene versión publicada devuelve `RuleEvaluationErrors.NotPublished`: cada módulo decide qué hacer.
 
 ## Consecuencias
 - A una definición en uso solo se le añaden campos opcionales; quitar uno, cambiar su tipo o hacerlo obligatorio rompería

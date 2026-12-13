@@ -1,6 +1,7 @@
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Rules.Application;
+using Erp.Modules.Rules.Contracts;
 using Erp.Modules.Rules.Endpoints;
 using Erp.Modules.Rules.Infrastructure;
 using Microsoft.AspNetCore.Routing;
@@ -19,6 +20,11 @@ public sealed class RulesModule : IModule
         services.AddModuleDbContext<RulesDbContext>(configuration);
         services.AddScoped<IRuleSetRepository, RuleSetRepository>();
         services.AddScoped<IValueUnitRepository, ValueUnitRepository>();
+        services.AddMemoryCache();
+        services.AddSingleton<RuleDefinitionCatalog>();
+        services.AddSingleton<IRuleSetCache, RuleSetCache>();
+        services.AddScoped<IRuleEvaluator, RuleEvaluator>();
+        services.AddScoped<RuleSetPublisher>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapRulesEndpoints();
