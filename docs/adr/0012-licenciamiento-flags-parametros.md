@@ -11,8 +11,8 @@ desplegar. Aparte, hay funciones que se encienden poco a poco y comportamientos 
 ## Decisión
 - **Tres mecanismos que no se mezclan.** *Derecho*: lo que el tenant paga. *Feature flag*: si una función nueva ya se le
   muestra. *Parámetro*: cómo se comporta lo que ya usa. Apagar un flag no cambia el plan.
-- **Derechos = plan + complementos + excepciones vigentes hoy.** Una excepción puede conceder o quitar. El contrato vive en la
-  base de plataforma, con RLS; cada cambio de plan cierra la suscripción anterior y abre otra.
+- **Derechos = plan + complementos + excepciones vigentes hoy.** Una excepción solo concede, con motivo y fecha de fin.
+  El contrato vive en la base de plataforma, con RLS; cada cambio de plan cierra la suscripción anterior y abre otra.
 - **El plan se comprueba al autorizar** (ADR-0011): un módulo no contratado responde 403 `platform.module_not_licensed` a
   cualquiera, también a un administrador. Los endpoints no tienen que hacer nada.
 - **El uso se mide por eventos y nunca bloquea.** Los módulos publican `UsageRecorded` por outbox y el Worker suma en el
