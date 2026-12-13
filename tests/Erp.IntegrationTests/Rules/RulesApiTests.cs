@@ -51,8 +51,8 @@ public sealed class RulesApiTests(PostgresFixture fixture) : IAsyncLifetime
             "PUT", $"{VersionRoute(second.Id)}/rules/{second.Rules[0].Id}", Rule("a", level: 2, second.RowVersion));
         var change = (await SimulateAsync(second.Id, 150)).Cases.Single();
         change.Differences.Single().Kind.ShouldBe("outcome_changed");
-        change.Differences[0].Before!.Value.GetProperty("level").GetDecimal().ShouldBe(1);
-        change.Differences[0].After!.Value.GetProperty("level").GetDecimal().ShouldBe(2);
+        change.Differences[0].Before!.Value.GetProperty("level").GetString().ShouldBe("1");
+        change.Differences[0].After!.Value.GetProperty("level").GetString().ShouldBe("2");
         (await SimulateAsync(second.Id, 50)).Cases.Single().Changed.ShouldBeFalse();
         await PublishAsync(second, "Sube el nivel");
 
@@ -60,7 +60,7 @@ public sealed class RulesApiTests(PostgresFixture fixture) : IAsyncLifetime
         history.Items.Select(v => (v.Version, v.PublishReason, v.PublishedBy)).ShouldBe(
             [(2, "Sube el nivel", "Ana Prueba"), (1, "Primera versión", "Ana Prueba")]);
         (await GetAsync<RuleSetVersionResponse>(VersionRoute(first.Id)))
-            .Rules[0].Outcome.GetProperty("level").GetDecimal().ShouldBe(1, "La versión anterior no cambia.");
+            .Rules[0].Outcome.GetProperty("level").GetString().ShouldBe("1", "La versión anterior no cambia.");
     }
 
     [Fact]
@@ -75,6 +75,24 @@ public sealed class RulesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var condition = rules[0].Condition.ShouldNotBeNull();
         (condition.Operator, condition.Attribute, condition.Passed).ShouldBe(("gt", "document.total", true));
         rules[1].Outcome.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Numbers_keep_every_decimal_when_a_rule_is_read_and_saved_again()
+    {
+        const string Exact = "123456789012345.6789";
+        var draft = await CreateSetAsync();
+        draft = await OkAsync<RuleSetVersionResponse>("POST", VersionRoute(draft.Id) + "/rules", Rule("a", 1, draft.RowVersion, minimum: Exact));
+
+        var read = draft.Rules.Single();
+        read.Condition!.Value.GetProperty("value").GetString().ShouldBe(Exact);
+        draft = await OkAsync<RuleSetVersionResponse>("PUT", $"{VersionRoute(draft.Id)}/rules/{read.Id}", new
+        {
+            read.Code, read.Priority, read.Combination, read.ValidFrom, read.Condition, read.Outcome, draft.RowVersion,
+        });
+
+        draft.Rules.Single().Condition!.Value.GetProperty("value").GetString().ShouldBe(Exact);
+        draft.Rules.Single().Outcome.GetProperty("level").GetString().ShouldBe("1");
     }
 
     [Fact]

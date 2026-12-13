@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Idempotency;
@@ -73,8 +74,15 @@ internal static class ValueUnitEndpoints
 
 /// <summary>Valor de una unidad en un periodo, con ambos extremos incluidos.</summary>
 /// <param name="ValidTo">Último día; <c>null</c> = sin fin.</param>
+/// <param name="Value">Viaja como texto: un navegador redondearía el número.</param>
 /// <param name="RowVersion">Se devuelve al editar, para detectar cambios simultáneos.</param>
-public sealed record ValueUnitResponse(Guid Id, string Code, DateOnly ValidFrom, DateOnly? ValidTo, decimal Value, uint RowVersion)
+public sealed record ValueUnitResponse(
+    Guid Id,
+    string Code,
+    DateOnly ValidFrom,
+    DateOnly? ValidTo,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal Value,
+    uint RowVersion)
 {
     internal static ValueUnitResponse From(ValueUnitValue unit, uint rowVersion) =>
         new(unit.Id, unit.Code, unit.ValidFrom, unit.ValidTo, unit.Value, rowVersion);

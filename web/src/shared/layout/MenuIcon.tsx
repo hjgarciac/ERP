@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   UserRound,
   Users,
+  Workflow,
   type LucideIcon,
   type LucideProps,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   'sliders-horizontal': SlidersHorizontal,
   'user-round': UserRound,
   users: Users,
+  workflow: Workflow,
 };
 
 /** Icono decorativo de un ítem. Uno que aún no está en la lista se muestra como un círculo: el ítem sigue funcionando. */

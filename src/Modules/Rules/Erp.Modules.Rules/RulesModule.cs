@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Rules.Application;
@@ -38,6 +39,17 @@ public sealed class RulesModule : IModule
             Permission(RulesPermissions.SetsRead),
             Permission(RulesPermissions.SetsManage),
             Permission(RulesPermissions.SetsPublish));
+        services.AddMenuItems(
+            Name,
+            typeof(RulesModule).Assembly,
+            new MenuItemDefinition("rules.sets", 100, "workflow")
+            {
+                Parent = MenuSections.Administration, Route = "/admin/rules", Permission = RulesPermissions.SetsRead,
+            });
+        if (configuration.GetValue<bool>(SampleRuleDefinition.SettingKey))
+        {
+            services.AddRuleDefinitions(Name, SampleRuleDefinition.Definition);
+        }
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapRulesEndpoints();

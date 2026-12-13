@@ -17,4 +17,8 @@
     <InternalsVisibleTo Include="Erp.UnitTests" />
     <InternalsVisibleTo Include="Erp.IntegrationTests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Textos que la Api entrega traducidos (AddTranslations). WithCulture: no son ensamblados satélite. -->
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
 </Project>

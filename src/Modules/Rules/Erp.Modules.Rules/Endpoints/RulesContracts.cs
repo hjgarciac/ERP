@@ -74,8 +74,8 @@ public sealed record RuleSetVersionResponse(
 /// <summary>Regla guardada.</summary>
 /// <param name="Combination"><c>cumulative</c> o <c>exclusive</c> (se aplica y detiene la evaluación).</param>
 /// <param name="ValidTo">Último día, incluido; <c>null</c> = sin fin.</param>
-/// <param name="Condition">Condición en JSON; <c>null</c> = se cumple siempre.</param>
-/// <param name="Outcome">Campos del resultado.</param>
+/// <param name="Condition">Condición en JSON; <c>null</c> = se cumple siempre. Sus números van como texto, sin perder decimales.</param>
+/// <param name="Outcome">Campos del resultado; los números, también como texto.</param>
 public sealed record RuleResponse(
     Guid Id,
     string Code,
@@ -95,8 +95,8 @@ public sealed record RuleResponse(
         RuleNames.Of(rule.Combination),
         rule.ValidFrom,
         rule.ValidTo,
-        rule.Condition is null ? null : JsonSerializer.Deserialize<JsonElement>(rule.Condition),
-        JsonSerializer.Deserialize<JsonElement>(rule.Outcome));
+        rule.Condition is null ? null : RuleNames.ExactNumbers(rule.Condition),
+        RuleNames.ExactNumbers(rule.Outcome));
 }
 
 public sealed record CreateRuleSetRequest(string? Code, string? Name, string? DefinitionKey);
@@ -155,8 +155,25 @@ internal static class RuleNames
     public static JsonElement? ToJson(IReadOnlyDictionary<string, RuleValue>? outcome) =>
         outcome is null
             ? null
-            : JsonSerializer.SerializeToElement(new JsonObject(
-                outcome.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)RuleConditionJson.WriteValue(v.Value)))));
+            : ExactNumbers(new JsonObject(
+                outcome.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)RuleConditionJson.WriteValue(v.Value)))).ToJsonString());
+
+    /// <summary>
+    /// Los números, como texto: un navegador los redondearía, y guardar la regla de nuevo los cambiaría. El motor los lee igual.
+    /// </summary>
+    public static JsonElement ExactNumbers(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return JsonSerializer.SerializeToElement(Convert(document.RootElement));
+
+        static JsonNode? Convert(JsonElement element) => element.ValueKind switch
+        {
+            JsonValueKind.Object => new JsonObject(element.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, Convert(p.Value)))),
+            JsonValueKind.Array => new JsonArray([.. element.EnumerateArray().Select(Convert)]),
+            JsonValueKind.Number => JsonValue.Create(element.GetRawText()),
+            _ => JsonValue.Create(element.Clone()),
+        };
+    }
 }
 
 /// <summary>Arma la respuesta de una versión, con el nombre de quien la publicó.</summary>

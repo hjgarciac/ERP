@@ -1,0 +1,200 @@
+{
+  "yes": "Yes",
+  "no": "No",
+  "noValue": "No value",
+  "sets": {
+    "title": "Rules",
+    "description": "Rule sets that modules use to calculate. Changing them does not require a deployment.",
+    "back": "Rule sets",
+    "name": "Name",
+    "code": "Code",
+    "codeHelp": "It cannot be changed later. Lowercase letters, numbers, hyphens and dots; for example, discounts.wholesale.",
+    "type": "Type",
+    "typeHelp": "It decides which data the conditions can use and what each rule returns.",
+    "published": "In force",
+    "draft": "Draft",
+    "new": "New set",
+    "newDescription": "It is created as a draft: it is not used to calculate until you publish it.",
+    "create": "Create set",
+    "noDefinitions": "No module uses rules yet, so there are no types to choose from.",
+    "exportFileName": "rules"
+  },
+  "status": { "draft": "Draft", "published": "Published", "inForce": "In force", "replaced": "Replaced" },
+  "version": {
+    "number": "Version {{version}}",
+    "publishedBy": "Published by {{name}} on {{date}}. Reason: {{reason}}",
+    "unknownUser": "a user who is no longer here",
+    "draftHelp": "Nobody uses it yet. Publishing it replaces the one in force.",
+    "definitionMissing": "The module that used this type of rules is gone: they can be viewed, but not edited or simulated.",
+    "rename": "Rename",
+    "renameDescription": "Published versions keep the name they had.",
+    "discard": "Discard draft",
+    "publish": "Publish",
+    "openDraft": "Go to the draft",
+    "createDraft": "Create draft"
+  },
+  "rules": {
+    "title": "Rules",
+    "description": "They are evaluated in this order, from the lowest to the highest priority number.",
+    "empty": "There are no rules yet.",
+    "when": "When {{condition}}",
+    "always": "Always",
+    "then": "Result: {{outcome}}",
+    "validity": "From {{from}} to {{to}}",
+    "validityOpen": "From {{from}}, with no end date"
+  },
+  "combinations": { "cumulative": "Cumulative", "exclusive": "Exclusive" },
+  "rule": {
+    "new": "New rule",
+    "edit": "Edit rule {{code}}",
+    "save": "Save rule",
+    "saved": "Rule {{code}} saved.",
+    "code": "Code",
+    "codeHelp": "It identifies the rule in documents and in the simulator.",
+    "description": "Description",
+    "outcome": "Result",
+    "optional": "{{field}} (optional)",
+    "validFrom": "From",
+    "validTo": "To",
+    "validToHelp": "Included. Empty: no end date.",
+    "priority": "Priority",
+    "priorityHelp": "Lower numbers are evaluated first.",
+    "priorityBadge": "Priority {{priority}}",
+    "combination": "When it matches",
+    "combinationHelp": {
+      "cumulative": "It applies and the others are still evaluated.",
+      "exclusive": "It applies and no other rule is evaluated."
+    },
+    "remove": "Remove rule {{code}}",
+    "removeTitle": "Remove rule {{code}}?",
+    "removeDescription": "It is only removed from this draft; the version in force does not change.",
+    "removeConfirm": "Remove rule",
+    "removed": "Rule {{code}} removed."
+  },
+  "condition": {
+    "title": "Condition",
+    "always": "Without conditions, the rule always matches.",
+    "summary": "When {{condition}}",
+    "group": "Group of conditions",
+    "number": "Condition {{number}}",
+    "mode": "When the group matches",
+    "modes": {
+      "all": "All of them match",
+      "any": "Any of them matches",
+      "none": "None of them matches",
+      "not_all": "Not all of them match"
+    },
+    "add": "Add condition",
+    "addGroup": "Add group",
+    "remove": "Remove condition {{number}}",
+    "removeGroup": "Remove the group",
+    "attribute": "Data",
+    "operator": "Comparison",
+    "value": "Value",
+    "values": "Values",
+    "valuesHint": { "text": "One per line", "number": "One per line", "date": "One per line: 2026-12-31" },
+    "from": "First value",
+    "to": "Last value",
+    "unit": "Unit of: {{value}}",
+    "noUnit": "Fixed value"
+  },
+  "operators": {
+    "eq": "is equal to",
+    "neq": "is not equal to",
+    "in": "is one of",
+    "not_in": "is none of",
+    "gt": "is greater than",
+    "gte": "is greater than or equal to",
+    "lt": "is less than",
+    "lte": "is less than or equal to",
+    "between": "is between",
+    "exists": "has a value",
+    "not_exists": "has no value"
+  },
+  "describe": { "and": "and", "or": "or", "not": "it is not the case that ({{condition}})", "units": "{{quantity}} × {{unit}}" },
+  "simulator": {
+    "title": "Simulator",
+    "description": "Try sample documents with these rules and compare them with the version in force. Nothing is saved.",
+    "caseName": "Case {{number}}",
+    "name": "Case name",
+    "date": "Evaluation date",
+    "duplicate": "Duplicate case",
+    "remove": "Remove case",
+    "run": "Simulate",
+    "results": "Simulation results",
+    "compared": "Compared with version {{version}}, which is in force.",
+    "notCompared": "This set has never been published: there is no version to compare with.",
+    "sameVersion": "This is the version in force: the result is what you get today.",
+    "changed": "Changes",
+    "unchanged": "No changes",
+    "status": {
+      "applied": "Applies",
+      "not_matched": "Does not match",
+      "out_of_validity": "Not valid on that date",
+      "excluded": "Not evaluated: another one was exclusive"
+    },
+    "why": "See why ({{code}})",
+    "passed": "Matches:",
+    "failed": "Does not match:",
+    "trace": { "and": "All of these conditions", "or": "Any of these conditions", "not": "That this does not match" },
+    "changesTitle": "What publishing would change",
+    "publishedFailed": "The version in force cannot calculate this case.",
+    "difference": {
+      "added": "{{code}} would apply ({{after}}).",
+      "removed": "{{code}} would no longer apply ({{before}}).",
+      "outcome_changed": "{{code}} would go from ({{before}}) to ({{after}})."
+    },
+    "reordered": "The rules would apply in a different order."
+  },
+  "publish": {
+    "title": "Publish {{name}}, version {{version}}",
+    "description": "The whole organization starts using it immediately. Issued documents do not change, and a published version cannot be edited.",
+    "reason": "Reason",
+    "reasonHelp": "It is kept in the history.",
+    "done": "Version {{version}} published."
+  },
+  "discard": {
+    "title": "Discard the draft of version {{version}}?",
+    "description": "Its changes are lost. The version in force stays the same.",
+    "descriptionFirst": "The set has never been published, so it disappears completely.",
+    "done": "Draft discarded."
+  },
+  "history": { "title": "History" },
+  "units": {
+    "title": "Value units",
+    "description": "They let you write thresholds such as “27 units” instead of an amount that changes from time to time.",
+    "code": "Code",
+    "codeHelp": "The same for all its periods.",
+    "from": "From",
+    "to": "To",
+    "toHelp": "Included. Empty: no end date.",
+    "noEnd": "No end date",
+    "value": "Value",
+    "actions": "Actions",
+    "new": "New value",
+    "editTitle": "Correct value",
+    "formDescription": "Published versions keep the value they had: a change here is used from the next publication on.",
+    "edit": "Correct {{code}} from {{from}}",
+    "remove": "Delete {{code}} from {{from}}",
+    "removeTitle": "Delete this value of {{code}}?",
+    "removeDescription": "Published versions do not change. Drafts that need it cannot be calculated on those dates.",
+    "removeConfirm": "Delete value",
+    "saved": "Value saved.",
+    "removed": "Value deleted.",
+    "exportFileName": "value-units"
+  },
+  "definitions": {
+    "rules": {
+      "sample": {
+        "name": "Sample: percentages",
+        "attributes": {
+          "document": { "total": "Document total", "date": "Document date" },
+          "line": { "category": "Category" },
+          "party": { "kind": "Party type", "is_new": "New party" }
+        },
+        "outcome": { "percent": "Percentage", "needs_approval": "Needs approval", "note": "Note" },
+        "options": { "party": { "kind": { "company": "Company", "person": "Person" } } }
+      }
+    }
+  }
+}

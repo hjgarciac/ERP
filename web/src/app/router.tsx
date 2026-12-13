@@ -7,6 +7,7 @@ import { CallbackPage } from '@/features/auth/CallbackPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
+import { permissions as rulesPermissions } from '@/features/rules/api';
 import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
 import { AppLayout } from '@/shared/layout/AppLayout';
@@ -124,6 +125,24 @@ const menuRoute = createRoute({
   beforeLoad: requireAccess({ permission: platformPermissions.menuManage }),
   component: lazyRouteComponent(() => import('@/features/platform/MenuPage'), 'MenuPage'),
 });
+const ruleSetsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/rules',
+  beforeLoad: requireAccess({ permission: rulesPermissions.read }),
+  component: lazyRouteComponent(() => import('@/features/rules/RuleSetsPage'), 'RuleSetsPage'),
+});
+const valueUnitsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/rules/units',
+  beforeLoad: requireAccess({ permission: rulesPermissions.read }),
+  component: lazyRouteComponent(() => import('@/features/rules/ValueUnitsPage'), 'ValueUnitsPage'),
+});
+const ruleSetRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/rules/$versionId',
+  beforeLoad: requireAccess({ permission: rulesPermissions.read }),
+  component: lazyRouteComponent(() => import('@/features/rules/RuleSetPage'), 'RuleSetPage'),
+});
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
@@ -185,6 +204,9 @@ export const routeTree = rootRoute.addChildren([
     parametersRoute,
     usageRoute,
     menuRoute,
+    ruleSetsRoute,
+    valueUnitsRoute,
+    ruleSetRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,
