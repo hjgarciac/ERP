@@ -158,7 +158,8 @@
       "reports": "Reportes",
       "accounting": "Contabilidad",
       "integrations": "Integraciones",
-      "pos": "Punto de venta"
+      "pos": "Punto de venta",
+      "rules": "Reglas"
     },
     "features": {
       "e_invoicing": "Facturación electrónica",

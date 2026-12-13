@@ -55,6 +55,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("identity.users", "platform.administration", "Usuarios"),
             ("identity.roles", "platform.administration", "Roles"),
             ("identity.security", "platform.administration", "Seguridad"),
+            ("rules.sets", "platform.administration", "Reglas"),
             ("platform.parameters", "platform.administration", "Parámetros"),
             ("platform.menu", "platform.administration", "Menú"),
             ("platform.account", null, "Mi cuenta"),

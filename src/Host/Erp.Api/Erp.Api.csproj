@@ -20,5 +20,6 @@
     <ProjectReference Include="..\..\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Modules\Platform\Erp.Modules.Platform\Erp.Modules.Platform.csproj" />
+    <ProjectReference Include="..\..\Modules\Rules\Erp.Modules.Rules\Erp.Modules.Rules.csproj" />
   </ItemGroup>
 </Project>

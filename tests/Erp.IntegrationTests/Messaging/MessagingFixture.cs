@@ -6,20 +6,23 @@ using Erp.Modules.Catalog;
 using Erp.Modules.Identity;
 using Erp.Modules.Platform;
 using Erp.Modules.Platform.Infrastructure;
+using Erp.Modules.Rules;
+using Erp.Modules.Rules.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using RabbitMQ.Client;
+using StackExchange.Redis;
 using Testcontainers.RabbitMq;
 using Wolverine;
 
 namespace Erp.IntegrationTests.Messaging;
 
 /// <summary>
-/// Los dos procesos del ERP contra PostgreSQL y RabbitMQ reales, con la misma configuración de mensajería que los
+/// Los dos procesos del ERP contra PostgreSQL, RabbitMQ y Redis reales, con la misma configuración de mensajería que los
 /// hosts: <see cref="Publisher"/> como Erp.Api y <see cref="Consumer"/> como Erp.Worker.
 /// </summary>
-public sealed class MessagingFixture(PostgresFixture postgres) : IAsyncLifetime
+public sealed class MessagingFixture(PostgresFixture postgres, RedisFixture redis) : IAsyncLifetime
 {
     private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder("rabbitmq:4-alpine").Build();
     private IHost? _publisher;
@@ -74,9 +77,11 @@ public sealed class MessagingFixture(PostgresFixture postgres) : IAsyncLifetime
             ["Messaging:RetryCooldowns:0"] = "00:00:00.050",
             ["Messaging:ScheduledRetries:0"] = "00:00:00.200",
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new IdentityModule(), new PlatformModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new IdentityModule(), new PlatformModule(), new RulesModule()]);
         builder.Services.AddSingleton(postgres.DataProtection);
         builder.Services.AddSingleton<EventLog>();
+        var cache = await redis.GetConnectionStringAsync();
+        builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(cache));
         builder.Services.AddWolverine(options =>
         {
             options.UseErpMessaging(builder.Configuration, role);
@@ -85,6 +90,7 @@ public sealed class MessagingFixture(PostgresFixture postgres) : IAsyncLifetime
             {
                 options.Discovery.IncludeType(typeof(OutboxProbeHandler));
                 options.Discovery.IncludeType(typeof(UsageEventsHandler));
+                options.Discovery.IncludeType(typeof(RulesEventsHandler));
                 options.Durability.ScheduledJobPollingTime = TimeSpan.FromMilliseconds(250);
                 options.Durability.NodeReassignmentPollingTime = TimeSpan.FromSeconds(1);
                 options.Durability.FirstHealthCheckExecution = TimeSpan.FromSeconds(1);

@@ -8,3 +8,5 @@ Cada módulo tiene dos proyectos:
 - `Erp.Modules.<Modulo>.Contracts` – lo ÚNICO que otros módulos pueden referenciar.
 
 Cada módulo tiene su propio esquema de BD y su propio DbContext. Ver ADR-0001.
+
+Reglas configurables (impuestos, aprobaciones, límites) desde cualquier módulo: [Rules](Rules/README.md).

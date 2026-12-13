@@ -21,7 +21,8 @@ export interface QueryClientHooks {
 /** Mensaje traducido para un error cualquiera (ProblemDetails `code` → errors:<code>, con respaldo por status). */
 export function translateError(error: unknown): string {
   const { key, fallbackKey } = errorMessageKey(error);
-  return i18n.t(key, { defaultValue: i18n.t(fallbackKey) });
+  const args = error instanceof ApiError ? (error.problem['args'] as Record<string, unknown> | null | undefined) : null;
+  return i18n.t(key, { ...args, defaultValue: i18n.t(fallbackKey) });
 }
 
 /** Primer error de validación del campo, traducido; undefined si el campo no tiene. */

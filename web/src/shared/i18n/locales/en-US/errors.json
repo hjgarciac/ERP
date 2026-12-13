@@ -125,5 +125,55 @@
     "validation_failed": "Please review the data you entered.",
     "too_many_requests": "Too many requests. Please wait a moment.",
     "server_error": "The server had a problem. Please try later."
+  },
+  "rules": {
+    "definition": {
+      "not_found": "That type of rules no longer exists."
+    },
+    "attribute": {
+      "not_registered": "The attribute {{attribute}} cannot be used in this type of rules."
+    },
+    "outcome": {
+      "not_registered": "The field {{field}} does not belong to this type of rules.",
+      "required": "The result is missing the field {{field}}."
+    },
+    "value": {
+      "invalid": "The value is not of the expected type."
+    },
+    "condition": {
+      "malformed": "The condition is incomplete.",
+      "operator_unknown": "The comparison does not exist.",
+      "operator_not_allowed": "That comparison cannot be used with this attribute.",
+      "range_inverted": "The start of the range is greater than its end.",
+      "too_complex": "The condition is too long. Split it into several rules."
+    },
+    "rule": {
+      "code_invalid": "The rule code is empty or repeated.",
+      "validity_inverted": "The rule ends before it starts.",
+      "description_too_long": "The description is too long.",
+      "not_found": "The rule no longer exists. Reload the page."
+    },
+    "rule_set": {
+      "not_found": "The rule set does not exist.",
+      "code_invalid": "The code starts with a letter and only allows lowercase letters, numbers, hyphens and dots.",
+      "name_invalid": "Enter a name (200 characters at most).",
+      "reason_invalid": "Enter the reason for publishing.",
+      "immutable": "A published version cannot be changed. Create a new draft.",
+      "not_published": "Publish the draft before creating another one.",
+      "empty": "Add at least one rule before publishing.",
+      "already_exists": "There is already a set with that code, or a draft in progress.",
+      "no_published_version": "The rule set has no published version.",
+      "definition_mismatch": "The rule set is of another type."
+    },
+    "simulation": {
+      "too_many_cases": "Simulate 100 cases at most at a time."
+    },
+    "value_unit": {
+      "not_found": "That value no longer exists. Reload the page.",
+      "unknown": "The unit {{unit}} does not exist.",
+      "invalid": "Check the code, the dates and the value: it must be greater than zero, with 8 decimals at most.",
+      "overlap": "The unit already has a value on those dates.",
+      "not_available": "The unit {{unit}} has no value for that date."
+    }
   }
 }

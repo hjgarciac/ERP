@@ -1,0 +1,200 @@
+{
+  "yes": "Sí",
+  "no": "No",
+  "noValue": "Sin valor",
+  "sets": {
+    "title": "Reglas",
+    "description": "Conjuntos de reglas que usan los módulos para calcular. Cambiarlos no exige desplegar nada.",
+    "back": "Conjuntos de reglas",
+    "name": "Nombre",
+    "code": "Código",
+    "codeHelp": "No se puede cambiar después. Minúsculas, números, guiones y puntos; por ejemplo, descuentos.mayoristas.",
+    "type": "Tipo",
+    "typeHelp": "Decide qué datos se pueden usar en las condiciones y qué resultado da cada regla.",
+    "published": "Vigente",
+    "draft": "Borrador",
+    "new": "Nuevo conjunto",
+    "newDescription": "Se crea como borrador: no se usa para calcular hasta que lo publiques.",
+    "create": "Crear conjunto",
+    "noDefinitions": "Ningún módulo usa reglas todavía, así que no hay tipos para elegir.",
+    "exportFileName": "reglas"
+  },
+  "status": { "draft": "Borrador", "published": "Publicada", "inForce": "Vigente", "replaced": "Reemplazada" },
+  "version": {
+    "number": "Versión {{version}}",
+    "publishedBy": "Publicada por {{name}} el {{date}}. Motivo: {{reason}}",
+    "unknownUser": "un usuario que ya no está",
+    "draftHelp": "Nadie la usa todavía. Al publicarla reemplaza a la vigente.",
+    "definitionMissing": "El módulo que usaba este tipo de reglas ya no está: se pueden consultar, pero no editar ni simular.",
+    "rename": "Cambiar nombre",
+    "renameDescription": "Las versiones publicadas conservan el nombre que tenían.",
+    "discard": "Descartar borrador",
+    "publish": "Publicar",
+    "openDraft": "Ir al borrador",
+    "createDraft": "Crear borrador"
+  },
+  "rules": {
+    "title": "Reglas",
+    "description": "Se evalúan en este orden, de menor a mayor prioridad.",
+    "empty": "Aún no hay reglas.",
+    "when": "Cuando {{condition}}",
+    "always": "Siempre",
+    "then": "Resultado: {{outcome}}",
+    "validity": "Del {{from}} al {{to}}",
+    "validityOpen": "Desde el {{from}}, sin fecha final"
+  },
+  "combinations": { "cumulative": "Acumulable", "exclusive": "Exclusiva" },
+  "rule": {
+    "new": "Nueva regla",
+    "edit": "Editar la regla {{code}}",
+    "save": "Guardar regla",
+    "saved": "Regla {{code}} guardada.",
+    "code": "Código",
+    "codeHelp": "La identifica en los documentos y en el simulador.",
+    "description": "Descripción",
+    "outcome": "Resultado",
+    "optional": "{{field}} (opcional)",
+    "validFrom": "Desde",
+    "validTo": "Hasta",
+    "validToHelp": "Incluido. Vacío: sin fecha final.",
+    "priority": "Prioridad",
+    "priorityHelp": "Las de número menor se evalúan antes.",
+    "priorityBadge": "Prioridad {{priority}}",
+    "combination": "Si se cumple",
+    "combinationHelp": {
+      "cumulative": "Se aplica y se siguen evaluando las demás.",
+      "exclusive": "Se aplica y no se evalúa ninguna más."
+    },
+    "remove": "Quitar la regla {{code}}",
+    "removeTitle": "¿Quitar la regla {{code}}?",
+    "removeDescription": "Solo se quita de este borrador; la versión vigente no cambia.",
+    "removeConfirm": "Quitar regla",
+    "removed": "Regla {{code}} quitada."
+  },
+  "condition": {
+    "title": "Condición",
+    "always": "Sin condiciones, la regla se cumple siempre.",
+    "summary": "Cuando {{condition}}",
+    "group": "Grupo de condiciones",
+    "number": "Condición {{number}}",
+    "mode": "Cuándo se cumple el grupo",
+    "modes": {
+      "all": "Se cumplen todas",
+      "any": "Se cumple alguna",
+      "none": "No se cumple ninguna",
+      "not_all": "No se cumplen todas"
+    },
+    "add": "Añadir condición",
+    "addGroup": "Añadir grupo",
+    "remove": "Quitar la condición {{number}}",
+    "removeGroup": "Quitar el grupo",
+    "attribute": "Dato",
+    "operator": "Comparación",
+    "value": "Valor",
+    "values": "Valores",
+    "valuesHint": { "text": "Uno por línea", "number": "Uno por línea", "date": "Una por línea: 2026-12-31" },
+    "from": "Valor inicial",
+    "to": "Valor final",
+    "unit": "Unidad de: {{value}}",
+    "noUnit": "Valor fijo"
+  },
+  "operators": {
+    "eq": "es igual a",
+    "neq": "es distinto de",
+    "in": "es uno de",
+    "not_in": "no es ninguno de",
+    "gt": "es mayor que",
+    "gte": "es mayor o igual que",
+    "lt": "es menor que",
+    "lte": "es menor o igual que",
+    "between": "está entre",
+    "exists": "tiene valor",
+    "not_exists": "no tiene valor"
+  },
+  "describe": { "and": "y", "or": "o", "not": "no se cumple que ({{condition}})", "units": "{{quantity}} × {{unit}}" },
+  "simulator": {
+    "title": "Simulador",
+    "description": "Prueba documentos de ejemplo con estas reglas y compara con la versión vigente. No guarda nada.",
+    "caseName": "Caso {{number}}",
+    "name": "Nombre del caso",
+    "date": "Fecha de evaluación",
+    "duplicate": "Duplicar caso",
+    "remove": "Quitar caso",
+    "run": "Simular",
+    "results": "Resultados de la simulación",
+    "compared": "Comparado con la versión {{version}}, que es la vigente.",
+    "notCompared": "Este conjunto nunca se ha publicado: no hay versión con la que comparar.",
+    "sameVersion": "Esta es la versión vigente: el resultado es el que se obtiene hoy.",
+    "changed": "Cambia",
+    "unchanged": "Sin cambios",
+    "status": {
+      "applied": "Se aplica",
+      "not_matched": "No se cumple",
+      "out_of_validity": "Fuera de vigencia",
+      "excluded": "No evaluada: otra fue exclusiva"
+    },
+    "why": "Ver por qué ({{code}})",
+    "passed": "Se cumple:",
+    "failed": "No se cumple:",
+    "trace": { "and": "Todas estas condiciones", "or": "Alguna de estas condiciones", "not": "Que no se cumpla" },
+    "changesTitle": "Qué cambiaría al publicar",
+    "publishedFailed": "La versión vigente no puede calcular este caso.",
+    "difference": {
+      "added": "Se aplicaría {{code}} ({{after}}).",
+      "removed": "Dejaría de aplicarse {{code}} ({{before}}).",
+      "outcome_changed": "{{code}} pasaría de ({{before}}) a ({{after}})."
+    },
+    "reordered": "Las reglas se aplicarían en otro orden."
+  },
+  "publish": {
+    "title": "Publicar {{name}}, versión {{version}}",
+    "description": "Empieza a usarse de inmediato en toda la organización. Los documentos ya emitidos no cambian, y una versión publicada no se puede editar.",
+    "reason": "Motivo",
+    "reasonHelp": "Queda en el historial.",
+    "done": "Versión {{version}} publicada."
+  },
+  "discard": {
+    "title": "¿Descartar el borrador de la versión {{version}}?",
+    "description": "Se pierden sus cambios. La versión vigente sigue igual.",
+    "descriptionFirst": "El conjunto nunca se ha publicado, así que desaparece por completo.",
+    "done": "Borrador descartado."
+  },
+  "history": { "title": "Historial" },
+  "units": {
+    "title": "Unidades de valor",
+    "description": "Permiten escribir umbrales como «27 unidades» en lugar de un importe que cambia cada cierto tiempo.",
+    "code": "Código",
+    "codeHelp": "El mismo para todos sus periodos.",
+    "from": "Desde",
+    "to": "Hasta",
+    "toHelp": "Incluido. Vacío: sin fecha final.",
+    "noEnd": "Sin fecha final",
+    "value": "Valor",
+    "actions": "Acciones",
+    "new": "Nuevo valor",
+    "editTitle": "Corregir valor",
+    "formDescription": "Las versiones ya publicadas conservan el valor que tenían: un cambio aquí se usa a partir de la próxima publicación.",
+    "edit": "Corregir {{code}} desde {{from}}",
+    "remove": "Eliminar {{code}} desde {{from}}",
+    "removeTitle": "¿Eliminar este valor de {{code}}?",
+    "removeDescription": "Las versiones ya publicadas no cambian. Los borradores que lo necesiten no se podrán calcular en esas fechas.",
+    "removeConfirm": "Eliminar valor",
+    "saved": "Valor guardado.",
+    "removed": "Valor eliminado.",
+    "exportFileName": "unidades-de-valor"
+  },
+  "definitions": {
+    "rules": {
+      "sample": {
+        "name": "Ejemplo: porcentajes",
+        "attributes": {
+          "document": { "total": "Total del documento", "date": "Fecha del documento" },
+          "line": { "category": "Categoría" },
+          "party": { "kind": "Tipo de tercero", "is_new": "Tercero nuevo" }
+        },
+        "outcome": { "percent": "Porcentaje", "needs_approval": "Exige aprobación", "note": "Nota" },
+        "options": { "party": { "kind": { "company": "Empresa", "person": "Persona" } } }
+      }
+    }
+  }
+}

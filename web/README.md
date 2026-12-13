@@ -25,7 +25,7 @@ registrado del cliente `erp-web` en Keycloak. Configuración en [.env.example](.
 | `npm run lint` | ESLint (TypeScript con tipos, hooks, accesibilidad jsx-a11y), sin warnings |
 | `npm run typecheck` | `tsc` estricto |
 | `npm run test` | Vitest + Testing Library (jsdom) |
-| `npm run e2e` | Playwright contra el entorno local: login y layout; alta completa de un usuario (invitación, 2FA, bloqueo), que necesita Api, worker y Mailpit |
+| `npm run e2e` | Playwright contra el entorno local: login y layout; alta completa de un usuario (invitación, 2FA, bloqueo), que necesita Api, worker y Mailpit; crear, simular y publicar reglas, que necesita la Api y el usuario en español |
 | `npm run gen:api` | Exporta el OpenAPI de Erp.Api (`dotnet build`) y regenera `src/shared/api/schema.gen.ts` |
 | `npm run gen:api:ts` | Solo regenera el cliente desde el documento versionado (`-- --check` para verificar en CI) |
 
@@ -36,7 +36,7 @@ La primera vez, `npx playwright install chromium`.
 ```
 src/
   app/                 Router (rutas públicas y protegidas), proveedores, QueryClient
-  features/<modulo>/   Pantallas por módulo (home, catalog, identity, account, settings, auth). Cada una en su propio chunk.
+  features/<modulo>/   Pantallas por módulo (home, catalog, identity, rules, account, settings, auth). Cada una en su propio chunk.
   shared/
     api/               Cliente openapi-fetch tipado, ProblemDetails → ApiError, QueryClient global, mutaciones idempotentes
     auth/              UserManager OIDC (PKCE, refresco silencioso), sesión, claims, usuario y permisos (useMe, usePermissions), perfil
