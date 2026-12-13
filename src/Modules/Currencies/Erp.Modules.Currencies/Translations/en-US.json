@@ -1,0 +1,6 @@
+{
+  "menu.currencies.settings": "Currencies",
+  "menu.currencies.settings.keywords": "foreign currency,rounding,decimals,rate types",
+  "menu.currencies.rates": "Exchange rates",
+  "menu.currencies.rates.keywords": "quote,foreign currency,import rates"
+}
