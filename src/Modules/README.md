@@ -10,3 +10,5 @@ Cada módulo tiene dos proyectos:
 Cada módulo tiene su propio esquema de BD y su propio DbContext. Ver ADR-0001.
 
 Reglas configurables (impuestos, aprobaciones, límites) desde cualquier módulo: [Rules](Rules/README.md).
+
+Convertir importes entre monedas y registrar tasas: [Currencies](Currencies/README.md).

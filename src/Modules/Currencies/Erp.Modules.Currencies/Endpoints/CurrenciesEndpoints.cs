@@ -34,7 +34,7 @@ internal static class CurrenciesEndpoints
             .RequireIdempotency<SaveCurrencyRequest>()
             .WithValidation<SaveCurrencyRequest>()
             .WithName("SaveCurrency");
-        settings.MapGet("/rate-types", ListRateTypesAsync).RequirePermission(CurrenciesPermissions.SettingsRead).WithName("ListRateTypes");
+        settings.MapGet("/rate-types", ListRateTypesAsync).RequirePermission(CurrenciesPermissions.RatesRead).WithName("ListRateTypes");
         settings.MapPut("/rate-types/{code}", SaveRateTypeAsync)
             .RequirePermission(CurrenciesPermissions.SettingsManage)
             .RequireIdempotency<SaveRateTypeRequest>()
@@ -95,9 +95,12 @@ internal static class CurrenciesEndpoints
             : result.Error.ToTypedProblem();
     }
 
-    private static async Task<Ok<RateTypeListResponse>> ListRateTypesAsync(CurrencySettings settings, CancellationToken cancellationToken) =>
+    private static async Task<Ok<RateTypeListResponse>> ListRateTypesAsync(
+        CurrencySettings settings, ICurrencySettingsRepository repository, CancellationToken cancellationToken) =>
         TypedResults.Ok(new RateTypeListResponse(
-            [.. (await settings.ListRateTypesAsync(cancellationToken)).Select(RateTypeResponse.From)], settings.ProviderCodes));
+            [.. (await settings.ListRateTypesAsync(cancellationToken)).Select(RateTypeResponse.From)],
+            settings.ProviderCodes,
+            [.. (await repository.ListCurrenciesAsync(cancellationToken)).Where(c => c.IsActive).Select(c => c.Code)]));
 
     private static async Task<Results<Ok<RateTypeResponse>, ProblemHttpResult>> SaveRateTypeAsync(
         string code, SaveRateTypeRequest request, CurrencySettings settings, CancellationToken cancellationToken)

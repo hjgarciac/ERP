@@ -25,7 +25,9 @@
     "not_found": "La organización no existe.",
     "inactive": "La organización está inactiva."
   },
-  "idempotency": { "in_progress": "La operación anterior todavía se está procesando." },
+  "idempotency": {
+    "in_progress": "La operación anterior todavía se está procesando."
+  },
   "validation": {
     "failed": "Revisa los datos ingresados.",
     "invalid": "El valor no es válido.",
@@ -174,6 +176,45 @@
       "invalid": "Revisa el código, las fechas y el valor: debe ser mayor que cero, con 8 decimales como máximo.",
       "overlap": "La unidad ya tiene un valor en esas fechas.",
       "not_available": "La unidad {{unit}} no tiene un valor para esa fecha."
+    }
+  },
+  "currencies": {
+    "currency": {
+      "not_found": "La moneda {{currency}} no existe.",
+      "decimal_places_invalid": "Esa moneda admite como máximo {{max}} decimales.",
+      "multi_currency_required": "Tu plan solo permite una moneda habilitada.",
+      "not_enabled": "La moneda {{currency}} no está habilitada."
+    },
+    "rate_type": {
+      "invalid": "Escribe un nombre y un código que empiece por una letra, con minúsculas, números y guion bajo.",
+      "not_found": "El tipo de tasa no existe."
+    },
+    "provider": {
+      "not_found": "Esa fuente de tasas ya no está disponible."
+    },
+    "rate": {
+      "not_found": "La tasa no existe.",
+      "same_currency": "Elige dos monedas distintas.",
+      "invalid": "La tasa debe ser mayor que cero, con 14 enteros y 10 decimales como máximo.",
+      "time_invalid": "La hora no admite fracciones de segundo.",
+      "reason_required": "Escribe el motivo (máximo 500 caracteres).",
+      "already_exists": "Ya hay una tasa para esa fecha y hora. Corrígela desde la lista.",
+      "opposite_exists": "Este tipo ya tiene tasas de {{from}} a {{to}}: registra la tasa en ese sentido.",
+      "not_current": "Otra persona ya corrigió o anuló esta tasa. Recarga la página.",
+      "not_available": "No hay ninguna tasa de {{from}} a {{to}} hasta esa fecha y hora."
+    },
+    "conversion": {
+      "out_of_range": "El importe convertido es demasiado grande."
+    },
+    "import": {
+      "header_invalid": "La primera línea debe tener las columnas from, to, type, date, time y rate.",
+      "empty": "El archivo no tiene ninguna tasa.",
+      "too_many_rows": "El archivo tiene más de 5000 tasas. Divídelo.",
+      "columns_invalid": "No tiene las mismas columnas que los títulos.",
+      "date_invalid": "La fecha debe ser AAAA-MM-DD.",
+      "time_invalid": "La hora debe ser HH:MM o HH:MM:SS.",
+      "number_invalid": "La tasa no es un número con el separador decimal elegido. No uses separador de miles.",
+      "duplicated": "Repite las monedas, el tipo, la fecha y la hora de otra línea."
     }
   }
 }

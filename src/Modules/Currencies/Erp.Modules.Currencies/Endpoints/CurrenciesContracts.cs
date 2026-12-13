@@ -30,7 +30,9 @@ public sealed record CurrencyResponse(string Code, int DecimalPlaces, string Rou
 public sealed record SaveCurrencyRequest(int? DecimalPlaces, string? Rounding, bool? IsActive, uint? RowVersion);
 
 /// <param name="Providers">Códigos de las fuentes automáticas disponibles.</param>
-public sealed record RateTypeListResponse(IReadOnlyList<RateTypeResponse> Items, IReadOnlyList<string> Providers);
+/// <param name="Currencies">Monedas habilitadas: entre ellas se registran las tasas.</param>
+public sealed record RateTypeListResponse(
+    IReadOnlyList<RateTypeResponse> Items, IReadOnlyList<string> Providers, IReadOnlyList<string> Currencies);
 
 /// <summary>Tipo de tasa.</summary>
 /// <param name="Name"><c>null</c> en los comunes, cuyo nombre se traduce.</param>

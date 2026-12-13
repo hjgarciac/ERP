@@ -65,6 +65,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCurrencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SaveCurrency"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rate-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListRateTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rate-types/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SaveRateType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConvertCurrency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListExchangeRates"];
+        put?: never;
+        post: operations["RegisterExchangeRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ImportExchangeRates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates/{rateId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetExchangeRateHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates/{rateId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListExchangeRateDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates/{rateId}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CorrectExchangeRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/rates/{rateId}/annulment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AnnulExchangeRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/users": {
         parameters: {
             query?: never;
@@ -896,6 +1072,25 @@ export interface components {
             /** Format: date-time */
             validTo: null | string;
         };
+        AnnulRateRequest: {
+            reason: null | string;
+        };
+        AppliedRateResponse: {
+            /** Format: uuid */
+            id: string;
+            from: string;
+            to: string;
+            /** Format: date */
+            valueDate: string;
+            /** Format: time */
+            valueTime: string;
+            /** Format: double */
+            rate: number | string;
+            inverted: boolean;
+            isStale: boolean;
+            /** Format: int32 */
+            ageInDays: number | string;
+        };
         AssignRoleRequest: {
             /** Format: uuid */
             roleId: null | string;
@@ -922,6 +1117,30 @@ export interface components {
             attribute: null | string;
             passed: boolean;
             children: components["schemas"]["ConditionTraceResponse"][];
+        };
+        ConversionResponse: {
+            /** Format: double */
+            exactAmount: number | string;
+            /** Format: double */
+            amount: number | string;
+            currency: string;
+            rate: null | components["schemas"]["AppliedRateResponse"];
+        };
+        ConvertRequest: {
+            /** Format: double */
+            amount: null | number | string;
+            from: null | string;
+            to: null | string;
+            /** Format: date */
+            date: null | string;
+            /** Format: time */
+            time: null | string;
+            rateType: null | string;
+        };
+        CorrectRateRequest: {
+            /** Format: double */
+            rate: null | number | string;
+            reason: null | string;
         };
         CreateRoleRequest: {
             name: null | string;
@@ -951,6 +1170,19 @@ export interface components {
             /** Format: double */
             value: null | number | string;
         };
+        CurrencyListResponse: {
+            items: components["schemas"]["CurrencyResponse"][];
+            catalog: components["schemas"]["IsoCurrencyResponse"][];
+        };
+        CurrencyResponse: {
+            code: string;
+            /** Format: int32 */
+            decimalPlaces: number | string;
+            rounding: string;
+            isActive: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
         CurrentIdentity: {
             /** Format: uuid */
             userId: string;
@@ -965,6 +1197,16 @@ export interface components {
             modules: string[];
             features: string[];
             flags: string[];
+        };
+        CursorPageOfExchangeRateResponse: {
+            items: components["schemas"]["ExchangeRateResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfRateDocument: {
+            items: components["schemas"]["RateDocument"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
         };
         CursorPageOfRoleSummaryResponse: {
             items: components["schemas"]["RoleSummaryResponse"][];
@@ -1023,6 +1265,29 @@ export interface components {
             error: null | components["schemas"]["EvaluationErrorResponse"];
             rules: components["schemas"]["EvaluatedRuleResponse"][];
         };
+        ExchangeRateHistoryResponse: {
+            items: components["schemas"]["ExchangeRateResponse"][];
+        };
+        ExchangeRateResponse: {
+            /** Format: uuid */
+            id: string;
+            from: string;
+            to: string;
+            rateType: string;
+            /** Format: date */
+            valueDate: string;
+            /** Format: time */
+            valueTime: string;
+            /** Format: double */
+            rate: number | string;
+            source: string;
+            providerCode: null | string;
+            status: string;
+            reason: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: null | string;
+        };
         FeatureFlagListResponse: {
             flags: components["schemas"]["FeatureFlagResponse"][];
         };
@@ -1031,6 +1296,26 @@ export interface components {
             descriptionKey: string;
             /** Format: int32 */
             percentage: number | string;
+        };
+        ImportErrorResponse: {
+            /** Format: int32 */
+            line: number | string;
+            code: string;
+            message: string;
+            args: null | Record<string, never>;
+        };
+        ImportRatesRequest: {
+            content: null | string;
+            decimalSeparator: null | string;
+            dryRun: null | boolean;
+        };
+        ImportRatesResponse: {
+            saved: boolean;
+            /** Format: int32 */
+            created: number | string;
+            /** Format: int32 */
+            unchanged: number | string;
+            errors: components["schemas"]["ImportErrorResponse"][];
         };
         IncludedLimits: {
             /** Format: int32 */
@@ -1052,6 +1337,11 @@ export interface components {
             timeZone: null | string;
             /** @default false */
             isAdministrator?: boolean;
+        };
+        IsoCurrencyResponse: {
+            code: string;
+            /** Format: int32 */
+            decimalPlaces: number | string;
         };
         JsonElement: unknown;
         LimitDefinitionResponse: {
@@ -1179,6 +1469,37 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        RateDocument: {
+            /** Format: uuid */
+            id: string;
+            documentType: string;
+            number: string;
+            /** Format: date */
+            date: string;
+        };
+        RateTypeListResponse: {
+            items: components["schemas"]["RateTypeResponse"][];
+            providers: string[];
+            currencies: string[];
+        };
+        RateTypeResponse: {
+            code: string;
+            name: null | string;
+            providerCode: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        RegisterRateRequest: {
+            from: null | string;
+            to: null | string;
+            rateType: null | string;
+            /** Format: date */
+            valueDate: null | string;
+            /** Format: time */
+            valueTime: null | string;
+            /** Format: double */
+            rate: null | number | string;
+        };
         RenameRuleSetRequest: {
             name: null | string;
             /** Format: uint32 */
@@ -1285,6 +1606,14 @@ export interface components {
             publishedBy: null | string;
             publishReason: null | string;
         };
+        SaveCurrencyRequest: {
+            /** Format: int32 */
+            decimalPlaces: null | number | string;
+            rounding: null | string;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         SaveMenuItemRequest: {
             code: null | string;
             hidden: boolean;
@@ -1293,6 +1622,12 @@ export interface components {
         SaveMenuRequest: {
             version: null | string;
             items: null | components["schemas"]["SaveMenuItemRequest"][];
+        };
+        SaveRateTypeRequest: {
+            name: null | string;
+            providerCode: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
         };
         SaveRuleRequest: {
             code: null | string;
@@ -1602,6 +1937,297 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleDefinitionListResponse"];
+                };
+            };
+        };
+    };
+    ListCurrencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyListResponse"];
+                };
+            };
+        };
+    };
+    SaveCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCurrencyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyResponse"];
+                };
+            };
+        };
+    };
+    ListRateTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateTypeListResponse"];
+                };
+            };
+        };
+    };
+    SaveRateType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRateTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateTypeResponse"];
+                };
+            };
+        };
+    };
+    ConvertCurrency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionResponse"];
+                };
+            };
+        };
+    };
+    ListExchangeRates: {
+        parameters: {
+            query?: {
+                From?: string;
+                To?: string;
+                RateType?: string;
+                DateFrom?: string;
+                DateTo?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfExchangeRateResponse"];
+                };
+            };
+        };
+    };
+    RegisterExchangeRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateResponse"];
+                };
+            };
+        };
+    };
+    ImportExchangeRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRatesResponse"];
+                };
+            };
+        };
+    };
+    GetExchangeRateHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateHistoryResponse"];
+                };
+            };
+        };
+    };
+    ListExchangeRateDocuments: {
+        parameters: {
+            query?: {
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path: {
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfRateDocument"];
+                };
+            };
+        };
+    };
+    CorrectExchangeRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateResponse"];
+                };
+            };
+        };
+    };
+    AnnulExchangeRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnulRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateResponse"];
                 };
             };
         };

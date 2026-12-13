@@ -267,6 +267,11 @@ public sealed class CurrenciesApiTests(PostgresFixture fixture) : IAsyncLifetime
         using var client = _api.ClientFor(reader);
 
         (await AccessTestData.SendAsync(client, "GET", CurrenciesEndpoints.RatesRoute)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // Sin ver la configuración, pero con las monedas que necesita para filtrar.
+        var types = await AccessTestData.SendAsync(client, "GET", CurrenciesEndpoints.RateTypesRoute);
+        (await types.Content.ReadFromJsonAsync<RateTypeListResponse>(TestContext.Current.CancellationToken))!.Currencies.ShouldBe(["CLP", "USD", "VES"]);
+        await AccessTestData.ShouldFailAsync(
+            await AccessTestData.SendAsync(client, "GET", CurrenciesEndpoints.Route), HttpStatusCode.Forbidden, Denied);
         await AccessTestData.ShouldFailAsync(
             await AccessTestData.SendAsync(client, "POST", CurrenciesEndpoints.RatesRoute, Rate("1")), HttpStatusCode.Forbidden, Denied);
     }

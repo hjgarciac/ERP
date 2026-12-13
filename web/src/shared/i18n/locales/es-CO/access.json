@@ -3,7 +3,8 @@
     "catalog": "Catálogo",
     "identity": "Usuarios y seguridad",
     "platform": "Plataforma",
-    "rules": "Reglas"
+    "rules": "Reglas",
+    "currencies": "Monedas y tasas"
   },
   "resources": {
     "catalog": {
@@ -22,6 +23,10 @@
     },
     "rules": {
       "sets": "Conjuntos de reglas"
+    },
+    "currencies": {
+      "settings": "Monedas y tipos de tasa",
+      "rates": "Tasas de cambio"
     }
   },
   "actions": {
@@ -77,6 +82,16 @@
         "read": "Consultar y simular reglas",
         "manage": "Crear y editar borradores de reglas",
         "publish": "Publicar reglas"
+      }
+    },
+    "currencies": {
+      "settings": {
+        "read": "Consultar las monedas",
+        "manage": "Habilitar monedas y configurar los tipos de tasa"
+      },
+      "rates": {
+        "read": "Consultar tasas y convertir",
+        "manage": "Registrar, importar, corregir y anular tasas"
       }
     }
   },

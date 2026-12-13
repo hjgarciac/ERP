@@ -25,7 +25,9 @@
     "not_found": "The organization does not exist.",
     "inactive": "The organization is inactive."
   },
-  "idempotency": { "in_progress": "The previous operation is still being processed." },
+  "idempotency": {
+    "in_progress": "The previous operation is still being processed."
+  },
   "validation": {
     "failed": "Check the data you entered.",
     "invalid": "The value is not valid.",
@@ -174,6 +176,45 @@
       "invalid": "Check the code, the dates and the value: it must be greater than zero, with 8 decimals at most.",
       "overlap": "The unit already has a value on those dates.",
       "not_available": "The unit {{unit}} has no value for that date."
+    }
+  },
+  "currencies": {
+    "currency": {
+      "not_found": "Currency {{currency}} does not exist.",
+      "decimal_places_invalid": "That currency allows at most {{max}} decimals.",
+      "multi_currency_required": "Your plan allows only one enabled currency.",
+      "not_enabled": "Currency {{currency}} is not enabled."
+    },
+    "rate_type": {
+      "invalid": "Enter a name and a code that starts with a letter and uses lowercase letters, numbers and underscore.",
+      "not_found": "The rate type does not exist."
+    },
+    "provider": {
+      "not_found": "That rate source is no longer available."
+    },
+    "rate": {
+      "not_found": "The rate does not exist.",
+      "same_currency": "Choose two different currencies.",
+      "invalid": "The rate must be greater than zero, with at most 14 integer digits and 10 decimals.",
+      "time_invalid": "The time cannot have fractions of a second.",
+      "reason_required": "Enter the reason (500 characters at most).",
+      "already_exists": "There is already a rate for that date and time. Correct it from the list.",
+      "opposite_exists": "This type already has rates from {{from}} to {{to}}: enter the rate in that direction.",
+      "not_current": "Someone else already corrected or voided this rate. Reload the page.",
+      "not_available": "There is no rate from {{from}} to {{to}} up to that date and time."
+    },
+    "conversion": {
+      "out_of_range": "The converted amount is too large."
+    },
+    "import": {
+      "header_invalid": "The first line must have the columns from, to, type, date, time and rate.",
+      "empty": "The file has no rates.",
+      "too_many_rows": "The file has more than 5000 rates. Split it.",
+      "columns_invalid": "It does not have the same columns as the header.",
+      "date_invalid": "The date must be YYYY-MM-DD.",
+      "time_invalid": "The time must be HH:MM or HH:MM:SS.",
+      "number_invalid": "The rate is not a number with the chosen decimal separator. Do not use a thousands separator.",
+      "duplicated": "It repeats the currencies, type, date and time of another line."
     }
   }
 }

@@ -1,6 +1,7 @@
 import {
   Building,
   Circle,
+  Coins,
   Gauge,
   House,
   KeyRound,
@@ -11,6 +12,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  TrendingUp,
   UserRound,
   Users,
   Workflow,
@@ -25,6 +27,7 @@ import { createElement } from 'react';
  */
 const icons: Readonly<Record<string, LucideIcon>> = {
   building: Building,
+  coins: Coins,
   gauge: Gauge,
   house: House,
   'key-round': KeyRound,
@@ -35,6 +38,7 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   settings: Settings,
   'shield-check': ShieldCheck,
   'sliders-horizontal': SlidersHorizontal,
+  'trending-up': TrendingUp,
   'user-round': UserRound,
   users: Users,
   workflow: Workflow,
