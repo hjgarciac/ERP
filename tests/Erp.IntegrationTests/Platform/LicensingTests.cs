@@ -87,6 +87,8 @@ public sealed class LicensingTests(PostgresFixture fixture, RedisFixture redis) 
     [Fact]
     public async Task An_exception_that_expires_stops_granting_without_anyone_doing_anything()
     {
+        // La primera petición arranca la réplica: con la máquina cargada tarda más de lo que dura la excepción.
+        await ShouldNotBeLicensedAsync();
         await _scenario.OperateAsync("POST", TenantRoute + "/exceptions", new
         {
             module = "purchasing", reason = "Corta", validTo = DateTimeOffset.UtcNow.AddSeconds(4),
