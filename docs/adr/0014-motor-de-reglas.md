@@ -46,6 +46,8 @@ editarse sin desplegar, y un documento ya emitido debe poder recalcularse igual 
 - A una definición en uso solo se le añaden campos opcionales; quitar uno, cambiar su tipo o hacerlo obligatorio rompería
   versiones ya publicadas.
 - Cargar el valor de una unidad para un año nuevo exige publicar otra versión de los conjuntos que la usan.
+- La API devuelve los números de condiciones, resultados y unidades como texto: un navegador los redondearía, y guardar la
+  regla otra vez los cambiaría.
 - El motor no calcula ni redondea importes: devuelve el resultado de la regla y quien la usa hace la cuenta.
 - No hay atributos con varios valores; si un módulo los necesita, se ampliará el motor.
 

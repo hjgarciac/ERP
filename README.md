@@ -148,6 +148,7 @@ quien habla con Keycloak; los correos se ven en Mailpit (http://localhost:8025).
 | `Identity:Invitations:WebUrl`, `:LifespanHours` | `Identity__Invitations__WebUrl`, ... | A dónde vuelve el invitado y cuánto vale el enlace (48 h) |
 | `Identity:EventImport:Enabled`, `:IntervalSeconds` | `Identity__EventImport__Enabled`, ... | Copia de eventos de Keycloak; solo en Erp.Worker, cada 15 s |
 | `Identity:UserCacheSeconds` | `Identity__UserCacheSeconds` | Lo máximo que la Api tarda en notar un bloqueo; 10 s |
+| `Rules:SampleDefinition` | `Rules__SampleDefinition` | Tipo de reglas de ejemplo para probar la pantalla; `true` solo en Development |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
 | `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |
 
