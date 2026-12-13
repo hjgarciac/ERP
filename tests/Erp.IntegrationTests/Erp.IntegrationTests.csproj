@@ -22,4 +22,7 @@
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
 </Project>

@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Modules;
 using Erp.Modules.Identity.Contracts.Users;
+using Erp.Modules.Platform.Contracts.Menu;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -72,6 +73,8 @@ internal static class MigratorProgram
                 Console.WriteLine($"No se pudo sincronizar el catálogo de permisos en: {string.Join(", ", failed)}.");
                 return 1;
             }
+
+            await scope.ServiceProvider.GetRequiredService<IMenuCatalogSync>().SynchronizeAsync(cancellation.Token);
         }
 
         if (command == MigrationCommand.Up &&

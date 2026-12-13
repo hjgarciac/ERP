@@ -1,16 +1,37 @@
-import { Navigate, Outlet, useNavigate } from '@tanstack/react-router';
+import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessDenied } from './AccessDenied';
 import { CommandPalette } from './CommandPalette';
 import { Header } from './Header';
+import { pageAt, useMenu, useMenuShortcuts, useRecordOpened } from './menu';
 import { OfflineBanner } from './OfflineBanner';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { Sidebar } from './Sidebar';
 import { shell, shellStore } from './ui-state';
-import { isAccessDenied, useMe } from '@/shared/auth/me';
+import { catalogProductsRead } from '@/shared/auth/access';
+import { isAccessDenied, useMe, usePermissions } from '@/shared/auth/me';
 import { useApplyProfile } from '@/shared/auth/profile';
 import { useStore } from '@/shared/lib/createStore';
 import { useShortcut } from '@/shared/shortcuts/context';
+
+/** Anota en «recientes» cada pantalla del menú que se abre. Inicio no: ya está siempre a mano. */
+function useRecordRecents(): void {
+  const items = useMenu().data;
+  const { recents, isReady } = useMenuShortcuts();
+  const { mutate } = useRecordOpened();
+  const pathname = useRouterState({ select: (state) => state.resolvedLocation?.pathname ?? state.location.pathname });
+  const page = pageAt(items ?? [], pathname);
+  const code = page && page.route !== '/' ? page.code : undefined;
+  const latest = recents[0]?.code;
+  const opened = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    // Una vez por pantalla abierta, aunque guardarlo falle o la lista cambie desde otra pestaña.
+    if (!isReady || opened.current === code) return;
+    opened.current = code;
+    if (code !== undefined && latest !== code) mutate({ code });
+  }, [code, latest, isReady, mutate]);
+}
 
 /** Carcasa de la aplicación autenticada: menú lateral, cabecera, contenido y diálogos globales. */
 export function AppLayout() {
@@ -20,12 +41,14 @@ export function AppLayout() {
 
   const me = useMe();
   useApplyProfile();
+  useRecordRecents();
+  const can = usePermissions();
 
   useShortcut('palette.open', () => (shellStore.get().paletteOpen ? shell.setPalette(false) : shell.openPalette()));
   useShortcut('help.open', shell.openHelp);
   useShortcut('sidebar.toggle', shell.toggleSidebar);
   useShortcut('nav.home', () => void navigate({ to: '/' }));
-  useShortcut('nav.products', () => void navigate({ to: '/catalog/products' }));
+  useShortcut('nav.products', () => void navigate({ to: '/catalog/products' }), can(catalogProductsRead));
   useShortcut('nav.settings', () => void navigate({ to: '/settings' }));
 
   // Una cuenta sin tenant solo puede ser de un operador de la plataforma; si no lo es, la consola tampoco lo deja entrar.

@@ -105,6 +105,23 @@
     "on": "Siempre",
     "off": "Nunca"
   },
+  "menuPage": {
+    "title": "Menú",
+    "description": "Cómo se ve el menú para toda la organización.",
+    "help": "Arrastra las opciones para ordenarlas dentro de su grupo. Cada persona ve solo lo que le permiten sus roles: mostrar una opción no da acceso a ella. Un nombre propio se ve igual en todos los idiomas.",
+    "group": "Opciones de {{name}}",
+    "drag": "Arrastra para reordenar",
+    "name": "Nombre de {{name}}",
+    "visible": "Visible",
+    "show": "Mostrar {{name}}",
+    "showRequired": "Mostrar {{name}} (siempre visible)",
+    "required": "Siempre visible: hace falta para administrar el menú.",
+    "up": "Subir {{name}}",
+    "down": "Bajar {{name}}",
+    "moved": "{{name}} quedó en la posición {{position}} de {{total}}.",
+    "restore": "Restaurar el original",
+    "saved": "Menú guardado."
+  },
   "parametersPage": {
     "title": "Parámetros",
     "description": "Cómo se comporta cada módulo en toda la organización.",

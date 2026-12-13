@@ -1,10 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { createRootRouteWithContext, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
+import { createRootRouteWithContext, createRoute, createRouter, lazyRouteComponent, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
 import type { AuthContextProps } from 'react-oidc-context';
-import { NotFoundPage, RouteErrorPage } from './pages';
+import { NotFoundPage, RouteErrorPage, RoutePendingPage } from './pages';
 import { queryClient } from './queryClient';
 import { CallbackPage } from '@/features/auth/CallbackPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { permissions as identityPermissions } from '@/features/identity/api';
+import { permissions as platformPermissions } from '@/features/platform/api';
+import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
 import { AppLayout } from '@/shared/layout/AppLayout';
 
@@ -52,6 +55,7 @@ const appRoute = createRoute({
   notFoundComponent: NotFoundPage,
 });
 
+// Las que muestra el menú llevan la misma exigencia que su ítem: sin permiso, la dirección tampoco abre.
 // Cada feature en su propio chunk: se descarga al entrar (o al pasar el cursor por el enlace: defaultPreload).
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -61,21 +65,25 @@ const homeRoute = createRoute({
 const productsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/catalog/products',
+  beforeLoad: requireAccess({ permission: catalogProductsRead }),
   component: lazyRouteComponent(() => import('@/features/catalog/products/ProductsPage'), 'ProductsPage'),
 });
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/users',
+  beforeLoad: requireAccess({ permission: identityPermissions.usersRead }),
   component: lazyRouteComponent(() => import('@/features/identity/UsersPage'), 'UsersPage'),
 });
 const userDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/users/$userId',
+  beforeLoad: requireAccess({ permission: identityPermissions.usersRead }),
   component: lazyRouteComponent(() => import('@/features/identity/UserDetailPage'), 'UserDetailPage'),
 });
 const rolesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/roles',
+  beforeLoad: requireAccess({ permission: identityPermissions.rolesRead }),
   component: lazyRouteComponent(() => import('@/features/identity/RolesPage'), 'RolesPage'),
 });
 const newRoleRoute = createRoute({
@@ -83,27 +91,38 @@ const newRoleRoute = createRoute({
   path: '/admin/roles/new',
   validateSearch: (search: Record<string, unknown>): { from?: string } =>
     typeof search['from'] === 'string' ? { from: search['from'] } : {},
+  beforeLoad: requireAccess({ permission: identityPermissions.rolesManage }),
   component: lazyRouteComponent(() => import('@/features/identity/RolePage'), 'NewRolePage'),
 });
 const roleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/roles/$roleId',
+  beforeLoad: requireAccess({ permission: identityPermissions.rolesRead }),
   component: lazyRouteComponent(() => import('@/features/identity/RolePage'), 'RolePage'),
 });
 const securityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/security',
+  beforeLoad: requireAccess({ permission: identityPermissions.policyRead }),
   component: lazyRouteComponent(() => import('@/features/identity/SecurityPage'), 'SecurityPage'),
 });
 const parametersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/parameters',
+  beforeLoad: requireAccess({ permission: platformPermissions.parametersRead }),
   component: lazyRouteComponent(() => import('@/features/platform/ParametersPage'), 'ParametersPage'),
 });
 const usageRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/usage',
+  beforeLoad: requireAccess({ permission: platformPermissions.usageRead, flag: 'platform.tenant_usage' }),
   component: lazyRouteComponent(() => import('@/features/platform/UsagePage'), 'UsagePage'),
+});
+const menuRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/menu',
+  beforeLoad: requireAccess({ permission: platformPermissions.menuManage }),
+  component: lazyRouteComponent(() => import('@/features/platform/MenuPage'), 'MenuPage'),
 });
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -165,6 +184,7 @@ export const routeTree = rootRoute.addChildren([
     securityRoute,
     parametersRoute,
     usageRoute,
+    menuRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,
@@ -172,12 +192,15 @@ export const routeTree = rootRoute.addChildren([
   platformRoute.addChildren([tenantsRoute, tenantRoute, plansRoute, flagsRoute]),
 ]);
 
-export function createAppRouter(context: RouterContext) {
+/** @param history Solo en pruebas; en la aplicación, la del navegador. */
+export function createAppRouter(context: RouterContext, history?: RouterHistory) {
   return createRouter({
     routeTree,
     context,
+    ...(history ? { history } : {}),
     defaultPreload: 'intent',
     defaultErrorComponent: RouteErrorPage,
+    defaultPendingComponent: RoutePendingPage,
     scrollRestoration: true,
   });
 }

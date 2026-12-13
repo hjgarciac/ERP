@@ -49,7 +49,7 @@ const cashier: Role = {
   name: 'Cajero',
   description: null,
   permissions: ['catalog.products.read'],
-  limits: [{ key: 'approval.max_amount', maximum: 500, currency: 'COP' }],
+  limits: [{ key: 'approval.max_amount', maximum: '500.0000', currency: 'COP' }],
   version: 7,
 };
 
@@ -110,9 +110,28 @@ describe('roles', () => {
       name: 'Cajero',
       description: null,
       permissions: ['catalog.products.read', 'catalog.products.write', 'identity.users.read'],
-      limits: [{ key: 'discount.max_percent', maximum: 12.5, currency: null }],
+      limits: [{ key: 'discount.max_percent', maximum: '12.5', currency: null }],
       version: 7,
     });
+  });
+
+  it('un importe que no cabe en un number se guarda sin perder un decimal', async () => {
+    let sent: unknown;
+    const exact = { key: 'approval.max_amount', maximum: '123456789012345.6789', currency: 'COP' };
+    mockApi(me, {
+      'GET /identity/permissions': () => [200, catalog],
+      'GET /identity/roles/r-1': () => [200, { ...cashier, limits: [exact] }],
+      'PUT /identity/roles/r-1': ({ body }) => {
+        sent = body;
+        return [200, { ...cashier, ...(body as object), version: 8 }];
+      },
+    });
+    renderApp('/admin/roles/r-1');
+
+    expect(await screen.findByLabelText('Monto máximo de aprobación')).toHaveDisplayValue(exact.maximum);
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(sent).toMatchObject({ limits: [exact] }));
   });
 
   it('un rol predefinido no se edita: se duplica con su contenido', async () => {

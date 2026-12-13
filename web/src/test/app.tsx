@@ -1,11 +1,20 @@
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { AuthContext, type AuthContextProps } from 'react-oidc-context';
 import { renderWithProviders } from './render';
-import { routeTree } from '@/app/router';
+import { createAppRouter } from '@/app/router';
 import { createQueryClient } from '@/shared/api/queryClient';
 import type { CurrentIdentity } from '@/shared/auth/me';
+import type { MenuItem } from '@/shared/layout/menu';
 
 export type Handler = (request: { body: unknown; url: URL; key: string | null }) => [status: number, body?: unknown];
+
+/** Lo que pide la carcasa en cualquier pantalla: la identidad y un menú vacío. */
+function shellRoute(route: string, me: CurrentIdentity): Handler | undefined {
+  if (route === 'GET /me') return () => [200, me];
+  if (route === 'GET /me/menu') return () => [200, { items: [] }];
+  if (route === 'GET /me/menu/shortcuts') return () => [200, { favorites: [], recents: [] }];
+  return route.startsWith('PUT /me/menu/recents/') ? () => [204] : undefined;
+}
 
 /** Api simulada a nivel de fetch: se prueba también el cliente HTTP. Las rutas no declaradas fallan la prueba. */
 export function mockApi(me: CurrentIdentity, routes: Record<string, Handler>) {
@@ -15,7 +24,7 @@ export function mockApi(me: CurrentIdentity, routes: Record<string, Handler>) {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname.replace('/api/v1', '')}`;
     calls.push(route + url.search);
-    const handler = routes[route] ?? (route === 'GET /me' ? (): [number, unknown] => [200, me] : undefined);
+    const handler = routes[route] ?? shellRoute(route, me);
     if (!handler) throw new Error(`Ruta no simulada: ${route}`);
     const text = request.method === 'GET' ? '' : await request.text();
     const [status, body] = handler({ body: text ? (JSON.parse(text) as unknown) : null, url, key: request.headers.get('Idempotency-Key') });
@@ -29,11 +38,10 @@ export function mockApi(me: CurrentIdentity, routes: Record<string, Handler>) {
 
 export function renderApp(path: string) {
   const queryClient = createQueryClient({ onUnauthorized: () => undefined });
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-    context: { auth: { isAuthenticated: true }, queryClient },
-  });
+  const router = createAppRouter(
+    { auth: { isAuthenticated: true }, queryClient },
+    createMemoryHistory({ initialEntries: [path] }),
+  );
   renderWithProviders(
     <AuthContext.Provider value={{ isAuthenticated: true, isLoading: false, user: null } as unknown as AuthContextProps}>
       <RouterProvider router={router} />
@@ -44,3 +52,11 @@ export function renderApp(path: string) {
 }
 
 export const problem = (status: number, code: string, extra: object = {}): [number, unknown] => [status, { status, code, title: code, ...extra }];
+
+export const menuItem = (
+  code: string,
+  label: string,
+  route: string | null,
+  parentCode: string | null = null,
+  keywords: string[] = [],
+): MenuItem => ({ code, label, route, parentCode, keywords, icon: 'circle' });

@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Identity.Application.Access;
@@ -86,6 +87,26 @@ public sealed class IdentityModule : IModule
             Permission(IdentityPermissions.SessionsRevoke),
             Permission(IdentityPermissions.PolicyRead),
             Permission(IdentityPermissions.PolicyManage));
+        services.AddMenuItems(
+            Name,
+            typeof(IdentityModule).Assembly,
+            new MenuItemDefinition("identity.users", 10, "users")
+            {
+                Parent = MenuSections.Administration, Route = "/admin/users", Permission = IdentityPermissions.UsersRead,
+            },
+            new MenuItemDefinition("identity.roles", 20, "key-round")
+            {
+                Parent = MenuSections.Administration, Route = "/admin/roles", Permission = IdentityPermissions.RolesRead,
+            },
+            new MenuItemDefinition("identity.security", 30, "shield-check")
+            {
+                Parent = MenuSections.Administration, Route = "/admin/security", Permission = IdentityPermissions.PolicyRead,
+            },
+            new MenuItemDefinition("identity.profile", 10, "user-round") { Parent = MenuSections.Account, Route = "/account/profile" },
+            new MenuItemDefinition("identity.sessions", 20, "monitor-smartphone")
+            {
+                Parent = MenuSections.Account, Route = "/account/sessions",
+            });
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapIdentityEndpoints().MapRoleEndpoints();

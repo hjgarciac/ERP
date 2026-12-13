@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema.gen';
 import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
+import { menuKey } from '@/shared/layout/menu';
 import type { CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
 
 type Schemas = components['schemas'];
@@ -13,17 +15,21 @@ export type TenantFlag = Schemas['TenantFlagResponse'];
 export type PlatformFlag = Schemas['FeatureFlagResponse'];
 export type Usage = Schemas['TenantUsageResponse'];
 export type Parameter = Schemas['ParameterResponse'];
+export type MenuSettings = Schemas['MenuSettingsResponse'];
+export type MenuSetting = Schemas['MenuSettingResponse'];
 
 export const permissions = {
   parametersRead: 'platform.parameters.read',
   parametersManage: 'platform.parameters.manage',
   usageRead: 'platform.usage.read',
+  menuManage: 'platform.menu.manage',
 } as const;
 
 export const tenantListKey = ['platform', 'tenants'] as const;
 const tenantKey = (tenantId: string) => ['platform', 'tenant', tenantId] as const;
 const flagsKey = ['platform', 'flags'] as const;
 const parametersKey = ['platform', 'parameters'] as const;
+const menuSettingsKey = ['platform', 'menu'] as const;
 
 // ---- Consola de plataforma ----
 
@@ -171,4 +177,31 @@ export function useSetParameter(parameter: Parameter) {
 
 export function useOwnUsage() {
   return useQuery({ queryKey: ['platform', 'usage'], queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/usage', { signal })) });
+}
+
+/** Menú completo del tenant. Se vuelve a pedir al entrar, pero no mientras se edita: no se pisan los cambios sin guardar. */
+export function useMenuSettings() {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: [...menuSettingsKey, i18n.language],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/menu', { signal })),
+    staleTime: Infinity,
+    refetchOnMount: 'always',
+  });
+}
+
+/** @param onSaved Se llama aunque el formulario ya no exista: guardar lo reinicia con la versión nueva. */
+export function useSaveMenu(onSaved: () => void) {
+  const queryClient = useQueryClient();
+  const { i18n } = useTranslation();
+  return useIdempotentMutation({
+    mutationFn: (body: Schemas['SaveMenuRequest'], key) =>
+      unwrap(api.PUT('/api/v1/platform/menu', { body, headers: idempotencyHeaders(key) })),
+    onSuccess: (saved) => {
+      onSaved();
+      queryClient.setQueryData([...menuSettingsKey, i18n.language], saved);
+      return queryClient.invalidateQueries({ queryKey: menuKey });
+    },
+    meta: { suppressErrorToast: true },
+  });
 }

@@ -76,17 +76,20 @@ describe('usuarios', () => {
     expect(calls).toContain('GET /identity/users?Limit=25&sort=displayName');
   });
 
-  it('sin permisos, el menú no ofrece la administración ni la lista ofrece invitar', async () => {
-    mockApi({
-      'GET /me': () => [200, { ...me, permissions: [] }],
-      'GET /identity/users': () => problem(403, 'auth.permission_denied'),
+  it('sin permiso para consultar usuarios la pantalla no abre; con él pero sin el de invitar, no lo ofrece', async () => {
+    const identity = { ...me, permissions: [] as string[] };
+    const calls = mockApi({
+      'GET /me': () => [200, identity],
+      'GET /identity/users': () => [200, { items: [luis], nextCursor: null }],
     });
     renderApp('/admin/users');
 
-    expect(await screen.findByText('No tienes el permiso necesario para esta acción.')).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Menú principal' });
-    expect(within(nav).getByRole('link', { name: 'Mi perfil' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('No tienes acceso a esta pantalla');
+    expect(calls).not.toContainEqual(expect.stringContaining('GET /identity/users'));
+
+    identity.permissions = ['identity.users.read'];
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('link', { name: 'Luis Gómez' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Invitar usuario' })).not.toBeInTheDocument();
   });
 

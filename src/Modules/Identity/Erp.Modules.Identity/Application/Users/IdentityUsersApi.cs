@@ -18,12 +18,12 @@ internal sealed class IdentityUsersApi(
     TimeProvider clock)
     : IIdentityUsersApi
 {
-    public async Task<Guid> RegisterAdministratorAsync(TenantAdministrator administrator, CancellationToken cancellationToken)
+    public async Task<bool> RegisterAdministratorAsync(TenantAdministrator administrator, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(administrator);
-        if (await users.FindBySubjectAsync(administrator.Subject, cancellationToken) is { } existing)
+        if (await HasUsersAsync(cancellationToken))
         {
-            return existing.Id;
+            return false;
         }
 
         var user = Require(AppUser.Register(
@@ -35,7 +35,7 @@ internal sealed class IdentityUsersApi(
             isAdministrator: true));
         users.Add(user);
         await users.SaveChangesAsync(cancellationToken);
-        return user.Id;
+        return true;
     }
 
     public async Task<Guid> InviteAdministratorAsync(AdministratorInvitation invitation, CancellationToken cancellationToken)
@@ -52,7 +52,7 @@ internal sealed class IdentityUsersApi(
     public async Task<AdministratorLinkOutcome> LinkExistingAdministratorAsync(CancellationToken cancellationToken)
     {
         var tenantId = tenant.TenantId ?? throw new InvalidOperationException("No hay tenant en el contexto.");
-        if ((await users.ListIdsAsync(Guid.Empty, 1, cancellationToken)).Count > 0)
+        if (await HasUsersAsync(cancellationToken))
         {
             return AdministratorLinkOutcome.AlreadyHasUsers;
         }
@@ -72,6 +72,9 @@ internal sealed class IdentityUsersApi(
     public Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(
         IReadOnlyCollection<Guid> subjects, CancellationToken cancellationToken) =>
         users.GetDisplayNamesAsync(subjects, cancellationToken);
+
+    private async Task<bool> HasUsersAsync(CancellationToken cancellationToken) =>
+        (await users.ListIdsAsync(Guid.Empty, 1, cancellationToken)).Count > 0;
 
     private UserPreferences DefaultPreferences() =>
         Require(UserPreferences.Create(options.Value.DefaultLanguage, options.Value.DefaultTimeZone));

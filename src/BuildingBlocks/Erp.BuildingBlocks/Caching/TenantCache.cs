@@ -18,7 +18,8 @@ public sealed record CachedValue<T>(T? Value, string? Generation)
 public interface ITenantCache
 {
     /// <summary>Nunca falla: sin caché se lee de la base.</summary>
-    Task<CachedValue<T>> ReadAsync<T>(Guid tenantId, string area, string key)
+    /// <param name="dependencies">Áreas de las que también sale el dato: cambiar cualquiera de ellas lo descarta.</param>
+    Task<CachedValue<T>> ReadAsync<T>(Guid tenantId, string area, string key, params CacheDependency[] dependencies)
         where T : class;
 
     /// <summary>Guarda lo calculado, salvo que el área haya cambiado desde que se leyó.</summary>
@@ -38,12 +39,18 @@ public static class TenantCacheExtensions
 {
     /// <summary>Lo guardado o, si falta, lo que calcule <paramref name="load"/>.</summary>
     public static async Task<T> GetOrLoadAsync<T>(
-        this ITenantCache cache, Guid tenantId, string area, string key, TimeSpan lifetime, Func<Task<T>> load)
+        this ITenantCache cache,
+        Guid tenantId,
+        string area,
+        string key,
+        TimeSpan lifetime,
+        Func<Task<T>> load,
+        params CacheDependency[] dependencies)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(cache);
         ArgumentNullException.ThrowIfNull(load);
-        var cached = await cache.ReadAsync<T>(tenantId, area, key);
+        var cached = await cache.ReadAsync<T>(tenantId, area, key, dependencies);
         if (cached.Value is { } known)
         {
             return known;
@@ -60,8 +67,8 @@ public static class TenantCacheExtensions
 }
 
 /// <summary>
-/// Claves (una etiqueta <c>{tenant}</c> las mantiene en el mismo nodo de un clúster):
-/// <c>erp:{área}:v1:{tenant}:generation</c> y <c>erp:{área}:v1:{tenant}:{clave}</c>. Se leen juntas en un solo viaje.
+/// Claves: <c>erp:{área}:v1:{tenant}:generation</c> y <c>erp:{área}:v1:{tenant}:data:{clave}</c>. Se piden a la vez pero por
+/// separado: las de otro tenant pueden estar en otro nodo de un clúster.
 /// </summary>
 /// <param name="redis"><c>null</c> en procesos sin Redis (herramientas): se lee siempre de la base.</param>
 /// <param name="logger">Avisa cuando la caché no responde.</param>
@@ -70,9 +77,11 @@ public sealed partial class RedisTenantCache(IConnectionMultiplexer? redis, ILog
     // Mayor que la vida de cualquier dato. Si se pierde, la siguiente es distinta y nada de lo guardado antes vuelve a valer.
     private static readonly TimeSpan GenerationLifetime = TimeSpan.FromDays(1);
 
-    public async Task<CachedValue<T>> ReadAsync<T>(Guid tenantId, string area, string key)
+    public async Task<CachedValue<T>> ReadAsync<T>(Guid tenantId, string area, string key, params CacheDependency[] dependencies)
         where T : class
     {
+        ArgumentNullException.ThrowIfNull(dependencies);
+
         // Sin conexión no se espera: las peticiones seguirían, pero cada una tardaría el timeout de Redis.
         if (redis is not { IsConnected: true })
         {
@@ -82,16 +91,18 @@ public sealed partial class RedisTenantCache(IConnectionMultiplexer? redis, ILog
         try
         {
             var db = redis.GetDatabase();
-            var generationKey = Key(tenantId, area, "generation");
-            var values = await db.StringGetAsync([generationKey, Key(tenantId, area, "data:" + key)]);
-            if (values[0].IsNullOrEmpty)
+            var reading = db.StringGetAsync(Key(tenantId, area, "data:" + key));
+            var generations = await Task.WhenAll(
+                dependencies.Prepend(new CacheDependency(tenantId, area)).Select(d => GetGenerationAsync(db, d)));
+            var saved = await reading;
+            if (generations.Any(g => g is null))
             {
-                await db.StringSetAsync(generationKey, NewGeneration(), GenerationLifetime, When.NotExists);
-                return new CachedValue<T>(null, await db.StringGetAsync(generationKey));
+                return new CachedValue<T>(null, null);
             }
 
-            var entry = values[1].IsNullOrEmpty ? null : JsonSerializer.Deserialize<Entry<T>>((string)values[1]!);
-            return new CachedValue<T>(entry?.Generation == values[0] ? entry.Value : null, values[0]);
+            var generation = string.Join('.', generations);
+            var entry = saved.IsNullOrEmpty ? null : JsonSerializer.Deserialize<Entry<T>>((string)saved!);
+            return new CachedValue<T>(entry?.Generation == generation ? entry.Value : null, generation);
         }
         catch (Exception ex) when (ex is RedisException or TimeoutException or JsonException)
         {
@@ -142,6 +153,19 @@ public sealed partial class RedisTenantCache(IConnectionMultiplexer? redis, ILog
         {
             LogUnavailable(logger, ex, area);
         }
+    }
+
+    private static async Task<string?> GetGenerationAsync(IDatabase db, CacheDependency dependency)
+    {
+        var key = Key(dependency.TenantId, dependency.Area, "generation");
+        var generation = await db.StringGetAsync(key);
+        if (generation.IsNullOrEmpty)
+        {
+            await db.StringSetAsync(key, NewGeneration(), GenerationLifetime, When.NotExists);
+            generation = await db.StringGetAsync(key);
+        }
+
+        return generation;
     }
 
     private static string NewGeneration() => Guid.NewGuid().ToString("N");

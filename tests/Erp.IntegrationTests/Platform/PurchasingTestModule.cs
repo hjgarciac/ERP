@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.FeatureFlags;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.IntegrationTests.Api;
@@ -12,14 +13,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Erp.IntegrationTests.Platform;
 
 /// <summary>
-/// Como será el módulo de compras visto desde fuera: con el código del catálogo de planes, un permiso, un flag y
-/// parámetros, para probar el licenciamiento de extremo a extremo antes de que exista.
+/// Como será el módulo de compras visto desde fuera: con el código del catálogo de planes, un permiso, un flag,
+/// parámetros e ítems de menú, para probar el licenciamiento de extremo a extremo antes de que exista.
 /// </summary>
 internal sealed class PurchasingTestModule : IModule
 {
     public const string ModuleName = "purchasing";
     public const string OrdersRead = "purchasing.orders.read";
     public const string LotsRead = "purchasing.lots.read";
+    public const string OrdersItem = "purchasing.orders";
+    public const string LotsItem = "purchasing.lots";
     public const string OrdersRoute = "/api/v1/purchasing/orders";
     public const string LotsRoute = "/api/v1/purchasing/lots";
     public const string SuggestionsRoute = "/api/v1/purchasing/suggestions";
@@ -48,7 +51,19 @@ internal sealed class PurchasingTestModule : IModule
                 new PermissionDefinition(OrdersRead, "permissions.purchasing.orders.read", ModuleName),
                 new PermissionDefinition(LotsRead, "permissions.purchasing.lots.read", "lots_serials"))
             .AddFeatureFlags(Name, Suggestions)
-            .AddParameters(Name, MaxLines, ApprovalRequired);
+            .AddParameters(Name, MaxLines, ApprovalRequired)
+            .AddMenuItems(
+                Name,
+                typeof(PurchasingTestModule).Assembly,
+                new MenuItemDefinition("purchasing.section", 200, "shopping-cart"),
+                new MenuItemDefinition(OrdersItem, 10, "shopping-cart")
+                {
+                    Parent = "purchasing.section", Route = "/purchasing/orders", Permission = OrdersRead,
+                },
+                new MenuItemDefinition(LotsItem, 20, "boxes")
+                {
+                    Parent = "purchasing.section", Route = "/purchasing/lots", Permission = LotsRead, Feature = "lots_serials",
+                });
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {

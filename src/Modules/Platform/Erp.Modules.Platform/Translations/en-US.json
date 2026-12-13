@@ -1,0 +1,14 @@
+{
+  "menu.platform.general": "General",
+  "menu.platform.administration": "Administration",
+  "menu.platform.account": "My account",
+  "menu.platform.home": "Home",
+  "menu.platform.parameters": "Parameters",
+  "menu.platform.parameters.keywords": "configuration,settings,defaults",
+  "menu.platform.menu": "Menu",
+  "menu.platform.menu.keywords": "navigation,reorder,hide,rename",
+  "menu.platform.usage": "Plan and usage",
+  "menu.platform.usage.keywords": "subscription,limits,documents,consumption",
+  "menu.platform.settings": "Preferences",
+  "menu.platform.settings.keywords": "settings,configuration,options,theme"
+}

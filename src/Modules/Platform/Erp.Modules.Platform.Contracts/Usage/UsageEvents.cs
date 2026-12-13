@@ -21,5 +21,10 @@ public static class UsageMetrics
 /// </summary>
 /// <param name="Metric"><see cref="UsageMetrics.FiscalDocuments"/> o <see cref="UsageMetrics.Storage"/>.</param>
 /// <param name="Amount">Unidades que se suman; negativas si se libera almacenamiento.</param>
-/// <param name="OccurredAt">Decide el mes, en UTC.</param>
-public sealed record UsageRecorded(string Metric, long Amount, DateTimeOffset OccurredAt) : IIntegrationEvent;
+/// <param name="OccurredAt">Cuándo ocurrió.</param>
+/// <param name="DocumentDate">
+/// Obligatoria en <see cref="UsageMetrics.FiscalDocuments"/>: fecha del documento en la zona horaria de su sucursal, que decide
+/// el mes. Solo la conoce quien lo emite; en UTC, lo emitido la última noche del mes contaría en el siguiente.
+/// </param>
+public sealed record UsageRecorded(string Metric, long Amount, DateTimeOffset OccurredAt, DateOnly? DocumentDate = null)
+    : IIntegrationEvent;

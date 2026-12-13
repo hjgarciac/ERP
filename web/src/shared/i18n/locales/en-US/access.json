@@ -16,6 +16,7 @@
     },
     "platform": {
       "parameters": "Parameters",
+      "menu": "Menu",
       "usage": "Plan and usage"
     }
   },
@@ -32,6 +33,9 @@
       "parameters": {
         "read": "View parameters",
         "manage": "Change parameters"
+      },
+      "menu": {
+        "manage": "Organize everyone’s menu"
       },
       "usage": {
         "read": "View plan and usage"

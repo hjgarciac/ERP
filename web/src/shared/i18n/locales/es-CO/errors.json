@@ -4,7 +4,8 @@
   "client": {
     "network_unavailable": "No hay conexión con el servidor. Revisa tu red e intenta de nuevo.",
     "unexpected": "Ocurrió un error inesperado.",
-    "invalid_response": "El servidor devolvió una respuesta no válida."
+    "invalid_response": "El servidor devolvió una respuesta no válida.",
+    "screen_forbidden": "No tienes acceso a esta pantalla. Si la necesitas, pídele el permiso al administrador de tu organización."
   },
   "auth": {
     "unauthenticated": "Tu sesión expiró. Inicia sesión de nuevo.",
@@ -108,6 +109,12 @@
       "value_invalid": "El valor no es válido para este parámetro.",
       "level_not_allowed": "Este parámetro no se puede fijar en ese nivel.",
       "scope_invalid": "La empresa o la sucursal no existe."
+    },
+    "menu": {
+      "item_not_found": "Esa opción ya no está en tu menú.",
+      "item_unknown": "Una de las opciones ya no está disponible. Recarga la página.",
+      "item_required": "Esa opción no se puede ocultar.",
+      "label_invalid": "El nombre puede tener hasta 60 caracteres."
     }
   },
   "http": {

@@ -4,7 +4,8 @@
   "client": {
     "network_unavailable": "Cannot reach the server. Check your network and try again.",
     "unexpected": "An unexpected error occurred.",
-    "invalid_response": "The server returned an invalid response."
+    "invalid_response": "The server returned an invalid response.",
+    "screen_forbidden": "You do not have access to this screen. If you need it, ask your organization’s administrator for the permission."
   },
   "auth": {
     "unauthenticated": "Your session expired. Please sign in again.",
@@ -108,6 +109,12 @@
       "value_invalid": "The value is not valid for this parameter.",
       "level_not_allowed": "This parameter cannot be set at that level.",
       "scope_invalid": "The company or branch does not exist."
+    },
+    "menu": {
+      "item_not_found": "That option is no longer in your menu.",
+      "item_unknown": "One of the options is no longer available. Reload the page.",
+      "item_required": "That option cannot be hidden.",
+      "label_invalid": "The name can have up to 60 characters."
     }
   },
   "http": {

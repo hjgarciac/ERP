@@ -52,7 +52,9 @@ internal sealed partial class UsageRecorder(
         }
 
         // Lo acumulado cuenta en el mes en que se procesa: sumarlo a un mes ya pasado no llegaría al nivel actual.
-        var period = UsagePeriod.Of(usage.Metric == UsageMetrics.Storage ? clock.GetUtcNow() : usage.OccurredAt);
+        var period = usage.Metric == UsageMetrics.Storage
+            ? UsagePeriod.Of(clock.GetUtcNow())
+            : UsagePeriod.Of(usage.DocumentDate ?? throw new ArgumentException("Un documento fiscal cuenta en el mes de su fecha, y falta.", nameof(usage)));
         var value = await ledger.AddAsync(usage.Metric, period, usage.Amount, cancellationToken);
         await AlertAsync(usage.Metric, period, value, cancellationToken);
     }
@@ -90,8 +92,11 @@ internal sealed partial class UsageRecorder(
 
 internal static class UsagePeriod
 {
-    /// <summary>Día 1 del mes, en UTC: el uso es la base de la facturación de la plataforma, igual para todos los tenants.</summary>
-    public static DateOnly Of(DateTimeOffset instant) => new(instant.UtcDateTime.Year, instant.UtcDateTime.Month, 1);
+    /// <summary>Día 1 del mes, en UTC: lo que no tiene fecha propia se mide igual para todos los tenants.</summary>
+    public static DateOnly Of(DateTimeOffset instant) => Of(DateOnly.FromDateTime(instant.UtcDateTime));
+
+    /// <summary>Día 1 del mes de una fecha ya local.</summary>
+    public static DateOnly Of(DateOnly date) => new(date.Year, date.Month, 1);
 }
 
 internal static class UsageLimits
