@@ -9,6 +9,7 @@ namespace Erp.Rules.Evaluation;
 public sealed record ConditionTrace(
     string Path, string Operator, string? Attribute, bool Passed, IReadOnlyList<ConditionTrace> Children);
 
+/// <summary>Regla que se aplicó.</summary>
 /// <param name="Code">Regla aplicada.</param>
 /// <param name="Outcome">Su resultado.</param>
 /// <param name="Condition">Por qué se cumplió; <c>null</c> si la regla no tiene condición.</param>

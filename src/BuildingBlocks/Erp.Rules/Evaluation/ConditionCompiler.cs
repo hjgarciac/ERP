@@ -49,9 +49,9 @@ internal static class ConditionCompiler
         return state =>
         {
             var children = new List<ConditionTrace>(compiled.Length);
-            foreach (var condition in compiled)
+            // Select es perezoso: las que siguen a la decisiva no se evalúan.
+            foreach (var child in compiled.Select(condition => condition(state)))
             {
-                var child = condition(state);
                 children.Add(child);
                 if (child.Passed == stopsOn)
                 {

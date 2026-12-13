@@ -18,6 +18,7 @@ internal sealed class RuleSetPublisher(
     ITenantContext tenant,
     TimeProvider clock)
 {
+    /// <summary>Publica el borrador y avisa al resto de procesos.</summary>
     /// <param name="ruleSetId">Borrador.</param>
     /// <param name="reason">Motivo del cambio; queda en la versión y en la auditoría.</param>
     /// <param name="rowVersion">La que vio quien publica: si alguien editó después, no se publica.</param>

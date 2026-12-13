@@ -6,6 +6,7 @@ namespace Erp.Rules;
 /// <summary>Dato con nombre y tipo: un atributo del contexto o un campo del resultado.</summary>
 public sealed partial record RuleField
 {
+    /// <summary>Falla si la clave no tiene el formato admitido.</summary>
     /// <param name="key">Clave en minúsculas, con puntos para agrupar (p. ej. <c>line.category</c>).</param>
     /// <param name="kind">Tipo.</param>
     public RuleField(string key, RuleValueKind kind)

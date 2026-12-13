@@ -76,6 +76,7 @@ internal sealed class RuleSetEditor(IRuleSetRepository ruleSets, IValueUnitRepos
             },
             cancellationToken);
 
+    /// <summary>Añade una regla al borrador, o reemplaza la que se indique.</summary>
     /// <param name="ruleSetId">Borrador.</param>
     /// <param name="ruleId">Regla a reemplazar; <c>null</c> = nueva.</param>
     /// <param name="input">Contenido.</param>

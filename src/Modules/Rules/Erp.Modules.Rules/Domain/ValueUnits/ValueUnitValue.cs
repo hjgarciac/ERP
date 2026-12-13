@@ -32,6 +32,7 @@ public sealed class ValueUnitValue : TenantOwnedEntity<Guid>
 
     public decimal Value { get; private set; }
 
+    /// <summary>Valor de una unidad para un periodo nuevo.</summary>
     /// <param name="code">Código de la unidad.</param>
     /// <param name="validFrom">Primer día.</param>
     /// <param name="validTo">Último día; <c>null</c> = sin fin.</param>

@@ -49,6 +49,7 @@ public sealed record NotCondition(RuleCondition Condition) : RuleCondition;
 /// <summary>El contexto trae el atributo.</summary>
 public sealed record ExistsCondition(string Attribute) : RuleCondition;
 
+/// <summary>Compara un atributo con uno o varios valores.</summary>
 /// <param name="Attribute">Atributo del contexto.</param>
 /// <param name="Operator">Operador.</param>
 /// <param name="Operands">Uno; dos (desde, hasta) en <c>between</c>; uno o más en <c>in</c> y <c>not_in</c>.</param>

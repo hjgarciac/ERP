@@ -12,6 +12,7 @@ public static class RuleConditionValidator
     /// <summary>Raíz de las rutas de los errores y de la traza.</summary>
     public const string RootPath = "$";
 
+    /// <summary>Valida la condición completa.</summary>
     /// <returns>El primer problema, con su <c>path</c>, o <c>null</c> si es válida.</returns>
     public static Error? Validate(RuleCondition condition, RuleDefinition definition)
     {
@@ -92,25 +93,23 @@ public static class RuleConditionValidator
             return RuleErrors.ConditionTooComplex.With("path", path);
         }
 
-        foreach (var operand in operands)
+        if (!operands.All(o => Accepts(o, field, isList)))
         {
-            var valid = operand switch
-            {
-                LiteralOperand literal => RuleValueReader.Accepts(field, literal.Value),
-                UnitsOperand units => field.Kind == RuleValueKind.Number && !isList && !string.IsNullOrWhiteSpace(units.Unit) &&
-                                      units.Quantity is >= 0 and <= ValueUnitTable.MaxQuantity,
-                _ => false,
-            };
-            if (!valid)
-            {
-                return RuleErrors.ValueInvalid.With("path", path).With("field", field.Key);
-            }
+            return RuleErrors.ValueInvalid.With("path", path).With("field", field.Key);
         }
 
         return comparison.Operator == RuleOperator.Between && IsInverted(operands[0], operands[1])
             ? RuleErrors.RangeInverted.With("path", path).With("attribute", field.Key)
             : null;
     }
+
+    private static bool Accepts(RuleOperand operand, RuleField field, bool isList) => operand switch
+    {
+        LiteralOperand literal => RuleValueReader.Accepts(field, literal.Value),
+        UnitsOperand units => field.Kind == RuleValueKind.Number && !isList && !string.IsNullOrWhiteSpace(units.Unit) &&
+                              units.Quantity is >= 0 and <= ValueUnitTable.MaxQuantity,
+        _ => false,
+    };
 
     /// <summary>Si mezcla unidades y valores fijos depende de la fecha; ahí un rango invertido simplemente no se cumple.</summary>
     private static bool IsInverted(RuleOperand from, RuleOperand to) => (from, to) switch

@@ -18,24 +18,27 @@ public sealed class RulePropertyTests
 
     private static readonly Gen<RuleValue> Numbers = Gen.Choose(-4, 4).Select(n => RuleValue.From(n * 55.25m));
 
-    private static readonly Gen<RuleCondition> Comparisons = Gen.OneOf(
+    private static readonly Gen<ComparisonCondition> Comparisons = Gen.OneOf(
         from op in Gen.Elements(
             RuleOperator.Equal, RuleOperator.NotEqual, RuleOperator.GreaterThan, RuleOperator.GreaterThanOrEqual,
             RuleOperator.LessThan, RuleOperator.LessThanOrEqual)
         from operand in Gen.OneOf(
             Numbers.Select(n => (RuleOperand)new LiteralOperand(n)),
             Gen.Choose(0, 4).Select(q => (RuleOperand)new UnitsOperand(q * 0.5m, "REF")))
-        select (RuleCondition)new ComparisonCondition("document.total", op, [operand]),
+        select new ComparisonCondition("document.total", op, [operand]),
         from op in Gen.Elements(RuleOperator.In, RuleOperator.NotIn)
         from value in Gen.Elements("goods", "services")
-        select (RuleCondition)new ComparisonCondition("line.category", op, [new LiteralOperand(RuleValue.From(value))]),
+        select new ComparisonCondition("line.category", op, [new LiteralOperand(RuleValue.From(value))]),
         from start in Dates
         from days in Gen.Choose(0, 5)
-        select (RuleCondition)new ComparisonCondition(
+        select new ComparisonCondition(
             "document.date",
             RuleOperator.Between,
-            [new LiteralOperand(RuleValue.From(start)), new LiteralOperand(RuleValue.From(start.AddDays(days)))]),
-        Gen.Elements("party.region", "party.is_new").Select(a => (RuleCondition)new ExistsCondition(a)));
+            [new LiteralOperand(RuleValue.From(start)), new LiteralOperand(RuleValue.From(start.AddDays(days)))]));
+
+    private static readonly Gen<RuleCondition> Leaves = Gen.Frequency(
+        (3, Comparisons.Select<ComparisonCondition, RuleCondition>(c => c)),
+        (1, Gen.Elements("party.region", "party.is_new").Select<string, RuleCondition>(a => new ExistsCondition(a))));
 
     private static readonly Gen<RuleCondition> Conditions = ConditionsOf(3);
 
@@ -44,7 +47,7 @@ public sealed class RulePropertyTests
         from exclusive in Gen.Frequency((4, Gen.Constant(false)), (1, Gen.Constant(true)))
         from start in Dates
         from days in Gen.Choose(-1, 6)
-        from condition in Gen.OneOf(Gen.Constant<RuleCondition?>(null), Conditions.Select(c => (RuleCondition?)c))
+        from condition in Gen.OneOf(Gen.Constant<RuleCondition?>(null), Conditions.Select<RuleCondition, RuleCondition?>(c => c))
         from level in Gen.Choose(1, 3)
         select Rule(
             "?",
@@ -153,13 +156,13 @@ public sealed class RulePropertyTests
     {
         if (depth == 0)
         {
-            return Comparisons;
+            return Leaves;
         }
 
         var inner = ConditionsOf(depth - 1);
         var several = Gen.Choose(1, 3).SelectMany(n => inner.ArrayOf(n));
         return Gen.Frequency(
-            (3, Comparisons),
+            (3, Leaves),
             (1, several.Select(c => (RuleCondition)new AllCondition(c))),
             (1, several.Select(c => (RuleCondition)new AnyCondition(c))),
             (1, inner.Select(c => (RuleCondition)new NotCondition(c))));

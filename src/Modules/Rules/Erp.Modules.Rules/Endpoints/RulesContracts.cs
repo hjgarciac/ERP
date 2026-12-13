@@ -156,7 +156,7 @@ internal static class RuleNames
         outcome is null
             ? null
             : ExactNumbers(new JsonObject(
-                outcome.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)RuleConditionJson.WriteValue(v.Value)))).ToJsonString());
+                outcome.Select(v => KeyValuePair.Create<string, JsonNode?>(v.Key, RuleConditionJson.WriteValue(v.Value)))).ToJsonString());
 
     /// <summary>
     /// Los números, como texto: un navegador los redondearía, y guardar la regla de nuevo los cambiaría. El motor los lee igual.

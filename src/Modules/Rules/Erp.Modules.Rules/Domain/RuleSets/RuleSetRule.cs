@@ -65,7 +65,7 @@ public sealed class RuleSetRule : TenantOwnedEntity<Guid>
         ValidTo = rule.ValidTo;
         Condition = rule.Condition is null ? null : RuleConditionJson.Write(rule.Condition).ToJsonString();
         Outcome = new JsonObject(
-            rule.Outcome.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)RuleConditionJson.WriteValue(v.Value)))).ToJsonString();
+            rule.Outcome.Select(v => KeyValuePair.Create<string, JsonNode?>(v.Key, RuleConditionJson.WriteValue(v.Value)))).ToJsonString();
     }
 
     internal RuleSetRule CopyTo(Guid ruleSetId) => new(Guid.CreateVersion7(), ruleSetId)

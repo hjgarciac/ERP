@@ -3,6 +3,7 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.Rules.Simulation;
 
+/// <summary>Documento de ejemplo.</summary>
 /// <param name="Name">Cómo lo llama quien simula.</param>
 /// <param name="Context">Datos.</param>
 /// <param name="Date">Fecha de evaluación.</param>
@@ -20,6 +21,7 @@ public enum RuleDifferenceKind
     OutcomeChanged = 3,
 }
 
+/// <summary>Regla que cambia entre la versión publicada y el borrador.</summary>
 /// <param name="Kind">Tipo de diferencia.</param>
 /// <param name="RuleCode">Regla.</param>
 /// <param name="Before">Resultado con la versión publicada.</param>
@@ -30,6 +32,7 @@ public sealed record RuleDifference(
     IReadOnlyDictionary<string, RuleValue>? Before,
     IReadOnlyDictionary<string, RuleValue>? After);
 
+/// <summary>Un caso evaluado con las dos versiones.</summary>
 /// <param name="Case">Caso.</param>
 /// <param name="Published">Con la versión publicada; <c>null</c> si nunca se ha publicado.</param>
 /// <param name="Draft">Con el borrador, explicado regla por regla.</param>
