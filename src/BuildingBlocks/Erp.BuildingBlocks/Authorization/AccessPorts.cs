@@ -35,15 +35,10 @@ public static class PermissionResolverExtensions
     {
         ArgumentNullException.ThrowIfNull(permissions);
         ArgumentNullException.ThrowIfNull(catalog);
-        var usable = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var grant in await permissions.GetGrantsAsync(tenantId, userId, cancellationToken))
-        {
-            if (catalog.TryGet(grant.Permission, out var definition) && definition.MissingEntitlement(entitlements) is null)
-            {
-                usable.Add(grant.Permission);
-            }
-        }
-
-        return usable;
+        var grants = await permissions.GetGrantsAsync(tenantId, userId, cancellationToken);
+        return new SortedSet<string>(
+            grants.Select(g => g.Permission)
+                .Where(p => catalog.TryGet(p, out var definition) && definition.MissingEntitlement(entitlements) is null),
+            StringComparer.Ordinal);
     }
 }

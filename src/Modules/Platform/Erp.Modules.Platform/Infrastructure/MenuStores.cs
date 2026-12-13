@@ -1,3 +1,4 @@
+using Dapper;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Persistence;
@@ -6,6 +7,7 @@ using Erp.Modules.Platform.Application.Menu;
 using Erp.Modules.Platform.Contracts.Menu;
 using Erp.Modules.Platform.Domain.Menu;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Erp.Modules.Platform.Infrastructure;
 
@@ -101,49 +103,54 @@ internal sealed class MenuShortcutStore(PlatformTenantDbContext db, ITenantConte
 
 internal sealed class MenuCatalogSync(MenuItemCatalog catalog, PlatformDbContext db) : IMenuCatalogSync
 {
+    // Una sola inserción: la jerarquía se comprueba al terminar la sentencia, así que el orden no importa.
+    private const string Sql =
+        """
+        SELECT pg_advisory_xact_lock(hashtext('platform.menu_item'));
+
+        INSERT INTO platform.menu_item AS i
+               (code, parent_code, module, sort_order, icon, route, label_key, permission, feature, flag, can_hide,
+                created_at, created_by)
+        SELECT d.*, now(), @User
+          FROM unnest(@Codes, @Parents, @Modules, @Orders, @Icons, @Routes, @Labels, @Permissions, @Features,
+                      @Flags, @Hideable) AS d
+        ON CONFLICT (code) DO UPDATE
+           SET parent_code = excluded.parent_code, module = excluded.module, sort_order = excluded.sort_order,
+               icon = excluded.icon, route = excluded.route, label_key = excluded.label_key,
+               permission = excluded.permission, feature = excluded.feature, flag = excluded.flag,
+               can_hide = excluded.can_hide, retired_at = NULL, updated_at = now(), updated_by = @User
+         WHERE (i.parent_code, i.module, i.sort_order, i.icon, i.route, i.label_key, i.permission, i.feature, i.flag,
+                i.can_hide, i.retired_at)
+               IS DISTINCT FROM
+               (excluded.parent_code, excluded.module, excluded.sort_order, excluded.icon, excluded.route,
+                excluded.label_key, excluded.permission, excluded.feature, excluded.flag, excluded.can_hide,
+                NULL::timestamptz);
+
+        UPDATE platform.menu_item SET retired_at = now(), updated_at = now(), updated_by = @User
+         WHERE code <> ALL (@Codes) AND retired_at IS NULL;
+        """;
+
     public Task SynchronizeAsync(CancellationToken cancellationToken)
     {
         var items = catalog.All.OrderBy(i => i.Code, StringComparer.Ordinal).ToList();
-        var user = SystemUser.Id;
-        var codes = items.ConvertAll(i => i.Code).ToArray();
-        var parents = items.ConvertAll(i => i.Parent).ToArray();
-        var modules = items.ConvertAll(i => i.Module).ToArray();
-        var orders = items.ConvertAll(i => i.Order).ToArray();
-        var icons = items.ConvertAll(i => i.Icon).ToArray();
-        var routes = items.ConvertAll(i => i.Route).ToArray();
-        var labels = items.ConvertAll(i => i.LabelKey).ToArray();
-        var permissions = items.ConvertAll(i => i.Permission).ToArray();
-        var features = items.ConvertAll(i => i.Feature).ToArray();
-        var flags = items.ConvertAll(i => i.Flag?.Name).ToArray();
-        var hideable = items.ConvertAll(i => i.CanHide).ToArray();
-
-        // Una sola inserción: la jerarquía se comprueba al terminar la sentencia, así que el orden no importa.
+        var parameters = new
+        {
+            User = SystemUser.Id,
+            Codes = items.ConvertAll(i => i.Code).ToArray(),
+            Parents = items.ConvertAll(i => i.Parent).ToArray(),
+            Modules = items.ConvertAll(i => i.Module).ToArray(),
+            Orders = items.ConvertAll(i => i.Order).ToArray(),
+            Icons = items.ConvertAll(i => i.Icon).ToArray(),
+            Routes = items.ConvertAll(i => i.Route).ToArray(),
+            Labels = items.ConvertAll(i => i.LabelKey).ToArray(),
+            Permissions = items.ConvertAll(i => i.Permission).ToArray(),
+            Features = items.ConvertAll(i => i.Feature).ToArray(),
+            Flags = items.ConvertAll(i => i.Flag?.Name).ToArray(),
+            Hideable = items.ConvertAll(i => i.CanHide).ToArray(),
+        };
         return db.ExecuteInTenantTransactionAsync(
-            ct => db.Database.ExecuteSqlAsync(
-                $"""
-                 SELECT pg_advisory_xact_lock(hashtext('platform.menu_item'));
-
-                 INSERT INTO platform.menu_item AS i
-                        (code, parent_code, module, sort_order, icon, route, label_key, permission, feature, flag, can_hide,
-                         created_at, created_by)
-                 SELECT d.*, now(), {user}
-                   FROM unnest({codes}, {parents}, {modules}, {orders}, {icons}, {routes}, {labels}, {permissions}, {features},
-                               {flags}, {hideable}) AS d
-                 ON CONFLICT (code) DO UPDATE
-                    SET parent_code = excluded.parent_code, module = excluded.module, sort_order = excluded.sort_order,
-                        icon = excluded.icon, route = excluded.route, label_key = excluded.label_key,
-                        permission = excluded.permission, feature = excluded.feature, flag = excluded.flag,
-                        can_hide = excluded.can_hide, retired_at = NULL, updated_at = now(), updated_by = {user}
-                  WHERE (i.parent_code, i.module, i.sort_order, i.icon, i.route, i.label_key, i.permission, i.feature, i.flag,
-                         i.can_hide, i.retired_at)
-                        IS DISTINCT FROM
-                        (excluded.parent_code, excluded.module, excluded.sort_order, excluded.icon, excluded.route,
-                         excluded.label_key, excluded.permission, excluded.feature, excluded.flag, excluded.can_hide,
-                         NULL::timestamptz);
-
-                 UPDATE platform.menu_item SET retired_at = now(), updated_at = now(), updated_by = {user}
-                  WHERE code <> ALL ({codes}) AND retired_at IS NULL;
-                 """, ct),
+            ct => db.Database.GetDbConnection().ExecuteAsync(new CommandDefinition(
+                Sql, parameters, db.Database.CurrentTransaction!.GetDbTransaction(), cancellationToken: ct)),
             cancellationToken);
     }
 }

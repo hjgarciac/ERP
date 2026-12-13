@@ -16,6 +16,7 @@ public sealed partial record MenuItemDefinition
 {
     public const int CodeMaxLength = 100;
 
+    /// <summary>Ítem con lo obligatorio; lo demás se indica al crearlo.</summary>
     /// <param name="code"><c>modulo.nombre</c> en minúsculas; estable: lo guardan las preferencias de cada tenant y usuario.</param>
     /// <param name="order">Posición entre los ítems con el mismo padre.</param>
     /// <param name="icon">Nombre del icono (catálogo del frontend).</param>
