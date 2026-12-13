@@ -1,11 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Command } from 'cmdk';
 import { CircleHelp, Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { visibleNavigation } from './navigation';
+import { pagesOf, shortcutOf, useMenu, useMenuShortcuts, type MenuPage } from './menu';
+import { MenuIcon } from './MenuIcon';
 import { shell } from './ui-state';
-import { useFlags, usePermissions } from '@/shared/auth/me';
 import { useSwitchLanguage } from '@/shared/auth/profile';
 import { signOut } from '@/shared/auth/session';
 import { supportedLanguages } from '@/shared/i18n/languages';
@@ -26,12 +26,18 @@ export function CommandPalette({ open }: { open: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isMac = useIsMac();
-  const can = usePermissions();
-  const isOn = useFlags();
+  const menu = useMenu();
+  const { favorites, recents } = useMenuShortcuts();
+  const [search, setSearch] = useState('');
   const switchLanguage = useSwitchLanguage();
 
+  const setOpen = (next: boolean) => {
+    if (!next) setSearch('');
+    shell.setPalette(next);
+  };
+
   const run = (action: () => void) => {
-    shell.setPalette(false);
+    setOpen(false);
     action();
   };
 
@@ -43,36 +49,52 @@ export function CommandPalette({ open }: { open: boolean }) {
     </span>
   );
 
+  /** @param list El mismo ítem puede estar a la vez en favoritos, recientes y el menú. */
+  const pageItem = (list: string, page: MenuPage, group?: string) => {
+    const shortcut = shortcutOf(page.route);
+    return (
+      <Command.Item
+        key={page.code}
+        value={`${list}:${page.code}`}
+        keywords={[page.label, ...(group ? [group] : []), ...page.keywords]}
+        onSelect={() => run(() => void navigate({ to: page.route }))}
+        className={itemClass}
+      >
+        <MenuIcon name={page.icon} />
+        {page.label}
+        {shortcut ? hint(getShortcut(shortcut).keys) : null}
+      </Command.Item>
+    );
+  };
+
   return (
-    <Dialog open={open} onOpenChange={shell.setPalette}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="overflow-hidden p-0" hideClose>
         <DialogTitle className="sr-only">{t('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('palette.description')}</DialogDescription>
         <Command label={t('palette.title')} loop>
           <Command.Input
+            value={search}
+            onValueChange={setSearch}
             placeholder={t('palette.placeholder')}
             className="h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
           />
           <Command.List label={t('palette.results')} className="max-h-[60vh] overflow-y-auto p-2">
             <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{t('palette.empty')}</Command.Empty>
 
+            {/* Al buscar sobran: los mismos ítems salen abajo. */}
+            {search === '' && favorites.length > 0 ? (
+              <Command.Group heading={t('nav.favorites')} className={groupClass}>
+                {favorites.map((page) => pageItem('favorite', page))}
+              </Command.Group>
+            ) : null}
+            {search === '' && recents.length > 0 ? (
+              <Command.Group heading={t('palette.groups.recents')} className={groupClass}>
+                {recents.map((page) => pageItem('recent', page))}
+              </Command.Group>
+            ) : null}
             <Command.Group heading={t('palette.groups.navigation')} className={groupClass}>
-              {visibleNavigation(can, isOn).flatMap((s) => s.items).map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Command.Item
-                    key={item.id}
-                    value={`nav:${item.id}`}
-                    keywords={[t(item.labelKey), ...(item.keywordsKey ? t(item.keywordsKey).split(',') : [])]}
-                    onSelect={() => run(() => void navigate({ to: item.to }))}
-                    className={itemClass}
-                  >
-                    <Icon aria-hidden />
-                    {t(item.labelKey)}
-                    {item.shortcut ? hint(getShortcut(item.shortcut).keys) : null}
-                  </Command.Item>
-                );
-              })}
+              {pagesOf(menu.data ?? []).map(({ page, group }) => pageItem('nav', page, group))}
             </Command.Group>
 
             <Command.Group heading={t('palette.groups.preferences')} className={groupClass}>

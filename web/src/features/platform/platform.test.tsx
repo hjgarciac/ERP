@@ -298,18 +298,10 @@ describe('panel del administrador del tenant', () => {
     expect(within(dialog).getByText(/un usuario que ya no existe/)).toBeInTheDocument();
   });
 
-  it('con el flag apagado la página de uso no está en el menú; encendido, sí', async () => {
-    mockApi(me, { 'GET /platform/parameters': () => [200, { parameters: [] }] });
-    renderApp('/admin/parameters');
-    expect(await screen.findByRole('link', { name: 'Parámetros' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Plan y uso' })).not.toBeInTheDocument();
-  });
-
   it('el administrador ve su plan y su uso', async () => {
     mockApi({ ...me, flags: ['platform.tenant_usage'] }, { 'GET /platform/usage': () => [200, usage] });
     renderApp('/admin/usage');
 
-    expect(await screen.findByRole('link', { name: 'Plan y uso' })).toBeInTheDocument();
     expect(await screen.findByText('Pyme')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Documentos fiscales emitidos/ })).toBeInTheDocument();
   });

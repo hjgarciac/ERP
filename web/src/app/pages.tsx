@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { PageHeader } from '@/shared/ui/misc';
+import { PageHeader, Spinner } from '@/shared/ui/misc';
 
 export function NotFoundPage() {
   const { t } = useTranslation();
@@ -16,6 +16,12 @@ export function NotFoundPage() {
       </Button>
     </div>
   );
+}
+
+/** Mientras se comprueba el acceso o se descarga la pantalla, si tarda. */
+export function RoutePendingPage() {
+  const { t } = useTranslation();
+  return <Spinner label={t('table.loading')} />;
 }
 
 /** Error no controlado al cargar o renderizar una ruta. */

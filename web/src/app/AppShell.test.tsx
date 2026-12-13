@@ -1,10 +1,12 @@
-import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { User } from 'oidc-client-ts';
 import { AuthContext, type AuthContextProps } from 'react-oidc-context';
-import { routeTree } from './router';
+import { createAppRouter } from './router';
+import type { CurrentIdentity } from '@/shared/auth/me';
 import { shell } from '@/shared/layout/ui-state';
+import { menuItem, mockApi } from '@/test/app';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 
 const user = new User({
@@ -22,14 +24,30 @@ const user = new User({
   },
 });
 
+const me: CurrentIdentity = {
+  userId: 'u-1',
+  tenantId: 't-1',
+  username: 'dev',
+  email: 'dev@example.com',
+  displayName: 'Dev Local',
+  language: 'es-CO',
+  timeZone: 'America/Bogota',
+  permissions: ['catalog.products.read'],
+  modules: ['platform', 'catalog'],
+  features: [],
+  flags: [],
+};
+
+const menu = [
+  menuItem('platform.home', 'Inicio', '/'),
+  menuItem('catalog.products', 'Productos', '/catalog/products', null, ['artículos']),
+  menuItem('platform.settings', 'Preferencias', '/settings', null, ['ajustes']),
+];
+
 function renderApp(path: string, isAuthenticated: boolean) {
   const queryClient = createTestQueryClient();
   const auth = { isAuthenticated, isLoading: false, user: isAuthenticated ? user : null } as unknown as AuthContextProps;
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-    context: { auth: { isAuthenticated }, queryClient },
-  });
+  const router = createAppRouter({ auth: { isAuthenticated }, queryClient }, createMemoryHistory({ initialEntries: [path] }));
   renderWithProviders(
     <AuthContext.Provider value={auth}>
       <RouterProvider router={router} />
@@ -42,6 +60,7 @@ function renderApp(path: string, isAuthenticated: boolean) {
 describe('carcasa de la aplicación', () => {
   // El estado de la carcasa es global (módulo): se limpia entre pruebas.
   beforeEach(() => {
+    mockApi(me, { 'GET /me/menu': () => [200, { items: menu }] });
     shell.setHelp(false);
     shell.setPalette(false);
   });
@@ -56,7 +75,7 @@ describe('carcasa de la aplicación', () => {
   it('con sesión muestra menú lateral, cabecera con empresa/sucursal, usuario y la pantalla pedida', async () => {
     renderApp('/settings', true);
     const nav = await screen.findByRole('navigation', { name: 'Menú principal' });
-    expect(within(nav).getByRole('link', { name: /preferencias/i })).toHaveAttribute('aria-current', 'page');
+    expect(await within(nav).findByRole('link', { name: /preferencias/i })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: /productos/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /empresa y sucursal: empresa de ejemplo/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Menú de usuario de Dev Local' })).toBeInTheDocument();
@@ -66,7 +85,7 @@ describe('carcasa de la aplicación', () => {
 
   it('Ctrl+K abre la paleta y navega a la pantalla elegida', async () => {
     const router = renderApp('/settings', true);
-    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await screen.findByRole('link', { name: 'Productos' });
     await userEvent.keyboard('{Control>}k{/Control}');
     const palette = await screen.findByRole('dialog', { name: 'Paleta de comandos' });
     await userEvent.type(within(palette).getByRole('combobox'), 'artículos');
@@ -77,7 +96,7 @@ describe('carcasa de la aplicación', () => {
 
   it('la paleta anuncia sus resultados en el idioma activo y encuentra Preferencias por "ajustes"', async () => {
     const router = renderApp('/', true);
-    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await screen.findByRole('link', { name: 'Productos' });
     await userEvent.keyboard('{Control>}k{/Control}');
     const palette = await screen.findByRole('dialog', { name: 'Paleta de comandos' });
     expect(within(palette).getByRole('listbox', { name: 'Resultados' })).toBeInTheDocument();
@@ -97,7 +116,7 @@ describe('carcasa de la aplicación', () => {
 
   it('"g p" navega a Productos', async () => {
     const router = renderApp('/settings', true);
-    await screen.findByRole('navigation', { name: 'Menú principal' });
+    await screen.findByRole('link', { name: 'Productos' });
     await userEvent.keyboard('gp');
     await waitFor(() => expect(router.state.location.pathname).toBe('/catalog/products'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Productos' })).toBeInTheDocument();

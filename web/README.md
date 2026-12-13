@@ -47,8 +47,10 @@ src/
     theme/ offline/ lib/ config/
 ```
 
-Un módulo nuevo: `src/features/<modulo>/`, sus rutas en `app/router.tsx` (con `lazyRouteComponent`), su entrada de
-menú en `shared/layout/navigation.ts` y su namespace de traducción en `shared/i18n/locales/*/<modulo>.json`.
+Un módulo nuevo: `src/features/<modulo>/`, sus rutas en `app/router.tsx` (con `lazyRouteComponent`) y su
+namespace de traducción en `shared/i18n/locales/*/<modulo>.json`. El menú no se declara aquí: el módulo lo hace en el
+backend con `AddMenuItems` (ADR-0013) y la ruta lleva `beforeLoad: requireAccess({ permission })` con el mismo permiso que el
+ítem. Si el icono no está en `shared/layout/MenuIcon.tsx`, se añade.
 
 ## Decisiones
 
