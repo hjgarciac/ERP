@@ -5,7 +5,7 @@ namespace Erp.Modules.Identity.Domain.Roles;
 
 /// <summary>
 /// Rol asignado a un usuario en todo el tenant o en una sola empresa, sucursal o almacén. Para varios alcances hay varias
-/// asignaciones. Las claves foráneas hacia esas tablas se añadirán cuando existan (P13).
+/// asignaciones. Sin clave foránea hacia esas tablas, que son de otro módulo: su existencia se comprueba al asignar.
 /// </summary>
 public sealed class UserRole : TenantOwnedEntity<Guid>
 {

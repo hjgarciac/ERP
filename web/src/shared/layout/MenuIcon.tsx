@@ -3,6 +3,7 @@ import {
   Circle,
   Coins,
   Gauge,
+  Hash,
   House,
   KeyRound,
   LayoutGrid,
@@ -15,6 +16,7 @@ import {
   TrendingUp,
   UserRound,
   Users,
+  Warehouse,
   Workflow,
   type LucideIcon,
   type LucideProps,
@@ -29,6 +31,7 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   building: Building,
   coins: Coins,
   gauge: Gauge,
+  hash: Hash,
   house: House,
   'key-round': KeyRound,
   'layout-grid': LayoutGrid,
@@ -41,6 +44,7 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   'trending-up': TrendingUp,
   'user-round': UserRound,
   users: Users,
+  warehouse: Warehouse,
   workflow: Workflow,
 };
 

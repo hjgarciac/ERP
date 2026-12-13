@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Caching;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Api;
+using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Identity.Application.Access;
 using Erp.Modules.Identity.Contracts.Users;
@@ -23,8 +24,8 @@ namespace Erp.IntegrationTests.Identity;
 /// </summary>
 public sealed class DataScopeTests(PostgresFixture fixture, RedisFixture redis) : IAsyncLifetime
 {
-    private readonly Guid _branchA = Guid.CreateVersion7();
-    private readonly Guid _branchB = Guid.CreateVersion7();
+    private Guid _branchA;
+    private Guid _branchB;
     private IdentityApiFactory _replica1 = null!;
     private IdentityApiFactory _replica2 = null!;
     private TestUser _admin = null!;
@@ -46,6 +47,8 @@ public sealed class DataScopeTests(PostgresFixture fixture, RedisFixture redis) 
         var tenant = await fixture.CreateTenantAsync();
         _admin = await IdentityTestData.CreateUserAsync(fixture.AppServices, tenant, administrator: true);
         _member = await IdentityTestData.CreateUserAsync(fixture.AppServices, tenant);
+        var structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, tenant);
+        (_branchA, _branchB) = (structure.BranchA, structure.BranchB);
         _documentA = AddDocument(_branchA, 500, createdBy: _admin.Subject);
         _documentB = AddDocument(_branchB, 500, createdBy: _admin.Subject);
         // Los permisos del módulo de prueba solo los declara esta Api.

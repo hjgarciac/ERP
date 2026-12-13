@@ -120,9 +120,9 @@ public sealed class RulesApiTests(PostgresFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task Definitions_tell_what_a_condition_can_use()
     {
-        var definition = (await GetAsync<RuleDefinitionListResponse>(RulesEndpoints.DefinitionsRoute)).Items.ShouldHaveSingleItem();
+        var definition = (await GetAsync<RuleDefinitionListResponse>(RulesEndpoints.DefinitionsRoute)).Items
+            .Single(d => d.Key == Definition.Key);
 
-        definition.Key.ShouldBe(Definition.Key);
         definition.Attributes.Select(a => (a.Key, a.Kind)).ShouldBe([("document.total", "number")]);
         definition.Outcome.Select(o => (o.Key, o.Required)).ShouldBe([("level", true)]);
     }

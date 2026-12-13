@@ -190,6 +190,17 @@ describe('roles de un usuario', () => {
     const branch = '01900000-0000-7000-8000-00000000000a';
     let items: UserRole[] = [];
     const calls = mockApi(me, {
+      'GET /organization/context': () => [
+        200,
+        {
+          companies: [{ id: 'c-1', legalName: 'Empresa Uno', baseCurrency: 'COP', isActive: true }],
+          branches: [
+            { id: branch, companyId: 'c-1', code: 'NOR', name: 'Norte', timeZone: 'America/Bogota', isActive: true },
+            { id: 'b-2', companyId: 'c-1', code: 'ANT', name: 'Antigua', timeZone: 'America/Bogota', isActive: false },
+          ],
+          warehouses: [],
+        },
+      ],
       'GET /identity/users/u-2': () => [200, luis],
       'GET /identity/users/u-2/roles': () => [200, { items }],
       'GET /identity/roles': () => [200, { items: [], nextCursor: null }],
@@ -213,10 +224,11 @@ describe('roles de un usuario', () => {
     await userEvent.selectOptions(dialog.getByLabelText('Rol'), 'Vendedor');
     await userEvent.selectOptions(dialog.getByLabelText('Alcance'), 'Sucursal');
     expect(dialog.getByRole('button', { name: 'Asignar' })).toBeDisabled();
-    await userEvent.type(dialog.getByLabelText('Identificador'), branch);
+    expect(dialog.queryByRole('option', { name: /Antigua/ })).not.toBeInTheDocument();
+    await userEvent.selectOptions(dialog.getByLabelText('Sucursal'), 'Empresa Uno · Norte');
     await userEvent.click(dialog.getByRole('button', { name: 'Asignar' }));
 
-    await userEvent.click(await screen.findByRole('button', { name: `Quitar Vendedor (Sucursal ${branch})` }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar Vendedor (Sucursal: Empresa Uno · Norte)' }));
     expect(calls).not.toContain('DELETE /identity/users/u-2/roles/a-1');
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Quitar' }));
     expect(await screen.findByText('Sin roles: solo puede ver su propia cuenta.')).toBeInTheDocument();

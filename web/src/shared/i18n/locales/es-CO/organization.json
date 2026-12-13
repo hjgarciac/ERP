@@ -1,0 +1,131 @@
+{
+  "actions": "Acciones",
+  "active": "En uso",
+  "allBranches": "Todas las sucursales",
+  "choose": "Elige una opción",
+  "code": "Código",
+  "name": "Nombre",
+  "status": "Estado",
+  "edit": "Editar {{name}}",
+  "saved": "{{name}} guardado.",
+  "isActive": "Activo",
+  "isInactive": "Inactivo",
+  "yes": "Sí",
+  "no": "No",
+  "companies": {
+    "title": "Empresas y sucursales",
+    "description": "Las empresas con las que trabaja tu organización y sus sucursales.",
+    "tableTitle": "Empresas",
+    "new": "Nueva empresa",
+    "formDescription": "El país y la moneda base no se pueden cambiar cuando la empresa ya emitió documentos.",
+    "legalName": "Razón social",
+    "country": "País",
+    "baseCurrency": "Moneda base",
+    "taxIdType": "Tipo de identificación fiscal",
+    "taxId": "Identificación fiscal",
+    "checkDigit": "Dígito de verificación",
+    "localization": "Paquete de localización",
+    "localizationHelp": "Trae las reglas y los formatos del país.",
+    "noLocalization": "Ninguno",
+    "needCurrency": "Antes de crear una empresa, habilita la moneda con la que llevará su contabilidad.",
+    "goToCurrencies": "Ir a monedas",
+    "activeHelp": "Para desactivarla, desactiva antes sus sucursales.",
+    "exportFileName": "empresas"
+  },
+  "branches": {
+    "title": "Sucursales",
+    "description": "La zona horaria de cada una decide la fecha de sus documentos.",
+    "new": "Nueva sucursal",
+    "formDescription": "El código aparece en listados y reglas.",
+    "company": "Empresa",
+    "allCompanies": "Todas las empresas",
+    "address": "Dirección",
+    "timeZone": "Zona horaria",
+    "timeZoneHelp": "Decide la fecha de los documentos que emite.",
+    "activeHelp": "Para desactivarla, desactiva antes sus almacenes y series.",
+    "exportFileName": "sucursales"
+  },
+  "warehouses": {
+    "title": "Almacenes",
+    "description": "Dónde guarda mercancía cada sucursal.",
+    "new": "Nuevo almacén",
+    "formDescription": "Las ubicaciones se organizan después, desde la lista.",
+    "branch": "Sucursal",
+    "type": "Tipo",
+    "types": {
+      "normal": "Normal",
+      "transit": "Tránsito",
+      "virtual": "Virtual"
+    },
+    "typeHelp": {
+      "normal": "Un lugar físico con existencias disponibles.",
+      "transit": "Lo que va de un almacén a otro y aún no llega.",
+      "virtual": "Existencias sin lugar físico propio, como las que tiene un tercero."
+    },
+    "negative": "Permite existencias negativas",
+    "negativeHelp": "Deja registrar salidas sin existencias suficientes.",
+    "activeHelp": "Uno inactivo no admite movimientos nuevos.",
+    "exportFileName": "almacenes"
+  },
+  "locations": {
+    "title": "Ubicaciones de {{name}}",
+    "open": "Ver las ubicaciones de {{name}}",
+    "contents": "Contenido de {{name}}",
+    "new": "Nueva ubicación",
+    "newIn": "Nueva ubicación en {{name}}",
+    "formDescription": "Pasillos, estantes o cualquier división del almacén.",
+    "codeHelp": "No se repite dentro del almacén.",
+    "activeHelp": "Para desactivarla, desactiva antes las que contiene.",
+    "empty": "Sin ubicaciones.",
+    "more": "Ver más"
+  },
+  "numbering": {
+    "title": "Numeración",
+    "description": "Las series que dan el consecutivo a los documentos de cada sucursal.",
+    "new": "Nueva serie",
+    "formDescription": "Cuando numere su primer documento, solo se podrá cambiar hasta cuándo sirve, sus avisos y su estado.",
+    "inUseDescription": "Ya numeró documentos: solo se puede cambiar hasta cuándo sirve, sus avisos y su estado.",
+    "documentType": "Tipo de documento",
+    "noDocumentTypes": "Ningún módulo activo emite documentos todavía.",
+    "codeHelp": "Es el que usan las reglas de numeración.",
+    "prefix": "Prefijo",
+    "range": "Rango",
+    "from": "Desde",
+    "to": "Hasta",
+    "toHelp": "Vacío: sin límite.",
+    "next": "Siguiente número",
+    "nextHelp": "Vacío: el primero del rango.",
+    "validity": "Vigencia",
+    "validFrom": "Vigente desde",
+    "validTo": "Vigente hasta",
+    "validToHelp": "Vacío: no vence.",
+    "noEnd": "sin límite",
+    "alertPercent": "Avisar al usar (%)",
+    "alertDays": "Avisar antes de vencer (días)",
+    "alertHelp": "Vacío: sin aviso.",
+    "fiscal": "Numeración fiscal",
+    "fiscalHelp": "El rango lo autorizó una entidad tributaria.",
+    "activeHelp": "Una serie inactiva no numera.",
+    "exportFileName": "numeracion",
+    "alertsTitle": "Series que necesitan atención",
+    "alerts": {
+      "expired": "Venció el {{date}}.",
+      "expiring": "Vence el {{date}}.",
+      "exhausted": "Agotó su rango.",
+      "running_out_one": "Queda {{remaining}} número.",
+      "running_out_other": "Quedan {{remaining}} números."
+    },
+    "alertBadges": {
+      "expired": "Vencida",
+      "expiring": "Por vencer",
+      "exhausted": "Agotada",
+      "running_out": "Por agotarse"
+    }
+  },
+  "documentTypes": {
+    "organization": {
+      "sample_invoice": "Ejemplo: factura",
+      "sample_receipt": "Ejemplo: recibo"
+    }
+  }
+}

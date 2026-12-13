@@ -8,11 +8,12 @@ import type { MenuItem } from '@/shared/layout/menu';
 
 export type Handler = (request: { body: unknown; url: URL; key: string | null }) => [status: number, body?: unknown];
 
-/** Lo que pide la carcasa en cualquier pantalla: la identidad y un menú vacío. */
+/** Lo que pide la carcasa en cualquier pantalla: la identidad, un menú vacío y ninguna empresa. */
 function shellRoute(route: string, me: CurrentIdentity): Handler | undefined {
   if (route === 'GET /me') return () => [200, me];
   if (route === 'GET /me/menu') return () => [200, { items: [] }];
   if (route === 'GET /me/menu/shortcuts') return () => [200, { favorites: [], recents: [] }];
+  if (route === 'GET /organization/context') return () => [200, { companies: [], branches: [], warehouses: [] }];
   return route.startsWith('PUT /me/menu/recents/') ? () => [204] : undefined;
 }
 

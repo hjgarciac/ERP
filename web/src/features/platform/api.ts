@@ -144,7 +144,7 @@ export function useSetRollout(flag: string) {
 
 // ---- Administrador del tenant ----
 
-/** Valores del tenant. Los de empresa y sucursal se fijarán aquí cuando existan (P13); la Api ya los admite. */
+/** Valores del tenant. La Api también admite los de una empresa o sucursal; esta pantalla aún no los edita. */
 export function useParameters() {
   return useQuery({ queryKey: parametersKey, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/parameters', { signal })) });
 }

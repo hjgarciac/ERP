@@ -11,6 +11,7 @@ using Erp.Modules.Currencies;
 using Erp.Modules.Identity;
 using Erp.Modules.Catalog.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Erp.Modules.Organization;
 using Erp.Modules.Platform;
 using Erp.Modules.Rules;
 using Microsoft.Extensions.Configuration;
@@ -41,7 +42,7 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
         {
             [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.PlatformConnectionStringName}"] = fixture.CatalogAppConnectionString,
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new PlatformModule(), new RulesModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new OrganizationModule(), new PlatformModule(), new RulesModule()]);
         builder.Services.AddSingleton(fixture.DataProtection);
         builder.Services.AddSingleton<ProbeLog>();
         builder.Services.AddWolverine(options =>

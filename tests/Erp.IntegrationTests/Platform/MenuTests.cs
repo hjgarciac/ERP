@@ -5,6 +5,7 @@ using Erp.BuildingBlocks.Caching;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Identity;
+using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Platform.Application;
 using Erp.Modules.Platform.Contracts.Menu;
@@ -55,6 +56,9 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("identity.users", "platform.administration", "Usuarios"),
             ("identity.roles", "platform.administration", "Roles"),
             ("identity.security", "platform.administration", "Seguridad"),
+            ("organization.companies", "platform.administration", "Empresas y sucursales"),
+            ("organization.warehouses", "platform.administration", "Almacenes"),
+            ("organization.numbering", "platform.administration", "Numeración"),
             ("rules.sets", "platform.administration", "Reglas"),
             ("currencies.settings", "platform.administration", "Monedas"),
             // El plan básico tiene una sola moneda: sin tasas.
@@ -377,7 +381,8 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     {
         var member = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
         var role = await AccessTestData.CreateRoleAsync(Admin, "Sucursal", ["platform.menu.manage", "catalog.products.read"]);
-        await AccessTestData.AssignAsync(Admin, member.Id, role.Id, "branch", Guid.CreateVersion7());
+        var structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, _admin.TenantId);
+        await AccessTestData.AssignAsync(Admin, member.Id, role.Id, "branch", structure.BranchA);
 
         var codes = await GetCodesAsync(member);
         codes.ShouldContain(Products);

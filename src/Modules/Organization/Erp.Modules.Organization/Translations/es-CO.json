@@ -1,0 +1,8 @@
+{
+  "menu.organization.companies": "Empresas y sucursales",
+  "menu.organization.companies.keywords": "razón social,identificación fiscal,sedes,zona horaria",
+  "menu.organization.warehouses": "Almacenes",
+  "menu.organization.warehouses.keywords": "bodegas,ubicaciones,estantes,pasillos",
+  "menu.organization.numbering": "Numeración",
+  "menu.organization.numbering.keywords": "consecutivos,series,prefijo,resolución,rango"
+}

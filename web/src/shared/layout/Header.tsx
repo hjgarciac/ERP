@@ -1,9 +1,10 @@
 import { Building2, ChevronDown, CircleHelp, Languages, LogOut, Menu, Monitor, Moon, Search, Settings, Sun, UserRound } from 'lucide-react';
+import { Fragment } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from 'react-oidc-context';
 import { useTranslation } from 'react-i18next';
 import { shell } from './ui-state';
-import { useOrgSelection, setOrgSelection, placeholderCompanies } from './org';
+import { setOrgSelection, useActiveOrg, useOrgContext } from './org';
 import { userDisplay } from '@/shared/auth/claims';
 import { useSwitchLanguage } from '@/shared/auth/profile';
 import { signOut } from '@/shared/auth/session';
@@ -71,42 +72,58 @@ export function Header({ sidebarExpanded }: { sidebarExpanded: boolean }) {
   );
 }
 
-/** Selector de empresa/sucursal. Placeholder: P-plataforma traerá las empresas y sucursales con alcance del usuario. */
+/** Empresa y sucursal en las que se trabaja: solo las activas donde el usuario tiene algún permiso. */
 function OrgSwitcher() {
   const { t } = useTranslation();
-  const selection = useOrgSelection();
-  const company = placeholderCompanies.find((c) => c.id === selection.companyId) ?? placeholderCompanies[0]!;
-  const branch = company.branches.find((b) => b.id === selection.branchId) ?? company.branches[0]!;
+  const context = useOrgContext().data;
+  const active = useActiveOrg();
+  if (!context || !active) return null;
+  const { company, branch } = active;
+  const value = JSON.stringify([company.id, branch?.id ?? null]);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="min-w-0 shrink gap-2 px-2" aria-label={t('org.switcherLabel', { company: t(company.labelKey), branch: t(branch.labelKey) })}>
+        <Button
+          variant="ghost"
+          className="min-w-0 shrink gap-2 px-2"
+          aria-label={t('org.switcherLabel', { company: company.legalName, branch: branch?.name ?? t('org.noBranches') })}
+        >
           <Building2 aria-hidden />
           <span className="min-w-0 truncate text-left">
-            <span className="font-medium">{t(company.labelKey)}</span>
-            <span className="hidden text-muted-foreground md:inline"> · {t(branch.labelKey)}</span>
+            <span className="font-medium">{company.legalName}</span>
+            {branch ? <span className="hidden text-muted-foreground md:inline"> · {branch.name}</span> : null}
           </span>
           <ChevronDown className="opacity-60" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72">
+      <DropdownMenuContent align="start" className="max-h-[70vh] w-72 overflow-y-auto">
         <DropdownMenuLabel>{t('org.branch')}</DropdownMenuLabel>
-        {placeholderCompanies.map((c) => (
-          <DropdownMenuRadioGroup
-            key={c.id}
-            value={selection.companyId === c.id ? selection.branchId : ''}
-            onValueChange={(branchId) => setOrgSelection({ companyId: c.id, branchId })}
-          >
-            <DropdownMenuLabel className="pt-2 text-foreground">{t(c.labelKey)}</DropdownMenuLabel>
-            {c.branches.map((b) => (
-              <DropdownMenuRadioItem key={b.id} value={b.id}>
-                {t(b.labelKey)}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        ))}
-        <DropdownMenuSeparator />
-        <p className="px-2 py-1.5 text-xs text-muted-foreground">{t('org.placeholderNote')}</p>
+        <DropdownMenuRadioGroup
+          value={value}
+          onValueChange={(next) => {
+            const [companyId, branchId] = JSON.parse(next) as [string, string | null];
+            setOrgSelection({ companyId, branchId });
+          }}
+        >
+          {context.companies
+            .filter((c) => c.isActive)
+            .map((c) => {
+              const branches = context.branches.filter((b) => b.companyId === c.id && b.isActive);
+              return (
+                <Fragment key={c.id}>
+                  <DropdownMenuLabel className="pt-2 text-foreground">{c.legalName}</DropdownMenuLabel>
+                  {branches.map((b) => (
+                    <DropdownMenuRadioItem key={b.id} value={JSON.stringify([c.id, b.id])}>
+                      {b.name}
+                    </DropdownMenuRadioItem>
+                  ))}
+                  {branches.length === 0 ? (
+                    <DropdownMenuRadioItem value={JSON.stringify([c.id, null])}>{t('org.noBranches')}</DropdownMenuRadioItem>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

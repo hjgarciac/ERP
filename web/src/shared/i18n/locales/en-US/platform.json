@@ -146,6 +146,7 @@
     },
     "modules": {
       "platform": "Platform",
+      "organization": "Companies and numbering",
       "identity": "Users and security",
       "parties": "Parties",
       "catalog": "Catalog",

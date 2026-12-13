@@ -5,17 +5,36 @@ import { useAssignableRoles, useAssignRole, useUnassignRole, useUserRoles, type 
 import { useRoleName } from './useRoleName';
 import { fieldErrorMessage } from '@/shared/api/queryClient';
 import { usePermissions } from '@/shared/auth/me';
+import { useOrgContext, type OrgContext } from '@/shared/layout/org';
 import { Button } from '@/shared/ui/button';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Field } from '@/shared/ui/field';
-import { Input, NativeSelect } from '@/shared/ui/input';
+import { NativeSelect } from '@/shared/ui/input';
 import { Spinner } from '@/shared/ui/misc';
 import { toast } from '@/shared/ui/toast-store';
 
 const scopeKinds = ['company', 'branch', 'warehouse'] as const;
-const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value.trim());
+type ScopeKind = (typeof scopeKinds)[number];
+
+interface ScopeOption {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+/** Empresas, sucursales y almacenes con un nombre que los distingue: los de abajo llevan delante a qué pertenecen. */
+function scopeOptions(context: OrgContext | undefined): Record<ScopeKind, ScopeOption[]> {
+  const company = (context?.companies ?? []).map((c) => ({ id: c.id, name: c.legalName, isActive: c.isActive }));
+  const within = (parents: ScopeOption[], parentId: string, name: string) => {
+    const parent = parents.find((p) => p.id === parentId);
+    return parent ? `${parent.name} · ${name}` : name;
+  };
+  const branch = (context?.branches ?? []).map((b) => ({ id: b.id, name: within(company, b.companyId, b.name), isActive: b.isActive }));
+  const warehouse = (context?.warehouses ?? []).map((w) => ({ id: w.id, name: within(branch, w.branchId, w.name), isActive: w.isActive }));
+  return { company, branch, warehouse };
+}
 
 /** Roles de un usuario, cada uno con su alcance. */
 export function UserRoles({ user }: { user: User }) {
@@ -24,6 +43,7 @@ export function UserRoles({ user }: { user: User }) {
   const canAssign = usePermissions()(permissions.rolesAssign);
   const roles = useUserRoles(user.id);
   const unassign = useUnassignRole(user.id);
+  const scopes = scopeOptions(useOrgContext().data);
   const [assigning, setAssigning] = useState(false);
   const [removing, setRemoving] = useState<UserRole | null>(null);
 
@@ -31,7 +51,11 @@ export function UserRoles({ user }: { user: User }) {
   if (roles.isError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 
   const nameOf = (r: UserRole) => roleName(r.templateKey, r.roleName);
-  const scopeOf = (r: UserRole) => (r.scopeKind ? `${t(`scope.${r.scopeKind}`)} ${r.scopeId ?? ''}` : t('scope.tenant'));
+  // Fuera del alcance de quien mira no hay nombre que mostrar: queda el identificador.
+  const scopeOf = (r: UserRole) =>
+    r.scopeKind
+      ? `${t(`scope.${r.scopeKind}`)}: ${scopes[r.scopeKind as ScopeKind].find((s) => s.id === r.scopeId)?.name ?? r.scopeId ?? ''}`
+      : t('scope.tenant');
   return (
     <div className="space-y-3">
       {roles.data.items.length === 0 ? (
@@ -120,8 +144,9 @@ function AssignForm({ user, onDone }: { user: User; onDone: () => void }) {
   const roleName = useRoleName();
   const roles = useAssignableRoles();
   const assign = useAssignRole(user.id);
+  const context = useOrgContext();
   const [roleId, setRoleId] = useState('');
-  const [scopeKind, setScopeKind] = useState('');
+  const [scopeKind, setScopeKind] = useState<ScopeKind | ''>('');
   const [scopeId, setScopeId] = useState('');
 
   if (roles.isPending) return <Spinner label={t('common:table.loading')} />;
@@ -129,11 +154,12 @@ function AssignForm({ user, onDone }: { user: User; onDone: () => void }) {
 
   const administrator = roles.data.find((r) => r.id === roleId)?.templateKey === 'administrator';
   const kind = administrator ? '' : scopeKind;
+  const choices = kind ? scopeOptions(context.data)[kind].filter((s) => s.isActive) : [];
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (assign.isPending) return;
     assign.mutate(
-      { roleId, scopeKind: kind || null, scopeId: kind ? scopeId.trim() : null },
+      { roleId, scopeKind: kind || null, scopeId: kind ? scopeId : null },
       {
         onSuccess: () => {
           toast({ variant: 'success', title: t('assignments.assigned') });
@@ -162,7 +188,10 @@ function AssignForm({ user, onDone }: { user: User; onDone: () => void }) {
       </Field>
       <Field label={t('assignments.scope')} help={t(administrator ? 'assignments.administratorScope' : 'assignments.scopeHelp')}>
         {(c) => (
-          <NativeSelect {...c} value={kind} disabled={administrator} onChange={(e) => setScopeKind(e.target.value)}>
+          <NativeSelect {...c} value={kind} disabled={administrator} onChange={(e) => {
+              setScopeKind(e.target.value as ScopeKind | '');
+              setScopeId('');
+            }}>
             <option value="">{t('scope.tenant')}</option>
             {scopeKinds.map((k) => (
               <option key={k} value={k}>
@@ -173,16 +202,28 @@ function AssignForm({ user, onDone }: { user: User; onDone: () => void }) {
         )}
       </Field>
       {kind ? (
-        // Provisional: P13 traerá las empresas, sucursales y almacenes, y esto será una lista.
-        <Field label={t('assignments.scopeId')} help={t('assignments.scopeIdHelp')} error={fieldErrorMessage(assign.error, 'scopeId')}>
-          {(c) => <Input {...c} autoComplete="off" required value={scopeId} onChange={(e) => setScopeId(e.target.value)} />}
+        <Field
+          label={t(`scope.${kind}`)}
+          help={context.isSuccess && choices.length === 0 ? t('assignments.noScope') : undefined}
+          error={fieldErrorMessage(assign.error, 'scopeId')}
+        >
+          {(c) => (
+            <NativeSelect {...c} required value={scopeId} onChange={(e) => setScopeId(e.target.value)}>
+              <option value="">{t(`assignments.chooseScope.${kind}`)}</option>
+              {choices.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
         </Field>
       ) : null}
       <div className="flex justify-end gap-2 pt-2">
         <DialogClose asChild>
           <Button variant="outline">{t('common:actions.cancel')}</Button>
         </DialogClose>
-        <Button type="submit" disabled={assign.isPending || !roleId || (kind !== '' && !isUuid(scopeId))}>
+        <Button type="submit" disabled={assign.isPending || !roleId || (kind !== '' && !scopeId)}>
           {t('assignments.submit')}
         </Button>
       </div>

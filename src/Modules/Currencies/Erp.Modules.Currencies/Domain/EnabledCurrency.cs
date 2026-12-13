@@ -30,7 +30,7 @@ public sealed class EnabledCurrency : TenantOwnedEntity<Guid>
         IsActive = isActive;
     }
 
-    /// <summary>Empresa a la que se limita; <c>null</c> = todo el tenant. Siempre <c>null</c> hasta que existan empresas (P13).</summary>
+    /// <summary>Empresa a la que se limita; <c>null</c> = todo el tenant. Por ahora siempre <c>null</c>.</summary>
     public Guid? CompanyId { get; private set; }
 
     public string Code { get; private set; }

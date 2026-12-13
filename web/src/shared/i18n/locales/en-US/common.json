@@ -44,13 +44,7 @@
   "org": {
     "switcherLabel": "Company and branch: {{company}}, {{branch}}. Change",
     "branch": "Company and branch",
-    "placeholderNote": "Sample data: real companies and branches will come with the platform module.",
-    "placeholder": {
-      "company1": "Sample Company Inc.",
-      "company2": "Sample Trading Co.",
-      "branchMain": "Main branch",
-      "branchNorth": "North branch"
-    }
+    "noBranches": "No branches"
   },
   "language": { "change": "Change language", "label": "Language" },
   "theme": { "change": "Change theme (current: {{current}})", "label": "Theme", "light": "Light", "dark": "Dark", "system": "System" },

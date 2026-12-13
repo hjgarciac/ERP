@@ -1,0 +1,8 @@
+{
+  "menu.organization.companies": "Companies and branches",
+  "menu.organization.companies.keywords": "legal name,tax id,locations,time zone",
+  "menu.organization.warehouses": "Warehouses",
+  "menu.organization.warehouses.keywords": "storage,locations,shelves,aisles",
+  "menu.organization.numbering": "Numbering",
+  "menu.organization.numbering.keywords": "sequences,series,prefix,authorization,range"
+}

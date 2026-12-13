@@ -16,6 +16,9 @@ internal sealed class CurrenciesApi(ICurrencySettingsRepository settings) : ICur
 
         return (await settings.FindCurrencyAsync(code, cancellationToken))?.ToCurrency() ?? new Currency(code, decimalPlaces);
     }
+
+    public async Task<IReadOnlyList<Currency>> ListEnabledAsync(CancellationToken cancellationToken) =>
+        [.. (await settings.ListCurrenciesAsync(cancellationToken)).Where(c => c.IsActive).Select(c => c.ToCurrency())];
 }
 
 internal sealed class CurrencyConverter(ICurrenciesApi currencies, IExchangeRateRepository rates) : ICurrencyConverter

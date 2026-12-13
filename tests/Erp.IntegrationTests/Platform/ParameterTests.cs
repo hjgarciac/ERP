@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Identity;
+using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Platform;
 using Erp.Modules.Platform.Contracts.Parameters;
@@ -14,16 +15,19 @@ namespace Erp.IntegrationTests.Platform;
 /// <summary>Parámetros: herencia entre niveles, historial y quién los cambia.</summary>
 public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) : IAsyncLifetime
 {
-    private static readonly Guid Company = Guid.CreateVersion7();
-    private static readonly Guid BranchA = Guid.CreateVersion7();
-    private static readonly Guid BranchB = Guid.CreateVersion7();
-
     private PlatformScenario _scenario = null!;
     private TestUser _admin = null!;
+    private TestStructure _structure = null!;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static string MaxLines => PurchasingTestModule.MaxLines.Key;
+
+    private Guid Company => _structure.Company;
+
+    private Guid BranchA => _structure.BranchA;
+
+    private Guid BranchB => _structure.BranchB;
 
     private HttpClient Admin => _scenario.Console.ClientFor(_admin);
 
@@ -32,6 +36,7 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
         _scenario = await PlatformScenario.StartAsync(fixture, redis);
         _admin = await IdentityTestData.CreateUserAsync(
             fixture.AppServices, await fixture.CreateTenantAsync(), administrator: true, name: "Ana");
+        _structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, _admin.TenantId);
     }
 
     public async ValueTask DisposeAsync() => await _scenario.DisposeAsync();
@@ -114,6 +119,8 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
         await ShouldRejectAsync(MaxLines, new { value = "0" }, HttpStatusCode.BadRequest, "platform.parameter.value_invalid");
         await ShouldRejectAsync(MaxLines, new { value = "muchas" }, HttpStatusCode.BadRequest, "platform.parameter.value_invalid");
         await ShouldRejectAsync(MaxLines, new { value = "5", branchId = BranchA }, HttpStatusCode.BadRequest, "platform.parameter.scope_invalid");
+        await ShouldRejectAsync(
+            MaxLines, new { value = "5", companyId = Guid.CreateVersion7(), branchId = BranchA }, HttpStatusCode.BadRequest, "platform.parameter.scope_invalid");
         await ShouldRejectAsync(
             PurchasingTestModule.ApprovalRequired.Key,
             new { value = "true", companyId = Company, branchId = BranchA },

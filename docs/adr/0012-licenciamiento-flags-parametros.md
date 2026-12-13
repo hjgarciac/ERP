@@ -34,7 +34,7 @@ desplegar. Aparte, hay funciones que se encienden poco a poco y comportamientos 
 
 ## Consecuencias
 - Si Redis no responde justo al cambiar un plan o un flag, el dato anterior puede valer hasta un minuto.
-- Los límites de los planes semilla son de ejemplo (`TODO-COMERCIAL`). Los de empresas y sucursales se guardan, pero nadie
-  los comprueba hasta P13.
+- Los límites de los planes semilla son de ejemplo (`TODO-COMERCIAL`). Los de empresas y sucursales los
+  comprueba `Organization` (ADR-0016).
 - Documentos fiscales y almacenamiento marcan cero hasta que existan los módulos que los publican.
-- Hasta P13 el panel solo edita el nivel de tenant; la jerarquía está probada con un módulo de prueba.
+- El panel solo edita el nivel de tenant; la Api ya admite empresa y sucursal.

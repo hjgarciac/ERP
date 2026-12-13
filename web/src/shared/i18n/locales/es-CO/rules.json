@@ -195,6 +195,26 @@
         "outcome": { "percent": "Porcentaje", "needs_approval": "Exige aprobación", "note": "Nota" },
         "options": { "party": { "kind": { "company": "Empresa", "person": "Persona" } } }
       }
+    },
+    "organization": {
+      "numbering": {
+        "name": "Numeración de documentos",
+        "attributes": {
+          "document": {
+            "type": "Tipo de documento"
+          },
+          "branch": {
+            "code": "Código de la sucursal"
+          },
+          "company": {
+            "tax_id": "Identificación fiscal de la empresa"
+          },
+          "point_of_sale": "Punto de venta"
+        },
+        "outcome": {
+          "series": "Código de la serie"
+        }
+      }
     }
   }
 }

@@ -1,0 +1,131 @@
+{
+  "actions": "Actions",
+  "active": "In use",
+  "allBranches": "All branches",
+  "choose": "Choose an option",
+  "code": "Code",
+  "name": "Name",
+  "status": "Status",
+  "edit": "Edit {{name}}",
+  "saved": "{{name}} saved.",
+  "isActive": "Active",
+  "isInactive": "Inactive",
+  "yes": "Yes",
+  "no": "No",
+  "companies": {
+    "title": "Companies and branches",
+    "description": "The companies your organization works with and their branches.",
+    "tableTitle": "Companies",
+    "new": "New company",
+    "formDescription": "The country and base currency cannot change once the company has issued documents.",
+    "legalName": "Legal name",
+    "country": "Country",
+    "baseCurrency": "Base currency",
+    "taxIdType": "Tax ID type",
+    "taxId": "Tax ID",
+    "checkDigit": "Check digit",
+    "localization": "Localization package",
+    "localizationHelp": "Brings the country's rules and formats.",
+    "noLocalization": "None",
+    "needCurrency": "Before creating a company, enable the currency it will keep its books in.",
+    "goToCurrencies": "Go to currencies",
+    "activeHelp": "To deactivate it, deactivate its branches first.",
+    "exportFileName": "companies"
+  },
+  "branches": {
+    "title": "Branches",
+    "description": "Each one's time zone decides the date of its documents.",
+    "new": "New branch",
+    "formDescription": "The code appears in lists and rules.",
+    "company": "Company",
+    "allCompanies": "All companies",
+    "address": "Address",
+    "timeZone": "Time zone",
+    "timeZoneHelp": "Decides the date of the documents it issues.",
+    "activeHelp": "To deactivate it, deactivate its warehouses and series first.",
+    "exportFileName": "branches"
+  },
+  "warehouses": {
+    "title": "Warehouses",
+    "description": "Where each branch keeps its goods.",
+    "new": "New warehouse",
+    "formDescription": "Organize its locations afterwards, from the list.",
+    "branch": "Branch",
+    "type": "Type",
+    "types": {
+      "normal": "Normal",
+      "transit": "Transit",
+      "virtual": "Virtual"
+    },
+    "typeHelp": {
+      "normal": "A physical place with available stock.",
+      "transit": "Goods on their way from one warehouse to another.",
+      "virtual": "Stock with no physical place of its own, such as goods held by a third party."
+    },
+    "negative": "Allows negative stock",
+    "negativeHelp": "Lets you record withdrawals without enough stock.",
+    "activeHelp": "An inactive one takes no new movements.",
+    "exportFileName": "warehouses"
+  },
+  "locations": {
+    "title": "Locations in {{name}}",
+    "open": "See the locations in {{name}}",
+    "contents": "Contents of {{name}}",
+    "new": "New location",
+    "newIn": "New location in {{name}}",
+    "formDescription": "Aisles, shelves or any other division of the warehouse.",
+    "codeHelp": "Unique within the warehouse.",
+    "activeHelp": "To deactivate it, deactivate the ones inside first.",
+    "empty": "No locations.",
+    "more": "See more"
+  },
+  "numbering": {
+    "title": "Numbering",
+    "description": "The series that number each branch's documents.",
+    "new": "New series",
+    "formDescription": "Once it numbers its first document, only its end, its alerts and its status can change.",
+    "inUseDescription": "It has already numbered documents: only its end, its alerts and its status can change.",
+    "documentType": "Document type",
+    "noDocumentTypes": "No active module issues documents yet.",
+    "codeHelp": "The one numbering rules use.",
+    "prefix": "Prefix",
+    "range": "Range",
+    "from": "From",
+    "to": "To",
+    "toHelp": "Empty: no limit.",
+    "next": "Next number",
+    "nextHelp": "Empty: the first in the range.",
+    "validity": "Validity",
+    "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "validToHelp": "Empty: never expires.",
+    "noEnd": "no limit",
+    "alertPercent": "Alert when used (%)",
+    "alertDays": "Alert before expiry (days)",
+    "alertHelp": "Empty: no alert.",
+    "fiscal": "Fiscal numbering",
+    "fiscalHelp": "The range was authorized by a tax authority.",
+    "activeHelp": "An inactive series does not number.",
+    "exportFileName": "numbering",
+    "alertsTitle": "Series that need attention",
+    "alerts": {
+      "expired": "Expired on {{date}}.",
+      "expiring": "Expires on {{date}}.",
+      "exhausted": "Its range is used up.",
+      "running_out_one": "{{remaining}} number left.",
+      "running_out_other": "{{remaining}} numbers left."
+    },
+    "alertBadges": {
+      "expired": "Expired",
+      "expiring": "Expiring soon",
+      "exhausted": "Used up",
+      "running_out": "Running out"
+    }
+  },
+  "documentTypes": {
+    "organization": {
+      "sample_invoice": "Sample: invoice",
+      "sample_receipt": "Sample: receipt"
+    }
+  }
+}

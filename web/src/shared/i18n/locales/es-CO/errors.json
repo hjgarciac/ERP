@@ -216,5 +216,59 @@
       "number_invalid": "La tasa no es un número con el separador decimal elegido. No uses separador de miles.",
       "duplicated": "Repite las monedas, el tipo, la fecha y la hora de otra línea."
     }
+  },
+  "organization": {
+    "company": {
+      "not_found": "La empresa no existe.",
+      "legal_name_required": "Escribe la razón social (máximo 200 caracteres).",
+      "country_invalid": "Elige un país de la lista.",
+      "currency_not_enabled": "La moneda base no está habilitada.",
+      "in_use": "La empresa ya emitió documentos: no se puede cambiar su país ni su moneda base.",
+      "tax_id_invalid": "Escribe el tipo y el número de la identificación fiscal.",
+      "tax_id_taken": "Ya hay una empresa con esa identificación fiscal en ese país.",
+      "localization_invalid": "Ese paquete de localización no está instalado o es de otro país.",
+      "ext_invalid": "Los datos propios del país exigen un paquete de localización.",
+      "limit_reached": "Tu plan no admite más empresas activas."
+    },
+    "branch": {
+      "not_found": "La sucursal no existe.",
+      "address_too_long": "La dirección admite hasta 300 caracteres.",
+      "time_zone_invalid": "Elige una zona horaria de la lista.",
+      "limit_reached": "Tu plan no admite más sucursales activas."
+    },
+    "warehouse": {
+      "not_found": "El almacén no existe.",
+      "multi_warehouse_required": "Tu plan solo permite un almacén activo."
+    },
+    "location": {
+      "not_found": "La ubicación no existe.",
+      "parent_invalid": "La ubicación superior debe ser otra del mismo almacén.",
+      "cycle": "Una ubicación no puede quedar dentro de sí misma ni de una que contiene."
+    },
+    "structure": {
+      "code_invalid": "El código admite hasta 20 letras, números, puntos y guiones, y empieza por letra o número.",
+      "name_required": "Escribe el nombre (máximo 100 caracteres).",
+      "code_taken": "Ya hay otro registro con ese código.",
+      "parent_inactive": "La empresa, sucursal o almacén al que pertenece está inactivo.",
+      "has_active_children": "Desactiva primero lo que depende de este registro."
+    },
+    "numbering": {
+      "not_found": "La serie no existe.",
+      "inactive": "La serie está inactiva.",
+      "not_started": "La vigencia de la serie aún no empieza.",
+      "expired": "La serie venció. Registra una nueva para seguir emitiendo.",
+      "exhausted": "La serie agotó su rango. Registra una nueva para seguir emitiendo.",
+      "not_configured": "La sucursal no tiene una serie vigente para este tipo de documento.",
+      "ambiguous": "Hay varias series vigentes y ninguna regla de numeración indica cuál usar.",
+      "rule_series_not_found": "La regla de numeración indica la serie {{series}}, que la sucursal no tiene.",
+      "document_type_unknown": "Elige un tipo de documento de la lista.",
+      "prefix_invalid": "El prefijo admite hasta 20 letras, números, puntos, barras y guiones.",
+      "range_invalid": "El rango debe empezar en 1 o más y terminar en el mismo número o después.",
+      "next_number_invalid": "El siguiente número debe estar dentro del rango.",
+      "validity_invalid": "La vigencia no puede terminar antes de empezar.",
+      "alert_invalid": "Avisa entre el 1 y el 100 % del rango y con un máximo de 365 días.",
+      "in_use": "La serie ya numeró documentos: solo se puede cambiar hasta cuándo sirve, sus avisos y su estado.",
+      "range_overlap": "Otra serie de la empresa usa números de ese rango con el mismo prefijo y tipo de documento."
+    }
   }
 }

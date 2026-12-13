@@ -8,6 +8,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
+import { permissions as organizationPermissions } from '@/features/organization/api';
 import { permissions as rulesPermissions } from '@/features/rules/api';
 import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
@@ -156,6 +157,24 @@ const exchangeRatesRoute = createRoute({
   beforeLoad: requireAccess({ permission: currenciesPermissions.ratesRead }),
   component: lazyRouteComponent(() => import('@/features/currencies/ExchangeRatesPage'), 'ExchangeRatesPage'),
 });
+const companiesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/companies',
+  beforeLoad: requireAccess({ permission: organizationPermissions.structureRead }),
+  component: lazyRouteComponent(() => import('@/features/organization/CompaniesPage'), 'CompaniesPage'),
+});
+const warehousesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/warehouses',
+  beforeLoad: requireAccess({ permission: organizationPermissions.structureRead }),
+  component: lazyRouteComponent(() => import('@/features/organization/WarehousesPage'), 'WarehousesPage'),
+});
+const numberingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/numbering',
+  beforeLoad: requireAccess({ permission: organizationPermissions.numberingRead }),
+  component: lazyRouteComponent(() => import('@/features/organization/NumberingPage'), 'NumberingPage'),
+});
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
@@ -222,6 +241,9 @@ export const routeTree = rootRoute.addChildren([
     ruleSetRoute,
     currenciesRoute,
     exchangeRatesRoute,
+    companiesRoute,
+    warehousesRoute,
+    numberingRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,
