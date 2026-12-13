@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\src\Modules\Identity\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Platform\Erp.Modules.Platform\Erp.Modules.Platform.csproj" />
     <ProjectReference Include="..\..\src\Modules\Rules\Erp.Modules.Rules\Erp.Modules.Rules.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Currencies\Erp.Modules.Currencies\Erp.Modules.Currencies.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
