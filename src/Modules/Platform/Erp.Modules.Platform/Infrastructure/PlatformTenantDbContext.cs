@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.Modules.Platform.Domain.Menu;
 using Erp.Modules.Platform.Domain.Parameters;
 using Erp.Modules.Platform.Domain.Usage;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Erp.Modules.Platform.Infrastructure;
 
 /// <summary>
-/// Lo que la plataforma guarda en la base de cada tenant: su uso y sus parámetros (mismo esquema <c>platform</c>, en el
+/// Lo que la plataforma guarda en la base de cada tenant: su uso, sus parámetros y su menú (mismo esquema <c>platform</c>, en el
 /// shard). Aparte del catálogo para que participe en el outbox y en el inbox del shard.
 /// </summary>
 public sealed class PlatformTenantDbContext(DbContextOptions<PlatformTenantDbContext> options, ITenantContext tenant)
@@ -24,6 +25,12 @@ public sealed class PlatformTenantDbContext(DbContextOptions<PlatformTenantDbCon
 
     public DbSet<UsageAlert> UsageAlerts => Set<UsageAlert>();
 
+    public DbSet<MenuOverride> MenuOverrides => Set<MenuOverride>();
+
+    public DbSet<MenuFavorite> MenuFavorites => Set<MenuFavorite>();
+
+    public DbSet<MenuRecent> MenuRecents => Set<MenuRecent>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -31,6 +38,9 @@ public sealed class PlatformTenantDbContext(DbContextOptions<PlatformTenantDbCon
         modelBuilder.ApplyConfiguration(new UsageCounterConfiguration());
         modelBuilder.ApplyConfiguration(new UsageActiveUserConfiguration());
         modelBuilder.ApplyConfiguration(new UsageAlertConfiguration());
+        modelBuilder.ApplyConfiguration(new MenuOverrideConfiguration());
+        modelBuilder.ApplyConfiguration(new MenuFavoriteConfiguration());
+        modelBuilder.ApplyConfiguration(new MenuRecentConfiguration());
     }
 }
 

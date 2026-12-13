@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Catalog.Application.Products;
@@ -31,6 +32,14 @@ public sealed class CatalogModule : IModule
             new PermissionDefinition(CatalogPermissions.ProductsWrite, "permissions.catalog.products.write", PlanFeature)
             {
                 DefaultRoles = [DefaultRoles.Purchasing],
+            });
+        services.AddMenuItems(
+            Name,
+            typeof(CatalogModule).Assembly,
+            new MenuItemDefinition("catalog.section", 100, "package"),
+            new MenuItemDefinition("catalog.products", 10, "package")
+            {
+                Parent = "catalog.section", Route = "/catalog/products", Permission = CatalogPermissions.ProductsRead,
             });
     }
 

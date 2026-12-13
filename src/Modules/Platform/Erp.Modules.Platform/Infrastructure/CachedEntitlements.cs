@@ -16,7 +16,7 @@ namespace Erp.Modules.Platform.Infrastructure;
 internal sealed class CachedEntitlements(IServiceScopeFactory scopes, ITenantCache cache, TimeProvider clock)
     : IEntitlements, IEntitlementsCache
 {
-    private const string Area = "entitlements";
+    private const string Area = CacheAreas.Entitlements;
     private const string Key = "current";
 
     /// <summary>Lo máximo que viviría un derecho retirado si la caché no respondiera justo al cambiar el plan.</summary>
@@ -52,11 +52,8 @@ internal sealed class CachedEntitlements(IServiceScopeFactory scopes, ITenantCac
 internal sealed class CachedFeatureFlags(IServiceScopeFactory scopes, ITenantCache cache, FeatureFlagCatalog catalog)
     : IFeatureFlags, IFeatureFlagCache
 {
-    private const string Area = "flags";
+    private const string Area = CacheAreas.Flags;
     private const string Key = "current";
-
-    /// <summary>Los porcentajes no son de ningún tenant.</summary>
-    private static readonly Guid Everyone = Guid.Empty;
 
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(1);
 
@@ -67,7 +64,7 @@ internal sealed class CachedFeatureFlags(IServiceScopeFactory scopes, ITenantCac
             return [];
         }
 
-        var percentages = await cache.GetOrLoadAsync(Everyone, Area, Key, Lifetime, async () =>
+        var percentages = await cache.GetOrLoadAsync(CacheAreas.Everyone, Area, Key, Lifetime, async () =>
         {
             await using var scope = scopes.CreateAsyncScope();
             return (await scope.ServiceProvider.GetRequiredService<IFlagRolloutRepository>().ListAsync(cancellationToken))
@@ -84,7 +81,7 @@ internal sealed class CachedFeatureFlags(IServiceScopeFactory scopes, ITenantCac
             flag, tenantId, percentages.GetValueOrDefault(flag), decisions.TryGetValue(flag, out var enabled) ? enabled : null))];
     }
 
-    public Task InvalidateRolloutsAsync() => cache.TryInvalidateAsync(Everyone, Area);
+    public Task InvalidateRolloutsAsync() => cache.TryInvalidateAsync(CacheAreas.Everyone, Area);
 
     public Task InvalidateTenantAsync(Guid tenantId) => cache.TryInvalidateAsync(tenantId, Area);
 }

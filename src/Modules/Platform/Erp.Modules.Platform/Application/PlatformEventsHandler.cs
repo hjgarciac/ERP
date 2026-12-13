@@ -1,5 +1,7 @@
+using Erp.BuildingBlocks.Caching;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Platform.Application.Parameters;
+using Erp.Modules.Platform.Contracts.Menu;
 using Erp.Modules.Platform.Contracts.Parameters;
 
 namespace Erp.Modules.Platform.Application;
@@ -12,6 +14,12 @@ namespace Erp.Modules.Platform.Application;
 public static class PlatformEventsHandler
 {
     public static Task Handle(ParametersChanged message, ITenantContext tenant, IParameterCache cache) =>
-        cache.InvalidateAsync(tenant.TenantId ?? throw new InvalidOperationException("El middleware de mensajes exige un tenant."));
+        cache.InvalidateAsync(TenantOf(tenant));
+
+    public static Task Handle(MenuChanged message, ITenantContext tenant, ITenantCache cache) =>
+        cache.InvalidateAsync(TenantOf(tenant), CacheAreas.Menu);
+
+    private static Guid TenantOf(ITenantContext tenant) =>
+        tenant.TenantId ?? throw new InvalidOperationException("El middleware de mensajes exige un tenant.");
 }
 #pragma warning restore CA1062

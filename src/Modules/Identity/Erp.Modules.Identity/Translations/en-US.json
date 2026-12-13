@@ -1,0 +1,12 @@
+{
+  "menu.identity.users": "Users",
+  "menu.identity.users.keywords": "people,invite,block,access",
+  "menu.identity.roles": "Roles",
+  "menu.identity.roles.keywords": "permissions,access,profiles",
+  "menu.identity.security": "Security",
+  "menu.identity.security.keywords": "policy,two-step verification,2fa,mfa",
+  "menu.identity.profile": "My profile",
+  "menu.identity.profile.keywords": "account,language,time zone",
+  "menu.identity.sessions": "My sessions",
+  "menu.identity.sessions.keywords": "devices,sign out"
+}

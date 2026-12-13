@@ -1,9 +1,12 @@
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Support;
+using Erp.IntegrationTests.Platform;
 using Erp.Migrator;
 using Erp.Modules.Identity.Contracts.Users;
+using Erp.Modules.Platform.Contracts.Menu;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -83,6 +86,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         // Lo que hace la Api al arrancar: los roles referencian la tabla de permisos.
         await using var scope = _appServices.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<IPermissionCatalogSync>().SynchronizeAsync(CancellationToken.None)).ShouldBeEmpty();
+        await SynchronizeMenuAsync();
     }
 
     public async ValueTask DisposeAsync()
@@ -145,6 +149,21 @@ public sealed class PostgresFixture : IAsyncLifetime
         });
         return ErpServices.Application(configuration, DataProtection)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+    }
+
+    /// <summary>Lo que hace el migrador al desplegar, también con los ítems del módulo de prueba.</summary>
+    private async Task SynchronizeMenuAsync()
+    {
+        var services = ErpServices.Application(
+            ErpServices.Configuration(new Dictionary<string, string?>
+            {
+                [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.PlatformConnectionStringName}"] = CatalogOwnerConnectionString,
+            }),
+            DataProtection);
+        new PurchasingTestModule().RegisterServices(services, new ConfigurationBuilder().Build());
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IMenuCatalogSync>().SynchronizeAsync(CancellationToken.None);
     }
 
     /// <summary>
