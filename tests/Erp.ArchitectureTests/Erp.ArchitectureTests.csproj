@@ -13,6 +13,8 @@
          lleguen a la carpeta de salida; las pruebas los descubren por convención de nombre. -->
     <ProjectReference Include="..\..\src\Host\Erp.Api\Erp.Api.csproj" />
     <ProjectReference Include="..\..\src\Host\Erp.Worker\Erp.Worker.csproj" />
+    <!-- Aún no lo usa ningún módulo: sin esta referencia no llegaría a la carpeta de salida. -->
+    <ProjectReference Include="..\..\src\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
     <ProjectReference Include="..\..\tools\Erp.Migrator\Erp.Migrator.csproj" />
   </ItemGroup>
   <ItemGroup>

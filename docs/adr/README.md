@@ -20,3 +20,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0010](0010-contabilidad-exportacion-mvp.md) | Contabilidad: exportación en MVP, asientos en fase 2 | Aceptado |
 | [0011](0011-autorizacion-roles-alcance.md) | Roles, alcance y segregación de funciones | Propuesto |
 | [0012](0012-licenciamiento-flags-parametros.md) | Planes, medición de uso, feature flags y parámetros | Propuesto |
+| [0014](0014-motor-de-reglas.md) | Motor de reglas | Propuesto |

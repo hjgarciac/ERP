@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Motor de reglas puro (ADR-0014): sin EF Core, sin ASP.NET y sin ningún concepto de país. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

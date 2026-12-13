@@ -73,6 +73,8 @@
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <!-- MIT. Cobertura (coverlet) como extensión de Microsoft.Testing.Platform; coverlet.collector solo sirve con VSTest. -->
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
+    <!-- BSD-3-Clause. Pruebas de propiedades (stack de CLAUDE.md). Solo el núcleo, sin el adaptador de xUnit. -->
+    <PackageVersion Include="FsCheck" Version="3.6.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <!-- MIT; dependencia ya transitiva de NetArchTest. Se usa para leer literales de IL (regla 3). -->
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />

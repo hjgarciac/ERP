@@ -56,12 +56,14 @@ public sealed class LayerTests
         }
     }
 
-    [Fact]
-    public void SharedKernel_does_not_depend_on_EntityFrameworkCore_or_AspNetCore()
+    [Theory]
+    [InlineData("Erp.SharedKernel")]
+    [InlineData("Erp.Rules")]
+    public void Pure_building_block_does_not_depend_on_EntityFrameworkCore_or_AspNetCore(string name)
     {
-        var kernel = SolutionAssemblies.Everything.Single(a => a.Name == "Erp.SharedKernel");
+        var assembly = SolutionAssemblies.Everything.Single(a => a.Name == name);
 
-        var result = Types.InAssembly(kernel.Assembly)
+        var result = Types.InAssembly(assembly.Assembly)
             .ShouldNot().HaveDependencyOnAny([.. ArchitectureRules.InfrastructureFrameworks])
             .GetResult();
 
