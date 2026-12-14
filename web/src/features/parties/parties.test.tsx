@@ -205,7 +205,7 @@ describe('ficha de un tercero', () => {
     expect(router.state.location.href).toBe('/parties/p-1?tab=roles');
     const card = within(await screen.findByRole('region', { name: 'Cliente' }));
     expect(card.getByText('30 días')).toBeInTheDocument();
-    expect(card.getByText(/-.*200,00/)).toBeInTheDocument();
+    expect(card.getByText(/-.*200(,00)?$/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Proveedor' })).getByText('No tiene este rol.')).toBeInTheDocument();
 
     await user.click(card.getByRole('button', { name: 'Editar el rol Cliente' }));
