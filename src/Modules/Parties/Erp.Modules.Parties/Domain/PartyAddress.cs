@@ -5,6 +5,7 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Parties.Domain;
 
+/// <summary>Cómo queda una dirección.</summary>
 /// <param name="Name">Para reconocerla: «Principal», «Bodega norte».</param>
 /// <param name="MunicipalityCode">Código según el catálogo del país.</param>
 internal sealed record PartyAddressData(

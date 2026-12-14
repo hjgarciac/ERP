@@ -36,6 +36,7 @@ internal sealed class PartyAccess(PermissionEvaluator evaluator, IScopeResolver 
         return Result.Success(AllowedScopes.Only(companies));
     }
 
+    /// <summary>Comprueba el permiso sobre los terceros de esa empresa, o sobre los comunes.</summary>
     /// <param name="permission">Permiso.</param>
     /// <param name="companyId">Empresa del tercero; <c>null</c> = común.</param>
     /// <param name="cancellationToken">Cancelación.</param>

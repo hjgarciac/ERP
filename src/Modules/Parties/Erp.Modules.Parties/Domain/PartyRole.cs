@@ -58,9 +58,9 @@ public sealed class PartyRole : TenantOwnedEntity<Guid>
     internal Result Change(PartyRoleData data)
     {
         var isCustomer = Role == PartyRoles.Customer;
-        if ((!isCustomer && (data.PriceListId ?? data.SalespersonId) is not null) ||
-            (!isCustomer && (data.CreditLimit is not null || data.CreditCurrency is not null)) ||
-            (!isCustomer && Role != PartyRoles.Supplier && data.PaymentTermDays is not null))
+        var hasPaymentTerm = isCustomer || Role == PartyRoles.Supplier;
+        var hasCustomerData = data is not { PriceListId: null, SalespersonId: null, CreditLimit: null, CreditCurrency: null };
+        if ((hasCustomerData && !isCustomer) || (data.PaymentTermDays is not null && !hasPaymentTerm))
         {
             return Result.Failure(PartyErrors.RoleDataNotAllowed);
         }
@@ -70,8 +70,7 @@ public sealed class PartyRole : TenantOwnedEntity<Guid>
             return Result.Failure(PartyErrors.PaymentTermInvalid);
         }
 
-        if ((data.CreditLimit is null) != (data.CreditCurrency is null) ||
-            (data.CreditLimit is { } limit && (limit is < 0 or >= CreditLimitBound || decimal.Round(limit, 4) != limit)))
+        if ((data.CreditLimit is null) != (data.CreditCurrency is null) || !IsValidCreditLimit(data.CreditLimit ?? 0))
         {
             return Result.Failure(PartyErrors.CreditLimitInvalid);
         }
@@ -80,4 +79,7 @@ public sealed class PartyRole : TenantOwnedEntity<Guid>
             (data.IsActive, data.PaymentTermDays, data.PriceListId, data.CreditLimit, data.CreditCurrency, data.SalespersonId);
         return Result.Success();
     }
+
+    private static bool IsValidCreditLimit(decimal limit) =>
+        limit is >= 0 and < CreditLimitBound && decimal.Round(limit, 4) == limit;
 }

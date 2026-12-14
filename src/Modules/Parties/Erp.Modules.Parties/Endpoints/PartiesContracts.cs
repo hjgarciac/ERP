@@ -18,12 +18,14 @@ public sealed record PartyOptionsResponse(
     IReadOnlyList<PriceListResponse> PriceLists,
     IReadOnlyList<TaxAttributeDefinitionResponse> TaxAttributes);
 
+/// <summary>Tipo de identificación que se puede elegir.</summary>
 /// <param name="Country">ISO 3166-1; <c>null</c> = sirve para cualquier país.</param>
 /// <param name="Kinds">Quién puede tenerlo: <c>person</c>, <c>organization</c>.</param>
 public sealed record PartyIdTypeResponse(string Code, string Name, string? Country, IReadOnlyList<string> Kinds, bool HasCheckDigit);
 
 public sealed record PriceListResponse(Guid Id, string Name);
 
+/// <summary>Atributo fiscal que se puede registrar.</summary>
 /// <param name="Options">Valores admitidos; vacío = texto libre.</param>
 public sealed record TaxAttributeDefinitionResponse(string Key, string Name, IReadOnlyList<TaxAttributeOptionResponse> Options);
 
@@ -112,6 +114,7 @@ public sealed record PartyContactResponse(
         contact.Id, contact.Name, contact.Position, contact.Email, contact.Phone, contact.IsPrimary, contact.IsActive, rowVersion);
 }
 
+/// <summary>Dirección de un tercero.</summary>
 /// <param name="MunicipalityName"><c>null</c> si el país no tiene catálogo instalado.</param>
 public sealed record PartyAddressResponse(
     Guid Id,
@@ -143,6 +146,7 @@ public sealed record PartyTaxAttributeResponse(
         attribute.Id, attribute.Key, attribute.Value, attribute.ValidFrom, attribute.ValidTo, attribute.IsVoided, rowVersion);
 }
 
+/// <summary>Tercero nuevo.</summary>
 /// <param name="CompanyId">Solo si cada empresa lleva sus terceros.</param>
 public sealed record CreatePartyRequest(
     Guid? CompanyId,
@@ -182,6 +186,7 @@ public sealed record UpdatePartyRequest(
         IsActive!.Value);
 }
 
+/// <summary>Condiciones de un rol.</summary>
 /// <param name="RowVersion"><c>null</c> = el tercero aún no tenía ese rol.</param>
 public sealed record SavePartyRoleRequest(
     bool? IsActive,
@@ -195,6 +200,7 @@ public sealed record SavePartyRoleRequest(
     internal PartyRoleData ToData() => new(IsActive!.Value, PaymentTermDays, PriceListId, CreditLimit, CreditCurrency, SalespersonId);
 }
 
+/// <summary>Cómo queda un contacto.</summary>
 /// <param name="RowVersion"><c>null</c> solo al crearlo.</param>
 public sealed record SavePartyContactRequest(
     string? Name, string? Position, string? Email, string? Phone, bool? IsPrimary, bool? IsActive, uint? RowVersion)
@@ -202,6 +208,7 @@ public sealed record SavePartyContactRequest(
     internal PartyContactData ToData() => new(Name, Position, Email, Phone, IsPrimary!.Value, IsActive!.Value);
 }
 
+/// <summary>Cómo queda una dirección.</summary>
 /// <param name="RowVersion"><c>null</c> solo al crearla.</param>
 public sealed record SavePartyAddressRequest(
     string? Name,
@@ -219,6 +226,7 @@ public sealed record SavePartyAddressRequest(
 /// <summary>Valor nuevo. Si el anterior no tenía fin, termina el día antes.</summary>
 public sealed record RegisterTaxAttributeRequest(string? Key, string? Value, DateOnly? ValidFrom, DateOnly? ValidTo);
 
+/// <summary>Cambio de fin de un valor.</summary>
 /// <param name="ValidTo"><c>null</c> = vuelve a no tener fin.</param>
 public sealed record EndTaxAttributeRequest(DateOnly? ValidTo, uint? RowVersion);
 

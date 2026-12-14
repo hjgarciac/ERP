@@ -16,6 +16,7 @@ public interface IPartiesApi
     Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken);
 }
 
+/// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>
 /// <param name="CompanyId">Empresa a la que pertenece; <c>null</c> = común a todas.</param>
 /// <param name="Roles">Los que tiene activos (<see cref="PartyRoles"/>).</param>
 public sealed record PartySummary(
@@ -27,6 +28,7 @@ public sealed record PartySummary(
     bool IsActive,
     IReadOnlyList<string> Roles);
 
+/// <summary>Atributo fiscal de un tercero durante unas fechas.</summary>
 /// <param name="Id">Identifica el valor exacto: el documento lo guarda. Un valor nunca cambia; se cierra y se registra otro.</param>
 /// <param name="ValidTo">Último día; <c>null</c> = sin fin.</param>
 public sealed record PartyTaxAttributeValue(Guid Id, string Key, string Value, DateOnly ValidFrom, DateOnly? ValidTo);

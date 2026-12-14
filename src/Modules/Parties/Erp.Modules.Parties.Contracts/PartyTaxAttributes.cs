@@ -8,6 +8,7 @@ public sealed partial record PartyTaxAttributeDefinition
 {
     public const int KeyMaxLength = 60;
 
+    /// <summary>Define el atributo; su clave no cambia nunca.</summary>
     /// <param name="key"><c>grupo.nombre</c> en minúsculas; estable: lo guardan los terceros.</param>
     /// <param name="options">Valores admitidos; ninguno = texto libre.</param>
     public PartyTaxAttributeDefinition(string key, params string[] options)

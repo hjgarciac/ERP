@@ -62,6 +62,7 @@ public sealed class PartyTaxEntry : TenantOwnedEntity<Guid>
         });
     }
 
+    /// <summary>Cambia hasta cuándo rige.</summary>
     /// <param name="history">Todos los valores de esa clave en el tercero.</param>
     /// <param name="validTo"><c>null</c> = vuelve a no tener fin.</param>
     internal Result End(IReadOnlyCollection<PartyTaxEntry> history, DateOnly? validTo)

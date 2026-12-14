@@ -37,6 +37,7 @@ internal sealed class PartyAdministration(
     IScopeResolver scopes,
     IEnumerable<IMunicipalityDirectory> municipalities)
 {
+    /// <summary>Registra un tercero.</summary>
     /// <param name="companyId">Obligatoria si cada empresa lleva sus terceros; <c>null</c> si son comunes.</param>
     public async Task<Result<Party>> CreateAsync(Guid? companyId, PartyInput input, CancellationToken cancellationToken)
     {
@@ -116,6 +117,7 @@ internal sealed class PartyAdministration(
             },
             cancellationToken);
 
+    /// <summary>Crea o cambia un contacto.</summary>
     /// <param name="partyId">Tercero.</param>
     /// <param name="contactId"><c>null</c> = uno nuevo.</param>
     /// <param name="data">Cómo queda.</param>
@@ -149,6 +151,7 @@ internal sealed class PartyAdministration(
             },
             cancellationToken);
 
+    /// <summary>Crea o cambia una dirección.</summary>
     /// <param name="partyId">Tercero.</param>
     /// <param name="addressId"><c>null</c> = una nueva.</param>
     /// <param name="data">Cómo queda.</param>

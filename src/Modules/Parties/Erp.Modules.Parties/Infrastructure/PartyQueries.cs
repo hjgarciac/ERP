@@ -8,11 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Erp.Modules.Parties.Infrastructure;
 
+/// <summary>Filtros de la lista de terceros.</summary>
 /// <param name="Search">Palabras del nombre o la identificación, en cualquier orden, sin importar tildes ni mayúsculas.</param>
 /// <param name="Role">Solo los que tienen activo ese rol.</param>
 /// <param name="CompanyId">Los que esa empresa puede usar: los suyos y los comunes.</param>
 internal sealed record PartyFilter(string? Search, string? Role, bool? IsActive, Guid? CompanyId);
 
+/// <summary>Tercero tal como se lista.</summary>
 /// <param name="Roles">Los activos.</param>
 internal sealed record PartyListItem(Party Party, IReadOnlyList<string> Roles);
 

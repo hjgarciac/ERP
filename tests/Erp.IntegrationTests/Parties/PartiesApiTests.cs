@@ -219,7 +219,8 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
         history.Select(a => (a.Value, a.IsVoided)).ShouldBe([("simplified", true), ("general", false)]);
 
         // Anulado el siguiente, el anterior puede volver a quedar sin fin.
-        var body = new { validTo = (string?)null, rowVersion = history[1].RowVersion };
+        string? noEnd = null;
+        var body = new { validTo = noEnd, rowVersion = history[1].RowVersion };
         (await OkAsync<PartyTaxAttributeResponse>("PUT", $"{route}/{general.Id}", body)).ValidTo.ShouldBeNull();
         (await CodeAsync("PUT", $"{route}/{general.Id}", HttpStatusCode.Conflict, body)).ShouldBe(Conflict);
     }

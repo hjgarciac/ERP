@@ -170,6 +170,7 @@ internal static class PartiesEndpoints
             await administration.SaveAddressAsync(partyId, addressId, request.ToData(), request.RowVersion, cancellationToken),
             municipalities, repository);
 
+    /// <summary>Atributos fiscales de un tercero, del más reciente al más antiguo.</summary>
     /// <param name="on">Solo los que rigen en esa fecha; sin ella, todo el historial.</param>
     private static async Task<Results<Ok<PartyTaxAttributesResponse>, ProblemHttpResult>> ListTaxAttributesAsync(
         Guid partyId, DateOnly? on, PartyAccess access, IPartyRepository repository, CancellationToken cancellationToken)
