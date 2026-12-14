@@ -20,8 +20,8 @@ documento debe poder explicarse con el que regía en su fecha.
 - **Una variante es un producto** (`products.parent_id`) con SKU, códigos de barras, precios y existencias propios. Hereda lo demás, que
   se copia al guardar el principal. Todas llevan los mismos atributos y ninguna combinación se repite.
 - **Un kit es una lista de componentes** con su cantidad, sin kits dentro de kits. Explotarlo al vender llega en P20.
-- **Lotes, series y vencimiento no cambian con existencias.** Lo pregunta `IProductStock`, de `Inventory.Contracts`; hasta que exista el
-  módulo, ninguna.
+- **Lotes, series y vencimiento no cambian con existencias.** Lo pregunta `IProductStock`, de `Inventory.Contracts`
+  (ADR-0019).
 - **Costeo por promedio.** PEPS está en el enum y en la columna, pero se rechaza hasta que Inventario lo calcule.
 - **La categoría fiscal es una clave** que definen los paquetes de país (`AddProductTaxCategories`): el núcleo no conoce impuestos.
 - **Un precio no se edita**: se registra otro, que cierra el día antes al que no tenía fin; se cambia su fin, o se anula y queda en el
@@ -34,8 +34,8 @@ documento debe poder explicarse con el que regía en su fecha.
 ## Consecuencias
 - El precio resuelto no se redondea a los decimales de la moneda: lo hace el documento, con su política.
 - De un precio por caja no se deduce el de una unidad: venderla suelta suele costar distinto.
-- El catálogo bloquea la familia del producto al comprobar las existencias, pero ese bloqueo no alcanza a un movimiento simultáneo:
-  **Inventario tendrá que coordinar** su primera entrada con el cambio de lotes o series.
+- El catálogo bloquea la familia del producto al comprobar las existencias, e Inventario coordina con ese cambio sus movimientos
+  simultáneos (ADR-0019).
 - Como en terceros, con RLS la búsqueda por texto no usa el índice trigram salvo que se marque `LIKE` como `LEAKPROOF` (ADR-0017).
 - Las categorías `sample.*` son de ejemplo y solo se activan en Development.
 

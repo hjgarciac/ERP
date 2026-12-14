@@ -23,9 +23,9 @@ var price = await prices.ResolveAsync(                                          
 
 ## Lo que aporta cada módulo
 
-| Interfaz | Quién | Mientras no exista |
+| Interfaz | Quién | Sin ese módulo |
 |---|---|---|
-| `IProductStock` (`Inventory.Contracts`) | Inventario: si alguno de esos productos tiene existencias | Ninguno |
+| `IProductStock` (`Inventory.Contracts`) | Inventario: si alguno de esos productos tiene existencias; impide moverlos hasta que termine la transacción | Ninguno las tiene |
 
 ## Desde un paquete de país
 

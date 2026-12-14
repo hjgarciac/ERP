@@ -18,3 +18,5 @@ Numerar documentos y conocer la empresa, sucursal o almacén: [Organization](Org
 Clientes, proveedores y demás terceros, con sus atributos fiscales a una fecha: [Parties](Parties/README.md).
 
 Productos, conversión de unidades y precio de una venta: [Catalog](Catalog/README.md).
+
+Mover y reservar existencias: [Inventory](Inventory/README.md).
