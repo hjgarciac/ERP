@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Erp.Modules.Parties.Application;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Domain;
@@ -84,7 +85,7 @@ public sealed record PartyDetailResponse(
     IReadOnlyList<PartyContactResponse> Contacts,
     IReadOnlyList<PartyAddressResponse> Addresses);
 
-/// <summary>Rol de un tercero y sus condiciones.</summary>
+/// <summary>Rol de un tercero y sus condiciones. Los importes van como texto: un número JSON pierde decimales en el navegador.</summary>
 /// <param name="PaymentTermDays">0 = contado.</param>
 /// <param name="CreditLimit"><c>null</c> = sin límite definido.</param>
 /// <param name="CreditUsed">Saldo pendiente en la moneda del límite; <c>null</c> si no hay límite.</param>
@@ -94,10 +95,10 @@ public sealed record PartyRoleResponse(
     bool IsActive,
     int? PaymentTermDays,
     Guid? PriceListId,
-    decimal? CreditLimit,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? CreditLimit,
     string? CreditCurrency,
-    decimal? CreditUsed,
-    decimal? CreditAvailable,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? CreditUsed,
+    [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? CreditAvailable,
     Guid? SalespersonId,
     string? SalespersonName,
     uint RowVersion)

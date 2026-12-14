@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -264,6 +265,36 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
             Denied);
         using var same = await AccessTestData.SendAsync(client, "PUT", route, Customer(1000, "COP", null, Wholesale, role.RowVersion));
         same.StatusCode.ShouldBe(HttpStatusCode.OK, "Con el mismo límite puede cambiar lo demás.");
+    }
+
+    [Fact]
+    public async Task The_largest_credit_limit_travels_as_text_and_comes_back_without_losing_a_decimal()
+    {
+        const string limit = "999999999999999.9999";
+        _usage.Used = 0.0001m;
+        var route = RouteOf((await CreateAsync(Person("1", "Ana", "Pérez"))).Id);
+        await OkAsync<PartyRoleResponse>("PUT", route + "/roles/customer", Customer(decimal.Parse(limit, CultureInfo.InvariantCulture), "COP"));
+
+        var role = (await GetAsync<JsonElement>(route)).GetProperty("roles")[0];
+
+        // Como número JSON, el navegador lo leería 1000000000000000 y lo guardaría así al editar cualquier otro dato del rol.
+        role.GetProperty("creditLimit").ValueKind.ShouldBe(JsonValueKind.String);
+        role.GetProperty("creditLimit").GetString().ShouldBe(limit);
+        role.GetProperty("creditUsed").GetString().ShouldBe("0.0001");
+        role.GetProperty("creditAvailable").GetString().ShouldBe("999999999999999.9998");
+
+        // Quien no decide el crédito puede devolverlo tal como lo leyó y cambiar lo demás.
+        using var client = await MemberAsync(null, null, PartiesPermissions.Read, PartiesPermissions.Manage);
+        using var same = await AccessTestData.SendAsync(client, "PUT", route + "/roles/customer", new
+        {
+            isActive = true,
+            paymentTermDays = 60,
+            creditLimit = role.GetProperty("creditLimit"),
+            creditCurrency = "COP",
+            rowVersion = role.GetProperty("rowVersion"),
+        });
+        same.StatusCode.ShouldBe(HttpStatusCode.OK, await same.Content.ReadAsStringAsync(Ct));
+        (await GetAsync<PartyDetailResponse>(route)).Roles.Single().CreditLimit.ShouldBe(999_999_999_999_999.9999m);
     }
 
     [Fact]
