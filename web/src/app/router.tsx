@@ -7,6 +7,7 @@ import { CallbackPage } from '@/features/auth/CallbackPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as catalogPermissions } from '@/features/catalog/api';
 import { toProductTab } from '@/features/catalog/tabs';
+import { permissions as inventoryPermissions } from '@/features/inventory/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
@@ -95,6 +96,12 @@ const unitsRoute = createRoute({
   path: '/catalog/units',
   beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
   component: lazyRouteComponent(() => import('@/features/catalog/UnitsPage'), 'UnitsPage'),
+});
+const stockRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/stock',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.stockRead }),
+  component: lazyRouteComponent(() => import('@/features/inventory/StockPage'), 'StockPage'),
 });
 const partiesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -268,6 +275,7 @@ export const routeTree = rootRoute.addChildren([
     productRoute,
     priceListsRoute,
     unitsRoute,
+    stockRoute,
     partiesRoute,
     partyRoute,
     usersRoute,

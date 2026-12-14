@@ -70,6 +70,7 @@
   },
   "toast": { "region": "Notificaciones ({hotkey})" },
   "table": {
+    "moreResults": "Se muestran los primeros {{count}}: escribe más para acotar.",
     "filters": "Filtros de la tabla",
     "search": "Buscar",
     "searchPlaceholder": "Buscar…  /",

@@ -34,7 +34,7 @@ export function SearchSelect({
   value: Choice | null;
   onChange: (value: Choice | null) => void;
 }) {
-  const { t } = useTranslation('catalog');
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim(), 300);
   const page = useQuery({
@@ -51,7 +51,7 @@ export function SearchSelect({
       {page.isError ? <ErrorState error={page.error} onRetry={() => void page.refetch()} /> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={searchLabel} value={text} onChange={setText} />
-        <Field label={label} help={page.data?.nextCursor ? t('moreResults', { count: MAX_RESULTS }) : undefined}>
+        <Field label={label} help={page.data?.nextCursor ? t('table.moreResults', { count: MAX_RESULTS }) : undefined}>
           {(c) => (
             <NativeSelect {...c} value={value?.id ?? ''} onChange={(e) => onChange(choices.find((o) => o.id === e.target.value) ?? null)}>
               <option value="">{emptyOption}</option>

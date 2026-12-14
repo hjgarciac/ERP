@@ -7,7 +7,6 @@
   "saved": "{{name}} saved.",
   "product": "Product",
   "searchProduct": "Search products",
-  "moreResults": "Showing the first {{count}}: type more to narrow it down.",
   "validFrom": "Valid from",
   "validTo": "Valid to",
   "validToHelp": "Last day. Empty, no end.",

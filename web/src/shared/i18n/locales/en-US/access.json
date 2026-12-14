@@ -1,5 +1,6 @@
 {
   "modules": {
+    "inventory": "Inventory",
     "catalog": "Catalog",
     "identity": "Users and security",
     "platform": "Platform",
@@ -9,6 +10,9 @@
     "parties": "Parties"
   },
   "resources": {
+    "inventory": {
+      "stock": "Stock"
+    },
     "catalog": {
       "products": "Products",
       "prices": "Price lists"
@@ -55,6 +59,11 @@
     "publish": "Publish"
   },
   "permissions": {
+    "inventory": {
+      "stock": {
+        "read": "View the stock of the warehouses within reach"
+      }
+    },
     "platform": {
       "parameters": {
         "read": "View parameters",

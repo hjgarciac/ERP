@@ -7,7 +7,6 @@
   "saved": "{{name}} guardado.",
   "product": "Producto",
   "searchProduct": "Buscar producto",
-  "moreResults": "Se muestran los primeros {{count}}: escribe más para acotar.",
   "validFrom": "Rige desde",
   "validTo": "Rige hasta",
   "validToHelp": "Último día. Vacío, sin fin.",

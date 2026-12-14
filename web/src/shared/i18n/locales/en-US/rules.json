@@ -184,6 +184,28 @@
     "exportFileName": "value-units"
   },
   "definitions": {
+    "inventory": {
+      "negative_stock": {
+        "name": "Negative stock allowed",
+        "attributes": {
+          "company": {
+            "tax_id": "Company tax ID"
+          },
+          "branch": {
+            "code": "Branch code"
+          },
+          "warehouse": {
+            "code": "Warehouse code"
+          },
+          "product": {
+            "sku": "Product SKU"
+          }
+        },
+        "outcome": {
+          "allowed": "Can be issued without stock"
+        }
+      }
+    },
     "rules": {
       "sample": {
         "name": "Sample: percentages",

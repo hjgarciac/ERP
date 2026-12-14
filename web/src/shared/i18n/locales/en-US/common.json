@@ -69,6 +69,7 @@
   },
   "toast": { "region": "Notifications ({hotkey})" },
   "table": {
+    "moreResults": "Showing the first {{count}}: type more to narrow it down.",
     "filters": "Table filters",
     "search": "Search",
     "searchPlaceholder": "Search…  /",

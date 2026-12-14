@@ -312,6 +312,40 @@
       "validity_overlap": "Ya hay un valor de ese atributo en parte de esas fechas. Cambia su fin o anúlalo primero."
     }
   },
+  "inventory": {
+    "insufficient_stock": "No hay existencias suficientes de {{sku}} en {{warehouse}}: hay {{available}} disponibles y se necesitan {{requested}}.",
+    "quantity_invalid": "La cantidad debe ser mayor que cero.",
+    "unit_cost_invalid": "Escribe el costo unitario, de cero o más y con máximo 8 decimales.",
+    "posting_date_in_future": "La fecha contable no puede ser posterior a hoy.",
+    "product_not_found": "El producto no existe.",
+    "product_not_stockable": "Este producto no lleva existencias.",
+    "product_changed": "El producto cambió mientras se registraba la operación. Inténtalo de nuevo.",
+    "warehouse_not_found": "El almacén no existe.",
+    "warehouse_inactive": "El almacén está inactivo.",
+    "location_not_found": "La ubicación no existe en ese almacén.",
+    "location_inactive": "La ubicación está inactiva.",
+    "transfer_same_place": "El origen y el destino son el mismo lugar.",
+    "lot": {
+      "required": "Escribe el lote, de hasta 60 caracteres.",
+      "not_allowed": "El producto no lleva lotes.",
+      "not_found": "El lote {{lot}} no existe.",
+      "expiry_required": "Escribe la fecha de vencimiento del lote.",
+      "expiry_not_allowed": "El producto no controla vencimiento.",
+      "expiry_mismatch": "El lote {{lot}} ya está registrado con otra fecha de vencimiento."
+    },
+    "serial": {
+      "required": "Escribe una serie por cada unidad, de hasta 60 caracteres cada una.",
+      "not_allowed": "Esta operación no lleva números de serie.",
+      "duplicated": "La serie {{serial}} ya está registrada para este producto.",
+      "not_available": "La serie {{serial}} no está en ese lugar."
+    },
+    "reservation": {
+      "not_found": "La reserva no existe.",
+      "not_active": "La reserva ya no está activa.",
+      "mismatch": "La reserva no corresponde a lo que se despacha.",
+      "expiry_invalid": "El vencimiento de la reserva debe ser posterior a este momento."
+    }
+  },
   "catalog": {
     "product": {
       "not_found": "El producto no existe.",

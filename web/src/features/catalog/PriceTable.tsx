@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchPrices, permissions, pricesKey, useUnitName, useVoidPrice, type PriceList, type PriceRow } from './api';
 import { EndPriceForm, PriceForm } from './PriceForms';
-import type { Choice } from './SearchSelect';
+import type { Choice } from '@/shared/ui/search-select';
 import { usePermissions } from '@/shared/auth/me';
 import { todayIn } from '@/shared/i18n/today';
 import { useFormat } from '@/shared/i18n/useFormat';

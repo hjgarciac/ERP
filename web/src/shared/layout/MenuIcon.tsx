@@ -1,4 +1,5 @@
 import {
+  Boxes,
   Building,
   Circle,
   Coins,
@@ -31,6 +32,7 @@ import { createElement } from 'react';
  * la librería completa.
  */
 const icons: Readonly<Record<string, LucideIcon>> = {
+  boxes: Boxes,
   building: Building,
   coins: Coins,
   contact: Contact,

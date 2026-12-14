@@ -312,6 +312,40 @@
       "validity_overlap": "There is already a value for that attribute on some of those dates. Change its end or void it first."
     }
   },
+  "inventory": {
+    "insufficient_stock": "Not enough stock of {{sku}} in {{warehouse}}: {{available}} available, {{requested}} needed.",
+    "quantity_invalid": "The quantity must be greater than zero.",
+    "unit_cost_invalid": "Enter the unit cost, zero or more, with at most 8 decimals.",
+    "posting_date_in_future": "The posting date cannot be later than today.",
+    "product_not_found": "The product does not exist.",
+    "product_not_stockable": "This product does not carry stock.",
+    "product_changed": "The product changed while the operation was being recorded. Try again.",
+    "warehouse_not_found": "The warehouse does not exist.",
+    "warehouse_inactive": "The warehouse is inactive.",
+    "location_not_found": "The location does not exist in that warehouse.",
+    "location_inactive": "The location is inactive.",
+    "transfer_same_place": "The origin and the destination are the same place.",
+    "lot": {
+      "required": "Enter the lot, up to 60 characters.",
+      "not_allowed": "The product does not track lots.",
+      "not_found": "Lot {{lot}} does not exist.",
+      "expiry_required": "Enter the expiry date of the lot.",
+      "expiry_not_allowed": "The product does not track expiry.",
+      "expiry_mismatch": "Lot {{lot}} is already recorded with another expiry date."
+    },
+    "serial": {
+      "required": "Enter one serial per unit, up to 60 characters each.",
+      "not_allowed": "This operation does not take serial numbers.",
+      "duplicated": "Serial {{serial}} is already recorded for this product.",
+      "not_available": "Serial {{serial}} is not in that place."
+    },
+    "reservation": {
+      "not_found": "The reservation does not exist.",
+      "not_active": "The reservation is no longer active.",
+      "mismatch": "The reservation does not match what is being issued.",
+      "expiry_invalid": "The reservation must expire later than now."
+    }
+  },
   "catalog": {
     "product": {
       "not_found": "The product does not exist.",

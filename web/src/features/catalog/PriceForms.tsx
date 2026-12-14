@@ -13,7 +13,7 @@ import {
   type PriceList,
   type PriceRow,
 } from './api';
-import { SearchSelect, type Choice } from './SearchSelect';
+import { SearchSelect, type Choice } from '@/shared/ui/search-select';
 import { todayIn } from '@/shared/i18n/today';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { orNull } from '@/shared/lib/text';

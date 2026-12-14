@@ -1,5 +1,6 @@
 {
   "modules": {
+    "inventory": "Inventario",
     "catalog": "Catálogo",
     "identity": "Usuarios y seguridad",
     "platform": "Plataforma",
@@ -9,6 +10,9 @@
     "parties": "Terceros"
   },
   "resources": {
+    "inventory": {
+      "stock": "Existencias"
+    },
     "catalog": {
       "products": "Productos",
       "prices": "Listas de precios"
@@ -55,6 +59,11 @@
     "publish": "Publicar"
   },
   "permissions": {
+    "inventory": {
+      "stock": {
+        "read": "Consultar las existencias de los almacenes a su alcance"
+      }
+    },
     "platform": {
       "parameters": {
         "read": "Consultar los parámetros",

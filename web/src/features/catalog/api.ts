@@ -5,6 +5,7 @@ import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema.gen';
 import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
 import { catalogProductsRead } from '@/shared/auth/access';
+import { usePermissions } from '@/shared/auth/me';
 import type { CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
 
 type Schemas = components['schemas'];
@@ -34,17 +35,18 @@ export const productsKey = [...catalogKey, 'products', 'list'] as const;
 export const pricesKey = [...catalogKey, 'prices', 'list'] as const;
 
 /** Las estándar llegan traducidas: se guardan por idioma. */
-export function useUnits() {
+export function useUnits(enabled = true) {
   const { i18n } = useTranslation();
   return useQuery({
     queryKey: [...catalogKey, 'uoms', i18n.language],
+    enabled,
     queryFn: ({ signal }) => unwrap(api.GET('/api/v1/catalog/uoms', { signal })),
   });
 }
 
-/** Nombre de una unidad por su código; el propio código mientras carga. */
+/** Nombre de una unidad por su código; el propio código mientras carga o sin permiso para consultar el catálogo. */
 export function useUnitName() {
-  const units = useUnits().data?.items;
+  const units = useUnits(usePermissions()(catalogProductsRead)).data?.items;
   return useCallback((code: string) => units?.find((u) => u.code === code)?.name ?? code, [units]);
 }
 

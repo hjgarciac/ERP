@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saleUnits, usePriceLists, useResolvedPrice, useUnitName, type PriceQuestion, type ProductDetail } from './api';
 import { PriceTable } from './PriceTable';
-import { SearchSelect, type Choice } from './SearchSelect';
+import { SearchSelect, type Choice } from '@/shared/ui/search-select';
 import { fetchParties, listKey, permissions as partiesPermissions } from '@/features/parties/api';
 import { usePermissions } from '@/shared/auth/me';
 import { todayIn } from '@/shared/i18n/today';

@@ -12,7 +12,7 @@ import {
   useUnitName,
   type KitComponent,
 } from './api';
-import { SearchSelect, type Choice } from './SearchSelect';
+import { SearchSelect, type Choice } from '@/shared/ui/search-select';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { plainDecimal } from '@/shared/lib/text';

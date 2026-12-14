@@ -1,0 +1,23 @@
+{
+  "stock": {
+    "title": "Stock",
+    "description": "What each warehouse, location and lot holds, in the base unit of each product.",
+    "sku": "SKU",
+    "product": "Product",
+    "searchProduct": "Search product",
+    "allProducts": "All products",
+    "warehouse": "Warehouse",
+    "allWarehouses": "All warehouses",
+    "location": "Location",
+    "noLocation": "No location",
+    "lot": "Lot",
+    "expiresOn": "Expires",
+    "expired": "Expired",
+    "onHand": "On hand",
+    "reserved": "Reserved",
+    "available": "Available",
+    "inTransit": "In transit",
+    "unit": "Unit",
+    "exportFileName": "stock"
+  }
+}

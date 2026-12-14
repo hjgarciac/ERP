@@ -1,0 +1,23 @@
+{
+  "stock": {
+    "title": "Existencias",
+    "description": "Lo que hay en cada almacén, ubicación y lote, en la unidad base de cada producto.",
+    "sku": "SKU",
+    "product": "Producto",
+    "searchProduct": "Buscar producto",
+    "allProducts": "Todos los productos",
+    "warehouse": "Almacén",
+    "allWarehouses": "Todos los almacenes",
+    "location": "Ubicación",
+    "noLocation": "Sin ubicación",
+    "lot": "Lote",
+    "expiresOn": "Vence",
+    "expired": "Vencido",
+    "onHand": "En mano",
+    "reserved": "Reservado",
+    "available": "Disponible",
+    "inTransit": "En tránsito",
+    "unit": "Unidad",
+    "exportFileName": "existencias"
+  }
+}
