@@ -9,6 +9,7 @@
     <PackageReference Include="Testcontainers.RabbitMq" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Dapper" />
+    <PackageReference Include="FsCheck" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
