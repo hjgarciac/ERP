@@ -9,6 +9,8 @@ import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
 import { permissions as organizationPermissions } from '@/features/organization/api';
+import { permissions as partiesPermissions } from '@/features/parties/api';
+import { toPartyTab } from '@/features/parties/tabs';
 import { permissions as rulesPermissions } from '@/features/rules/api';
 import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
@@ -70,6 +72,19 @@ const productsRoute = createRoute({
   path: '/catalog/products',
   beforeLoad: requireAccess({ permission: catalogProductsRead }),
   component: lazyRouteComponent(() => import('@/features/catalog/products/ProductsPage'), 'ProductsPage'),
+});
+const partiesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/parties',
+  beforeLoad: requireAccess({ permission: partiesPermissions.read }),
+  component: lazyRouteComponent(() => import('@/features/parties/PartiesPage'), 'PartiesPage'),
+});
+const partyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/parties/$partyId',
+  validateSearch: (search: Record<string, unknown>) => toPartyTab(search['tab']),
+  beforeLoad: requireAccess({ permission: partiesPermissions.read }),
+  component: lazyRouteComponent(() => import('@/features/parties/PartyPage'), 'PartyPage'),
 });
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -227,6 +242,8 @@ export const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     homeRoute,
     productsRoute,
+    partiesRoute,
+    partyRoute,
     usersRoute,
     userDetailRoute,
     rolesRoute,

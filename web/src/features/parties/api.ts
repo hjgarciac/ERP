@@ -1,0 +1,153 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
+import type { components } from '@/shared/api/schema.gen';
+import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
+import type { CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
+
+type Schemas = components['schemas'];
+export type PartyListItem = Schemas['PartyListItemResponse'];
+export type Party = Schemas['PartyResponse'];
+export type PartyDetail = Schemas['PartyDetailResponse'];
+export type PartyRole = Schemas['PartyRoleResponse'];
+export type PartyContact = Schemas['PartyContactResponse'];
+export type PartyAddress = Schemas['PartyAddressResponse'];
+export type PartyOptions = Schemas['PartyOptionsResponse'];
+export type TaxAttribute = Schemas['PartyTaxAttributeResponse'];
+export type TaxAttributeDefinition = Schemas['TaxAttributeDefinitionResponse'];
+
+export const permissions = {
+  read: 'parties.parties.read',
+  manage: 'parties.parties.manage',
+  creditManage: 'parties.credit.manage',
+  taxAttributesManage: 'parties.tax_attributes.manage',
+} as const;
+
+const partiesKey = ['parties'] as const;
+export const listKey = [...partiesKey, 'list'] as const;
+const taxAttributesKey = (partyId: string) => [...partiesKey, 'tax-attributes', partyId] as const;
+
+/** Las listas llegan traducidas: se guardan por idioma. */
+export function usePartyOptions() {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: [...partiesKey, 'options', i18n.language],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/parties/options', { signal })),
+  });
+}
+
+export const fetchParties = ({ cursor, limit, filters }: DataTableQuery, signal: AbortSignal): Promise<CursorPage<PartyListItem>> =>
+  unwrap(
+    api.GET('/api/v1/parties', {
+      signal,
+      params: {
+        query: {
+          Limit: limit,
+          ...(cursor ? { Cursor: cursor } : {}),
+          ...(filters['q'] ? { search: filters['q'] } : {}),
+          ...(filters['roles'] ? { role: filters['roles'] } : {}),
+          ...(filters['status'] ? { isActive: filters['status'] === 'active' } : {}),
+          ...(filters['company'] ? { companyId: filters['company'] } : {}),
+        },
+      },
+    }),
+  );
+
+export function useParty(partyId: string) {
+  return useQuery({
+    queryKey: [...partiesKey, 'detail', partyId],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/parties/{partyId}', { signal, params: { path: { partyId } } })),
+  });
+}
+
+/** Todos los vendedores activos: son pocos y se eligen de una lista. */
+export function useSalespeople(enabled: boolean) {
+  return useQuery({
+    queryKey: [...partiesKey, 'salespeople'],
+    enabled,
+    queryFn: async ({ signal }) => {
+      const people: PartyListItem[] = [];
+      let cursor: string | null = null;
+      do {
+        const page = await fetchParties({ cursor, limit: 200, sort: null, filters: { roles: 'salesperson', status: 'active' } }, signal);
+        people.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor);
+      return people;
+    },
+  });
+}
+
+/** Historial completo, del más reciente al más antiguo. */
+export function useTaxAttributes(partyId: string) {
+  return useQuery({
+    queryKey: taxAttributesKey(partyId),
+    queryFn: async ({ signal }) =>
+      (await unwrap(api.GET('/api/v1/parties/{partyId}/tax-attributes', { signal, params: { path: { partyId } } }))).items,
+  });
+}
+
+/** El error lo muestra el formulario. Un contacto principal nuevo cambia también al anterior: se vuelve a leer todo. */
+function useSave<TVariables extends object, TData>(
+  save: (variables: TVariables, headers: ReturnType<typeof idempotencyHeaders>) => Promise<TData>,
+) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    mutationFn: (variables: TVariables, key) => save(variables, idempotencyHeaders(key)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: partiesKey }),
+    meta: { suppressErrorToast: true },
+  });
+}
+
+export const useSaveParty = () =>
+  useSave(
+    ({ id, companyId, rowVersion, ...body }: { id: string | null; companyId: string | null } & Schemas['UpdatePartyRequest'], headers) =>
+      id === null
+        ? unwrap(api.POST('/api/v1/parties', { body: { companyId, ...body }, headers }))
+        : unwrap(api.PUT('/api/v1/parties/{partyId}', { params: { path: { partyId: id } }, body: { ...body, rowVersion }, headers })),
+  );
+
+export const useSaveRole = (partyId: string) =>
+  useSave(({ role, ...body }: { role: string } & Schemas['SavePartyRoleRequest'], headers) =>
+    unwrap(api.PUT('/api/v1/parties/{partyId}/roles/{role}', { params: { path: { partyId, role } }, body, headers })),
+  );
+
+export const useSaveContact = (partyId: string) =>
+  useSave(({ id, ...body }: { id: string | null } & Schemas['SavePartyContactRequest'], headers) =>
+    id === null
+      ? unwrap(api.POST('/api/v1/parties/{partyId}/contacts', { params: { path: { partyId } }, body, headers }))
+      : unwrap(api.PUT('/api/v1/parties/{partyId}/contacts/{contactId}', { params: { path: { partyId, contactId: id } }, body, headers })),
+  );
+
+export const useSaveAddress = (partyId: string) =>
+  useSave(({ id, ...body }: { id: string | null } & Schemas['SavePartyAddressRequest'], headers) =>
+    id === null
+      ? unwrap(api.POST('/api/v1/parties/{partyId}/addresses', { params: { path: { partyId } }, body, headers }))
+      : unwrap(api.PUT('/api/v1/parties/{partyId}/addresses/{addressId}', { params: { path: { partyId, addressId: id } }, body, headers })),
+  );
+
+export const useRegisterTaxAttribute = (partyId: string) =>
+  useSave((body: Schemas['RegisterTaxAttributeRequest'], headers) =>
+    unwrap(api.POST('/api/v1/parties/{partyId}/tax-attributes', { params: { path: { partyId } }, body, headers })),
+  );
+
+export const useEndTaxAttribute = (partyId: string) =>
+  useSave(({ id, ...body }: { id: string } & Schemas['EndTaxAttributeRequest'], headers) =>
+    unwrap(
+      api.PUT('/api/v1/parties/{partyId}/tax-attributes/{attributeId}', { params: { path: { partyId, attributeId: id } }, body, headers }),
+    ),
+  );
+
+export function useVoidTaxAttribute(partyId: string) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    mutationFn: ({ id }: { id: string }, key) =>
+      unwrap(
+        api.DELETE('/api/v1/parties/{partyId}/tax-attributes/{attributeId}', {
+          params: { path: { partyId, attributeId: id } },
+          headers: idempotencyHeaders(key),
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: taxAttributesKey(partyId) }),
+  });
+}

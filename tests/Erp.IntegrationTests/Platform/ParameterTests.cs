@@ -5,6 +5,7 @@ using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
+using Erp.Modules.Parties.Application;
 using Erp.Modules.Platform;
 using Erp.Modules.Platform.Contracts.Parameters;
 using Erp.Modules.Platform.Endpoints;
@@ -74,6 +75,7 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
         (atBranch[0].Value, atBranch[0].Source, atBranch[0].ValueId).ShouldBe(("250", "tenant", null));
         (await ListAsync()).Select(p => (p.Module, p.Key, p.Source)).ShouldBe(
         [
+            ("parties", PartiesParameters.Uniqueness.Key, null),
             ("platform", PlatformParameters.UsageAlertPercentage.Key, null),
             ("purchasing", PurchasingTestModule.ApprovalRequired.Key, null),
             ("purchasing", MaxLines, "tenant"),

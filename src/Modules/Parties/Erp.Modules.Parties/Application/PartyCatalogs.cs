@@ -1,0 +1,112 @@
+using Erp.BuildingBlocks.Translations;
+using Erp.Modules.Parties.Contracts;
+using Erp.Modules.Parties.Domain;
+using Erp.SharedKernel.Results;
+
+namespace Erp.Modules.Parties.Application;
+
+/// <summary>Tipos de identificación de todos los validadores registrados.</summary>
+internal sealed class PartyIdCatalog
+{
+    private readonly Dictionary<string, (PartyIdType Type, IPartyIdValidator Validator)> _byCode = new(StringComparer.Ordinal);
+
+    public PartyIdCatalog(IEnumerable<IPartyIdValidator> validators, TranslationCatalog translations)
+    {
+        foreach (var validator in validators)
+        {
+            foreach (var type in validator.Types)
+            {
+                if (type.Code.Length > Party.IdTypeMaxLength || !_byCode.TryAdd(type.Code, (type, validator)))
+                {
+                    throw new InvalidOperationException(
+                        $"El tipo de identificación '{type.Code}' es demasiado largo o está declarado más de una vez.");
+                }
+
+                TranslatedCatalog.Require(translations, type.NameKey);
+            }
+        }
+    }
+
+    public IEnumerable<(PartyIdType Type, string? Country)> All => _byCode.Values.Select(t => (t.Type, t.Validator.Country));
+
+    /// <summary>La identificación en su forma canónica, según el validador de su tipo.</summary>
+    public Result<PartyIdentification> Validate(PartyKind kind, string? type, string? number, string? checkDigit)
+    {
+        if (type is null || !_byCode.TryGetValue(type, out var entry) || !entry.Type.Kinds.Contains(kind))
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.IdTypeInvalid);
+        }
+
+        if (PartyText.EmptyToNull(number) is not { } text)
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.IdNumberInvalid);
+        }
+
+        var digit = PartyText.EmptyToNull(checkDigit)?.ToUpperInvariant();
+        if (digit is not null && !entry.Type.HasCheckDigit)
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.CheckDigitInvalid);
+        }
+
+        var result = entry.Validator.Validate(new PartyIdentification(type, text, digit));
+        if (result.IsFailure)
+        {
+            return result;
+        }
+
+        return !PartyText.Fits(result.Value.Number, Party.IdNumberMaxLength) ? Result.Failure<PartyIdentification>(PartyErrors.IdNumberInvalid)
+            : !PartyText.Fits(result.Value.CheckDigit, Party.CheckDigitMaxLength) ? Result.Failure<PartyIdentification>(PartyErrors.CheckDigitInvalid)
+            : result;
+    }
+}
+
+/// <summary>Atributos fiscales de todos los paquetes de localización instalados.</summary>
+internal sealed class PartyTaxAttributeCatalog
+{
+    private readonly Dictionary<string, PartyTaxAttributeDefinition> _byKey = new(StringComparer.Ordinal);
+
+    public PartyTaxAttributeCatalog(IEnumerable<PartyTaxAttributeDefinition> definitions, TranslationCatalog translations)
+    {
+        foreach (var definition in definitions)
+        {
+            if (!_byKey.TryAdd(definition.Key, definition))
+            {
+                throw new InvalidOperationException($"El atributo fiscal '{definition.Key}' está declarado más de una vez.");
+            }
+
+            TranslatedCatalog.Require(translations, definition.NameKey);
+            foreach (var option in definition.Options)
+            {
+                TranslatedCatalog.Require(translations, definition.OptionNameKey(option));
+            }
+        }
+    }
+
+    public IReadOnlyCollection<PartyTaxAttributeDefinition> All => _byKey.Values;
+
+    /// <summary>El valor sin espacios en los extremos, si la clave existe y lo admite.</summary>
+    public Result<string> Validate(string? key, string? value)
+    {
+        if (key is null || !_byKey.TryGetValue(key, out var definition))
+        {
+            return Result.Failure<string>(PartyErrors.TaxAttributeKeyUnknown);
+        }
+
+        return PartyText.EmptyToNull(value) is { } text && PartyText.Fits(text, PartyTaxEntry.ValueMaxLength) &&
+               (definition.Options.Count == 0 || definition.Options.Contains(text, StringComparer.Ordinal))
+            ? Result.Success(text)
+            : Result.Failure<string>(PartyErrors.TaxAttributeValueInvalid);
+    }
+}
+
+internal static class TranslatedCatalog
+{
+    /// <summary>Un paquete sin los textos de lo que declara es un error de quien lo instala, no algo que deba ver el usuario.</summary>
+    public static void Require(TranslationCatalog translations, string key)
+    {
+        if (translations.Find(TranslationCatalog.DefaultLanguage, key) is null)
+        {
+            throw new InvalidOperationException($"Falta la traducción '{key}'.");
+        }
+    }
+}

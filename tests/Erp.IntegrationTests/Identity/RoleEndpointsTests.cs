@@ -168,7 +168,10 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         var items = (await Admin.GetFromJsonAsync<PredefinedRolesResponse>(Roles + "/predefined", Ct))!.Items;
         items.Select(r => r.TemplateKey).ShouldBe(DefaultRoles.All);
         (await Admin.GetFromJsonAsync<RoleResponse>($"{Roles}/{SellerId}", Ct))!.Permissions.ShouldBe(
-            ["catalog.products.read", "currencies.rates.read", "currencies.settings.read", "organization.structure.read"]);
+            [
+                "catalog.products.read", "currencies.rates.read", "currencies.settings.read", "organization.structure.read", "parties.parties.manage",
+                "parties.parties.read",
+            ]);
 
         await ShouldFailAsync(
             await SendAsync(Admin, "PUT", $"{Roles}/{SellerId}", new { name = "X", permissions = Array.Empty<string>(), version = 0 }),

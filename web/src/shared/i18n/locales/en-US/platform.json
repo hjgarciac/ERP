@@ -193,6 +193,16 @@
         "alert_percentage": "Usage alert (%)",
         "alert_percentage_help": "You are alerted when usage goes over this share of what the plan includes. It never blocks."
       }
+    },
+    "parties": {
+      "identification": {
+        "uniqueness": "Parties shared between companies",
+        "uniqueness_help": "Decides where an identification must be unique. Changing it does not affect existing parties.",
+        "uniqueness_options": {
+          "tenant": "Common to all companies",
+          "company": "Each company keeps its own"
+        }
+      }
     }
   }
 }

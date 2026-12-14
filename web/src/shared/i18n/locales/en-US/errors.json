@@ -270,5 +270,46 @@
       "in_use": "The series has already numbered documents: only its end, its alerts and its status can change.",
       "range_overlap": "Another series of the company uses numbers in that range with the same prefix and document type."
     }
+  },
+  "parties": {
+    "party": {
+      "not_found": "The party does not exist.",
+      "company_required": "Choose the party's company: each company keeps its own.",
+      "company_not_allowed": "Parties are common to all companies: do not choose one.",
+      "company_not_found": "The company does not exist.",
+      "name_required": "Enter the first and last name, or the legal name.",
+      "text_too_long": "A text exceeds the maximum length."
+    },
+    "identification": {
+      "type_invalid": "That identification type does not exist or does not apply to that kind of party.",
+      "number_invalid": "The identification number is not valid.",
+      "check_digit_invalid": "The check digit is not valid.",
+      "taken": "There is already a party with that identification type and number."
+    },
+    "role": {
+      "unknown": "That role does not exist.",
+      "data_not_allowed": "That role does not accept some of the data.",
+      "payment_term_invalid": "The payment term must be between 0 and 3650 days.",
+      "credit_limit_invalid": "The credit limit needs an amount from 0, with up to 4 decimals, and its currency.",
+      "currency_not_enabled": "The credit limit currency is not enabled.",
+      "price_list_not_found": "The price list does not exist.",
+      "salesperson_invalid": "Choose an active party with the salesperson role."
+    },
+    "contact": {
+      "not_found": "The contact does not exist.",
+      "name_required": "Enter the contact's name."
+    },
+    "address": {
+      "not_found": "The address does not exist.",
+      "incomplete": "The address needs a name, a line and a country.",
+      "municipality_invalid": "That municipality code does not exist in the country."
+    },
+    "tax_attribute": {
+      "not_found": "The tax attribute does not exist.",
+      "key_unknown": "No localization package defines that tax attribute.",
+      "value_invalid": "The value is not valid for that tax attribute.",
+      "validity_invalid": "The validity cannot end before it starts.",
+      "validity_overlap": "There is already a value for that attribute on some of those dates. Change its end or void it first."
+    }
   }
 }

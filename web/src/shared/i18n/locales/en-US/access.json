@@ -5,7 +5,8 @@
     "platform": "Platform",
     "rules": "Rules",
     "currencies": "Currencies and rates",
-    "organization": "Companies and numbering"
+    "organization": "Companies and numbering",
+    "parties": "Parties"
   },
   "resources": {
     "catalog": {
@@ -36,6 +37,11 @@
       "warehouses": "Warehouses",
       "locations": "Locations",
       "numbering": "Numbering"
+    },
+    "parties": {
+      "parties": "Parties",
+      "credit": "Credit",
+      "tax_attributes": "Tax attributes"
     }
   },
   "actions": {
@@ -122,6 +128,18 @@
       "numbering": {
         "read": "View numbering series",
         "manage": "Create and edit numbering series"
+      }
+    },
+    "parties": {
+      "parties": {
+        "read": "View parties",
+        "manage": "Create and edit parties, their roles, contacts and addresses"
+      },
+      "credit": {
+        "manage": "Change customers' credit limit"
+      },
+      "tax_attributes": {
+        "manage": "Register, end and void tax attributes"
       }
     }
   },

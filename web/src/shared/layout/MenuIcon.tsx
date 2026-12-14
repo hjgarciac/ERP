@@ -2,6 +2,7 @@ import {
   Building,
   Circle,
   Coins,
+  Contact,
   Gauge,
   Hash,
   House,
@@ -30,6 +31,7 @@ import { createElement } from 'react';
 const icons: Readonly<Record<string, LucideIcon>> = {
   building: Building,
   coins: Coins,
+  contact: Contact,
   gauge: Gauge,
   hash: Hash,
   house: House,
