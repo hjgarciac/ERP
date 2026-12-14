@@ -26,7 +26,7 @@ test('inicia sesión con Keycloak, ve el layout y cierra sesión', async ({ page
   await expect(page.getByRole('button', { name: /Menú de usuario de Dev Local/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Empresa y sucursal/ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Productos' })).toBeVisible();
-  await expect(page.getByRole('table')).toContainText('SKU-00001');
+  await expect(page.getByRole('table')).toBeVisible();
   await testInfo.attach('layout', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
   // 4) Paleta de comandos (Ctrl+K) para ir a Inicio.

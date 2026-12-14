@@ -5,6 +5,8 @@ import { NotFoundPage, RouteErrorPage, RoutePendingPage } from './pages';
 import { queryClient } from './queryClient';
 import { CallbackPage } from '@/features/auth/CallbackPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { permissions as catalogPermissions } from '@/features/catalog/api';
+import { toProductTab } from '@/features/catalog/tabs';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
@@ -12,7 +14,7 @@ import { permissions as organizationPermissions } from '@/features/organization/
 import { permissions as partiesPermissions } from '@/features/parties/api';
 import { toPartyTab } from '@/features/parties/tabs';
 import { permissions as rulesPermissions } from '@/features/rules/api';
-import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
+import { requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
 import { AppLayout } from '@/shared/layout/AppLayout';
 
@@ -70,8 +72,29 @@ const homeRoute = createRoute({
 const productsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/catalog/products',
-  beforeLoad: requireAccess({ permission: catalogProductsRead }),
-  component: lazyRouteComponent(() => import('@/features/catalog/products/ProductsPage'), 'ProductsPage'),
+  beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/ProductsPage'), 'ProductsPage'),
+});
+const productRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/catalog/products/$productId',
+  validateSearch: (search: Record<string, unknown>) => toProductTab(search['tab']),
+  beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/ProductPage'), 'ProductPage'),
+});
+const priceListsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/catalog/price-lists',
+  validateSearch: (search: Record<string, unknown>): { list?: string } =>
+    typeof search['list'] === 'string' ? { list: search['list'] } : {},
+  beforeLoad: requireAccess({ permission: catalogPermissions.pricesRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/PriceListsPage'), 'PriceListsPage'),
+});
+const unitsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/catalog/units',
+  beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/UnitsPage'), 'UnitsPage'),
 });
 const partiesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -242,6 +265,9 @@ export const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     homeRoute,
     productsRoute,
+    productRoute,
+    priceListsRoute,
+    unitsRoute,
     partiesRoute,
     partyRoute,
     usersRoute,

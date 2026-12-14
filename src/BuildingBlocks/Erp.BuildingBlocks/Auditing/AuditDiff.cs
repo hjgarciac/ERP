@@ -34,6 +34,8 @@ internal static class AuditDiff
             if (!IgnoredProperties.Contains(property.Metadata.Name) &&
                 !property.Metadata.IsPrimaryKey() &&
                 !property.IsTemporary &&
+                // Lo calcula la base a partir de las demás: no es un cambio de nadie.
+                property.Metadata.GetComputedColumnSql() is null &&
                 Change(entry.State, property) is { } change)
             {
                 changes[property.Metadata.GetColumnName()] = change;

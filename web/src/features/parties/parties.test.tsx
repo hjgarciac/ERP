@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { permissions, type Party, type PartyDetail, type PartyOptions, type PartyRole, type TaxAttribute } from './api';
-import { validityOn } from './validity';
+import { validityOn } from '@/shared/lib/validity';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { mockApi, problem, renderApp, type Handler } from '@/test/app';
 

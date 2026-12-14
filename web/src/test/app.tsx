@@ -52,6 +52,13 @@ export function renderApp(path: string) {
   return router;
 }
 
+/** Lo que pide la lista de productos sin ninguno: para las pruebas que solo pasan por ella. */
+export const emptyCatalog: Record<string, Handler> = {
+  'GET /catalog/products': () => [200, { items: [], nextCursor: null }],
+  'GET /catalog/categories': () => [200, { items: [] }],
+  'GET /catalog/uoms': () => [200, { items: [], categories: [] }],
+};
+
 export const problem = (status: number, code: string, extra: object = {}): [number, unknown] => [status, { status, code, title: code, ...extra }];
 
 export const menuItem = (

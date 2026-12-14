@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { permissions, usePartyOptions, useSalespeople, useSaveRole, type Party, type PartyOptions, type PartyRole } from './api';
-import { Row } from './Row';
+import { Row } from '@/shared/ui/row';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { Button } from '@/shared/ui/button';

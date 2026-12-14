@@ -311,5 +311,86 @@
       "validity_invalid": "La vigencia no puede terminar antes de empezar.",
       "validity_overlap": "Ya hay un valor de ese atributo en parte de esas fechas. Cambia su fin o anúlalo primero."
     }
+  },
+  "catalog": {
+    "product": {
+      "not_found": "El producto no existe.",
+      "sku_required": "Escribe el SKU.",
+      "sku_too_long": "El SKU admite como máximo 64 caracteres.",
+      "sku_taken": "Ya hay un producto o una variante con ese SKU.",
+      "name_required": "Escribe el nombre.",
+      "name_too_long": "El nombre admite como máximo 200 caracteres.",
+      "category_not_found": "La categoría no existe o está inactiva.",
+      "tax_category_unknown": "Ningún paquete de localización define esa categoría fiscal.",
+      "tracking_not_allowed": "Solo un producto inventariable puede llevar lotes, series o vencimiento, o ser pesable.",
+      "expiry_needs_lots": "El vencimiento se lleva por lote: activa también los lotes.",
+      "serials_need_whole_units": "Los números de serie necesitan una unidad base que no se parta.",
+      "weighable_needs_weight": "Un producto pesable necesita una unidad base de peso.",
+      "costing_not_available": "Por ahora solo se puede costear por promedio.",
+      "tracking_has_stock": "No se pueden cambiar los lotes, las series ni el vencimiento mientras haya existencias.",
+      "inherited_from_parent": "Las variantes heredan estos datos: cámbialos en el producto principal."
+    },
+    "product_uom": {
+      "not_in_product": "El producto no usa esa unidad de medida.",
+      "is_base": "Esa ya es la unidad base del producto.",
+      "factor_required": "Escribe cuántas unidades base contiene.",
+      "factor_fixed": "Entre esas dos unidades la equivalencia es fija: deja el factor vacío.",
+      "factor_loses_precision": "Con ese factor las cantidades no se podrían expresar en la unidad base. Elige como base la unidad más pequeña.",
+      "use_required": "Marca al menos un uso: compra, venta o existencias."
+    },
+    "barcode": {
+      "invalid": "El código de barras lleva hasta 64 letras sin tilde, números y signos, sin espacios.",
+      "taken": "Ese código de barras ya es de otro producto o unidad.",
+      "not_found": "Ningún producto tiene ese código de barras."
+    },
+    "variant": {
+      "not_found": "La variante no existe.",
+      "not_allowed": "Ni un kit ni una variante pueden tener variantes.",
+      "product_has_stock": "Un producto con existencias no puede empezar a tener variantes.",
+      "product_in_kit": "Un producto que es componente de un kit no puede empezar a tener variantes.",
+      "attributes_invalid": "Escribe entre 1 y 5 atributos distintos, con un nombre y un valor de hasta 40 caracteres.",
+      "attributes_differ": "Todas las variantes de un producto llevan los mismos atributos.",
+      "combination_taken": "Ya hay una variante con esa combinación de atributos."
+    },
+    "kit": {
+      "not_a_kit": "Solo un kit tiene componentes.",
+      "component_invalid": "El componente debe ser un producto activo, que no sea un kit ni tenga variantes.",
+      "component_not_found": "El kit no tiene ese componente.",
+      "quantity_invalid": "La cantidad del componente debe ser mayor que cero, con hasta 6 decimales."
+    },
+    "category": {
+      "not_found": "La categoría no existe.",
+      "name_invalid": "Escribe el nombre de la categoría, de hasta 100 caracteres.",
+      "name_taken": "Ya hay una categoría con ese nombre."
+    },
+    "uom": {
+      "not_found": "La unidad de medida no existe.",
+      "unknown": "Esa unidad de medida no existe o está inactiva.",
+      "code_invalid": "El código de la unidad lleva hasta 20 letras minúsculas sin tilde, números o guiones bajos.",
+      "code_taken": "Ya hay una unidad de medida con ese código.",
+      "name_invalid": "Escribe el nombre de la unidad, de hasta 60 caracteres.",
+      "category_unknown": "Esa categoría de unidades no existe.",
+      "factor_invalid": "El factor debe ser mayor que cero, con hasta 10 decimales.",
+      "decimals_invalid": "Los decimales de la unidad deben estar entre 0 y 6.",
+      "quantity_invalid": "La cantidad admite como máximo 6 decimales.",
+      "quantity_not_convertible": "Esa cantidad no se puede expresar en la unidad base del producto."
+    },
+    "price_list": {
+      "not_found": "La lista de precios no existe.",
+      "name_invalid": "Escribe el nombre de la lista, de hasta 100 caracteres.",
+      "name_taken": "Ya hay una lista de precios con ese nombre.",
+      "currency_not_enabled": "La moneda de la lista no está habilitada.",
+      "default_must_be_active": "La lista predeterminada debe estar activa."
+    },
+    "price": {
+      "not_found": "No hay un precio vigente para ese producto.",
+      "line_not_found": "El precio no existe.",
+      "invalid": "El precio debe ser cero o más, con hasta 8 decimales.",
+      "min_quantity_invalid": "La cantidad mínima debe ser cero o más, con hasta 6 decimales.",
+      "quantity_required": "La cantidad debe ser mayor que cero.",
+      "unit_not_for_sale": "El producto no se vende en esa unidad de medida.",
+      "validity_invalid": "La vigencia no puede terminar antes de empezar.",
+      "validity_overlap": "Ya hay un precio para ese producto, unidad y cantidad en parte de esas fechas. Cambia su fin o anúlalo primero."
+    }
   }
 }

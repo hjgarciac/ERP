@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { permissions, useSaveAddress, type PartyAddress } from './api';
 import { ItemList } from './ItemList';
-import { orNull } from './text';
+import { orNull } from '@/shared/lib/text';
 import { useOrganizationOptions } from '@/features/organization/api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';

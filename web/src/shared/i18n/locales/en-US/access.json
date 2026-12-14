@@ -10,7 +10,8 @@
   },
   "resources": {
     "catalog": {
-      "products": "Products"
+      "products": "Products",
+      "prices": "Price lists"
     },
     "identity": {
       "users": "Users",
@@ -70,6 +71,10 @@
       "products": {
         "read": "View products",
         "write": "Create and edit products"
+      },
+      "prices": {
+        "read": "View price lists and prices",
+        "write": "Create lists, and register, end and void prices"
       }
     },
     "identity": {

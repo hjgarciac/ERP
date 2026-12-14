@@ -311,5 +311,86 @@
       "validity_invalid": "The validity cannot end before it starts.",
       "validity_overlap": "There is already a value for that attribute on some of those dates. Change its end or void it first."
     }
+  },
+  "catalog": {
+    "product": {
+      "not_found": "The product does not exist.",
+      "sku_required": "Enter the SKU.",
+      "sku_too_long": "The SKU can have up to 64 characters.",
+      "sku_taken": "There is already a product or variant with that SKU.",
+      "name_required": "Enter the name.",
+      "name_too_long": "The name can have up to 200 characters.",
+      "category_not_found": "The category does not exist or is inactive.",
+      "tax_category_unknown": "No localization package defines that tax category.",
+      "tracking_not_allowed": "Only a stockable product can track lots, serials or expiry, or be weighable.",
+      "expiry_needs_lots": "Expiry is tracked by lot: turn lots on too.",
+      "serials_need_whole_units": "Serial numbers need a base unit that cannot be split.",
+      "weighable_needs_weight": "A weighable product needs a weight base unit.",
+      "costing_not_available": "For now only average costing is available.",
+      "tracking_has_stock": "Lots, serials and expiry cannot be changed while there is stock.",
+      "inherited_from_parent": "Variants inherit this information: change it in the main product."
+    },
+    "product_uom": {
+      "not_in_product": "The product does not use that unit of measure.",
+      "is_base": "That is already the product's base unit.",
+      "factor_required": "Enter how many base units it contains.",
+      "factor_fixed": "The equivalence between those two units is fixed: leave the factor empty.",
+      "factor_loses_precision": "With that factor quantities could not be expressed in the base unit. Choose the smallest unit as the base.",
+      "use_required": "Check at least one use: purchasing, sales or stock."
+    },
+    "barcode": {
+      "invalid": "A barcode has up to 64 unaccented letters, numbers and symbols, without spaces.",
+      "taken": "That barcode already belongs to another product or unit.",
+      "not_found": "No product has that barcode."
+    },
+    "variant": {
+      "not_found": "The variant does not exist.",
+      "not_allowed": "Neither a kit nor a variant can have variants.",
+      "product_has_stock": "A product with stock cannot start having variants.",
+      "product_in_kit": "A product that is a component of a kit cannot start having variants.",
+      "attributes_invalid": "Enter between 1 and 5 different attributes, with a name and a value of up to 40 characters.",
+      "attributes_differ": "All the variants of a product have the same attributes.",
+      "combination_taken": "There is already a variant with that combination of attributes."
+    },
+    "kit": {
+      "not_a_kit": "Only a kit has components.",
+      "component_invalid": "The component must be an active product that is not a kit and has no variants.",
+      "component_not_found": "The kit does not have that component.",
+      "quantity_invalid": "The component quantity must be greater than zero, with up to 6 decimals."
+    },
+    "category": {
+      "not_found": "The category does not exist.",
+      "name_invalid": "Enter the name of the category, with up to 100 characters.",
+      "name_taken": "There is already a category with that name."
+    },
+    "uom": {
+      "not_found": "The unit of measure does not exist.",
+      "unknown": "That unit of measure does not exist or is inactive.",
+      "code_invalid": "The unit code has up to 20 unaccented lowercase letters, numbers or underscores.",
+      "code_taken": "There is already a unit of measure with that code.",
+      "name_invalid": "Enter the name of the unit, with up to 60 characters.",
+      "category_unknown": "That unit category does not exist.",
+      "factor_invalid": "The factor must be greater than zero, with up to 10 decimals.",
+      "decimals_invalid": "The unit's decimals must be between 0 and 6.",
+      "quantity_invalid": "The quantity can have up to 6 decimals.",
+      "quantity_not_convertible": "That quantity cannot be expressed in the product's base unit."
+    },
+    "price_list": {
+      "not_found": "The price list does not exist.",
+      "name_invalid": "Enter the name of the list, with up to 100 characters.",
+      "name_taken": "There is already a price list with that name.",
+      "currency_not_enabled": "The list's currency is not enabled.",
+      "default_must_be_active": "The default list must be active."
+    },
+    "price": {
+      "not_found": "There is no price in force for that product.",
+      "line_not_found": "The price does not exist.",
+      "invalid": "The price must be zero or more, with up to 8 decimals.",
+      "min_quantity_invalid": "The minimum quantity must be zero or more, with up to 6 decimals.",
+      "quantity_required": "The quantity must be greater than zero.",
+      "unit_not_for_sale": "The product is not sold in that unit of measure.",
+      "validity_invalid": "The validity cannot end before it starts.",
+      "validity_overlap": "There is already a price for that product, unit and quantity in part of those dates. Change its end or void it first."
+    }
   }
 }

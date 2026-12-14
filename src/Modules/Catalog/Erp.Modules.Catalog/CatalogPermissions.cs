@@ -4,5 +4,10 @@ namespace Erp.Modules.Catalog;
 public static class CatalogPermissions
 {
     public const string ProductsRead = "catalog.products.read";
+
+    /// <summary>También las unidades de medida y las categorías.</summary>
     public const string ProductsWrite = "catalog.products.write";
+
+    public const string PricesRead = "catalog.prices.read";
+    public const string PricesWrite = "catalog.prices.write";
 }

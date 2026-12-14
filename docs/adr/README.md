@@ -25,3 +25,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0015](0015-monedas-y-tasas.md) | Monedas y tasas de cambio | Propuesto |
 | [0016](0016-organizacion-y-numeracion.md) | Empresas, sucursales, almacenes y numeración | Propuesto |
 | [0017](0017-terceros.md) | Maestro único de terceros | Propuesto |
+| [0018](0018-catalogo-y-precios.md) | Catálogo, unidades de medida y precios | Propuesto |

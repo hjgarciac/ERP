@@ -1,6 +1,6 @@
 using Erp.BuildingBlocks.Persistence;
 using Erp.IntegrationTests.Support;
-using Erp.Modules.Catalog.Application.Products;
+using Erp.Modules.Catalog.Application;
 using Erp.Modules.Catalog.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -53,6 +53,8 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("parties.parties", "platform.general", "Terceros"),
             ("catalog.section", null, "Catálogo"),
             (Products, "catalog.section", "Productos"),
+            ("catalog.price_lists", "catalog.section", "Listas de precios"),
+            ("catalog.units", "catalog.section", "Unidades y categorías"),
             ("platform.administration", null, "Administración"),
             ("identity.users", "platform.administration", "Usuarios"),
             ("identity.roles", "platform.administration", "Roles"),
