@@ -37,7 +37,8 @@ internal sealed class ProductAdministration(IProductRepository repository, Produ
                 }
 
                 var variants = await repository.ListVariantsAsync(id, ct);
-                if (product.ChangesTracking(data) && await stock.HasStockAsync([id, .. variants.Select(v => v.Id)], ct))
+                if (product.ChangesTracking(data) &&
+                    await stock.HasStockAsync([id, .. variants.Select(v => v.Id)], repository.CurrentTransaction, ct))
                 {
                     return Result.Failure<Product>(ProductErrors.TrackingHasStock);
                 }
@@ -119,7 +120,7 @@ internal sealed class ProductAdministration(IProductRepository repository, Produ
                 var siblings = await repository.ListVariantsAsync(productId, ct);
 
                 // Desde la primera, las existencias y los kits son de cada variante: lo que ya tenga el producto quedaría huérfano.
-                if (siblings.Count == 0 && await stock.HasStockAsync([productId], ct))
+                if (siblings.Count == 0 && await stock.HasStockAsync([productId], repository.CurrentTransaction, ct))
                 {
                     return Result.Failure<Product>(ProductPartErrors.VariantsHaveStock);
                 }

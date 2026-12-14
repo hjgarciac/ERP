@@ -20,7 +20,16 @@ public sealed record ProductDto(
     bool IsWeighable,
     CostingMethod CostingMethod,
     string? TaxCategory,
-    bool IsActive);
+    bool IsActive)
+{
+    public StockTracking Tracking => new(TracksLots, TracksSerials, TracksExpiry, HasVariants);
+}
+
+/// <summary>Lo que no puede cambiar mientras el producto tenga existencias.</summary>
+public sealed record StockTracking(bool TracksLots, bool TracksSerials, bool TracksExpiry, bool HasVariants);
+
+/// <param name="Unit">Una de las del producto, aunque ya no se ofrezca.</param>
+public sealed record ProductQuantity(Guid ProductId, decimal Quantity, string Unit);
 
 /// <param name="Unit">Unidad que se vende con ese código: la misma referencia puede tener uno por unidad y otro por caja.</param>
 public sealed record BarcodeMatch(Guid ProductId, string Unit);

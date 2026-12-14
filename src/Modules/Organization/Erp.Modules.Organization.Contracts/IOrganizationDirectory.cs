@@ -1,0 +1,35 @@
+namespace Erp.Modules.Organization.Contracts;
+
+/// <summary>
+/// Almacenes y ubicaciones del tenant actual. No comprueba permisos: es para procesos de otros módulos, que ya los
+/// comprobaron. Los que no existen no vienen en la respuesta.
+/// </summary>
+public interface IOrganizationDirectory
+{
+    Task<IReadOnlyDictionary<Guid, WarehouseDto>> FindWarehousesAsync(
+        IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, LocationDto>> FindLocationsAsync(
+        IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken);
+}
+
+/// <summary>Almacén y lo que otros módulos necesitan de su sucursal y su empresa.</summary>
+/// <param name="Code">Único en la sucursal.</param>
+/// <param name="CompanyTaxId">Identificación fiscal de la empresa, si la tiene.</param>
+/// <param name="AllowsNegativeStock">Si se puede despachar más de lo que hay.</param>
+/// <param name="Today">Fecha de hoy en la zona horaria de la sucursal.</param>
+public sealed record WarehouseDto(
+    Guid Id,
+    string Code,
+    string Name,
+    Guid BranchId,
+    string BranchCode,
+    Guid CompanyId,
+    string? CompanyTaxId,
+    bool AllowsNegativeStock,
+    bool IsActive,
+    DateOnly Today);
+
+/// <summary>Lugar dentro de un almacén.</summary>
+/// <param name="Code">Único en el almacén.</param>
+public sealed record LocationDto(Guid Id, Guid WarehouseId, string Code, string Name, bool IsActive);

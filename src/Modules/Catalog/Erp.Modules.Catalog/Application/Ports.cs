@@ -1,4 +1,6 @@
+using System.Data.Common;
 using Erp.BuildingBlocks.Errors;
+using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain.Prices;
 using Erp.Modules.Catalog.Domain.Products;
 using Erp.Modules.Catalog.Domain.Units;
@@ -23,6 +25,9 @@ internal interface ICatalogStore
     /// <summary>En una transacción, de una en una por <paramref name="resource"/> dentro del tenant.</summary>
     Task<T> ExecuteExclusivelyAsync<T>(string resource, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken);
 
+    /// <summary>La que está en curso, para que otro módulo lea o escriba dentro de ella.</summary>
+    DbTransaction CurrentTransaction { get; }
+
     /// <summary>Espera el turno de otro recurso dentro de la transacción en curso.</summary>
     Task LockAsync(string resource, CancellationToken cancellationToken);
 }
@@ -32,12 +37,24 @@ internal interface IProductRepository : ICatalogStore
     /// <summary>Un producto o una variante del tenant actual.</summary>
     Task<Product?> FindAsync(Guid productId, CancellationToken cancellationToken);
 
+    /// <summary>Sin seguimiento: solo para leerlos.</summary>
+    Task<IReadOnlyList<Product>> ListAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
+    /// <summary>Cuáles de esos tienen variantes.</summary>
+    Task<IReadOnlyCollection<Guid>> ListWithVariantsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, StockTracking>> ReadStockTrackingAsync(
+        IReadOnlyCollection<Guid> productIds, DbTransaction transaction, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Product>> ListVariantsAsync(Guid parentId, CancellationToken cancellationToken);
 
     /// <summary>Unidades alternas, por código.</summary>
     /// <param name="productId">El producto principal.</param>
     /// <param name="cancellationToken">Cancelación.</param>
     Task<IReadOnlyList<ProductUnit>> ListUnitsAsync(Guid productId, CancellationToken cancellationToken);
+
+    /// <summary>Las de varios productos principales, sin seguimiento.</summary>
+    Task<IReadOnlyList<ProductUnit>> ListUnitsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ProductBarcode>> ListBarcodesAsync(Guid productId, CancellationToken cancellationToken);
 

@@ -33,6 +33,7 @@ public sealed class OrganizationModule : IModule
         services.AddSingleton<DocumentTypeCatalog>();
         services.AddScoped<NumberingSelector>();
         services.AddScoped<INumberingService, NumberingService>();
+        services.AddScoped<IOrganizationDirectory, OrganizationDirectory>();
         services.AddRuleDefinitions(Name, NumberingRules.Definition);
         AddOrganizationPermissions(services);
 

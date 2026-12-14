@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Catalog.Contracts.Products;
@@ -8,6 +9,9 @@ public interface ICatalogProductsApi
     /// <summary><c>null</c> si no existe.</summary>
     Task<ProductDto?> FindAsync(Guid productId, CancellationToken cancellationToken);
 
+    /// <summary>Varios a la vez. Los que no existen no vienen en la respuesta.</summary>
+    Task<IReadOnlyDictionary<Guid, ProductDto>> FindManyAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
     /// <summary>El producto y la unidad que identifica un código de barras; <c>null</c> si no es de ninguno.</summary>
     Task<BarcodeMatch?> FindByBarcodeAsync(string code, CancellationToken cancellationToken);
 
@@ -17,4 +21,16 @@ public interface ICatalogProductsApi
     /// no se ofrecen, para los documentos que las usaron.
     /// </summary>
     Task<Result<decimal>> ToBaseQuantityAsync(Guid productId, decimal quantity, string unit, CancellationToken cancellationToken);
+
+    /// <summary>Lo mismo que <see cref="ToBaseQuantityAsync"/> para las líneas de un documento.</summary>
+    /// <returns>Un resultado por cantidad, en el mismo orden.</returns>
+    Task<IReadOnlyList<Result<decimal>>> ToBaseQuantitiesAsync(
+        IReadOnlyList<ProductQuantity> quantities, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cómo se controlan las existencias de esos productos, leído con la transacción de quien llama: ve lo confirmado hasta ese
+    /// momento. Los que no existen no vienen en la respuesta.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, StockTracking>> ReadStockTrackingAsync(
+        IReadOnlyCollection<Guid> productIds, DbTransaction transaction, CancellationToken cancellationToken);
 }

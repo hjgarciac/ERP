@@ -1,7 +1,9 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Erp.BuildingBlocks.Pagination;
+using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Support;
@@ -212,6 +214,44 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
         (await ApiAsync((api, ct) => api.ToBaseQuantityAsync(soap.Id, 1, "kg", ct))).Error.Code.ShouldBe("catalog.product_uom.not_in_product");
         var dto = (await ApiAsync((api, ct) => api.FindAsync(cheese.Id, ct)))!;
         (dto.IsWeighable, dto.BaseUnit, dto.HasVariants, dto.IsActive).ShouldBe((true, "kg", false, true));
+    }
+
+    [Fact]
+    public async Task Other_modules_read_and_convert_several_products_at_once()
+    {
+        var shirt = await CreateProductAsync("CAM", "Camisa", tracksLots: true);
+        await SaveUnitAsync(shirt.Id, "dozen", null);
+        var red = await CreateVariantAsync(shirt.Id, "CAM-R", ("Color", "Rojo"));
+        var cheese = await CreateProductAsync("QUE2", "Queso", unit: "kg");
+        var missing = Guid.CreateVersion7();
+
+        var found = await ApiAsync((api, ct) => api.FindManyAsync([shirt.Id, red.Id, cheese.Id, missing], ct));
+        found.Keys.ShouldBe([shirt.Id, red.Id, cheese.Id], ignoreOrder: true);
+        (found[shirt.Id].HasVariants, found[red.Id].HasVariants, found[red.Id].TracksLots).ShouldBe((true, false, true));
+
+        var converted = await ApiAsync((api, ct) => api.ToBaseQuantitiesAsync(
+            [
+                new ProductQuantity(red.Id, 2, "dozen"), new ProductQuantity(missing, 1, "unit"),
+                new ProductQuantity(cheese.Id, 1.5m, "kg"), new ProductQuantity(cheese.Id, 1, "dozen"),
+            ],
+            ct));
+        converted[0].Value.ShouldBe(24, "Las unidades de una variante son las de su producto.");
+        converted[1].Error.Code.ShouldBe(ProductNotFound);
+        converted[2].Value.ShouldBe(1.5m);
+        converted[3].Error.Code.ShouldBe("catalog.product_uom.not_in_product");
+
+        var tracking = await _api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
+            _admin.TenantId,
+            async (services, ct) =>
+            {
+                await using var transaction = await services.GetRequiredService<ITenantConnectionFactory>().BeginTransactionAsync(ct);
+                return await services.GetRequiredService<ICatalogProductsApi>()
+                    .ReadStockTrackingAsync([shirt.Id, red.Id, missing], transaction.Transaction, ct);
+            },
+            Ct);
+        tracking.Count.ShouldBe(2);
+        tracking[shirt.Id].ShouldBe(found[shirt.Id].Tracking);
+        tracking[red.Id].ShouldBe(new StockTracking(true, false, false, false));
     }
 
     [Fact]
@@ -600,7 +640,8 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
     {
         public HashSet<Guid> Products { get; } = [];
 
-        public Task<bool> HasStockAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
+        public Task<bool> HasStockAsync(
+            IReadOnlyCollection<Guid> productIds, DbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(productIds.Any(Products.Contains));
     }
 }

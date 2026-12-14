@@ -1,11 +1,16 @@
+using System.Data.Common;
+using Dapper;
 using Erp.BuildingBlocks.Persistence;
+using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Catalog.Application;
+using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain.Prices;
 using Erp.Modules.Catalog.Domain.Products;
 using Erp.Modules.Catalog.Domain.Units;
 using Erp.SharedKernel.Domain;
 using Erp.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace Erp.Modules.Catalog.Infrastructure;
@@ -23,6 +28,9 @@ internal abstract class CatalogStore(CatalogDbContext db) : ICatalogStore
     };
 
     protected CatalogDbContext Db => db;
+
+    public DbTransaction CurrentTransaction => db.Database.CurrentTransaction?.GetDbTransaction()
+        ?? throw new InvalidOperationException("No hay una transacción en curso.");
 
     public void Add(object entity) => db.Add(entity);
 
@@ -69,16 +77,66 @@ internal abstract class CatalogStore(CatalogDbContext db) : ICatalogStore
         db.ExecuteInTenantTransactionAsync<IReadOnlyList<T>>(async ct => await query.ToListAsync(ct), cancellationToken);
 }
 
-internal sealed class ProductRepository(CatalogDbContext db) : CatalogStore(db), IProductRepository
+internal sealed class ProductRepository(CatalogDbContext db, ITenantContext tenant) : CatalogStore(db), IProductRepository
 {
+    private const string TrackingSql =
+        """
+        SELECT p.id, p.tracks_lots, p.tracks_serials, p.tracks_expiry,
+               EXISTS (SELECT 1 FROM catalog.products v WHERE v.tenant_id = p.tenant_id AND v.parent_id = p.id) AS has_variants
+          FROM catalog.products p
+         WHERE p.tenant_id = @Tenant AND p.id = ANY(@Ids)
+        """;
+
     public Task<Product?> FindAsync(Guid productId, CancellationToken cancellationToken) =>
         FirstOrDefaultAsync(Db.Products.Where(p => p.Id == productId), cancellationToken);
+
+    public Task<IReadOnlyList<Product>> ListAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    {
+        var ids = productIds.ToList();
+        return ToListAsync(Db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)), cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<Guid>> ListWithVariantsAsync(
+        IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    {
+        var ids = productIds.Select(id => (Guid?)id).ToList();
+        return (await ToListAsync(
+            Db.Products.Where(p => ids.Contains(p.ParentId)).Select(p => p.ParentId!.Value).Distinct(), cancellationToken)).ToHashSet();
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, StockTracking>> ReadStockTrackingAsync(
+        IReadOnlyCollection<Guid> productIds, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var connection = transaction.Connection ?? throw new InvalidOperationException("La transacción ya terminó.");
+        var parameters = new
+        {
+            Tenant = tenant.TenantId ?? throw new InvalidOperationException("No hay tenant en el contexto."),
+            Ids = productIds.Distinct().ToArray(),
+        };
+        var found = new Dictionary<Guid, StockTracking>();
+        await using var reader = await connection.ExecuteReaderAsync(
+            new CommandDefinition(TrackingSql, parameters, transaction, cancellationToken: cancellationToken));
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            found[reader.GetGuid(0)] = new StockTracking(
+                reader.GetBoolean(1), reader.GetBoolean(2), reader.GetBoolean(3), reader.GetBoolean(4));
+        }
+
+        return found;
+    }
 
     public Task<IReadOnlyList<Product>> ListVariantsAsync(Guid parentId, CancellationToken cancellationToken) =>
         ToListAsync(Db.Products.Where(p => p.ParentId == parentId).OrderBy(p => p.Id), cancellationToken);
 
     public Task<IReadOnlyList<ProductUnit>> ListUnitsAsync(Guid productId, CancellationToken cancellationToken) =>
         ToListAsync(Db.ProductUnits.Where(u => u.ProductId == productId).OrderBy(u => u.Unit), cancellationToken);
+
+    public Task<IReadOnlyList<ProductUnit>> ListUnitsAsync(
+        IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    {
+        var ids = productIds.ToList();
+        return ToListAsync(Db.ProductUnits.AsNoTracking().Where(u => ids.Contains(u.ProductId)), cancellationToken);
+    }
 
     public Task<IReadOnlyList<ProductBarcode>> ListBarcodesAsync(Guid productId, CancellationToken cancellationToken) =>
         ToListAsync(Db.Barcodes.Where(b => b.ProductId == productId).OrderBy(b => b.Code), cancellationToken);
