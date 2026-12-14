@@ -20,6 +20,7 @@ public sealed record OrganizationContextResponse(
 
 public sealed record ContextCompanyResponse(Guid Id, string LegalName, string BaseCurrency, bool IsActive);
 
+/// <summary>Sucursal que el usuario puede elegir.</summary>
 /// <param name="TimeZone">Nombre IANA: decide la fecha de los documentos de la sucursal.</param>
 public sealed record ContextBranchResponse(Guid Id, Guid CompanyId, string Code, string Name, string TimeZone, bool IsActive);
 
@@ -123,9 +124,11 @@ public sealed record LocationResponse(
         location.Id, location.WarehouseId, location.ParentId, location.Code, location.Name, location.IsActive, hasChildren, rowVersion);
 }
 
+/// <summary>Ubicación nueva.</summary>
 /// <param name="ParentId"><c>null</c> = directamente en el almacén.</param>
 public sealed record CreateLocationRequest(Guid? ParentId, string? Code, string? Name, bool? IsActive);
 
+/// <summary>Cómo queda una ubicación.</summary>
 /// <param name="ParentId">Cambiarla mueve la ubicación con todo lo que contiene.</param>
 public sealed record UpdateLocationRequest(Guid? ParentId, string? Code, string? Name, bool? IsActive, uint? RowVersion);
 

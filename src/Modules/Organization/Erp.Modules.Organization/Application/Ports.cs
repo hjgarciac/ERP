@@ -76,7 +76,9 @@ internal interface INumberingSeriesRepository
 /// <summary>Quién contiene a quién en el tenant actual.</summary>
 internal interface IScopeTreeSource
 {
+    /// <summary>Jerarquía completa del tenant.</summary>
     /// <param name="fresh"><c>true</c> = directamente de la base, p. ej. porque falta uno recién creado.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
     Task<ScopeTree> GetAsync(bool fresh, CancellationToken cancellationToken);
 
     /// <summary>Tras confirmar un alta.</summary>
