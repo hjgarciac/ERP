@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Erp.Modules.Organization.Infrastructure;
 
+/// <summary>Ubicación tal como se lista.</summary>
 /// <param name="HasChildren">Contiene otras ubicaciones.</param>
 internal sealed record LocationRecord(Location Location, bool HasChildren);
 
@@ -76,6 +77,7 @@ internal sealed record OrganizationContext(
 
 internal sealed class OrganizationContextReader(OrganizationDbContext db, IScopeTreeSource scopes)
 {
+    /// <summary>Lee la parte de la estructura que alcanzan esos permisos.</summary>
     /// <param name="grants">Permisos del usuario actual.</param>
     /// <param name="cancellationToken">Cancelación.</param>
     public async Task<OrganizationContext> ReadAsync(IReadOnlyCollection<PermissionGrant> grants, CancellationToken cancellationToken)

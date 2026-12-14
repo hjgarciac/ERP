@@ -155,8 +155,9 @@ internal sealed class NumberingSeriesRepository(OrganizationDbContext db, ITenan
                         $"""
                         SELECT id, ({now} AT TIME ZONE time_zone)::date AS today
                         FROM organization.branch
-                        WHERE tenant_id = {tenant.TenantId} AND id = ANY({branchIds.ToArray()})
+                        WHERE tenant_id = {tenant.TenantId}
                         """)
+                    .Where(b => branchIds.Contains(b.id))
                     .ToDictionaryAsync(b => b.id, b => b.today, ct);
             },
             cancellationToken);

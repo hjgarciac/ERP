@@ -8,6 +8,7 @@ public sealed partial record DocumentTypeDefinition
 {
     public const int CodeMaxLength = 60;
 
+    /// <summary>Declara el tipo; su código no cambia nunca.</summary>
     /// <param name="code"><c>modulo.tipo</c>; estable: lo guardan las series.</param>
     public DocumentTypeDefinition(string code)
     {
