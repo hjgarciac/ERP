@@ -833,6 +833,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetStockAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization/context": {
         parameters: {
             query?: never;
@@ -2099,6 +2131,11 @@ export interface components {
             nextCursor: null | string;
             hasMore?: boolean;
         };
+        CursorPageOfStockBalanceResponse: {
+            items: components["schemas"]["StockBalanceResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfTenantSummaryResponse: {
             items: components["schemas"]["TenantSummaryResponse"][];
             nextCursor: null | string;
@@ -3025,6 +3062,41 @@ export interface components {
             publishedVersion: null | number | string;
             cases: components["schemas"]["SimulationCaseResponse"][];
         };
+        StockAvailabilityResponse: {
+            /** Format: uuid */
+            productId: string;
+            warehouses: components["schemas"]["WarehouseStockResponse"][];
+        };
+        StockBalanceResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            sku: string;
+            productName: string;
+            unit: string;
+            /** Format: uuid */
+            warehouseId: string;
+            warehouseCode: string;
+            warehouseName: string;
+            branchCode: string;
+            /** Format: uuid */
+            locationId: null | string;
+            locationCode: null | string;
+            locationName: null | string;
+            lotNumber: null | string;
+            /** Format: date */
+            expiresOn: null | string;
+            isExpired: boolean;
+            /** Format: double */
+            onHand: number | string;
+            /** Format: double */
+            reserved: number | string;
+            /** Format: double */
+            available: number | string;
+            /** Format: double */
+            inTransit: number | string;
+        };
         TaxAttributeDefinitionResponse: {
             key: string;
             name: string;
@@ -3277,6 +3349,20 @@ export interface components {
             isActive: boolean;
             /** Format: uint32 */
             rowVersion: number | string;
+        };
+        WarehouseStockResponse: {
+            /** Format: uuid */
+            warehouseId: string;
+            warehouseCode: string;
+            warehouseName: string;
+            /** Format: double */
+            onHand: number | string;
+            /** Format: double */
+            reserved: number | string;
+            /** Format: double */
+            available: number | string;
+            /** Format: double */
+            inTransit: number | string;
         };
     };
     responses: never;
@@ -4900,6 +4986,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegregationRuleResponse"];
+                };
+            };
+        };
+    };
+    ListStock: {
+        parameters: {
+            query?: {
+                productId?: string;
+                warehouseId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfStockBalanceResponse"];
+                };
+            };
+        };
+    };
+    GetStockAvailability: {
+        parameters: {
+            query: {
+                productId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockAvailabilityResponse"];
                 };
             };
         };

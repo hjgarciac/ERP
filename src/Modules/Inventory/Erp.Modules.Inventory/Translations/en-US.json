@@ -1,2 +1,5 @@
 {
+  "menu.inventory.section": "Inventory",
+  "menu.inventory.stock": "Stock",
+  "menu.inventory.stock.keywords": "on hand,balances,available,warehouse,lots,expiry"
 }

@@ -1,7 +1,10 @@
+using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Inventory.Application;
 using Erp.Modules.Inventory.Contracts;
+using Erp.Modules.Inventory.Endpoints;
 using Erp.Modules.Inventory.Infrastructure;
 using Erp.Modules.Rules.Contracts;
 using Microsoft.AspNetCore.Routing;
@@ -15,6 +18,8 @@ public sealed class InventoryModule : IModule
 {
     public const string ModuleName = "inventory";
 
+    private const string Section = "inventory.section";
+
     public string Name => ModuleName;
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
@@ -26,7 +31,22 @@ public sealed class InventoryModule : IModule
         services.AddScoped<IStockReader, StockReader>();
         services.AddScoped<IInventoryApi, InventoryApi>();
         services.AddScoped<IProductStock, ProductStock>();
+        services.AddScoped<InventoryQueries>();
         services.AddRuleDefinitions(Name, NegativeStockRules.Definition);
+        services.AddPermissions(
+            Name,
+            new PermissionDefinition(InventoryPermissions.StockRead, "permissions." + InventoryPermissions.StockRead, ModuleName)
+            {
+                DefaultRoles = [DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant],
+            });
+        services.AddMenuItems(
+            Name,
+            typeof(InventoryModule).Assembly,
+            new MenuItemDefinition(Section, 200, "warehouse"),
+            new MenuItemDefinition("inventory.stock", 10, "boxes")
+            {
+                Parent = Section, Route = "/inventory/stock", Permission = InventoryPermissions.StockRead,
+            });
 
         var section = configuration.GetSection(InventoryOptions.SectionName);
         services.AddOptions<InventoryOptions>().Bind(section)
@@ -38,7 +58,5 @@ public sealed class InventoryModule : IModule
         }
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-    }
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapInventoryEndpoints();
 }

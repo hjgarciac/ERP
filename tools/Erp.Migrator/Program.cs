@@ -81,6 +81,10 @@ internal static class MigratorProgram
             await host.Services.GetRequiredService<DevelopmentTenantSeeder>().SeedAsync(cancellation.Token))
         {
             Console.WriteLine("Tenant de desarrollo y su administrador: listos.");
+            if (await host.Services.GetRequiredService<DevelopmentStockSeeder>().SeedAsync(cancellation.Token))
+            {
+                Console.WriteLine("Existencias de ejemplo: creadas.");
+            }
         }
 
         return 0;

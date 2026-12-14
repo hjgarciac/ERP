@@ -1,2 +1,5 @@
 {
+  "menu.inventory.section": "Inventario",
+  "menu.inventory.stock": "Existencias",
+  "menu.inventory.stock.keywords": "stock,saldos,disponible,bodega,almacén,lotes,vencimientos"
 }

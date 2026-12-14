@@ -69,9 +69,10 @@ public sealed class StockMovementTests(PostgresFixture fixture) : IAsyncLifetime
         StockPlace[] places = [_stock.A, new(_stock.Structure.WarehouseA, shelf.Id), _stock.B];
         await _stock.StockAsync([.. Enumerable.Range(1, 3).Select(n => Line(products[2], _stock.A, 1) with { LotNumber = $"L{n}" })]);
 
+        // Se pide sacar más de lo que entra: así siempre hay documentos rechazados, no solo con suerte.
         var step =
             from operation in Gen.Frequency(
-                (5, Gen.Constant(StockOperation.Receive)), (5, Gen.Constant(StockOperation.Issue)), (2, Gen.Constant(StockOperation.Transfer)))
+                (4, Gen.Constant(StockOperation.Receive)), (6, Gen.Constant(StockOperation.Issue)), (2, Gen.Constant(StockOperation.Transfer)))
             from lines in (
                 from product in Gen.Elements(products)
                 from origin in Gen.Elements(places)
@@ -117,7 +118,8 @@ public sealed class StockMovementTests(PostgresFixture fixture) : IAsyncLifetime
         // Los rechazados no dejaron ni un movimiento, aunque algunas de sus líneas sí alcanzaran.
         (await _stock.ScalarAsync<long>("SELECT count(DISTINCT source_id) FROM inventory.stock_movement WHERE source_type = 'testing.document'"))
             .ShouldBe(steps.Length - rejected);
-        rejected.ShouldBeInRange(Documents / 20, Documents * 2 / 3, "La muestra debe probar los dos casos.");
+        TestContext.Current.TestOutputHelper?.WriteLine($"Rechazados: {rejected}");
+        rejected.ShouldBeInRange(Documents / 20, Documents * 4 / 5, "La muestra debe probar los dos casos.");
     }
 
     [Fact]
