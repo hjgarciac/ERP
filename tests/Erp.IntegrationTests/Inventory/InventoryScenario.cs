@@ -15,7 +15,7 @@ using Npgsql;
 namespace Erp.IntegrationTests.Inventory;
 
 /// <summary>Un tenant con dos almacenes, para mover existencias como lo haría otro módulo: cada llamada en su propia transacción.</summary>
-internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, TestStructure structure, IServiceProvider services)
+internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, TestStructure structure)
 {
     public static readonly DateTimeOffset Tomorrow = DateTimeOffset.UtcNow.AddDays(1);
 
@@ -32,11 +32,10 @@ internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, 
     /// <summary>Fecha de hoy en las sucursales de prueba: Bogotá es siempre UTC-5.</summary>
     public DateOnly Today { get; } = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
 
-    public static async Task<InventoryScenario> CreateAsync(PostgresFixture fixture, Guid? tenant = null, IServiceProvider? services = null)
+    public static async Task<InventoryScenario> CreateAsync(PostgresFixture fixture, Guid? tenant = null)
     {
         var tenantId = tenant ?? await fixture.CreateTenantAsync(plan: "sme");
-        return new InventoryScenario(
-            fixture, tenantId, await OrganizationTestData.CreateStructureAsync(fixture.AppServices, tenantId), services ?? fixture.AppServices);
+        return new InventoryScenario(fixture, tenantId, await OrganizationTestData.CreateStructureAsync(fixture.AppServices, tenantId));
     }
 
     public async Task<Product> CreateProductAsync(
@@ -61,7 +60,7 @@ internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, 
     }
 
     public Task<T> InScopeAsync<T>(Func<IServiceProvider, CancellationToken, Task<T>> work) =>
-        services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(tenantId, work, Ct);
+        fixture.AppServices.GetRequiredService<TenantScopeFactory>().ExecuteAsync(tenantId, work, Ct);
 
     public Task<Result<IPreparedStock>> PrepareAsync(StockRequest request) =>
         InScopeAsync((scope, ct) => scope.GetRequiredService<IInventoryApi>().PrepareAsync(request, ct));
