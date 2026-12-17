@@ -31,6 +31,12 @@ public interface ICatalogProductsApi
         IReadOnlyList<ProductQuantity> quantities, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Componentes de un kit con lo que lleva cada kit, también en la unidad base del componente; vacío si no es un kit o no
+    /// tiene componentes. En el orden en que se agregaron.
+    /// </summary>
+    Task<IReadOnlyList<KitComponentDto>> GetKitComponentsAsync(Guid kitId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Cómo se controlan las existencias de esos productos, leído con la transacción de quien llama: ve lo confirmado hasta ese
     /// momento. Los que no existen no vienen en la respuesta.
     /// </summary>

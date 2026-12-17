@@ -55,3 +55,9 @@ public enum CostingMethod
     /// <summary>Primeras en entrar, primeras en salir. Aún no se puede elegir.</summary>
     Fifo = 2,
 }
+
+/// <summary>Lo que lleva cada unidad de un kit.</summary>
+/// <param name="Quantity">Por kit, en <paramref name="Unit"/>.</param>
+/// <param name="Unit">Una de las del componente.</param>
+/// <param name="BaseQuantity">Por kit, en la unidad base del componente.</param>
+public sealed record KitComponentDto(Guid ComponentId, decimal Quantity, string Unit, decimal BaseQuantity);

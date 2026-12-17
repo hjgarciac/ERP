@@ -67,6 +67,21 @@ internal sealed class CatalogProductsApi(IProductRepository repository) : ICatal
         ];
     }
 
+    public async Task<IReadOnlyList<KitComponentDto>> GetKitComponentsAsync(Guid kitId, CancellationToken cancellationToken)
+    {
+        var components = await repository.ListComponentsAsync(kitId, cancellationToken);
+        if (components.Count == 0)
+        {
+            return [];
+        }
+
+        var bases = await ToBaseQuantitiesAsync(
+            [.. components.Select(c => new ProductQuantity(c.ComponentId, c.Quantity, c.Unit))], cancellationToken);
+
+        // Lo guardado ya se validó al agregar el componente: su conversión no falla.
+        return [.. components.Select((c, i) => new KitComponentDto(c.ComponentId, c.Quantity, c.Unit, bases[i].Value))];
+    }
+
     public Task<IReadOnlyDictionary<Guid, StockTracking>> ReadStockTrackingAsync(
         IReadOnlyCollection<Guid> productIds, DbTransaction transaction, CancellationToken cancellationToken)
     {

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cartera (P23). Por ahora solo los Contracts: ventas pregunta el crédito del cliente por aquí. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>
