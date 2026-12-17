@@ -32,10 +32,10 @@
       <div><span class="label">{{ "documents.pdf.date" | t }}:</span> {{ document.date }}</div>
       <div><span class="label">{{ "documents.pdf.currency" | t }}:</span> {{ document.currency }}</div>
       {% if document.currency != document.base_currency %}
-      <div><span class="label">{{ "documents.pdf.exchange_rate" | t }}:</span> {{ document.exchange_rate }} {{ document.base_currency }}</div>
+      <div><span class="label">{{ "documents.pdf.exchange_rate" | t }}:</span> {{ document.exchange_rate | number }} {{ document.base_currency }}</div>
       {% endif %}
       {% if document.reference_currency %}
-      <div><span class="label">{{ "documents.pdf.reference_rate" | t }}:</span> {{ document.reference_rate }} {{ document.currency }}/{{ document.reference_currency }}</div>
+      <div><span class="label">{{ "documents.pdf.reference_rate" | t }}:</span> {{ document.reference_rate | number }} {{ document.currency }}/{{ document.reference_currency }}</div>
       {% endif %}
     </div>
   </div>
@@ -65,7 +65,7 @@
       <tr>
         <td>{{ line.number }}</td>
         <td>{{ line.description }}</td>
-        <td class="num">{{ line.quantity }}</td>
+        <td class="num">{{ line.quantity | number }}</td>
         <td>{{ line.unit }}</td>
         <td class="num">{{ line.unit_price | amount: document.decimals }}</td>
         <td class="num">{{ line.discount | amount: document.decimals }}</td>
@@ -84,20 +84,20 @@
     {% endif %}
     <tr><td>{{ "documents.pdf.net_total" | t }}</td><td class="num">{{ document.net_total | amount: document.decimals }}</td></tr>
     {% for tax in taxes %}{% unless tax.withholding %}
-    <tr><td>{{ tax.code }} {{ tax.rate }} %</td><td class="num">{{ tax.amount | amount: document.decimals }}</td></tr>
+    <tr><td>{{ tax.code }} {{ tax.rate | number }} %</td><td class="num">{{ tax.amount | amount: document.decimals }}</td></tr>
     {% endunless %}{% endfor %}
     {% if document.rounding_adjustment != 0 %}
     <tr><td>{{ "documents.rounding_adjustment" | t }}</td><td class="num">{{ document.rounding_adjustment | amount: document.decimals }}</td></tr>
     {% endif %}
     <tr class="grand"><td>{{ "documents.pdf.total" | t }}</td><td class="num">{{ document.total | amount: document.decimals }} {{ document.currency }}</td></tr>
     {% for tax in taxes %}{% if tax.withholding %}
-    <tr><td>{{ tax.code }} {{ tax.rate }} %</td><td class="num">-{{ tax.amount | amount: document.decimals }}</td></tr>
+    <tr><td>{{ tax.code }} {{ tax.rate | number }} %</td><td class="num">-{{ tax.amount | amount: document.decimals }}</td></tr>
     {% endif %}{% endfor %}
     {% if document.withholding_total != 0 %}
     <tr class="grand"><td>{{ "documents.pdf.payable_total" | t }}</td><td class="num">{{ document.payable_total | amount: document.decimals }}</td></tr>
     {% endif %}
     {% if document.reference_total %}
-    <tr><td>{{ "documents.pdf.reference_total" | t }}</td><td class="num">{{ document.reference_total }} {{ document.reference_currency }}</td></tr>
+    <tr><td>{{ "documents.pdf.reference_total" | t }}</td><td class="num">{{ document.reference_total | number }} {{ document.reference_currency }}</td></tr>
     {% endif %}
   </table>
 

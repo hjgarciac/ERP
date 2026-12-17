@@ -32,7 +32,7 @@ internal sealed class DocumentScenario : IAsyncDisposable
     private readonly PostgresFixture _fixture;
     private readonly ServiceProvider _services;
 
-    private DocumentScenario(PostgresFixture fixture, InventoryScenario stock, Guid seriesId)
+    private DocumentScenario(PostgresFixture fixture, InventoryScenario stock, Guid seriesId, Action<IServiceCollection>? configure)
     {
         _fixture = fixture;
         Stock = stock;
@@ -44,6 +44,7 @@ internal sealed class DocumentScenario : IAsyncDisposable
         var services = ErpServices.Application(configuration, fixture.DataProtection);
         services.RemoveAll<IIntegrationEventPublisher>();
         services.AddSingleton<IIntegrationEventPublisher>(Published);
+        configure?.Invoke(services);
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 
@@ -59,7 +60,7 @@ internal sealed class DocumentScenario : IAsyncDisposable
 
     public FailureSwitch Failures => _services.GetRequiredService<FailureSwitch>();
 
-    public static async Task<DocumentScenario> CreateAsync(PostgresFixture fixture)
+    public static async Task<DocumentScenario> CreateAsync(PostgresFixture fixture, Action<IServiceCollection>? configure = null)
     {
         var stock = await InventoryScenario.CreateAsync(fixture);
         var series = NumberingSeries.Create(
@@ -67,7 +68,7 @@ internal sealed class DocumentScenario : IAsyncDisposable
             stock.Structure.BranchA,
             new SeriesDetails(DocumentsTestModule.Invoice, "FT", Prefix, 1, null, null, stock.Today.AddDays(-30), null, false, null, null, true)).Value;
         await OrganizationTestData.SaveAsync(fixture.AppServices, stock.TenantId, series);
-        return new DocumentScenario(fixture, stock, series.Id);
+        return new DocumentScenario(fixture, stock, series.Id, configure);
     }
 
     public Task<T> InScopeAsync<T>(Func<IServiceProvider, CancellationToken, Task<T>> work, Guid? tenant = null) =>

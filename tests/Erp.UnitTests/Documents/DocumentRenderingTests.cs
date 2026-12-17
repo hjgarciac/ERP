@@ -29,6 +29,27 @@ public sealed class DocumentRenderingTests
     }
 
     [Fact]
+    public async Task Quantities_and_rates_use_the_language_separators_without_trailing_zeros()
+    {
+        var type = Type();
+        var document = Draft(type, Line(2.5m, 1000m));
+        document.ApplyCalculation(await CalculateAsync(document, type, Taxes(12.5m))).IsSuccess.ShouldBeTrue();
+        using var provider = new ServiceCollection().AddErpDocuments().BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var renderer = scope.ServiceProvider.GetRequiredService<DocumentHtmlRenderer>();
+
+        var spanish = await renderer.RenderAsync(Issued(document), "es-CO", 2, CancellationToken.None);
+        var english = await renderer.RenderAsync(document, "en-US", 2, CancellationToken.None);
+
+        spanish.ShouldContain(">2,5<");
+        spanish.ShouldContain("12,5 %");
+        spanish.ShouldContain("2.812,50");
+        english.ShouldContain(">2.5<");
+        english.ShouldContain("12.5 %");
+        english.ShouldContain("2,812.50");
+    }
+
+    [Fact]
     public async Task Pdf_is_generated_once_stored_under_the_tenant_and_attached_to_the_document()
     {
         var tenant = Guid.CreateVersion7();

@@ -24,14 +24,19 @@ HTML + Gotenberg:
 2. **Generación en Erp.Worker** al recibir `DocumentIssued` (`DocumentPdfHandler`), nunca en la transacción de emisión.
    Idempotente: si el documento ya tiene PDF no hace nada. Si falla, Wolverine reintenta.
 3. **Almacenamiento S3** con `AWSSDK.S3` (Apache-2.0): MinIO en local (`deploy/local/compose.yaml`, bucket creado por
-   `minio-init`), cualquier S3 compatible en la nube. Clave `tenants/{tenant}/{esquema}/{tipo}/{aaaa/mm}/{id}.pdf` para
+   `minio-init`), cualquier S3 compatible en la nube. MinIO dejó de publicar imágenes de contenedor (desde finales de 2025
+   distribuye la edición comunitaria solo como código fuente): local y pruebas usan la compilación de Chainguard
+   (`cgr.dev/chainguard/minio`) fijada por digest. El código solo habla S3, así que se puede cambiar por otro servidor
+   compatible sin tocarlo. Clave `tenants/{tenant}/{esquema}/{tipo}/{aaaa/mm}/{id}.pdf` para
    retención y permisos por prefijo. El documento guarda la clave y la fecha (columnas permitidas tras emitir).
 
 ## Consecuencias
 * Positivas: sin licencias comerciales; diseño en HTML/CSS; el contenedor de conversión escala aparte del worker.
 * Negativas: un servicio más que operar (Gotenberg, ~1 GB de imagen con Chromium); la conversión es una llamada HTTP.
-* Pendiente: prueba de extremo a extremo con Gotenberg y MinIO reales (las automáticas usan dobles); endpoint de descarga
+* Pendiente: endpoint de descarga
   con URL firmada.
 
 ## Confirmación
-`DocumentRenderingTests` (plantilla, traducciones, decimales; generación única, clave por tenant y marca en el documento).
+`DocumentRenderingTests` (plantilla, traducciones, separadores; generación única, clave por tenant y marca en el documento)
+y `DocumentPdfEndToEndTests`: emite un documento, el handler del worker lo convierte con Gotenberg real y lo guarda en MinIO
+real (contenedores con las mismas imágenes del compose); una segunda entrega del mensaje no genera otro archivo.

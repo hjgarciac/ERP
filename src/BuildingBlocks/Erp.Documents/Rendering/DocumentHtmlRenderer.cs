@@ -85,6 +85,8 @@ public sealed class DocumentHtmlRenderer(
                 var text = input.ToNumberValue(context).ToString("N" + places.ToString(CultureInfo.InvariantCulture), numbers);
                 return StringValue.Create(text);
             })
+            .AddFilter("number", (input, arguments, context) =>
+                StringValue.Create(input.ToNumberValue(context).ToString("#,##0.##########", numbers)))
             .Build();
         var context = new TemplateContext(model, options);
         return await template.RenderAsync(context, Encoder);
