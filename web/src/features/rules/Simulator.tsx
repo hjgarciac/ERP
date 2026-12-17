@@ -11,7 +11,7 @@ import {
   type SimulationCase,
 } from './api';
 import { conditionAt, readCondition, writeValue } from './condition';
-import { todayIn } from './today';
+import { todayIn } from '@/shared/i18n/today';
 import type { RuleText } from './useRuleText';
 import { ValueInput } from './ValueInput';
 import { useFormat } from '@/shared/i18n/useFormat';

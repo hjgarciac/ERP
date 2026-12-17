@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOrganizationOptions, useSaveSeries, type NumberingSeries } from './api';
-import { FormShell, TextField } from './FormShell';
+import { FormShell, TextField } from '@/shared/ui/form-dialog';
 import { BranchSelect } from './StructureForms';
 import { useOrgContext } from '@/shared/layout/org';
 import { ErrorState } from '@/shared/ui/ErrorState';

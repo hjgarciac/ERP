@@ -1,0 +1,12 @@
+{
+  "menu.parties.parties": "Terceros",
+  "menu.parties.parties.keywords": "clientes,proveedores,empleados,transportistas,vendedores,contactos",
+  "parties.id_types.tax_id": "Identificación tributaria",
+  "parties.id_types.national_id": "Documento nacional de identidad",
+  "parties.id_types.passport": "Pasaporte",
+  "parties.id_types.other": "Otro documento",
+  "parties.tax_attributes.sample.regime": "Ejemplo: régimen",
+  "parties.tax_attributes.sample.regime.options.general": "General",
+  "parties.tax_attributes.sample.regime.options.simplified": "Simplificado",
+  "parties.tax_attributes.sample.activity": "Ejemplo: actividad económica"
+}

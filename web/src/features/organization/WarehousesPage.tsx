@@ -2,7 +2,7 @@ import { MapPin, Pencil, Plus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchWarehouses, keys, permissions, type Warehouse } from './api';
-import { FormDialog } from './FormShell';
+import { FormDialog } from '@/shared/ui/form-dialog';
 import { Locations } from './Locations';
 import { BranchSelect, WarehouseForm } from './StructureForms';
 import { usePermissions } from '@/shared/auth/me';

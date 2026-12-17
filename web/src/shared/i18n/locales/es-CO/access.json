@@ -5,7 +5,8 @@
     "platform": "Plataforma",
     "rules": "Reglas",
     "currencies": "Monedas y tasas",
-    "organization": "Empresas y numeración"
+    "organization": "Empresas y numeración",
+    "parties": "Terceros"
   },
   "resources": {
     "catalog": {
@@ -36,6 +37,11 @@
       "warehouses": "Almacenes",
       "locations": "Ubicaciones",
       "numbering": "Numeración"
+    },
+    "parties": {
+      "parties": "Terceros",
+      "credit": "Crédito",
+      "tax_attributes": "Atributos fiscales"
     }
   },
   "actions": {
@@ -122,6 +128,18 @@
       "numbering": {
         "read": "Consultar las series de numeración",
         "manage": "Crear y editar series de numeración"
+      }
+    },
+    "parties": {
+      "parties": {
+        "read": "Consultar terceros",
+        "manage": "Crear y editar terceros, sus roles, contactos y direcciones"
+      },
+      "credit": {
+        "manage": "Cambiar el límite de crédito de los clientes"
+      },
+      "tax_attributes": {
+        "manage": "Registrar, cerrar y anular atributos fiscales"
       }
     }
   },

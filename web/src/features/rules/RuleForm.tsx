@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useChangeVersion, useUnitCodes, type Rule, type RuleDefinition, type RuleSetVersion } from './api';
 import { readRoot, writeRoot, writeValue } from './condition';
 import { ConditionEditor } from './ConditionEditor';
-import { todayIn } from './today';
+import { todayIn } from '@/shared/i18n/today';
 import type { RuleText } from './useRuleText';
 import { ValueInput } from './ValueInput';
 import type { ApiError } from '@/shared/api/problem';

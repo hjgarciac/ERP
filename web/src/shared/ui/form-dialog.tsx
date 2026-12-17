@@ -77,7 +77,9 @@ export function TextField({
   required?: boolean;
   disabled?: boolean;
   maxLength?: number;
-  type?: 'text' | 'date';
+  type?: 'text' | 'date' | 'number' | 'email';
+  min?: number;
+  step?: 'any';
   inputMode?: 'numeric';
 }) {
   return (

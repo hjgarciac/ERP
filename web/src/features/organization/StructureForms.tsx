@@ -13,7 +13,7 @@ import {
   type Location,
   type Warehouse,
 } from './api';
-import { FormShell, TextField } from './FormShell';
+import { FormShell, TextField } from '@/shared/ui/form-dialog';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { useOrgContext } from '@/shared/layout/org';
 import { ErrorState } from '@/shared/ui/ErrorState';

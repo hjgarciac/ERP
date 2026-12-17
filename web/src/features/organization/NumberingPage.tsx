@@ -2,7 +2,7 @@ import { Pencil, Plus, TriangleAlert } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchSeries, keys, permissions, useNumberingAlerts, type NumberingSeries } from './api';
-import { FormDialog } from './FormShell';
+import { FormDialog } from '@/shared/ui/form-dialog';
 import { SeriesForm } from './SeriesForm';
 import { BranchSelect } from './StructureForms';
 import { usePermissions } from '@/shared/auth/me';

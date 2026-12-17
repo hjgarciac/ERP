@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { permissions, useLocations, type Location, type Warehouse } from './api';
-import { FormDialog } from './FormShell';
+import { FormDialog } from '@/shared/ui/form-dialog';
 import { LocationForm } from './StructureForms';
 import { usePermissions } from '@/shared/auth/me';
 import { Button } from '@/shared/ui/button';

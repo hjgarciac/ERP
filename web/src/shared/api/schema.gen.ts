@@ -737,6 +737,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parties/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPartyOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListParties"];
+        put?: never;
+        post: operations["CreateParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetParty"];
+        put: operations["UpdateParty"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/roles/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SavePartyRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreatePartyContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/contacts/{contactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdatePartyContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreatePartyAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/addresses/{addressId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdatePartyAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/tax-attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListPartyTaxAttributes"];
+        put?: never;
+        post: operations["RegisterPartyTaxAttribute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parties/{partyId}/tax-attributes/{attributeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EndPartyTaxAttribute"];
+        post?: never;
+        delete: operations["VoidPartyTaxAttribute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/test-tenants": {
         parameters: {
             query?: never;
@@ -1421,6 +1581,21 @@ export interface components {
             name: null | string;
             isActive: null | boolean;
         };
+        CreatePartyRequest: {
+            /** Format: uuid */
+            companyId: null | string;
+            kind: null | string;
+            idType: null | string;
+            idNumber: null | string;
+            idCheckDigit: null | string;
+            firstName: null | string;
+            middleName: null | string;
+            lastName: null | string;
+            secondLastName: null | string;
+            legalName: null | string;
+            tradeName: null | string;
+            isActive: null | boolean;
+        };
         CreateRoleRequest: {
             name: null | string;
             description: null | string;
@@ -1511,6 +1686,11 @@ export interface components {
             nextCursor: null | string;
             hasMore?: boolean;
         };
+        CursorPageOfPartyListItemResponse: {
+            items: components["schemas"]["PartyListItemResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfRateDocument: {
             items: components["schemas"]["RateDocument"][];
             nextCursor: null | string;
@@ -1550,6 +1730,12 @@ export interface components {
             items: components["schemas"]["WarehouseResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
+        };
+        EndTaxAttributeRequest: {
+            /** Format: date */
+            validTo: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
         };
         EntitlementExceptionResponse: {
             /** Format: uuid */
@@ -1795,6 +1981,123 @@ export interface components {
             maximum: null | string;
             options: string[];
         };
+        PartyAddressResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            line: string;
+            countryCode: string;
+            municipalityCode: null | string;
+            municipalityName: null | string;
+            postalCode: null | string;
+            isPrimary: boolean;
+            isActive: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        PartyContactResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            position: null | string;
+            email: null | string;
+            phone: null | string;
+            isPrimary: boolean;
+            isActive: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        PartyDetailResponse: {
+            party: components["schemas"]["PartyResponse"];
+            roles: components["schemas"]["PartyRoleResponse"][];
+            contacts: components["schemas"]["PartyContactResponse"][];
+            addresses: components["schemas"]["PartyAddressResponse"][];
+        };
+        PartyIdTypeResponse: {
+            code: string;
+            name: string;
+            country: null | string;
+            kinds: string[];
+            hasCheckDigit: boolean;
+        };
+        PartyListItemResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: null | string;
+            kind: string;
+            idType: string;
+            idNumber: string;
+            idCheckDigit: null | string;
+            displayName: string;
+            tradeName: null | string;
+            isActive: boolean;
+            roles: string[];
+        };
+        PartyOptionsResponse: {
+            perCompany: boolean;
+            idTypes: components["schemas"]["PartyIdTypeResponse"][];
+            roles: string[];
+            currencies: string[];
+            priceLists: components["schemas"]["PriceListResponse"][];
+            taxAttributes: components["schemas"]["TaxAttributeDefinitionResponse"][];
+        };
+        PartyResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: null | string;
+            kind: string;
+            idType: string;
+            idNumber: string;
+            idCheckDigit: null | string;
+            firstName: null | string;
+            middleName: null | string;
+            lastName: null | string;
+            secondLastName: null | string;
+            legalName: null | string;
+            tradeName: null | string;
+            displayName: string;
+            isActive: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        PartyRoleResponse: {
+            role: string;
+            isActive: boolean;
+            /** Format: int32 */
+            paymentTermDays: null | number | string;
+            /** Format: uuid */
+            priceListId: null | string;
+            /** Format: double */
+            creditLimit: null | number | string;
+            creditCurrency: null | string;
+            /** Format: double */
+            creditUsed: null | number | string;
+            /** Format: double */
+            creditAvailable: null | number | string;
+            /** Format: uuid */
+            salespersonId: null | string;
+            salespersonName: null | string;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        PartyTaxAttributeResponse: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            value: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            isVoided: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        PartyTaxAttributesResponse: {
+            items: components["schemas"]["PartyTaxAttributeResponse"][];
+        };
         PermissionResponse: {
             name: string;
             module: string;
@@ -1824,6 +2127,11 @@ export interface components {
         };
         PredefinedRolesResponse: {
             items: components["schemas"]["RoleSummaryResponse"][];
+        };
+        PriceListResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -1878,6 +2186,14 @@ export interface components {
             valueTime: null | string;
             /** Format: double */
             rate: null | number | string;
+        };
+        RegisterTaxAttributeRequest: {
+            key: null | string;
+            value: null | string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
         };
         RenameRuleSetRequest: {
             name: null | string;
@@ -2041,6 +2357,41 @@ export interface components {
             /** Format: int32 */
             version: null | number | string;
         };
+        SavePartyAddressRequest: {
+            name: null | string;
+            line: null | string;
+            countryCode: null | string;
+            municipalityCode: null | string;
+            postalCode: null | string;
+            isPrimary: null | boolean;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        SavePartyContactRequest: {
+            name: null | string;
+            position: null | string;
+            email: null | string;
+            phone: null | string;
+            isPrimary: null | boolean;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        SavePartyRoleRequest: {
+            isActive: null | boolean;
+            /** Format: int32 */
+            paymentTermDays: null | number | string;
+            /** Format: uuid */
+            priceListId: null | string;
+            /** Format: double */
+            creditLimit: null | number | string;
+            creditCurrency: null | string;
+            /** Format: uuid */
+            salespersonId: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         SaveRateTypeRequest: {
             name: null | string;
             providerCode: null | string;
@@ -2125,6 +2476,15 @@ export interface components {
             publishedVersion: null | number | string;
             cases: components["schemas"]["SimulationCaseResponse"][];
         };
+        TaxAttributeDefinitionResponse: {
+            key: string;
+            name: string;
+            options: components["schemas"]["TaxAttributeOptionResponse"][];
+        };
+        TaxAttributeOptionResponse: {
+            value: string;
+            name: string;
+        };
         TenantAddOnResponse: {
             /** Format: uuid */
             id: string;
@@ -2193,6 +2553,21 @@ export interface components {
             parentId: null | string;
             code: null | string;
             name: null | string;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        UpdatePartyRequest: {
+            kind: null | string;
+            idType: null | string;
+            idNumber: null | string;
+            idCheckDigit: null | string;
+            firstName: null | string;
+            middleName: null | string;
+            lastName: null | string;
+            secondLastName: null | string;
+            legalName: null | string;
+            tradeName: null | string;
             isActive: null | boolean;
             /** Format: uint32 */
             rowVersion: null | number | string;
@@ -3696,6 +4071,356 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NumberingSeriesResponse"];
                 };
+            };
+        };
+    };
+    GetPartyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyOptionsResponse"];
+                };
+            };
+        };
+    };
+    ListParties: {
+        parameters: {
+            query?: {
+                search?: string;
+                role?: string;
+                isActive?: boolean;
+                companyId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfPartyListItemResponse"];
+                };
+            };
+        };
+    };
+    CreateParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePartyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyResponse"];
+                };
+            };
+        };
+    };
+    GetParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyDetailResponse"];
+                };
+            };
+        };
+    };
+    UpdateParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePartyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyResponse"];
+                };
+            };
+        };
+    };
+    SavePartyRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+                role: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartyRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyRoleResponse"];
+                };
+            };
+        };
+    };
+    CreatePartyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartyContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyContactResponse"];
+                };
+            };
+        };
+    };
+    UpdatePartyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartyContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyContactResponse"];
+                };
+            };
+        };
+    };
+    CreatePartyAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartyAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyAddressResponse"];
+                };
+            };
+        };
+    };
+    UpdatePartyAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+                addressId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePartyAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyAddressResponse"];
+                };
+            };
+        };
+    };
+    ListPartyTaxAttributes: {
+        parameters: {
+            query?: {
+                on?: string;
+            };
+            header?: never;
+            path: {
+                partyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyTaxAttributesResponse"];
+                };
+            };
+        };
+    };
+    RegisterPartyTaxAttribute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterTaxAttributeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyTaxAttributeResponse"];
+                };
+            };
+        };
+    };
+    EndPartyTaxAttribute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+                attributeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndTaxAttributeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyTaxAttributeResponse"];
+                };
+            };
+        };
+    };
+    VoidPartyTaxAttribute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partyId: string;
+                attributeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

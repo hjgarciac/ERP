@@ -1,0 +1,47 @@
+using Erp.SharedKernel.Results;
+
+namespace Erp.Modules.Parties.Contracts;
+
+public enum PartyKind
+{
+    /// <summary>Persona natural.</summary>
+    Person = 1,
+
+    /// <summary>Persona jurídica.</summary>
+    Organization = 2,
+}
+
+/// <summary>Tipo de identificación. Su código es único en la instalación: él solo dice qué validador le corresponde.</summary>
+/// <param name="Code">Estable: lo guardan los terceros. En minúsculas (a-z, 0-9, _).</param>
+public sealed record PartyIdType(string Code)
+{
+    /// <summary>Quién puede tenerlo.</summary>
+    public IReadOnlyList<PartyKind> Kinds { get; init; } = [PartyKind.Person, PartyKind.Organization];
+
+    public bool HasCheckDigit { get; init; }
+
+    /// <summary>Clave del nombre visible, que quien declara el tipo aporta con <c>AddTranslations</c>.</summary>
+    public string NameKey => "parties.id_types." + Code;
+}
+
+/// <summary>Identificación de un tercero.</summary>
+/// <param name="CheckDigit">Dígito de verificación, donde exista.</param>
+public sealed record PartyIdentification(string Type, string Number, string? CheckDigit);
+
+/// <summary>
+/// Tipos de identificación de un país y sus reglas. Cada paquete de localización registra el suyo en DI con este tipo
+/// (<c>services.AddSingleton&lt;IPartyIdValidator, ...&gt;()</c>), además del genérico que trae el módulo.
+/// </summary>
+public interface IPartyIdValidator
+{
+    /// <summary>País de sus tipos (ISO 3166-1, dos letras); <c>null</c> = cualquiera.</summary>
+    string? Country { get; }
+
+    IReadOnlyList<PartyIdType> Types { get; }
+
+    /// <summary>
+    /// Devuelve la identificación en su forma canónica (la que se guarda y con la que se buscan duplicados), con el dígito de
+    /// verificación si el país lo calcula. Solo recibe tipos suyos.
+    /// </summary>
+    Result<PartyIdentification> Validate(PartyIdentification identification);
+}

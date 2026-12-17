@@ -1,0 +1,54 @@
+namespace Erp.Modules.Parties.Contracts;
+
+/// <summary>Terceros del tenant actual. No comprueba permisos: es para procesos de otros módulos, que ya los comprobaron.</summary>
+public interface IPartiesApi
+{
+    /// <summary><c>null</c> si no existe.</summary>
+    Task<PartySummary?> FindAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>Los atributos fiscales que regían en esa fecha, uno por clave como mucho.</summary>
+    /// <param name="partyId">Tercero.</param>
+    /// <param name="date">Fecha del documento, en la zona horaria de la sucursal.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    Task<IReadOnlyList<PartyTaxAttributeValue>> GetTaxAttributesAsync(Guid partyId, DateOnly date, CancellationToken cancellationToken);
+
+    /// <summary><c>null</c> si no es un cliente activo o no tiene límite definido.</summary>
+    Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken);
+}
+
+/// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>
+/// <param name="CompanyId">Empresa a la que pertenece; <c>null</c> = común a todas.</param>
+/// <param name="Roles">Los que tiene activos (<see cref="PartyRoles"/>).</param>
+public sealed record PartySummary(
+    Guid Id,
+    Guid? CompanyId,
+    PartyKind Kind,
+    PartyIdentification Identification,
+    string DisplayName,
+    bool IsActive,
+    IReadOnlyList<string> Roles);
+
+/// <summary>Atributo fiscal de un tercero durante unas fechas.</summary>
+/// <param name="Id">Identifica el valor exacto: el documento lo guarda. Un valor nunca cambia; se cierra y se registra otro.</param>
+/// <param name="ValidTo">Último día; <c>null</c> = sin fin.</param>
+public sealed record PartyTaxAttributeValue(Guid Id, string Key, string Value, DateOnly ValidFrom, DateOnly? ValidTo);
+
+/// <summary>Crédito de un cliente. <see cref="Available"/> es negativo si debe más que el límite.</summary>
+public sealed record PartyCredit(decimal Limit, string Currency, decimal Used)
+{
+    public decimal Available => Limit - Used;
+}
+
+/// <summary>Papeles que puede tener un tercero, varios a la vez.</summary>
+public static class PartyRoles
+{
+    public const string Customer = "customer";
+    public const string Supplier = "supplier";
+    public const string Employee = "employee";
+    public const string Carrier = "carrier";
+
+    /// <summary>Se puede asignar como vendedor de un cliente.</summary>
+    public const string Salesperson = "salesperson";
+
+    public static IReadOnlyList<string> All { get; } = [Customer, Supplier, Employee, Carrier, Salesperson];
+}

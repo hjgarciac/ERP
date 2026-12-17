@@ -14,3 +14,5 @@ Reglas configurables (impuestos, aprobaciones, límites) desde cualquier módulo
 Convertir importes entre monedas y registrar tasas: [Currencies](Currencies/README.md).
 
 Numerar documentos y conocer la empresa, sucursal o almacén: [Organization](Organization/README.md).
+
+Clientes, proveedores y demás terceros, con sus atributos fiscales a una fecha: [Parties](Parties/README.md).

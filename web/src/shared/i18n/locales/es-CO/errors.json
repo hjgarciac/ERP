@@ -270,5 +270,46 @@
       "in_use": "La serie ya numeró documentos: solo se puede cambiar hasta cuándo sirve, sus avisos y su estado.",
       "range_overlap": "Otra serie de la empresa usa números de ese rango con el mismo prefijo y tipo de documento."
     }
+  },
+  "parties": {
+    "party": {
+      "not_found": "El tercero no existe.",
+      "company_required": "Elige la empresa del tercero: cada empresa lleva los suyos.",
+      "company_not_allowed": "Los terceros son comunes a todas las empresas: no se elige una.",
+      "company_not_found": "La empresa no existe.",
+      "name_required": "Escribe el nombre y el apellido, o la razón social.",
+      "text_too_long": "Un texto supera la longitud máxima."
+    },
+    "identification": {
+      "type_invalid": "Ese tipo de identificación no existe o no corresponde a ese tipo de persona.",
+      "number_invalid": "El número de identificación no es válido.",
+      "check_digit_invalid": "El dígito de verificación no es válido.",
+      "taken": "Ya hay un tercero con ese tipo y número de identificación."
+    },
+    "role": {
+      "unknown": "Ese rol no existe.",
+      "data_not_allowed": "Ese rol no admite alguno de los datos indicados.",
+      "payment_term_invalid": "El plazo de pago debe estar entre 0 y 3650 días.",
+      "credit_limit_invalid": "El límite de crédito necesita un importe desde 0, con hasta 4 decimales, y su moneda.",
+      "currency_not_enabled": "La moneda del límite de crédito no está habilitada.",
+      "price_list_not_found": "La lista de precios no existe.",
+      "salesperson_invalid": "Elige como vendedor un tercero activo que tenga ese rol."
+    },
+    "contact": {
+      "not_found": "El contacto no existe.",
+      "name_required": "Escribe el nombre del contacto."
+    },
+    "address": {
+      "not_found": "La dirección no existe.",
+      "incomplete": "La dirección necesita nombre, dirección y país.",
+      "municipality_invalid": "Ese código de municipio no existe en el país."
+    },
+    "tax_attribute": {
+      "not_found": "El atributo fiscal no existe.",
+      "key_unknown": "Ningún paquete de localización define ese atributo fiscal.",
+      "value_invalid": "El valor no es válido para ese atributo fiscal.",
+      "validity_invalid": "La vigencia no puede terminar antes de empezar.",
+      "validity_overlap": "Ya hay un valor de ese atributo en parte de esas fechas. Cambia su fin o anúlalo primero."
+    }
   }
 }

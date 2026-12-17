@@ -1,0 +1,12 @@
+{
+  "menu.parties.parties": "Parties",
+  "menu.parties.parties.keywords": "customers,suppliers,vendors,employees,carriers,salespeople,contacts",
+  "parties.id_types.tax_id": "Tax ID",
+  "parties.id_types.national_id": "National ID",
+  "parties.id_types.passport": "Passport",
+  "parties.id_types.other": "Other document",
+  "parties.tax_attributes.sample.regime": "Sample: regime",
+  "parties.tax_attributes.sample.regime.options.general": "General",
+  "parties.tax_attributes.sample.regime.options.simplified": "Simplified",
+  "parties.tax_attributes.sample.activity": "Sample: business activity"
+}

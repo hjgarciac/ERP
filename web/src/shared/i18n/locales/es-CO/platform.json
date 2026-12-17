@@ -193,6 +193,16 @@
         "alert_percentage": "Aviso de consumo (%)",
         "alert_percentage_help": "Se avisa al superar este porcentaje de lo incluido en el plan. Nunca bloquea."
       }
+    },
+    "parties": {
+      "identification": {
+        "uniqueness": "Terceros compartidos entre empresas",
+        "uniqueness_help": "Decide dónde no se puede repetir una identificación. Cambiarlo no toca los terceros que ya existen.",
+        "uniqueness_options": {
+          "tenant": "Comunes a todas las empresas",
+          "company": "Cada empresa lleva los suyos"
+        }
+      }
     }
   }
 }
