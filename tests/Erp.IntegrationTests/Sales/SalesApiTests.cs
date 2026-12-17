@@ -1,0 +1,409 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Idempotency;
+using Erp.BuildingBlocks.Pagination;
+using Erp.IntegrationTests.Identity;
+using Erp.IntegrationTests.Inventory;
+using Erp.IntegrationTests.Organization;
+using Erp.IntegrationTests.Support;
+using Erp.Modules.Catalog.Domain.Products;
+using Erp.Modules.Identity.Endpoints;
+using Erp.Modules.Inventory.Contracts;
+using Erp.Modules.Organization.Domain;
+using Erp.Modules.Sales;
+using Erp.Modules.Sales.Contracts;
+using Erp.Modules.Sales.Endpoints;
+using Microsoft.Extensions.DependencyInjection;
+using static Erp.IntegrationTests.Inventory.InventoryScenario;
+
+namespace Erp.IntegrationTests.Sales;
+
+/// <summary>Cotizaciones, pedidos y facturas con Erp.Api, inventario, catálogo, terceros y monedas reales sobre PostgreSQL.</summary>
+public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
+{
+    private const string Route = SalesEndpoints.RoutePrefix;
+
+    private IdentityApiFactory _api = null!;
+    private TestUser _admin = null!;
+    private HttpClient _client = null!;
+    private InventoryScenario _stock = null!;
+    private Guid _customer;
+    private Guid _priceList;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _api = new IdentityApiFactory(fixture);
+        _admin = await IdentityTestData.CreateUserAsync(fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true);
+        _client = _api.ClientFor(_admin);
+        _stock = await CreateAsync(fixture, _admin.TenantId);
+        await AccessTestData.SynchronizeAsync(_api.Services);
+        foreach (var (type, code) in new[] { (SalesDocumentTypes.Quote, "COT"), (SalesDocumentTypes.Order, "PED"), (SalesDocumentTypes.Invoice, "FAC") })
+        {
+            var series = NumberingSeries.Create(
+                _stock.Structure.Company,
+                _stock.Structure.BranchA,
+                new SeriesDetails(type, code, code + "-", 1, null, null, _stock.Today.AddDays(-30), null, false, null, null, true)).Value;
+            await OrganizationTestData.SaveAsync(fixture.AppServices, _stock.TenantId, series);
+        }
+
+        foreach (var currency in new[] { "COP", "USD" })
+        {
+            await IdOfAsync("PUT", $"/api/v1/currencies/{currency}", new { rounding = "half_up", isActive = true }, idProperty: null);
+        }
+
+        _priceList = await IdOfAsync("POST", "/api/v1/catalog/price-lists", new { name = "General", currency = "COP", pricesIncludeTax = false, isDefault = true, isActive = true });
+        _customer = await CustomerAsync("900100", creditLimit: null);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _client.Dispose();
+        await _api.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_partially_invoiced_order_leaves_the_right_pending_balance_and_consumes_its_reservation()
+    {
+        var product = await ProductAsync("PEDIDO", price: "1000", stock: 20);
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders", Draft(Line(product, "10"), issue: true));
+        order.Header.Status.ShouldBe("issued");
+        (await AvailabilityAsync(product)).ShouldBe((20m, 10m), "El pedido confirmado aparta lo pedido.");
+
+        var orderLine = order.Lines.Single();
+        var first = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new
+        {
+            orderId = order.Header.Id, lines = new[] { new { orderLineId = orderLine.Id, quantity = "4" } }, issue = true,
+        });
+        (first.Header.Status, first.Lines.Single().Quantity, first.Lines.Single().SourceLineId, first.Header.Total).ShouldBe(("issued", 4m, orderLine.Id, 4000m));
+
+        var pending = (await GetAsync<IReadOnlyList<PendingLineResponse>>($"{Route}/orders/{order.Header.Id}/pending")).Single();
+        (pending.Ordered, pending.Invoiced, pending.Pending).ShouldBe((10m, 4m, 6m));
+        (await AvailabilityAsync(product)).ShouldBe((16m, 6m), "Lo facturado sale de lo reservado por el pedido.");
+
+        (await CodeAsync("POST", $"{Route}/invoices/from-order", HttpStatusCode.BadRequest, new
+        {
+            orderId = order.Header.Id, lines = new[] { new { orderLineId = orderLine.Id, quantity = "7" } },
+        })).ShouldBe("sales.source_line_invalid", "No se factura más de lo pendiente.");
+
+        var rest = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new { orderId = order.Header.Id, issue = true });
+        (rest.Lines.Single().Quantity, rest.Header.Total).ShouldBe((6m, 6000m));
+        (await GetAsync<SalesDocumentResponse>($"{Route}/orders/{order.Header.Id}")).Pending!.Single().Pending.ShouldBe(0m);
+        (await AvailabilityAsync(product)).ShouldBe((10m, 0m));
+        (await CodeAsync("POST", $"{Route}/invoices/from-order", HttpStatusCode.Conflict, new { orderId = order.Header.Id }))
+            .ShouldBe("sales.nothing_pending");
+    }
+
+    [Fact]
+    public async Task Cancelling_an_order_releases_what_it_reserved()
+    {
+        var product = await ProductAsync("CANCELA", price: "500", stock: 5);
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders", Draft(Line(product, "3"), issue: true));
+        (await AvailabilityAsync(product)).ShouldBe((5m, 3m));
+
+        var cancelled = await OkAsync<SalesDocumentResponse>(
+            "POST", $"{Route}/orders/{order.Header.Id}/cancel", new { reason = "El cliente desistió", rowVersion = order.Header.RowVersion });
+
+        cancelled.Header.Status.ShouldBe("cancelled");
+        (await AvailabilityAsync(product)).ShouldBe((5m, 0m));
+        (await CodeAsync("POST", $"{Route}/invoices/from-order", HttpStatusCode.BadRequest, new { orderId = order.Header.Id }))
+            .ShouldBe("sales.source_invalid", "Un pedido cancelado ya no se factura.");
+    }
+
+    [Fact]
+    public async Task A_valid_quote_becomes_an_order_with_the_same_prices_and_terms()
+    {
+        var product = await ProductAsync("COTIZA", price: "2500", stock: 10);
+        var quote = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/quotes", Draft(
+            Line(product, "2", discountPercent: "5"), issue: true, payment: new { kind = "installments", creditDays = 0, installmentCount = 3, intervalDays = 30 }));
+        quote.ValidUntil.ShouldBe(_stock.Today.AddDays(15), "Vigencia por defecto del parámetro.");
+
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders/from-quote", new { quoteId = quote.Header.Id, issue = true });
+
+        (order.Header.Total, order.PaymentKind, order.InstallmentCount, order.Lines.Single().DiscountPercent).ShouldBe((quote.Header.Total, "installments", 3, 5m));
+        order.Installments.Select(i => i.Amount).Sum().ShouldBe(order.Header.PayableTotal, "Las cuotas suman lo que se cobra.");
+        order.Installments.Select(i => i.DueDate).ShouldBe([_stock.Today, _stock.Today.AddDays(30), _stock.Today.AddDays(60)]);
+        (await CodeAsync("POST", $"{Route}/orders/from-quote", HttpStatusCode.Conflict, new { quoteId = quote.Header.Id }))
+            .ShouldBe("sales.nothing_pending", "La cotización ya se convirtió toda.");
+    }
+
+    [Fact]
+    public async Task A_discount_above_the_role_limit_needs_an_approval_from_someone_else()
+    {
+        var product = await ProductAsync("DESCUENTO", price: "10000", stock: 10);
+        var role = await AccessTestData.CreateRoleAsync(
+            _client, "Vendedor con tope", [SalesPermissions.InvoiceRead, SalesPermissions.InvoiceCreate],
+            new RoleLimitDto(StandardLimits.MaxDiscountPercent, 10m, null));
+        var sellerUser = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
+        await AccessTestData.AssignAsync(_client, sellerUser.Id, role.Id, "branch", _stock.Structure.BranchA);
+        using var seller = _api.ClientFor(sellerUser);
+
+        var within = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1", discountPercent: "10"), issue: true), seller);
+        within.Header.Status.ShouldBe("issued", "Dentro de su límite no necesita a nadie.");
+
+        // 8 % en la línea y 5 % global: 12,6 % efectivo, por encima del 10 % del rol.
+        var draft = await OkAsync<SalesDocumentResponse>(
+            "POST", $"{Route}/invoices", Draft(Line(product, "1", discountPercent: "8"), globalDiscount: "5"), seller);
+        draft.Header.Total.ShouldBe(8740m);
+        var refused = await ProblemAsync("POST", $"{Route}/invoices/{draft.Header.Id}/issue", HttpStatusCode.Conflict, new { }, seller);
+        refused.GetProperty("code").GetString().ShouldBe("sales.discount.approval_required");
+        refused.GetProperty("args").GetProperty("required").GetDecimal().ShouldBe(12.6m);
+
+        var approval = await OkAsync<ApprovalResponse>("POST", $"{Route}/invoices/{draft.Header.Id}/approvals", new { kind = "discount", note = "Cliente frecuente" }, seller);
+        (approval.Status, approval.RequestedValue).ShouldBe(("pending", 12.6m));
+        (await CodeAsync("POST", $"{Route}/discount-approvals/{approval.Id}/approve", HttpStatusCode.Forbidden, new { }, seller))
+            .ShouldBe("auth.permission_denied", "Quien vende no aprueba su propio descuento.");
+        (await GetAsync<CursorPage<ApprovalResponse>>($"{Route}/discount-approvals?status=pending")).Items.Select(a => a.Id).ShouldContain(approval.Id);
+
+        var approved = await OkAsync<ApprovalResponse>("POST", $"{Route}/discount-approvals/{approval.Id}/approve", new { rowVersion = approval.RowVersion });
+        (approved.Status, approved.DecidedBy).ShouldBe(("approved", _admin.Subject));
+
+        var issued = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/{draft.Header.Id}/issue", new { }, seller);
+        (issued.Header.Status, issued.Header.Total).ShouldBe(("issued", 8740m));
+    }
+
+    [Fact]
+    public async Task A_credit_sale_over_the_customer_limit_is_blocked()
+    {
+        var product = await ProductAsync("CUPO", price: "60000", stock: 10);
+        var customer = await CustomerAsync("900200", creditLimit: "100000");
+        var credit = new { kind = "credit", creditDays = 30 };
+
+        var refused = await ProblemAsync("POST", $"{Route}/invoices", HttpStatusCode.Conflict, Draft(Line(product, "2"), issue: true, payment: credit, customer: customer));
+        refused.GetProperty("code").GetString().ShouldBe("sales.credit.exceeded");
+        refused.GetProperty("args").GetProperty("available").GetDecimal().ShouldBe(100000m);
+
+        var fits = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1"), issue: true, payment: credit, customer: customer));
+        (fits.Header.Status, fits.Installments.Single().DueDate).ShouldBe(("issued", _stock.Today.AddDays(30)));
+        var cash = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "2"), issue: true, customer: customer));
+        cash.Header.Status.ShouldBe("issued", "De contado no consume cupo.");
+    }
+
+    [Fact]
+    public async Task A_bimonetary_invoice_keeps_the_rate_fixed_on_issue_and_both_totals()
+    {
+        var product = await ProductAsync("DOLAR", price: null, stock: 10);
+        var dollars = await IdOfAsync("POST", "/api/v1/catalog/price-lists", new { name = "Dólares", currency = "USD", pricesIncludeTax = false, isDefault = true, isActive = true });
+        await IdOfAsync("POST", "/api/v1/catalog/prices", new { priceListId = dollars, productId = product.Id, unit = "unit", price = "12.5", validFrom = "2026-01-01" });
+        await RateAsync("4000", "00:00:00");
+
+        var draft = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "2"), referenceCurrency: "USD"));
+        (draft.Header.Currency, draft.Header.ReferenceCurrency, draft.Header.ReferenceRate, draft.Header.ReferenceRateFixed).ShouldBe(("COP", "USD", 4000m, false));
+        (draft.Lines.Single().ReferenceUnitPrice, draft.Lines.Single().UnitPrice, draft.Header.Total, draft.Header.ReferenceTotal).ShouldBe((12.5m, 50000m, 100000m, 25m));
+
+        // La tasa cambia antes de emitir: se fija la del momento de la emisión.
+        await RateAsync("4100", "00:00:01");
+        var issued = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/{draft.Header.Id}/issue", new { });
+
+        (issued.Header.ReferenceRate, issued.Header.ReferenceRateFixed).ShouldBe((4100m, true));
+        (issued.Lines.Single().UnitPrice, issued.Header.Total, issued.Header.ReferenceTotal).ShouldBe((51250m, 102500m, 25m));
+        var stored = await _stock.ScalarAsync<decimal>(
+            "SELECT reference_total FROM sales.document WHERE id = @Id AND reference_rate = 4100 AND total = 102500", new { draft.Header.Id });
+        stored.ShouldBe(25m, "Los dos totales y la tasa quedan guardados.");
+    }
+
+    [Fact]
+    public async Task A_double_submit_with_the_same_idempotency_key_issues_one_invoice()
+    {
+        var product = await ProductAsync("DOBLE", price: "1500", stock: 10);
+        var body = Draft(Line(product, "3"), issue: true);
+
+        using var first = await SendWithKeyAsync("factura-1", body);
+        using var second = await SendWithKeyAsync("factura-1", body);
+
+        first.StatusCode.ShouldBe(HttpStatusCode.Created, await first.Content.ReadAsStringAsync(Ct));
+        second.StatusCode.ShouldBe(HttpStatusCode.Created);
+        second.Headers.Contains(IdempotencyEndpointExtensions.ReplayedHeaderName).ShouldBeTrue();
+        var (one, two) = ((await first.Content.ReadFromJsonAsync<SalesDocumentResponse>(Ct))!, (await second.Content.ReadFromJsonAsync<SalesDocumentResponse>(Ct))!);
+        (two.Header.Id, two.Header.Number).ShouldBe((one.Header.Id, one.Header.Number));
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices")).Items.Count(i => i.Total == 4500m).ShouldBe(1);
+        (await AvailabilityAsync(product)).ShouldBe((7m, 0m), "Las existencias salen una sola vez.");
+    }
+
+    [Fact]
+    public async Task The_quick_invoice_lookup_finds_by_barcode_or_name_with_price_and_stock()
+    {
+        var product = await ProductAsync("LECTOR", price: "3300", stock: 4);
+        await _stock.InScopeAsync(async (scope, ct) =>
+        {
+            var db = scope.GetRequiredService<Erp.Modules.Catalog.Infrastructure.CatalogDbContext>();
+            db.Add(ProductBarcode.Create(product.Id, "7701234567890", "unit").Value);
+            return await db.SaveChangesAsync(ct);
+        });
+        var lookup = $"{Route}/products/lookup?branchId={_stock.Structure.BranchA}&warehouseId={_stock.A.WarehouseId}&q=";
+
+        var scanned = (await GetAsync<IReadOnlyList<ProductLookupResponse>>(lookup + "7701234567890")).Single();
+        (scanned.ProductId, scanned.ByBarcode, scanned.UnitPrice, scanned.Available).ShouldBe((product.Id, true, 3300m, 4m));
+        (await GetAsync<IReadOnlyList<ProductLookupResponse>>(lookup + "producto lector")).Select(p => p.ProductId).ShouldBe([product.Id]);
+    }
+
+    [Fact]
+    public async Task Without_permission_nothing_can_be_read_or_written()
+    {
+        using var member = _api.ClientFor(await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId));
+        using var anonymous = _api.CreateClient();
+        var id = Guid.NewGuid();
+        var reads = new List<string> { $"{Route}/orders/{id}/pending", $"{Route}/discount-approvals", $"{Route}/credit-approvals", $"{Route}/products/lookup?q=x&branchId={id}" };
+        var writes = new List<(string Method, string Route)>
+        {
+            ("POST", $"{Route}/orders/from-quote"), ("POST", $"{Route}/orders/{id}/cancel"), ("POST", $"{Route}/invoices/from-order"),
+            ("POST", $"{Route}/discount-approvals/{id}/approve"), ("POST", $"{Route}/discount-approvals/{id}/reject"),
+            ("POST", $"{Route}/credit-approvals/{id}/approve"), ("POST", $"{Route}/credit-approvals/{id}/reject"),
+        };
+        foreach (var kind in new[] { "quotes", "orders", "invoices" })
+        {
+            reads.AddRange([$"{Route}/{kind}", $"{Route}/{kind}/{id}"]);
+            writes.AddRange([
+                ("POST", $"{Route}/{kind}"), ("POST", $"{Route}/{kind}/calculate"), ("PUT", $"{Route}/{kind}/{id}"),
+                ("POST", $"{Route}/{kind}/{id}/issue"), ("DELETE", $"{Route}/{kind}/{id}"), ("POST", $"{Route}/{kind}/{id}/approvals"),
+            ]);
+        }
+
+        foreach (var route in reads)
+        {
+            await AccessTestData.ShouldFailAsync(await member.GetAsync(route, Ct), HttpStatusCode.Forbidden, "auth.permission_denied");
+            (await anonymous.GetAsync(route, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        foreach (var (method, route) in writes)
+        {
+            await AccessTestData.ShouldFailAsync(await AccessTestData.SendAsync(member, method, route, new { }), HttpStatusCode.Forbidden, "auth.permission_denied");
+            (await AccessTestData.SendAsync(anonymous, method, route, new { })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+    }
+
+    [Fact]
+    public async Task A_seller_of_another_branch_does_not_see_nor_sell_in_this_one()
+    {
+        var product = await ProductAsync("SUCURSAL", price: "100", stock: 5);
+        var invoice = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1")));
+        var role = await AccessTestData.CreateRoleAsync(_client, "Vendedor B", [SalesPermissions.InvoiceRead, SalesPermissions.InvoiceCreate]);
+        var otherUser = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
+        await AccessTestData.AssignAsync(_client, otherUser.Id, role.Id, "branch", _stock.Structure.BranchB);
+        using var other = _api.ClientFor(otherUser);
+
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices", other)).Items.ShouldBeEmpty();
+        (await CodeAsync("GET", $"{Route}/invoices/{invoice.Header.Id}", HttpStatusCode.NotFound, null, other)).ShouldBe("sales.document.not_found");
+        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.Forbidden, Draft(Line(product, "1")), other)).ShouldBe("auth.scope_denied");
+    }
+
+    [Fact]
+    public async Task Another_tenant_sees_and_touches_nothing()
+    {
+        var product = await ProductAsync("AJENO", price: "100", stock: 5);
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders", Draft(Line(product, "1"), issue: true));
+        var invoice = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1")));
+        using var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
+            fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true));
+
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/orders", intruder)).Items.ShouldBeEmpty();
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices", intruder)).Items.ShouldBeEmpty();
+        foreach (var (method, route, body) in new (string, string, object?)[]
+        {
+            ("GET", $"{Route}/orders/{order.Header.Id}", null),
+            ("GET", $"{Route}/orders/{order.Header.Id}/pending", null),
+            ("POST", $"{Route}/orders/{order.Header.Id}/cancel", new { reason = "x" }),
+            ("POST", $"{Route}/invoices/from-order", new { orderId = order.Header.Id }),
+            ("POST", $"{Route}/invoices/{invoice.Header.Id}/issue", new { }),
+            ("DELETE", $"{Route}/invoices/{invoice.Header.Id}", null),
+            ("POST", $"{Route}/invoices/{invoice.Header.Id}/approvals", new { kind = "discount" }),
+        })
+        {
+            (await CodeAsync(method, route, HttpStatusCode.NotFound, body, intruder)).ShouldBe("sales.document.not_found", route);
+        }
+
+        (await GetAsync<SalesDocumentResponse>($"{Route}/invoices/{invoice.Header.Id}")).Header.Status.ShouldBe("draft");
+        (await AvailabilityAsync(product)).ShouldBe((5m, 1m));
+    }
+
+    private object Draft(
+        object line, bool issue = false, object? payment = null, string? globalDiscount = null, string? referenceCurrency = null, Guid? customer = null) =>
+        new
+        {
+            branchId = _stock.Structure.BranchA,
+            partyId = customer ?? _customer,
+            warehouseId = _stock.A.WarehouseId,
+            payment = payment ?? new { kind = "cash" },
+            lines = new[] { line },
+            globalDiscountPercent = globalDiscount ?? "0",
+            referenceCurrency,
+            issue,
+        };
+
+    private static object Line(Product product, string quantity, string discountPercent = "0") =>
+        new { productId = product.Id, quantity, discountPercent };
+
+    private async Task<Product> ProductAsync(string sku, string? price, decimal stock)
+    {
+        var product = await _stock.CreateProductAsync(sku);
+        if (price is not null)
+        {
+            await IdOfAsync("POST", "/api/v1/catalog/prices", new { priceListId = _priceList, productId = product.Id, unit = "unit", price, validFrom = "2026-01-01" });
+        }
+
+        (await _stock.MoveAsync(Receive(InventoryScenario.Line(product, _stock.A, stock)))).IsSuccess.ShouldBeTrue();
+        return product;
+    }
+
+    private async Task<Guid> CustomerAsync(string number, string? creditLimit)
+    {
+        var id = await IdOfAsync("POST", "/api/v1/parties", new { kind = "organization", idType = "tax_id", idNumber = number, legalName = "Cliente " + number, isActive = true });
+        await IdOfAsync("PUT", $"/api/v1/parties/{id}/roles/customer", new { isActive = true, paymentTermDays = 30, creditLimit, creditCurrency = creditLimit is null ? null : "COP" }, idProperty: null);
+        return id;
+    }
+
+    private Task<Guid> RateAsync(string rate, string time) => IdOfAsync("POST", "/api/v1/currencies/rates", new
+    {
+        from = "USD", to = "COP", rateType = "official", valueDate = _stock.Today.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), valueTime = time, rate,
+    });
+
+    private async Task<(decimal OnHand, decimal Reserved)> AvailabilityAsync(Product product)
+    {
+        var rows = await _stock.InScopeAsync((scope, ct) => scope.GetRequiredService<IInventoryApi>().GetAvailabilityAsync([product.Id], ct));
+        var row = rows.Single(r => r.WarehouseId == _stock.A.WarehouseId);
+        return (row.OnHand, row.Reserved);
+    }
+
+    private async Task<HttpResponseMessage> SendWithKeyAsync(string key, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Route}/invoices") { Content = JsonContent.Create(body) };
+        request.Headers.Add(IdempotencyEndpointExtensions.HeaderName, key);
+        return await _client.SendAsync(request, Ct);
+    }
+
+    private async Task<Guid> IdOfAsync(string method, string route, object body, string? idProperty = "id")
+    {
+        using var response = await AccessTestData.SendAsync(_client, method, route, body);
+        var text = await response.Content.ReadAsStringAsync(Ct);
+        response.IsSuccessStatusCode.ShouldBeTrue(text);
+        return idProperty is null ? Guid.Empty : JsonDocument.Parse(text).RootElement.GetProperty(idProperty).GetGuid();
+    }
+
+    private async Task<T> GetAsync<T>(string route, HttpClient? client = null)
+    {
+        using var response = await (client ?? _client).GetAsync(route, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
+    }
+
+    private async Task<T> OkAsync<T>(string method, string route, object? body, HttpClient? client = null)
+    {
+        using var response = await AccessTestData.SendAsync(client ?? _client, method, route, body);
+        response.IsSuccessStatusCode.ShouldBeTrue(await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
+    }
+
+    private async Task<JsonElement> ProblemAsync(string method, string route, HttpStatusCode status, object? body, HttpClient? client = null)
+    {
+        using var response = await AccessTestData.SendAsync(client ?? _client, method, route, body);
+        var text = await response.Content.ReadAsStringAsync(Ct);
+        response.StatusCode.ShouldBe(status, text);
+        return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    private async Task<string> CodeAsync(string method, string route, HttpStatusCode status, object? body, HttpClient? client = null) =>
+        (await ProblemAsync(method, route, status, body, client)).GetProperty("code").GetString()!;
+}

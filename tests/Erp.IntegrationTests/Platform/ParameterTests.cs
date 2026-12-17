@@ -71,7 +71,7 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
         await SetAsync(MaxLines, "0250");
 
         var atBranch = await ListAsync($"?companyId={Company}&branchId={BranchA}");
-        atBranch.Select(p => p.Key).ShouldBe([MaxLines]);
+        atBranch.Select(p => p.Key).ShouldBe([MaxLines, "sales.bimonetary.reference_currency", "sales.orders.reservation_days", "sales.quotes.validity_days"]);
         (atBranch[0].Value, atBranch[0].Source, atBranch[0].ValueId).ShouldBe(("250", "tenant", null));
         (await ListAsync()).Select(p => (p.Module, p.Key, p.Source)).ShouldBe(
         [
@@ -83,6 +83,12 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
             ("platform", PlatformParameters.UsageAlertPercentage.Key, null),
             ("purchasing", PurchasingTestModule.ApprovalRequired.Key, null),
             ("purchasing", MaxLines, "tenant"),
+            ("sales", "sales.bimonetary.rate_fixing", null),
+            ("sales", "sales.bimonetary.reference_currency", null),
+            ("sales", "sales.credit.on_exceeded", null),
+            ("sales", "sales.kits.price_allocation", null),
+            ("sales", "sales.orders.reservation_days", null),
+            ("sales", "sales.quotes.validity_days", null),
         ]);
     }
 
