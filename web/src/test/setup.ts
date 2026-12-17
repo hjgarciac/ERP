@@ -29,6 +29,7 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 globalThis.ResizeObserver ??= class {
+  constructor(readonly callback: ResizeObserverCallback) {}
   observe() {}
   unobserve() {}
   disconnect() {}

@@ -1,0 +1,131 @@
+{
+  "settings": {
+    "title": "Monedas",
+    "description": "Monedas que usa tu organización y cómo se redondea cada una.",
+    "enable": "Habilitar moneda",
+    "edit": "Editar {{code}}",
+    "currency": "Moneda",
+    "choose": "Elige una moneda",
+    "decimals": "Decimales",
+    "decimalsHelp": "Puedes usar menos de los oficiales si ya nadie maneja centavos.",
+    "rounding": "Redondeo",
+    "roundingHelp": "Qué hacer cuando sobran decimales.",
+    "status": "Estado",
+    "active": "Habilitada",
+    "inactive": "Deshabilitada",
+    "activeField": "Habilitada",
+    "activeHelp": "Al deshabilitarla no se podrá elegir. Lo ya registrado no cambia.",
+    "actions": "Acciones",
+    "empty": "Aún no has habilitado ninguna moneda.",
+    "formDescription": "Se aplica a los cálculos nuevos.",
+    "saved": "Moneda {{code}} guardada."
+  },
+  "roundings": {
+    "half_up": "Comercial (0,5 sube)",
+    "half_even": "Bancario (0,5 al par)",
+    "down": "Truncar"
+  },
+  "types": {
+    "title": "Tipos de tasa",
+    "description": "Cada tipo lleva sus propias tasas. Puedes cargarlas a mano o dejar que las traiga una fuente automática.",
+    "new": "Nuevo tipo",
+    "edit": "Editar {{name}}",
+    "name": "Nombre",
+    "code": "Código",
+    "codeHelp": "No se puede cambiar después. Minúsculas, números y guion bajo; por ejemplo, contrato_2026.",
+    "provider": "Fuente",
+    "providerHelp": "Una tasa que registres o corrijas a mano nunca la reemplaza la fuente.",
+    "manual": "Carga manual",
+    "automatic": "Automática: {{provider}}",
+    "formDescription": "Elige de dónde salen sus tasas.",
+    "saved": "Tipo de tasa guardado.",
+    "standard": {
+      "official": "Oficial",
+      "commercial": "Comercial",
+      "internal": "Interna"
+    }
+  },
+  "providers": {
+    "simulated": "Simulada (solo pruebas)"
+  },
+  "rates": {
+    "title": "Tasas de cambio",
+    "description": "Cada tasa rige desde su fecha y hora hasta la siguiente.",
+    "filters": "Filtros de tasas",
+    "new": "Registrar tasa",
+    "newDescription": "Se usará en lo que se calcule desde esa fecha y hora.",
+    "from": "De",
+    "to": "A",
+    "type": "Tipo de tasa",
+    "date": "Fecha",
+    "time": "Hora",
+    "timeHelp": "Hora local de la sucursal desde la que rige.",
+    "dateFrom": "Desde",
+    "dateTo": "Hasta",
+    "moment": "Vigente desde",
+    "rate": "Tasa",
+    "rateHelp": "Cuántos {{to}} vale 1 {{from}}. Hasta 10 decimales.",
+    "source": "Origen",
+    "manual": "Manual: {{name}}",
+    "reason": "Motivo",
+    "saved": "Tasa registrada.",
+    "exportFileName": "tasas",
+    "needCurrencies": "Habilita al menos dos monedas para registrar tasas entre ellas."
+  },
+  "chart": {
+    "summary_one": "Gráfico de {{label}}: una tasa, del {{from}}. Es {{last}}.",
+    "summary_other": "Gráfico de {{label}}: {{count}} tasas del {{from}} al {{to}}. La última es {{last}}. Usa las flechas para recorrerlas.",
+    "empty": "No hay tasas con estos filtros.",
+    "partial": "El gráfico muestra las 200 tasas más recientes. Acorta el periodo para ver las anteriores."
+  },
+  "correct": {
+    "title": "Corregir tasa",
+    "open": "Corregir la tasa del {{date}}",
+    "description": "{{pair}} del {{date}}: ahora es {{rate}}. Los documentos ya emitidos no cambian.",
+    "rate": "Tasa correcta",
+    "submit": "Corregir",
+    "done": "Tasa corregida."
+  },
+  "annul": {
+    "title": "Anular tasa",
+    "open": "Anular la tasa del {{date}}",
+    "description": "{{pair}} del {{date}}: {{rate}}. Dejará de usarse; regirá la anterior. Los documentos ya emitidos no cambian.",
+    "submit": "Anular",
+    "done": "Tasa anulada."
+  },
+  "history": {
+    "title": "Historial de la tasa",
+    "open": "Ver el historial de la tasa del {{date}}",
+    "description": "{{pair}} del {{date}}.",
+    "automatic": "{{provider}}, {{date}}",
+    "manual": "{{name}}, {{date}}",
+    "unknownUser": "un usuario que ya no está",
+    "reason": "Motivo: {{reason}}",
+    "noDocuments": "Ningún documento emitido la ha usado.",
+    "documents": "Documentos emitidos con esta tasa:"
+  },
+  "status": {
+    "current": "Vigente",
+    "replaced": "Reemplazada",
+    "void": "Anulada"
+  },
+  "import": {
+    "title": "Importar tasas",
+    "open": "Importar CSV",
+    "description": "El archivo se comprueba antes. Si una línea tiene un error, no se guarda ninguna.",
+    "example": "from;to;type;date;time;rate\nUSD;COP;official;2026-03-02;;4000,1234\nUSD;COP;official;2026-03-02;14:00;4010,5",
+    "separator": "Separador decimal",
+    "separatorHelp": "El que usa el archivo. No pongas separador de miles.",
+    "comma": "Coma (4000,12)",
+    "point": "Punto (4000.12)",
+    "file": "Archivo CSV",
+    "checking": "Comprobando…",
+    "ready": "Tasas nuevas: {{created}}. Ya registradas: {{unchanged}}.",
+    "failed_one": "Hay {{count}} error. Corrígelo y vuelve a elegir el archivo.",
+    "failed_other": "Hay {{count}} errores. Corrígelos y vuelve a elegir el archivo.",
+    "line": "Línea {{line}}: {{message}}",
+    "submit": "Importar",
+    "done_one": "{{count}} tasa importada.",
+    "done_other": "{{count}} tasas importadas."
+  }
+}

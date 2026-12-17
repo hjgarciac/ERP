@@ -58,6 +58,7 @@ public sealed class PlatformModule : IModule
         services.AddScoped<ITenantShardResolver>(sp => sp.GetRequiredService<CatalogTenantShardResolver>());
         services.AddScoped<ITenantResolutionCache>(sp => sp.GetRequiredService<CatalogTenantShardResolver>());
         services.AddScoped<ITenantDatabaseDirectory, TenantDatabaseDirectory>();
+        services.AddScoped<IActiveTenants, ActiveTenants>();
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IPlatformTenantsApi, PlatformTenantsApi>();

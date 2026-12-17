@@ -7,6 +7,7 @@ import { CallbackPage } from '@/features/auth/CallbackPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
+import { permissions as currenciesPermissions } from '@/features/currencies/api';
 import { permissions as rulesPermissions } from '@/features/rules/api';
 import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
@@ -143,6 +144,18 @@ const ruleSetRoute = createRoute({
   beforeLoad: requireAccess({ permission: rulesPermissions.read }),
   component: lazyRouteComponent(() => import('@/features/rules/RuleSetPage'), 'RuleSetPage'),
 });
+const currenciesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/currencies',
+  beforeLoad: requireAccess({ permission: currenciesPermissions.settingsRead }),
+  component: lazyRouteComponent(() => import('@/features/currencies/CurrenciesPage'), 'CurrenciesPage'),
+});
+const exchangeRatesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/exchange-rates',
+  beforeLoad: requireAccess({ permission: currenciesPermissions.ratesRead }),
+  component: lazyRouteComponent(() => import('@/features/currencies/ExchangeRatesPage'), 'ExchangeRatesPage'),
+});
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
@@ -207,6 +220,8 @@ export const routeTree = rootRoute.addChildren([
     ruleSetsRoute,
     valueUnitsRoute,
     ruleSetRoute,
+    currenciesRoute,
+    exchangeRatesRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,

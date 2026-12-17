@@ -3,7 +3,8 @@
     "catalog": "Catalog",
     "identity": "Users and security",
     "platform": "Platform",
-    "rules": "Rules"
+    "rules": "Rules",
+    "currencies": "Currencies and rates"
   },
   "resources": {
     "catalog": {
@@ -22,6 +23,10 @@
     },
     "rules": {
       "sets": "Rule sets"
+    },
+    "currencies": {
+      "settings": "Currencies and rate types",
+      "rates": "Exchange rates"
     }
   },
   "actions": {
@@ -77,6 +82,16 @@
         "read": "View and simulate rules",
         "manage": "Create and edit rule drafts",
         "publish": "Publish rules"
+      }
+    },
+    "currencies": {
+      "settings": {
+        "read": "View currencies",
+        "manage": "Enable currencies and set up rate types"
+      },
+      "rates": {
+        "read": "View rates and convert",
+        "manage": "Enter, import, correct and void rates"
       }
     }
   },

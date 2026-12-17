@@ -1,0 +1,131 @@
+{
+  "settings": {
+    "title": "Currencies",
+    "description": "Currencies your organization uses and how each one is rounded.",
+    "enable": "Enable currency",
+    "edit": "Edit {{code}}",
+    "currency": "Currency",
+    "choose": "Choose a currency",
+    "decimals": "Decimals",
+    "decimalsHelp": "You can use fewer than the official ones if nobody uses cents anymore.",
+    "rounding": "Rounding",
+    "roundingHelp": "What to do with the extra decimals.",
+    "status": "Status",
+    "active": "Enabled",
+    "inactive": "Disabled",
+    "activeField": "Enabled",
+    "activeHelp": "Once disabled it cannot be chosen. Existing records do not change.",
+    "actions": "Actions",
+    "empty": "You have not enabled any currency yet.",
+    "formDescription": "Applies to new calculations.",
+    "saved": "Currency {{code}} saved."
+  },
+  "roundings": {
+    "half_up": "Commercial (0.5 rounds up)",
+    "half_even": "Banker’s (0.5 to even)",
+    "down": "Truncate"
+  },
+  "types": {
+    "title": "Rate types",
+    "description": "Each type has its own rates. Enter them by hand or let an automatic source bring them.",
+    "new": "New type",
+    "edit": "Edit {{name}}",
+    "name": "Name",
+    "code": "Code",
+    "codeHelp": "It cannot be changed later. Lowercase letters, numbers and underscore; for example, contract_2026.",
+    "provider": "Source",
+    "providerHelp": "The source never replaces a rate you entered or corrected by hand.",
+    "manual": "Manual entry",
+    "automatic": "Automatic: {{provider}}",
+    "formDescription": "Choose where its rates come from.",
+    "saved": "Rate type saved.",
+    "standard": {
+      "official": "Official",
+      "commercial": "Commercial",
+      "internal": "Internal"
+    }
+  },
+  "providers": {
+    "simulated": "Simulated (testing only)"
+  },
+  "rates": {
+    "title": "Exchange rates",
+    "description": "Each rate applies from its date and time until the next one.",
+    "filters": "Rate filters",
+    "new": "Enter rate",
+    "newDescription": "It will be used for anything calculated from that date and time.",
+    "from": "From",
+    "to": "To",
+    "type": "Rate type",
+    "date": "Date",
+    "time": "Time",
+    "timeHelp": "Branch local time from which it applies.",
+    "dateFrom": "Since",
+    "dateTo": "Until",
+    "moment": "Applies from",
+    "rate": "Rate",
+    "rateHelp": "How many {{to}} 1 {{from}} is worth. Up to 10 decimals.",
+    "source": "Origin",
+    "manual": "Manual: {{name}}",
+    "reason": "Reason",
+    "saved": "Rate saved.",
+    "exportFileName": "rates",
+    "needCurrencies": "Enable at least two currencies to enter rates between them."
+  },
+  "chart": {
+    "summary_one": "Chart of {{label}}: one rate, of {{from}}. It is {{last}}.",
+    "summary_other": "Chart of {{label}}: {{count}} rates from {{from}} to {{to}}. The latest is {{last}}. Use the arrow keys to go through them.",
+    "empty": "There are no rates with these filters.",
+    "partial": "The chart shows the latest 200 rates. Shorten the period to see earlier ones."
+  },
+  "correct": {
+    "title": "Correct rate",
+    "open": "Correct the rate of {{date}}",
+    "description": "{{pair}} of {{date}}: it is now {{rate}}. Documents already issued do not change.",
+    "rate": "Correct rate",
+    "submit": "Correct",
+    "done": "Rate corrected."
+  },
+  "annul": {
+    "title": "Void rate",
+    "open": "Void the rate of {{date}}",
+    "description": "{{pair}} of {{date}}: {{rate}}. It will no longer be used; the previous one will apply. Documents already issued do not change.",
+    "submit": "Void",
+    "done": "Rate voided."
+  },
+  "history": {
+    "title": "Rate history",
+    "open": "See the history of the rate of {{date}}",
+    "description": "{{pair}} of {{date}}.",
+    "automatic": "{{provider}}, {{date}}",
+    "manual": "{{name}}, {{date}}",
+    "unknownUser": "a user who is no longer here",
+    "reason": "Reason: {{reason}}",
+    "noDocuments": "No issued document has used it.",
+    "documents": "Documents issued with this rate:"
+  },
+  "status": {
+    "current": "In force",
+    "replaced": "Replaced",
+    "void": "Voided"
+  },
+  "import": {
+    "title": "Import rates",
+    "open": "Import CSV",
+    "description": "The file is checked first. If any line has an error, nothing is saved.",
+    "example": "from,to,type,date,time,rate\nUSD,COP,official,2026-03-02,,4000.1234\nUSD,COP,official,2026-03-02,14:00,4010.5",
+    "separator": "Decimal separator",
+    "separatorHelp": "The one the file uses. Do not use a thousands separator.",
+    "comma": "Comma (4000,12)",
+    "point": "Point (4000.12)",
+    "file": "CSV file",
+    "checking": "Checking…",
+    "ready": "New rates: {{created}}. Already registered: {{unchanged}}.",
+    "failed_one": "There is {{count}} error. Fix it and choose the file again.",
+    "failed_other": "There are {{count}} errors. Fix them and choose the file again.",
+    "line": "Line {{line}}: {{message}}",
+    "submit": "Import",
+    "done_one": "{{count}} rate imported.",
+    "done_other": "{{count}} rates imported."
+  }
+}

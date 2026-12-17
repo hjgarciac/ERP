@@ -149,6 +149,8 @@ quien habla con Keycloak; los correos se ven en Mailpit (http://localhost:8025).
 | `Identity:EventImport:Enabled`, `:IntervalSeconds` | `Identity__EventImport__Enabled`, ... | Copia de eventos de Keycloak; solo en Erp.Worker, cada 15 s |
 | `Identity:UserCacheSeconds` | `Identity__UserCacheSeconds` | Lo máximo que la Api tarda en notar un bloqueo; 10 s |
 | `Rules:SampleDefinition` | `Rules__SampleDefinition` | Tipo de reglas de ejemplo para probar la pantalla; `true` solo en Development |
+| `Currencies:SimulatedProvider` | `Currencies__SimulatedProvider` | Fuente de tasas con valores inventados; `true` solo en Development (Api y Worker) |
+| `Currencies:RateFeed:Enabled`, `:IntervalMinutes` | `Currencies__RateFeed__Enabled`, ... | Carga automática de tasas; solo en Erp.Worker, cada 60 min |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
 | `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |
 

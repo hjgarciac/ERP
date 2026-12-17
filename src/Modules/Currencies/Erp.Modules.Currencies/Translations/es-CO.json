@@ -1,0 +1,6 @@
+{
+  "menu.currencies.settings": "Monedas",
+  "menu.currencies.settings.keywords": "divisas,redondeo,decimales,tipos de tasa",
+  "menu.currencies.rates": "Tasas de cambio",
+  "menu.currencies.rates.keywords": "cotización,divisas,tipo de cambio,importar tasas"
+}

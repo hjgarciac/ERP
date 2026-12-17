@@ -56,6 +56,8 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("identity.roles", "platform.administration", "Roles"),
             ("identity.security", "platform.administration", "Seguridad"),
             ("rules.sets", "platform.administration", "Reglas"),
+            ("currencies.settings", "platform.administration", "Monedas"),
+            // El plan básico tiene una sola moneda: sin tasas.
             ("platform.parameters", "platform.administration", "Parámetros"),
             ("platform.menu", "platform.administration", "Menú"),
             ("platform.account", null, "Mi cuenta"),
