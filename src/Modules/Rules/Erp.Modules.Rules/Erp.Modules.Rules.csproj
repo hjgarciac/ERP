@@ -9,6 +9,8 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
+    <!-- Puerto del motor de documentos: evaluación de las reglas de impuestos. -->
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Documents\Erp.Documents.csproj" />
     <ProjectReference Include="..\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
     <!-- Nombre de quien publicó cada versión. -->
     <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />
