@@ -31,3 +31,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0021](0021-importacion-exportacion.md) | Importación y exportación de archivos | Aceptado |
 | [0022](0022-documentos-comerciales.md) | Base común de documentos comerciales | Propuesto |
 | [0023](0023-pdf-de-documentos.md) | PDF de documentos con plantillas HTML, Gotenberg y S3 | Propuesto |
+| [0024](0024-ventas.md) | Ventas sobre el motor de documentos | Propuesto |
