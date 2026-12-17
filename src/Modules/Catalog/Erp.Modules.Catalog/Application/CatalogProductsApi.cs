@@ -11,6 +11,9 @@ internal sealed class CatalogProductsApi(IProductRepository repository) : ICatal
     public async Task<ProductDto?> FindAsync(Guid productId, CancellationToken cancellationToken) =>
         (await FindManyAsync([productId], cancellationToken)).GetValueOrDefault(productId);
 
+    public Task<IReadOnlyDictionary<string, Guid>> FindIdsBySkuAsync(IReadOnlyCollection<string> skus, CancellationToken cancellationToken) =>
+        repository.FindIdsBySkuAsync(skus, cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, ProductDto>> FindManyAsync(
         IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
     {

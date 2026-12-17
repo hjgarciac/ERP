@@ -13,6 +13,9 @@ public interface ICatalogProductsApi
     Task<IReadOnlyDictionary<Guid, ProductDto>> FindManyAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 
     /// <summary>El producto y la unidad que identifica un código de barras; <c>null</c> si no es de ninguno.</summary>
+    /// <summary>Id de cada SKU que existe; los que no, no vienen.</summary>
+    Task<IReadOnlyDictionary<string, Guid>> FindIdsBySkuAsync(IReadOnlyCollection<string> skus, CancellationToken cancellationToken);
+
     Task<BarcodeMatch?> FindByBarcodeAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>

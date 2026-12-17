@@ -40,6 +40,9 @@ internal interface IProductRepository : ICatalogStore
     /// <summary>Sin seguimiento: solo para leerlos.</summary>
     Task<IReadOnlyList<Product>> ListAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 
+    /// <summary>Id de cada SKU que existe (productos y variantes).</summary>
+    Task<IReadOnlyDictionary<string, Guid>> FindIdsBySkuAsync(IReadOnlyCollection<string> skus, CancellationToken cancellationToken);
+
     /// <summary>Cuáles de esos tienen variantes.</summary>
     Task<IReadOnlyCollection<Guid>> ListWithVariantsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 

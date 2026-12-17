@@ -5,6 +5,12 @@ namespace Erp.Modules.Inventory.Domain;
 /// <summary>Errores de los documentos propios de inventario (ajustes, conteos, transferencias, periodos). Sus códigos son contrato público.</summary>
 public static class InventoryDocumentErrors
 {
+    public static readonly Error OpeningBalancesLocked = Error.Conflict(
+        "inventory.opening_balance.locked", "La empresa ya tiene documentos: los saldos iniciales están bloqueados.");
+
+    public static readonly Error OpeningBalanceWarehouseAmbiguous = Error.Validation(
+        "inventory.opening_balance.warehouse_ambiguous", "Hay varios almacenes con ese código: indique la sucursal.");
+
     public static readonly Error AdjustmentNotFound = Error.NotFound("inventory.adjustment.not_found", "El ajuste no existe.");
 
     public static readonly Error AdjustmentNotPending = Error.Conflict(

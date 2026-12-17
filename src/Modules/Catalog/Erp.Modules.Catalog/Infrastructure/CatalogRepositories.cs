@@ -90,6 +90,17 @@ internal sealed class ProductRepository(CatalogDbContext db, ITenantContext tena
     public Task<Product?> FindAsync(Guid productId, CancellationToken cancellationToken) =>
         FirstOrDefaultAsync(Db.Products.Where(p => p.Id == productId), cancellationToken);
 
+    public async Task<IReadOnlyDictionary<string, Guid>> FindIdsBySkuAsync(IReadOnlyCollection<string> skus, CancellationToken cancellationToken)
+    {
+        var wanted = skus.Distinct(StringComparer.Ordinal).ToList();
+        return wanted.Count == 0
+            ? new Dictionary<string, Guid>(StringComparer.Ordinal)
+            : await Db.ExecuteInTenantTransactionAsync(
+                ct => Db.Products.AsNoTracking().Where(p => wanted.Contains(p.Sku))
+                    .ToDictionaryAsync(p => p.Sku, p => p.Id, StringComparer.Ordinal, ct),
+                cancellationToken);
+    }
+
     public Task<IReadOnlyList<Product>> ListAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
     {
         var ids = productIds.ToList();

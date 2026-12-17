@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Inventory.Application;
+using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Inventory.Domain;
 using Erp.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,10 @@ internal sealed class InventoryDocuments(InventoryDbContext db) : IInventoryDocu
             entry.State = EntityState.Modified;
         }
     }
+
+    public Task<bool> HasDocumentMovementsAsync(Guid companyId, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.Movements.AnyAsync(m => m.CompanyId == companyId && m.Kind != MovementKind.OpeningBalance, ct), cancellationToken);
 
     public Task<StockAdjustment?> FindAdjustmentAsync(Guid id, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(ct => db.Adjustments.FirstOrDefaultAsync(a => a.Id == id, ct), cancellationToken);

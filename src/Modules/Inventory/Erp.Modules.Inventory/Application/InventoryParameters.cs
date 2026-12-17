@@ -23,5 +23,12 @@ internal static class InventoryParameters
     public static readonly Parameter<int> MaxBackdateDays =
         ParameterDefinition.WholeNumber("inventory.movements.max_backdate_days", 0, ParameterLevel.Company, 0, 3650);
 
-    public static readonly ParameterDefinition[] All = [CostingScope, AdjustmentApproval, MaxBackdateDays];
+    /// <summary>
+    /// Si los saldos iniciales se bloquean cuando la empresa registra su primer documento real (una venta, un ajuste...): desde
+    /// ahí, lo que falte se corrige con un ajuste.
+    /// </summary>
+    public static readonly Parameter<bool> LockOpeningBalances =
+        ParameterDefinition.Boolean("inventory.opening_balances.lock_after_first_document", true, ParameterLevel.Company);
+
+    public static readonly ParameterDefinition[] All = [CostingScope, AdjustmentApproval, MaxBackdateDays, LockOpeningBalances];
 }

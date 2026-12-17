@@ -15,6 +15,15 @@ public interface IOrganizationDirectory
     /// <summary>Almacenes de tránsito activos de una empresa, por código; vacío si no tiene.</summary>
     Task<IReadOnlyList<WarehouseDto>> ListTransitWarehousesAsync(Guid companyId, CancellationToken cancellationToken);
 
+    /// <summary>Almacenes con esos códigos, de cualquier sucursal (para importaciones; puede haber varios por código).</summary>
+    Task<IReadOnlyList<WarehouseDto>> FindWarehousesByCodeAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken);
+
+    /// <summary>Ubicaciones de esos almacenes.</summary>
+    Task<IReadOnlyList<LocationDto>> ListLocationsAsync(IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken);
+
+    /// <summary>Empresa con esa identificación fiscal; <c>null</c> si no hay ninguna.</summary>
+    Task<Guid?> FindCompanyByTaxIdAsync(string taxId, CancellationToken cancellationToken);
+
     /// <summary>Empresas del tenant, para los procesos que recorren todas (cierres, alertas).</summary>
     Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken);
 }

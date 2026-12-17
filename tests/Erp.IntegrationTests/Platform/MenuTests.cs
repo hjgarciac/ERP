@@ -51,6 +51,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("platform.general", null, "General"),
             ("platform.home", "platform.general", "Inicio"),
             ("parties.parties", "platform.general", "Terceros"),
+            ("platform.data_transfer", "platform.general", "Importar y exportar"),
             ("catalog.section", null, "Catálogo"),
             (Products, "catalog.section", "Productos"),
             ("catalog.price_lists", "catalog.section", "Listas de precios"),
@@ -149,7 +150,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     {
         var member = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
         (await GetCodesAsync(member)).ShouldBe(
-            ["platform.general", "platform.home", "platform.account", "identity.profile", "identity.sessions", "platform.settings"]);
+            ["platform.general", "platform.home", "platform.data_transfer", "platform.account", "identity.profile", "identity.sessions", "platform.settings"]);
         var original = await GetSettingsAsync();
 
         var saved = await SaveAsync(original.Version, Changes(original)

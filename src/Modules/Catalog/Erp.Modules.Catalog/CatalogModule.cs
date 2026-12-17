@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
@@ -7,6 +8,7 @@ using Erp.Modules.Catalog.Contracts.Prices;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Endpoints;
 using Erp.Modules.Catalog.Infrastructure;
+using Erp.Modules.Catalog.Infrastructure.DataTransfer;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Parties.Contracts;
 using Microsoft.AspNetCore.Routing;
@@ -35,6 +37,10 @@ public sealed class CatalogModule : IModule
         services.AddScoped<UnitAdministration>();
         services.AddScoped<ProductAdministration>();
         services.AddScoped<PriceAdministration>();
+        services.AddImport<ProductImport>(Name, ProductImport.Definition);
+        services.AddImport<ProductUnitImport>(Name, ProductUnitImport.Definition);
+        services.AddImport<PriceListItemImport>(Name, PriceListItemImport.Definition);
+        services.AddExport<ProductExport>(Name, ProductExport.Definition);
         services.AddScoped<ICatalogProductsApi, CatalogProductsApi>();
         services.AddScoped<IPriceResolver, PriceResolver>();
         services.AddScoped<IPriceListDirectory, PriceListDirectory>();

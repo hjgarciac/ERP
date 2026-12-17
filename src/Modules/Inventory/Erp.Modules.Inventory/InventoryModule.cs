@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
@@ -7,6 +8,7 @@ using Erp.Modules.Inventory.Application;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Inventory.Endpoints;
 using Erp.Modules.Inventory.Infrastructure;
+using Erp.Modules.Inventory.Infrastructure.DataTransfer;
 using Erp.Modules.Rules.Contracts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -42,6 +44,8 @@ public sealed class InventoryModule : IModule
         services.AddScoped<StockCounts>();
         services.AddScoped<StockTransfers>();
         services.AddScoped<InventoryPeriods>();
+        services.AddImport<OpeningBalanceImport>(Name, OpeningBalanceImport.Definition);
+        services.AddExport<StockExport>(Name, StockExport.Definition);
         services.AddRuleDefinitions(Name, NegativeStockRules.Definition);
         services.AddParameters(Name, InventoryParameters.All);
         services.AddApprovableResources(Name, new ApprovableResource(StockAdjustments.SourceType, "approvables.inventory.adjustment"));
@@ -55,6 +59,7 @@ public sealed class InventoryModule : IModule
             Permission(InventoryPermissions.CountCapture, DefaultRoles.WarehouseKeeper),
             Permission(InventoryPermissions.TransferDispatch, DefaultRoles.WarehouseKeeper),
             Permission(InventoryPermissions.TransferReceive, DefaultRoles.WarehouseKeeper),
+            Permission(InventoryPermissions.OpeningBalanceImport, DefaultRoles.Accountant),
             Permission(InventoryPermissions.PeriodClose, DefaultRoles.Accountant),
 
             // Permiso especial: ningún rol lo trae; el administrador lo asigna a quien deba tenerlo.

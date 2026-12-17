@@ -60,6 +60,9 @@ internal interface IInventoryDocuments
 
     Task<IReadOnlyDictionary<Guid, string>> ReadLotNumbersAsync(IReadOnlyCollection<Guid> lotIds, CancellationToken cancellationToken);
 
+    /// <summary>Si la empresa ya tiene algún movimiento que no sea de saldo inicial.</summary>
+    Task<bool> HasDocumentMovementsAsync(Guid companyId, CancellationToken cancellationToken);
+
     Task<InventoryAlert?> FindAlertAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>De la empresa, del más reciente al más antiguo.</summary>

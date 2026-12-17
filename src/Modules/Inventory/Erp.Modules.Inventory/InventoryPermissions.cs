@@ -28,6 +28,9 @@ public static class InventoryPermissions
     public const string TransferReceive = "inventory.transfer.receive";
 
     /// <summary>Cerrar periodos de inventario de una empresa.</summary>
+    /// <summary>Cargar saldos iniciales desde un archivo (migración).</summary>
+    public const string OpeningBalanceImport = "inventory.opening_balance.import";
+
     public const string PeriodClose = "inventory.period.close";
 
     /// <summary>Permiso especial: reabrir el último periodo cerrado. Queda en la auditoría y en la bitácora de seguridad.</summary>
