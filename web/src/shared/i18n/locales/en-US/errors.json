@@ -528,5 +528,38 @@
     "format": {
       "invalid": "The format must be csv or xlsx."
     }
+  },
+  "documents": {
+    "not_editable": "The document has been issued and cannot be changed. Correct it with another document.",
+    "not_found": "The document does not exist.",
+    "type_unknown": "The document type is not registered.",
+    "transition_not_allowed": "That status change is not allowed for the document.",
+    "no_lines": "The document needs at least one line.",
+    "branch_not_found": "The document's branch does not exist.",
+    "party_required": "Enter the party of the document.",
+    "field_too_long": "A field exceeds the allowed length.",
+    "currency_invalid": "The currency must be a three-letter uppercase code.",
+    "currency_unknown": "The currency does not exist.",
+    "posting_before_document_date": "The posting date cannot be earlier than the document date.",
+    "ext_invalid": "Additional fields must be a JSON object.",
+    "rate_already_fixed": "The document's exchange rate is already fixed.",
+    "rate_invalid": "The exchange rate must be greater than zero.",
+    "reason_required": "Enter the reason for the status change.",
+    "amount_out_of_range": "An amount in the document exceeds the allowed maximum.",
+    "calculation_inconsistent": "The document calculation is inconsistent; check the tax rules.",
+    "line": {
+      "quantity_invalid": "The quantity must be greater than zero.",
+      "price_invalid": "The price cannot be negative.",
+      "discount_invalid": "The discount must be between 0 and 100% and cannot be negative.",
+      "unit_required": "Enter the unit of measure.",
+      "description_invalid": "The description is required and allows up to 500 characters.",
+      "not_found": "The line does not exist in the document.",
+      "technical": "The rounding adjustment line is calculated by the system and cannot be edited."
+    },
+    "link": {
+      "exceeds_pending": "The quantity exceeds what is pending on the source document.",
+      "source_invalid": "The source document must be issued, not voided, and contain the line.",
+      "quantity_invalid": "The linked quantity must be greater than zero."
+    }
   }
 }

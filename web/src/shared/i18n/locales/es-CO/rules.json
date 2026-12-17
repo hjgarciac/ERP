@@ -237,6 +237,25 @@
           "series": "Código de la serie"
         }
       }
+    },
+    "documents": {
+      "taxes": {
+        "name": "Impuestos de documentos",
+        "attributes": {
+          "document": { "type": "Tipo de documento", "currency": "Moneda del documento" },
+          "party": { "tax_regime": "Régimen tributario del tercero", "country": "País del tercero" },
+          "company": { "tax_regime": "Régimen tributario de la empresa" },
+          "line": { "tax_category": "Categoría tributaria de la línea", "has_product": "La línea es de un producto" }
+        },
+        "outcome": {
+          "tax": {
+            "code": "Código del impuesto",
+            "rate": "Tarifa (%)",
+            "withholding": "Es retención",
+            "amount_per_unit": "Valor fijo por unidad"
+          }
+        }
+      }
     }
   }
 }

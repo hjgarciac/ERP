@@ -528,5 +528,38 @@
     "format": {
       "invalid": "El formato debe ser csv o xlsx."
     }
+  },
+  "documents": {
+    "not_editable": "El documento ya se emitió y no se puede modificar. Corríjalo con otro documento.",
+    "not_found": "El documento no existe.",
+    "type_unknown": "El tipo de documento no está registrado.",
+    "transition_not_allowed": "Ese cambio de estado no está permitido para el documento.",
+    "no_lines": "El documento necesita al menos una línea.",
+    "branch_not_found": "La sucursal del documento no existe.",
+    "party_required": "Indique el tercero del documento.",
+    "field_too_long": "Un campo supera la longitud admitida.",
+    "currency_invalid": "La moneda debe ser un código de tres letras mayúsculas.",
+    "currency_unknown": "La moneda no existe.",
+    "posting_before_document_date": "La fecha contable no puede ser anterior a la fecha del documento.",
+    "ext_invalid": "Los campos adicionales deben ser un objeto JSON.",
+    "rate_already_fixed": "La tasa del documento ya está fijada.",
+    "rate_invalid": "La tasa de cambio debe ser mayor que cero.",
+    "reason_required": "Indique el motivo del cambio de estado.",
+    "amount_out_of_range": "Un valor del documento supera el máximo admitido.",
+    "calculation_inconsistent": "El cálculo del documento no es consistente; revise las reglas de impuestos.",
+    "line": {
+      "quantity_invalid": "La cantidad debe ser mayor que cero.",
+      "price_invalid": "El precio no puede ser negativo.",
+      "discount_invalid": "El descuento debe estar entre 0 y 100 % y no puede ser negativo.",
+      "unit_required": "Indique la unidad de medida.",
+      "description_invalid": "La descripción es obligatoria y admite máximo 500 caracteres.",
+      "not_found": "La línea no existe en el documento.",
+      "technical": "La línea de ajuste por redondeo la calcula el sistema y no se puede editar."
+    },
+    "link": {
+      "exceeds_pending": "La cantidad supera lo pendiente del documento de origen.",
+      "source_invalid": "El documento de origen debe estar emitido, no anulado, y contener la línea.",
+      "quantity_invalid": "La cantidad relacionada debe ser mayor que cero."
+    }
   }
 }
