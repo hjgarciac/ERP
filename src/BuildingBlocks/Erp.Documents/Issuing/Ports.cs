@@ -72,3 +72,17 @@ public interface IPreparedEffect
     /// <param name="cancellationToken">Cancelación.</param>
     Task<Result> ApplyAsync(Document document, DbTransaction transaction, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Efecto de una transición de un documento ya emitido (anular, cancelar...) en otro módulo: soltar reservas, revertir
+/// existencias... Igual que <see cref="IDocumentEffect"/>, en dos tiempos: se prepara antes de la transacción y se aplica
+/// dentro de ella, junto con el cambio de estado. Si falla, el documento no cambia de estado.
+/// </summary>
+public interface IDocumentTransitionEffect
+{
+    /// <summary>Si aplica a esta transición de este documento (debe mirar el tipo: los efectos son de todos los módulos).</summary>
+    bool AppliesTo(Document document, DocumentTypeDefinition type, DocumentTrack track, DocumentTransition transition);
+
+    /// <summary>Valida y reúne lo que necesita; no cambia nada.</summary>
+    Task<Result<IPreparedEffect>> PrepareAsync(Document document, DocumentTransition transition, CancellationToken cancellationToken);
+}

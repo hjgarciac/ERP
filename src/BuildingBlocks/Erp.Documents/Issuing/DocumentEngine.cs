@@ -31,6 +31,7 @@ public sealed class DocumentEngine<TContext>(
     IBranchCalendar calendar,
     IEnumerable<IDocumentEffect> effects,
     IEnumerable<IDocumentTransitionGuard> guards,
+    IEnumerable<IDocumentTransitionEffect> transitionEffects,
     IIntegrationEventPublisher events,
     ICurrentUser user,
     TimeProvider clock)
@@ -61,7 +62,7 @@ public sealed class DocumentEngine<TContext>(
     public Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
             ct => db.Set<Document>()
-                .Include(d => d.Lines).ThenInclude(l => l.Taxes)
+                .Include(d => d.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Taxes)
                 .Include(d => d.Taxes)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(d => d.Id == id, ct),
@@ -246,12 +247,40 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure<Document>(checkedGuards.Error);
         }
 
+        var prepared = new List<IPreparedEffect>();
+        foreach (var effect in transitionEffects.Where(e => e.AppliesTo(document, type.Value, track, found)))
+        {
+            var ready = await effect.PrepareAsync(document, found, cancellationToken);
+            if (ready.IsFailure)
+            {
+                db.ChangeTracker.Clear();
+                return Result.Failure<Document>(ready.Error);
+            }
+
+            prepared.Add(ready.Value);
+        }
+
         var from = document.StatusOf(track);
-        document.Move(track, type.Value.Track(track).FindState(found.To)!, reasonText, clock.GetUtcNow());
-        events.Publish(new DocumentStatusChanged(
-            document.Id, Store, document.DocumentType, TrackName(track), found.Code, from, found.To, reasonText));
-        await db.SaveChangesAsync(cancellationToken);
-        return Result.Success(document);
+        var moved = await InTransactionAsync(
+            async (transaction, ct) =>
+            {
+                foreach (var effect in prepared)
+                {
+                    var applied = await effect.ApplyAsync(document, transaction, ct);
+                    if (applied.IsFailure)
+                    {
+                        return applied;
+                    }
+                }
+
+                document.Move(track, type.Value.Track(track).FindState(found.To)!, reasonText, clock.GetUtcNow());
+                events.Publish(new DocumentStatusChanged(
+                    document.Id, Store, document.DocumentType, TrackName(track), found.Code, from, found.To, reasonText));
+                await db.SaveChangesAsync(ct);
+                return Result.Success();
+            },
+            cancellationToken);
+        return moved.IsSuccess ? Result.Success(document) : Result.Failure<Document>(moved.Error);
     }
 
     async Task<Result> IDocumentStore.AttachPdfAsync(Guid id, string objectKey, CancellationToken cancellationToken)

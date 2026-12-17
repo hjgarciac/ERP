@@ -74,7 +74,7 @@ internal sealed class TestDocumentsDesignTimeDbContextFactory : IDesignTimeDbCon
 internal sealed class StockEffect(IInventoryApi inventory) : IDocumentEffect
 {
     public bool AppliesTo(Document document, Erp.Documents.States.DocumentTypeDefinition type) =>
-        document.Lines.Any(l => l.ProductId is not null && l.WarehouseId is not null);
+        type.Code == DocumentsTestModule.Invoice && document.Lines.Any(l => l.ProductId is not null && l.WarehouseId is not null);
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
@@ -108,7 +108,7 @@ internal sealed class FailureSwitch
 
 internal sealed class SwitchableFailure(FailureSwitch failures) : IDocumentEffect
 {
-    public bool AppliesTo(Document document, Erp.Documents.States.DocumentTypeDefinition type) => true;
+    public bool AppliesTo(Document document, Erp.Documents.States.DocumentTypeDefinition type) => type.Code == DocumentsTestModule.Invoice;
 
     public Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken) =>
         Task.FromResult(Result.Success<IPreparedEffect>(new Prepared(failures)));
