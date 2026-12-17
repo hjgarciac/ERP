@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Observability;
 using Erp.BuildingBlocks.Maintenance;
@@ -31,6 +32,8 @@ builder.Services.AddWolverine(options =>
 
 // Trabajo programado: particiones mensuales por adelantado en la base de plataforma y en todos los shards.
 builder.Services.AddErpPartitionMaintenance(HealthCheckExtensions.ReadyTag);
+// Importaciones (validación y carga por lotes reanudables) y exportaciones asíncronas (ADR-0021).
+builder.Services.AddErpDataTransferWorker(builder.Configuration);
 
 var host = builder.Build();
 await host.RunAsync();
