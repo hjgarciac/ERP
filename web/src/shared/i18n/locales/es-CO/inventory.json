@@ -204,7 +204,12 @@
       "received": "Recibida",
       "closing": "Cerrándose",
       "closed": "Cerrada"
-    }
+    },
+    "transit": "Almacén de tránsito",
+    "chooseTransit": "Elige el almacén de tránsito",
+    "transitVia": "Pasa por el almacén de tránsito {{warehouse}}.",
+    "noTransit": "{{company}} no tiene un almacén de tránsito, y sin él no se puede despachar. Créalo en Almacenes con el tipo Tránsito.",
+    "goToWarehouses": "Ir a Almacenes"
   },
   "periods": {
     "title": "Cierre de periodo",

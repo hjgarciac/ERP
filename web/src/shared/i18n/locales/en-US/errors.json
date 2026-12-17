@@ -344,7 +344,51 @@
       "not_active": "The reservation is no longer active.",
       "mismatch": "The reservation does not match what is being issued.",
       "expiry_invalid": "The reservation must expire later than now."
-    }
+    },
+    "adjustment": {
+      "not_found": "The adjustment does not exist.",
+      "not_pending": "The adjustment is no longer pending approval.",
+      "reason_invalid": "Choose one of the adjustment reasons.",
+      "line_invalid": "Each line needs a non-zero quantity; cost only goes on increases.",
+      "rejection_reason_required": "Write why it is rejected, in at most 500 characters."
+    },
+    "count": {
+      "not_found": "The count does not exist.",
+      "status_invalid": "The count is not in a status that allows this action.",
+      "product_out_of_scope": "Product {{sku}} is not part of this count.",
+      "empty": "There is no stock to count with those filters.",
+      "barcode_not_found": "No product has that barcode.",
+      "quantity_invalid": "The counted quantity cannot be negative."
+    },
+    "transfer": {
+      "not_found": "The transfer does not exist.",
+      "transit_warehouse_required": "The origin warehouse's company needs exactly one active transit warehouse. Create one in Warehouses with the Transit type, or choose which one to use if it has several.",
+      "transit_warehouse_invalid": "The chosen transit warehouse is not of type Transit or belongs to another company.",
+      "different_company": "Origin and destination must belong to the same company.",
+      "same_warehouse": "Origin and destination are the same warehouse.",
+      "serials_not_supported": "Product {{sku}} is serial-tracked and cannot be transferred in transit yet.",
+      "status_invalid": "The transfer is not in a status that allows this action.",
+      "over_receipt": "Line {{line}} receives more than what is still pending ({{pending}}).",
+      "line_not_found": "The line does not belong to this transfer.",
+      "receipt_before_dispatch": "The receipt cannot be dated before the dispatch.",
+      "nothing_pending": "Nothing is left to arrive."
+    },
+    "period": {
+      "invalid": "Choose a month that has already ended.",
+      "out_of_order": "Months close in order: the next one to close starts on {{expected}}.",
+      "already_closed": "The month is already closed.",
+      "not_last_closed": "Only the last closed month can be reopened.",
+      "not_found": "That month is not closed.",
+      "reopen_reason_required": "Write why it is reopened, in at most 500 characters.",
+      "recalculation_pending": "There are pending cost recalculations in the month. Try again when they finish.",
+      "documents_open": "There are adjustments pending approval dated in the month."
+    },
+    "alert": {
+      "not_found": "The alert does not exist."
+    },
+    "notes_too_long": "Notes allow at most 500 characters.",
+    "period_closed": "The posting date falls in a closed inventory period (closed through {{closedThrough}}).",
+    "posting_date_too_old": "The posting date is older than the company allows (at most {{maxDays}} days back)."
   },
   "catalog": {
     "product": {

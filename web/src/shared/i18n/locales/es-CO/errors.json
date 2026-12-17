@@ -344,7 +344,51 @@
       "not_active": "La reserva ya no está activa.",
       "mismatch": "La reserva no corresponde a lo que se despacha.",
       "expiry_invalid": "El vencimiento de la reserva debe ser posterior a este momento."
-    }
+    },
+    "adjustment": {
+      "not_found": "El ajuste no existe.",
+      "not_pending": "El ajuste ya no está pendiente de aprobación.",
+      "reason_invalid": "Elige uno de los motivos de ajuste.",
+      "line_invalid": "Cada línea necesita una cantidad distinta de cero; el costo solo va en las entradas.",
+      "rejection_reason_required": "Escribe por qué se rechaza, en máximo 500 caracteres."
+    },
+    "count": {
+      "not_found": "El conteo no existe.",
+      "status_invalid": "El conteo no está en un estado que permita esta acción.",
+      "product_out_of_scope": "El producto {{sku}} no hace parte de este conteo.",
+      "empty": "No hay existencias que contar con esos filtros.",
+      "barcode_not_found": "Ningún producto tiene ese código de barras.",
+      "quantity_invalid": "La cantidad contada no puede ser negativa."
+    },
+    "transfer": {
+      "not_found": "La transferencia no existe.",
+      "transit_warehouse_required": "La empresa del almacén de origen necesita exactamente un almacén de tránsito activo. Créalo en Almacenes con el tipo Tránsito, o elige cuál usar si tiene varios.",
+      "transit_warehouse_invalid": "El almacén de tránsito elegido no es de tipo Tránsito o es de otra empresa.",
+      "different_company": "El origen y el destino deben ser de la misma empresa.",
+      "same_warehouse": "El origen y el destino son el mismo almacén.",
+      "serials_not_supported": "El producto {{sku}} lleva números de serie y aún no se puede transferir en tránsito.",
+      "status_invalid": "La transferencia no está en un estado que permita esta acción.",
+      "over_receipt": "En la línea {{line}} se recibe más de lo que falta por llegar ({{pending}}).",
+      "line_not_found": "La línea no es de esta transferencia.",
+      "receipt_before_dispatch": "La recepción no puede tener fecha anterior al despacho.",
+      "nothing_pending": "No queda nada por llegar."
+    },
+    "period": {
+      "invalid": "Elige un mes ya terminado.",
+      "out_of_order": "Los meses se cierran en orden: el siguiente por cerrar empieza el {{expected}}.",
+      "already_closed": "El mes ya está cerrado.",
+      "not_last_closed": "Solo se puede reabrir el último mes cerrado.",
+      "not_found": "Ese mes no está cerrado.",
+      "reopen_reason_required": "Escribe por qué se reabre, en máximo 500 caracteres.",
+      "recalculation_pending": "Hay recálculos de costo pendientes en el mes. Inténtalo cuando terminen.",
+      "documents_open": "Hay ajustes pendientes de aprobación con fecha en el mes."
+    },
+    "alert": {
+      "not_found": "La alerta no existe."
+    },
+    "notes_too_long": "Las notas admiten máximo 500 caracteres.",
+    "period_closed": "La fecha contable cae en un periodo de inventario cerrado (cerrado hasta el {{closedThrough}}).",
+    "posting_date_too_old": "La fecha contable es más antigua de lo que admite la empresa (máximo {{maxDays}} días atrás)."
   },
   "catalog": {
     "product": {

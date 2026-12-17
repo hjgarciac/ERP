@@ -1,4 +1,5 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { CircleAlert, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,8 +14,10 @@ import {
   useWarehouses,
 } from './api';
 import { productsKey, useUnitName } from '@/features/catalog/api';
+import { permissions as organizationPermissions } from '@/features/organization/api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
+import { useOrgContext } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -164,13 +167,27 @@ const newLine = (): DraftLine => ({ key: crypto.randomUUID(), product: null, qua
 function DispatchForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('inventory');
   const unitName = useUnitName();
-  const warehouses = useWarehouses().filter((w) => w.isActive);
+  const can = usePermissions();
+  const context = useOrgContext().data;
+  const active = useWarehouses().filter((w) => w.isActive);
+  // El tránsito no es un lugar físico: no se despacha desde él ni hacia él.
+  const warehouses = active.filter((w) => w.type !== 'transit');
   const dispatch = useDispatchTransfer();
   const [origin, setOrigin] = useState('');
+  const [chosenTransit, setChosenTransit] = useState('');
+  const companyOf = (id: string) => {
+    const branchId = active.find((w) => w.id === id)?.branchId;
+    return context?.branches.find((b) => b.id === branchId)?.companyId;
+  };
+  const company = origin ? companyOf(origin) : undefined;
+  const companyName = context?.companies.find((c) => c.id === company)?.legalName ?? '';
+  // Solo los que el usuario alcanza: si no ve ninguno, avisa pero deja que el servidor decida.
+  const transits = company ? active.filter((w) => w.type === 'transit' && companyOf(w.id) === company) : [];
+  const transit = transits.length === 1 ? transits[0]!.id : transits.some((w) => w.id === chosenTransit) ? chosenTransit : '';
   const [destination, setDestination] = useState('');
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([newLine()]);
-  const ready = origin && destination && origin !== destination && lines.every((l) => l.product && Number(l.quantity) > 0);
+  const ready = origin && destination && origin !== destination && (transits.length < 2 || transit) && lines.every((l) => l.product && Number(l.quantity) > 0);
   const change = (key: string, patch: Partial<DraftLine>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   return (
     <FormShell
@@ -181,7 +198,7 @@ function DispatchForm({ onDone }: { onDone: () => void }) {
           {
             originWarehouseId: origin,
             destinationWarehouseId: destination,
-            transitWarehouseId: null,
+            transitWarehouseId: transit || null,
             dispatchDate: null,
             notes: notes.trim() || null,
             lines: lines.map((l) => ({
@@ -201,6 +218,36 @@ function DispatchForm({ onDone }: { onDone: () => void }) {
         <WarehouseSelect label={t('transfers.origin')} value={origin} onChange={setOrigin} warehouses={warehouses} />
         <WarehouseSelect label={t('transfers.destination')} value={destination} onChange={setDestination} warehouses={warehouses} />
       </div>
+      {company && transits.length === 0 ? (
+        <div role="alert" className="flex gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+          <div className="space-y-1">
+            <p>{t('transfers.noTransit', { company: companyName })}</p>
+            {can(organizationPermissions.structureRead) ? (
+              <Link to="/admin/warehouses" className="font-medium text-primary hover:underline">
+                {t('transfers.goToWarehouses')}
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {transits.length === 1 ? (
+        <p className="text-sm text-muted-foreground">{t('transfers.transitVia', { warehouse: `${transits[0]!.code} — ${transits[0]!.name}` })}</p>
+      ) : null}
+      {transits.length > 1 ? (
+        <Field label={t('transfers.transit')}>
+          {(c) => (
+            <NativeSelect {...c} value={transit} onChange={(e) => setChosenTransit(e.target.value)}>
+              <option value="">{t('transfers.chooseTransit')}</option>
+              {transits.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.code} — {w.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+      ) : null}
       {lines.map((line, i) => (
         <div key={line.key} className="grid items-end gap-2 sm:grid-cols-[1fr_8rem_auto]">
           <SearchSelect

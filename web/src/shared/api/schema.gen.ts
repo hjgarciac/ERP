@@ -2354,6 +2354,7 @@ export interface components {
             branchId: string;
             code: string;
             name: string;
+            type: string;
             isActive: boolean;
         };
         ConversionResponse: {

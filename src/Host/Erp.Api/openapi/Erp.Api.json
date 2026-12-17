@@ -7021,6 +7021,7 @@
           "branchId",
           "code",
           "name",
+          "type",
           "isActive"
         ],
         "type": "object",
@@ -7037,6 +7038,9 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           },
           "isActive": {

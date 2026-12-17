@@ -204,7 +204,12 @@
       "received": "Received",
       "closing": "Closing",
       "closed": "Closed"
-    }
+    },
+    "transit": "Transit warehouse",
+    "chooseTransit": "Choose the transit warehouse",
+    "transitVia": "Goes through the transit warehouse {{warehouse}}.",
+    "noTransit": "{{company}} has no transit warehouse, and it cannot dispatch without one. Create one in Warehouses with the Transit type.",
+    "goToWarehouses": "Go to Warehouses"
   },
   "periods": {
     "title": "Period close",

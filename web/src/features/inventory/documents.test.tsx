@@ -18,14 +18,14 @@ const me: CurrentIdentity = {
   flags: [],
 };
 
-const warehouse = (id: string, code: string) => ({ id, branchId: 'b-1', code, name: code, isActive: true });
+const warehouse = (id: string, code: string, type = 'normal') => ({ id, branchId: 'b-1', code, name: code, type, isActive: true });
 const context: Record<string, Handler> = {
   'GET /organization/context': () => [
     200,
     {
       companies: [{ id: 'c-1', legalName: 'Empresa', baseCurrency: 'COP', isActive: true }],
       branches: [{ id: 'b-1', companyId: 'c-1', code: 'BOG', name: 'Bogotá', timeZone: 'America/Bogota', isActive: true }],
-      warehouses: [warehouse('w-a', 'A1'), warehouse('w-b', 'B1'), warehouse('w-t', 'TR')],
+      warehouses: [warehouse('w-a', 'A1'), warehouse('w-b', 'B1'), warehouse('w-t', 'TR', 'transit')],
     },
   ],
   'GET /catalog/uoms': () => [200, { items: [{ code: 'unit', name: 'Unidad' }], categories: [] }],
@@ -145,6 +145,60 @@ describe('Transferencias', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(received).toEqual({ postingDate: null, rowVersion: 7, lines: [{ lineId: 'tl-1', quantity: '6' }] }));
+  });
+
+  const withWarehouses = (...warehouses: ReturnType<typeof warehouse>[]): Record<string, Handler> => ({
+    ...context,
+    'GET /organization/context': () => [
+      200,
+      {
+        companies: [{ id: 'c-1', legalName: 'Empresa', baseCurrency: 'COP', isActive: true }],
+        branches: [{ id: 'b-1', companyId: 'c-1', code: 'BOG', name: 'Bogotá', timeZone: 'America/Bogota', isActive: true }],
+        warehouses,
+      },
+    ],
+    'GET /inventory/transfers': () => [200, { items: [], nextCursor: null }],
+  });
+
+  it('avisa antes de despachar si la empresa no tiene almacén de tránsito', async () => {
+    mockApi({ ...me, permissions: [...me.permissions, 'organization.structure.read'] }, withWarehouses(warehouse('w-a', 'A1'), warehouse('w-b', 'B1')));
+    const user = userEvent.setup();
+    renderApp('/inventory/transfers');
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva transferencia' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Origen'), 'w-a');
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Empresa no tiene un almacén de tránsito');
+    expect(within(alert).getByRole('link', { name: 'Ir a Almacenes' })).toHaveAttribute('href', '/admin/warehouses');
+  });
+
+  it('pide elegir el tránsito cuando la empresa tiene varios y no lo ofrece como origen', async () => {
+    mockApi(me, withWarehouses(warehouse('w-a', 'A1'), warehouse('w-b', 'B1'), warehouse('w-t', 'TR', 'transit'), warehouse('w-u', 'TR2', 'transit')));
+    const user = userEvent.setup();
+    renderApp('/inventory/transfers');
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva transferencia' }));
+    const origin = screen.getByLabelText('Origen');
+    expect(within(origin).queryByRole('option', { name: /TR/ })).not.toBeInTheDocument();
+    await user.selectOptions(origin, 'w-a');
+
+    const transit = screen.getByLabelText('Almacén de tránsito');
+    expect(within(transit).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elige el almacén de tránsito', 'TR — TR', 'TR2 — TR2']);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('muestra por cuál tránsito pasa cuando hay uno solo', async () => {
+    mockApi(me, withWarehouses(warehouse('w-a', 'A1'), warehouse('w-b', 'B1'), warehouse('w-t', 'TR', 'transit')));
+    const user = userEvent.setup();
+    renderApp('/inventory/transfers');
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva transferencia' }));
+    await user.selectOptions(screen.getByLabelText('Origen'), 'w-a');
+
+    expect(screen.getByText('Pasa por el almacén de tránsito TR — TR.')).toBeVisible();
+    expect(screen.queryByLabelText('Almacén de tránsito')).not.toBeInTheDocument();
   });
 });
 
