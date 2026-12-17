@@ -137,7 +137,8 @@ internal sealed class DocumentQueries(
         Guid? warehouseId, AdjustmentStatus? status, PageRequest page, CancellationToken cancellationToken)
     {
         var allowed = await AnyOfAsync(DataScopeKind.Warehouse, cancellationToken, InventoryPermissions.AdjustmentCreate, InventoryPermissions.AdjustmentApprove);
-        var query = db.Adjustments.AsNoTracking().WhereInScope(allowed, a => a.WarehouseId);
+        // Con seguimiento: la versión (xmin) es una propiedad sombra y sin él la respuesta saldría con 0.
+        var query = db.Adjustments.WhereInScope(allowed, a => a.WarehouseId);
         query = warehouseId is null ? query : query.Where(a => a.WarehouseId == warehouseId);
         query = status is null ? query : query.Where(a => a.Status == status);
         return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(NewestAdjustments, page, ct), cancellationToken);
@@ -147,7 +148,8 @@ internal sealed class DocumentQueries(
         Guid? warehouseId, CountStatus? status, PageRequest page, CancellationToken cancellationToken)
     {
         var allowed = await AnyOfAsync(DataScopeKind.Warehouse, cancellationToken, InventoryPermissions.CountManage, InventoryPermissions.CountCapture);
-        var query = db.Counts.AsNoTracking().IgnoreAutoIncludes().WhereInScope(allowed, c => c.WarehouseId);
+        // Con seguimiento, por la versión: ver ListAdjustmentsAsync.
+        var query = db.Counts.IgnoreAutoIncludes().WhereInScope(allowed, c => c.WarehouseId);
         query = warehouseId is null ? query : query.Where(c => c.WarehouseId == warehouseId);
         query = status is null ? query : query.Where(c => c.Status == status);
         return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(NewestCounts, page, ct), cancellationToken);
@@ -159,7 +161,8 @@ internal sealed class DocumentQueries(
     {
         var dispatch = await access.GetAllowedScopesAsync(InventoryPermissions.TransferDispatch, DataScopeKind.Warehouse, cancellationToken);
         var receive = await access.GetAllowedScopesAsync(InventoryPermissions.TransferReceive, DataScopeKind.Warehouse, cancellationToken);
-        var query = db.Transfers.AsNoTracking().AsSplitQuery();
+        // Con seguimiento, por la versión: ver ListAdjustmentsAsync.
+        var query = db.Transfers.AsSplitQuery();
         if (!dispatch.All && !receive.All)
         {
             var (origins, destinations) = (dispatch.Ids.ToList(), receive.Ids.ToList());

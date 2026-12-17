@@ -88,6 +88,38 @@ public sealed class InventoryDocumentsApiTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task The_lists_return_the_version_that_writes_expect_so_a_document_can_be_acted_on_from_the_list()
+    {
+        var product = await _stock.CreateProductAsync("DESDE-LISTA");
+        await ReceiveAsync(product, 10, 100);
+        var transfer = await OkAsync<TransferResponse>("POST", $"{Route}/transfers", new
+        {
+            originWarehouseId = _stock.A.WarehouseId, destinationWarehouseId = _stock.B.WarehouseId,
+            lines = new[] { new { productId = product.Id, quantity = "4", unit = "unit" } },
+        });
+        var adjustment = await OkAsync<AdjustmentResponse>("POST", $"{Route}/adjustments", new
+        {
+            warehouseId = _stock.A.WarehouseId, reason = "damage", lines = new[] { new { productId = product.Id, quantity = "-1", unit = "unit" } },
+        });
+        var count = await OkAsync<CountResponse>("POST", $"{Route}/counts", new { warehouseId = _stock.A.WarehouseId });
+
+        var listedTransfer = (await GetAsync<CursorPage<TransferResponse>>($"{Route}/transfers")).Items.Single(t => t.Id == transfer.Id);
+        var listedAdjustment = (await GetAsync<CursorPage<AdjustmentResponse>>($"{Route}/adjustments")).Items.Single(a => a.Id == adjustment.Id);
+        var listedCount = (await GetAsync<CursorPage<CountResponse>>($"{Route}/counts")).Items.Single(c => c.Id == count.Id);
+        (listedTransfer.RowVersion, listedAdjustment.RowVersion, listedCount.RowVersion).ShouldBe(
+            ((await GetAsync<TransferResponse>($"{Route}/transfers/{transfer.Id}")).RowVersion,
+             (await GetAsync<AdjustmentResponse>($"{Route}/adjustments/{adjustment.Id}")).RowVersion,
+             (await GetAsync<CountResponse>($"{Route}/counts/{count.Id}")).RowVersion));
+        listedTransfer.RowVersion.ShouldNotBe(0u);
+
+        var received = await OkAsync<TransferResponse>("POST", $"{Route}/transfers/{transfer.Id}/receipts", new
+        {
+            lines = new[] { new { lineId = listedTransfer.Lines.Single().Id, quantity = "4" } }, rowVersion = listedTransfer.RowVersion,
+        });
+        received.Status.ShouldBe("received");
+    }
+
+    [Fact]
     public async Task A_closed_period_rejects_documents_dated_in_it_and_the_kardex_starts_from_its_snapshot()
     {
         var product = await _stock.CreateProductAsync("CIERRE");
