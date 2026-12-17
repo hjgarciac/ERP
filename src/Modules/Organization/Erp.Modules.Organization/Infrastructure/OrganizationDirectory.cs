@@ -53,6 +53,24 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
             ct => db.Companies.AsNoTracking().Where(c => c.TaxId == taxId).OrderBy(c => c.Id).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct),
             cancellationToken);
 
+    public async Task<BranchDto?> FindBranchAsync(Guid branchId, CancellationToken cancellationToken)
+    {
+        var found = await db.ExecuteInTenantTransactionAsync(
+            ct => db.Branches.AsNoTracking().Where(b => b.Id == branchId)
+                .Join(db.Companies, b => b.CompanyId, c => c.Id, (Branch, Company) => new { Branch, Company.BaseCurrency, CompanyActive = Company.IsActive })
+                .FirstOrDefaultAsync(ct),
+            cancellationToken);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var today = await series.GetTodayAsync([branchId], cancellationToken);
+        return new BranchDto(
+            found.Branch.Id, found.Branch.Code, found.Branch.Name, found.Branch.CompanyId, found.BaseCurrency,
+            found.Branch.IsActive && found.CompanyActive, today[branchId]);
+    }
+
     public async Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken) =>
         await db.ExecuteInTenantTransactionAsync(
             ct => db.Companies.AsNoTracking().OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(ct), cancellationToken);

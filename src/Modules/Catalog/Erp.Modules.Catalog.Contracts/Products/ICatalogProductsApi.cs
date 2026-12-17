@@ -19,6 +19,12 @@ public interface ICatalogProductsApi
     Task<BarcodeMatch?> FindByBarcodeAsync(string code, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Productos activos que se pueden vender (no los padres con variantes) cuyo SKU o nombre contiene todas las palabras, en
+    /// cualquier orden y sin importar tildes ni mayúsculas. Ordenados por nombre; como máximo <paramref name="limit"/> (1 a 50).
+    /// </summary>
+    Task<IReadOnlyList<ProductDto>> SearchAsync(string text, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Convierte una cantidad a la unidad base del producto. Falla con <c>catalog.uom.quantity_not_convertible</c> si el
     /// resultado no se puede expresar en ella (0,3 cajas de 12 no son un número entero de unidades). Admite unidades que ya
     /// no se ofrecen, para los documentos que las usaron.

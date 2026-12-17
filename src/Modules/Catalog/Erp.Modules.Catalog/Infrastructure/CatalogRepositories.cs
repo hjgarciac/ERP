@@ -107,6 +107,17 @@ internal sealed class ProductRepository(CatalogDbContext db, ITenantContext tena
         return ToListAsync(Db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)), cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> SearchIdsAsync(IReadOnlyList<string> patterns, int limit, CancellationToken cancellationToken)
+    {
+        var query = Db.Products.Where(p => p.IsActive && !Db.Products.Any(v => v.ParentId == p.Id));
+        foreach (var pattern in patterns)
+        {
+            query = query.Where(p => EF.Functions.Like(p.SearchText, CatalogDbContext.Fold(pattern), "\\"));
+        }
+
+        return await ToListAsync(query.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => p.Id).Take(limit), cancellationToken);
+    }
+
     public async Task<IReadOnlyCollection<Guid>> ListWithVariantsAsync(
         IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
     {
