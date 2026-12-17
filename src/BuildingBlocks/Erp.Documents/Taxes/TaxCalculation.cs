@@ -62,7 +62,7 @@ public interface ITaxAttributeSource
 
 /// <summary>Parte de una línea que tributa por separado (p. ej. un componente de un kit vendido como una sola línea).</summary>
 /// <param name="TaxCategory">Categoría fiscal de la parte; <c>null</c> = sin clasificar.</param>
-/// <param name="Share">Fracción del valor de la línea que le toca (mayor que 0); las de una línea suman 1.</param>
+/// <param name="Share">Fracción del valor de la línea que le toca (0 o más); las de una línea suman 1.</param>
 /// <param name="Quantity">Unidades de la parte, para los impuestos por unidad.</param>
 public sealed record TaxLinePart(string? TaxCategory, decimal Share, decimal Quantity);
 
@@ -153,7 +153,7 @@ internal sealed class RuleBasedTaxCalculator(
         {
             foreach (var (index, split) in await splitter.SplitAsync(request, cancellationToken))
             {
-                if (split.Count == 0 || split.Any(p => p.Share <= 0 || p.Quantity <= 0) || split.Sum(p => p.Share) != 1m ||
+                if (split.Count == 0 || split.Any(p => p.Share < 0 || p.Quantity <= 0) || split.Sum(p => p.Share) != 1m ||
                     !parts.TryAdd(index, split))
                 {
                     return Result.Failure<TaxCalculation>(DocumentErrors.CalculationInconsistent);
