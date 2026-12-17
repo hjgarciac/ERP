@@ -561,5 +561,47 @@
       "source_invalid": "The source document must be issued, not voided, and contain the line.",
       "quantity_invalid": "The linked quantity must be greater than zero."
     }
+  },
+  "sales": {
+    "document": {
+      "not_found": "The sales document does not exist or is out of your reach.",
+      "type_invalid": "That document type is not a sales one."
+    },
+    "approval": {
+      "kind_invalid": "The approval kind must be discount or credit.",
+      "not_found": "The approval request does not exist.",
+      "not_needed": "The document does not need that approval.",
+      "not_pending": "The request has already been decided."
+    },
+    "credit": {
+      "approval_required": "The customer exceeds their credit: {{available}} {{currency}} available and the sale needs {{requested}}. Request a credit approval.",
+      "exceeded": "The customer exceeds their credit: {{available}} {{currency}} available and the sale needs {{requested}}."
+    },
+    "discount": {
+      "approval_required": "The {{required}} % discount exceeds your limit. Request a discount approval."
+    },
+    "kit": {
+      "component_price_missing": "Kit component {{sku}} has no price to allocate the kit value.",
+      "empty": "The kit has no components."
+    },
+    "line": {
+      "price_override_denied": "You are not allowed to change the list price (line {{line}}).",
+      "product_invalid": "The product on line {{line}} does not exist, is inactive or has no price.",
+      "warehouse_invalid": "The warehouse on line {{line}} is not valid for this branch.",
+      "warehouse_required": "Choose the warehouse line {{line}} ships from."
+    },
+    "branch_not_found": "The branch does not exist or is inactive.",
+    "customer_invalid": "The party is not an active customer.",
+    "global_discount_invalid": "The global discount must be between 0 and 100 %.",
+    "lines_locked": "The document comes from another one: its lines cannot change.",
+    "note_too_long": "The note is too long.",
+    "nothing_pending": "Nothing is pending on the source document.",
+    "payment_terms_invalid": "Check the payment terms: credit needs days and installments need a count and an interval.",
+    "quote": { "expired": "The quote expired on {{validUntil}}." },
+    "reference_currency_invalid": "The reference currency is not enabled.",
+    "salesperson_invalid": "The salesperson is not an active party with that role.",
+    "source_invalid": "The source document must be issued and neither voided nor cancelled.",
+    "source_line_invalid": "Line {{line}} does not belong to the source document or exceeds what is pending.",
+    "validity_invalid": "The validity date cannot be before the document date."
   }
 }

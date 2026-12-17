@@ -561,5 +561,47 @@
       "source_invalid": "El documento de origen debe estar emitido, no anulado, y contener la línea.",
       "quantity_invalid": "La cantidad relacionada debe ser mayor que cero."
     }
+  },
+  "sales": {
+    "document": {
+      "not_found": "El documento de venta no existe o no está a tu alcance.",
+      "type_invalid": "Ese tipo de documento no es de ventas."
+    },
+    "approval": {
+      "kind_invalid": "El tipo de aprobación debe ser descuento o crédito.",
+      "not_found": "La solicitud de aprobación no existe.",
+      "not_needed": "El documento no necesita esa aprobación.",
+      "not_pending": "La solicitud ya se decidió."
+    },
+    "credit": {
+      "approval_required": "El cliente supera su cupo: tiene {{available}} {{currency}} disponibles y la venta pide {{requested}}. Solicita la aprobación de crédito.",
+      "exceeded": "El cliente supera su cupo: tiene {{available}} {{currency}} disponibles y la venta pide {{requested}}."
+    },
+    "discount": {
+      "approval_required": "El descuento de {{required}} % supera tu límite. Solicita la aprobación de descuento."
+    },
+    "kit": {
+      "component_price_missing": "El componente {{sku}} del kit no tiene precio para repartir el valor del kit.",
+      "empty": "El kit no tiene componentes."
+    },
+    "line": {
+      "price_override_denied": "No tienes permiso para cambiar el precio de la lista (línea {{line}}).",
+      "product_invalid": "El producto de la línea {{line}} no existe, está inactivo o no tiene precio.",
+      "warehouse_invalid": "El almacén de la línea {{line}} no es válido para esta sucursal.",
+      "warehouse_required": "Indica el almacén de donde sale la línea {{line}}."
+    },
+    "branch_not_found": "La sucursal no existe o está inactiva.",
+    "customer_invalid": "El tercero no es un cliente activo.",
+    "global_discount_invalid": "El descuento global debe estar entre 0 y 100 %.",
+    "lines_locked": "El documento viene de otro: sus líneas no se pueden cambiar.",
+    "note_too_long": "La nota es demasiado larga.",
+    "nothing_pending": "No queda nada pendiente en el documento de origen.",
+    "payment_terms_invalid": "Revisa la forma de pago: crédito necesita días y cuotas necesita número e intervalo.",
+    "quote": { "expired": "La cotización venció el {{validUntil}}." },
+    "reference_currency_invalid": "La moneda de referencia no está habilitada.",
+    "salesperson_invalid": "El vendedor no es un tercero activo con ese rol.",
+    "source_invalid": "El documento de origen debe estar emitido y sin anular ni cancelar.",
+    "source_line_invalid": "La línea {{line}} no pertenece al documento de origen o supera lo pendiente.",
+    "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."
   }
 }

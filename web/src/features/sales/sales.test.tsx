@@ -1,0 +1,230 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { permissions, type ProductHit, type SalesDocument, type SalesDraft } from './api';
+import type { CurrentIdentity } from '@/shared/auth/me';
+import { mockApi, problem, renderApp, type Handler } from '@/test/app';
+import { toastStore } from '@/shared/ui/toast-store';
+
+const toasts = () => toastStore.get().map((x) => x.title);
+
+const me: CurrentIdentity = {
+  userId: 'sub-1',
+  tenantId: 't-1',
+  username: 'ana@example.com',
+  email: 'ana@example.com',
+  displayName: 'Ana Pérez',
+  language: 'es-CO',
+  timeZone: 'America/Bogota',
+  permissions: Object.values(permissions),
+  modules: ['sales'],
+  features: [],
+  flags: [],
+};
+
+const context: Record<string, Handler> = {
+  'GET /organization/context': () => [
+    200,
+    {
+      companies: [{ id: 'c-1', legalName: 'Empresa', baseCurrency: 'COP', isActive: true }],
+      branches: [{ id: 'b-1', companyId: 'c-1', code: 'BOG', name: 'Bogotá', timeZone: 'America/Bogota', isActive: true }],
+      warehouses: [
+        { id: 'w-a', branchId: 'b-1', code: 'A1', name: 'Principal', type: 'normal', isActive: true },
+        { id: 'w-t', branchId: 'b-1', code: 'TR', name: 'Tránsito', type: 'transit', isActive: true },
+      ],
+    },
+  ],
+  'GET /parties': () => [200, { items: [], nextCursor: null }],
+};
+
+const milk: ProductHit = {
+  productId: 'p-1', sku: 'LECHE', name: 'Leche entera', type: 'stockable', unit: 'unit', baseUnit: 'unit',
+  unitPrice: '3300', priceCurrency: 'COP', priceIncludesTax: false, available: '2', byBarcode: true,
+};
+
+/** Lo que devolvería la Api para el borrador: precio fijo de 3.300 por unidad, sin impuestos. */
+function calculated(body: SalesDraft, reference?: { currency: string; rate: string }): SalesDocument {
+  const lines = body.lines.map((line, index) => ({
+    id: `l-${index}`, lineNumber: index + 1, productId: line.productId, variantId: null, description: 'Leche entera',
+    quantity: line.quantity, unit: 'unit', quantityBase: line.quantity, unitPrice: '3300', referenceUnitPrice: null, priceIncludesTax: false,
+    isManualPrice: false, discountPercent: line.discountPercent ?? '0', discountAmount: '0', gross: '0', discount: '0', net: '0', tax: '0',
+    total: String(3300 * Number(line.quantity)), sourceLineId: null, warehouseId: 'w-a', isKit: false,
+  }));
+  const total = lines.reduce((sum, l) => sum + Number(l.total), 0);
+  return {
+    header: {
+      id: 'd-1', type: 'sales.invoice', status: 'draft', companyId: 'c-1', branchId: 'b-1', partyId: null, number: null, documentDate: null,
+      issuedAt: null, currency: 'COP', baseCurrency: 'COP', exchangeRate: '1', referenceCurrency: reference?.currency ?? null,
+      referenceRate: reference?.rate ?? null, referenceRateFixed: false, subtotal: String(total), discountTotal: '0', netTotal: String(total),
+      taxTotal: '0', withholdingTotal: '0', roundingAdjustment: '0', total: String(total), payableTotal: String(total), baseTotal: String(total),
+      referenceTotal: reference ? String(total / Number(reference.rate)) : null, rowVersion: 1,
+    },
+    notes: null, statusReason: null, paymentKind: 'cash', creditDays: 0, installmentCount: 0, intervalDays: 0, salespersonId: null,
+    priceListId: null, globalDiscountPercent: '0', validUntil: null, lines, taxes: [], installments: [], approvals: [], pending: null,
+  } as unknown as SalesDocument;
+}
+
+const lookup: Handler = ({ url }) => [200, url.searchParams.get('q') === '7701234567890' ? [milk] : []];
+
+describe('Factura rápida', () => {
+  it('se maneja con el teclado: escanea, ajusta la cantidad, avisa del stock y emite con Ctrl+Enter', async () => {
+    const issued: { body: unknown; key: boolean }[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'POST /sales/invoices': ({ body, key }) => {
+        issued.push({ body, key: Boolean(key) });
+        return [201, { ...calculated(body as SalesDraft), header: { ...calculated(body as SalesDraft).header, status: 'issued', number: 'FAC-1' } }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    const search = await screen.findByRole('combobox', { name: /código de barras/i });
+    await waitFor(() => expect(search).toHaveFocus());
+    await user.type(search, '7701234567890{Enter}');
+
+    const quantity = await screen.findByLabelText('Cantidad de LECHE · Leche entera');
+    expect(search).toHaveValue('');
+    await user.click(quantity);
+    await user.keyboard('++');
+    expect(quantity).toHaveValue('3');
+    expect(await screen.findByText('Solo hay 2 disponibles en el almacén.')).toBeVisible();
+    const totals = screen.getByRole('complementary', { name: 'Totales' });
+    await waitFor(() => expect(within(totals).getAllByText(/9\.900/)).toHaveLength(2));
+
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() => expect(issued).toHaveLength(1));
+    expect(issued[0]).toEqual({
+      body: expect.objectContaining({
+        branchId: 'b-1', warehouseId: 'w-a', issue: true, payment: expect.objectContaining({ kind: 'cash' }) as unknown,
+        lines: [{ productId: 'p-1', quantity: '3', discountPercent: '0' }],
+      }) as unknown,
+      key: true,
+    });
+    await waitFor(() => expect(toasts()).toContain('Factura FAC-1 emitida'));
+    expect(screen.queryByLabelText('Cantidad de LECHE · Leche entera')).not.toBeInTheDocument();
+  });
+
+  it('quita la línea con Supr y vuelve a la búsqueda', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    const search = await screen.findByRole('combobox', { name: /código de barras/i });
+    await user.type(search, '7701234567890{Enter}');
+    await user.click(await screen.findByLabelText('Cantidad de LECHE · Leche entera'));
+    await user.keyboard('{End}{Delete}');
+
+    expect(screen.queryByLabelText('Cantidad de LECHE · Leche entera')).not.toBeInTheDocument();
+    await waitFor(() => expect(search).toHaveFocus());
+  });
+
+  it('cuando el descuento supera el límite ofrece pedir la aprobación del borrador', async () => {
+    let requested: unknown = null;
+    mockApi(me, {
+      ...context,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'POST /sales/invoices': () => problem(409, 'sales.discount.approval_required', { args: { required: 15, documentId: 'd-9' } }),
+      'POST /sales/invoices/d-9/approvals': ({ body }) => {
+        requested = body;
+        return [200, { id: 'a-1', documentId: 'd-9', kind: 'discount', requestedValue: '15', currency: null, status: 'pending' }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+    await user.type(await screen.findByLabelText('Descuento en % de LECHE · Leche entera'), '{Backspace}15');
+    await user.click(await screen.findByRole('button', { name: /Emitir/ }));
+
+    expect(await screen.findByText('El descuento de 15 % supera tu límite. Solicita la aprobación de descuento.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Solicitar aprobación del descuento' }));
+
+    await waitFor(() => expect(requested).toEqual({ kind: 'discount', note: null }));
+    await waitFor(() => expect(toasts()).toContain('Solicitud enviada'));
+  });
+
+  it('en bimonetario muestra los dos totales y que la tasa se fija al emitir', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft, { currency: 'USD', rate: '4000' })],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+
+    const totals = await screen.findByRole('complementary', { name: 'Totales' });
+    expect(await within(totals).findByText('Total en USD')).toBeVisible();
+    expect(within(totals).getByText(/0,83/)).toBeVisible();
+    expect(within(totals).getByText(/la tasa se fija al emitir/)).toBeVisible();
+  });
+});
+
+describe('Pedidos', () => {
+  it('muestra lo pendiente y factura el resto', async () => {
+    let invoiced: unknown = null;
+    const order = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '10' }] });
+    const detail = {
+      ...order,
+      header: { ...order.header, id: 'o-1', type: 'sales.order', status: 'issued', number: 'PED-1' },
+      pending: [{ lineId: 'l-0', lineNumber: 1, ordered: '10', invoiced: '4', pending: '6' }],
+    };
+    mockApi(me, {
+      ...context,
+      'GET /sales/orders': () => [200, { items: [detail.header], nextCursor: null }],
+      'GET /sales/orders/o-1': () => [200, detail],
+      'POST /sales/invoices/from-order': ({ body }) => {
+        invoiced = body;
+        return [201, detail];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/orders');
+
+    await user.click(await screen.findByRole('button', { name: 'Ver PED-1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('cell', { name: '6' })).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Facturar lo pendiente' }));
+
+    await waitFor(() => expect(invoiced).toEqual({ orderId: 'o-1', lines: null, issue: true }));
+  });
+});
+
+describe('Aprobaciones de venta', () => {
+  it('aprueba una solicitud de descuento pendiente', async () => {
+    let decided: unknown = null;
+    mockApi(me, {
+      'GET /sales/discount-approvals': () => [
+        200,
+        {
+          items: [{
+            id: 'a-1', documentId: 'd-9', kind: 'discount', requestedValue: '12.6', currency: null, status: 'pending', requestedBy: 'u-2',
+            requestedAt: '2026-12-17T15:00:00Z', decidedBy: null, decidedAt: null, note: 'Cliente frecuente', rowVersion: 3,
+          }],
+          nextCursor: null,
+        },
+      ],
+      'GET /sales/credit-approvals': () => [200, { items: [], nextCursor: null }],
+      'POST /sales/discount-approvals/a-1/approve': ({ body }) => {
+        decided = body;
+        return [200, {}];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/approvals');
+
+    await user.click(await screen.findByRole('button', { name: 'Aprobar 12,6 %' }));
+
+    await waitFor(() => expect(decided).toEqual({ note: null, rowVersion: 3 }));
+    await waitFor(() => expect(toasts()).toContain('Solicitud aprobada'));
+  });
+});

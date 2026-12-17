@@ -1,0 +1,127 @@
+{
+  "quick": {
+    "title": "Quick invoice",
+    "description": "Counter invoicing at {{branch}}, all from the keyboard.",
+    "noBranch": "Choose an active branch to invoice.",
+    "customer": "Customer",
+    "customerSearch": "Find a customer by name or ID",
+    "noCustomer": "No customer",
+    "warehouse": "Warehouse",
+    "payment": "Payment terms",
+    "creditDays": "Credit days",
+    "installmentCount": "Installments",
+    "intervalDays": "Every (days)",
+    "search": "Product: barcode, SKU or name",
+    "searchPlaceholder": "Scan or type and press Enter",
+    "results": "Products found",
+    "noPrice": "No price",
+    "available": "{{available}} available",
+    "notFound": "No products match “{{text}}”.",
+    "lines": "Invoice lines",
+    "product": "Product",
+    "quantity": "Quantity",
+    "discount": "Disc. %",
+    "unitPrice": "Unit price",
+    "lineTotal": "Total",
+    "remove": "Remove",
+    "removeLine": "Remove {{name}}",
+    "quantityOf": "Quantity of {{name}}",
+    "discountOf": "Discount % of {{name}}",
+    "empty": "Find a product to start (F2).",
+    "stockShort": "Only {{available}} available in the warehouse.",
+    "shortages_one": "One product exceeds the available stock.",
+    "shortages_other": "{{count}} products exceed the available stock.",
+    "totals": "Totals",
+    "globalDiscount": "Global discount %",
+    "noTotals": "Totals appear once you add products.",
+    "issue": "Issue",
+    "issued": "Invoice {{number}} issued",
+    "keysHelp": "F2 search · Enter add · ↑↓ move · + and − quantity · Del at the end of the field removes the line · ? all shortcuts",
+    "requestApproval": {
+      "discount": "Request discount approval",
+      "credit": "Request credit approval"
+    },
+    "approvalRequested": "Request sent",
+    "approvalRequestedHelp": "The invoice stays as a draft: issue it from Invoices once approved."
+  },
+  "payment": {
+    "cash": "Cash",
+    "credit": "Credit",
+    "installments": "Installments"
+  },
+  "totals": {
+    "subtotal": "Subtotal",
+    "discount": "Discounts",
+    "tax": "Taxes",
+    "withholding": "Withholdings",
+    "total": "Total",
+    "referenceTotal": "Total in {{currency}}",
+    "rateEstimated": "Estimated at 1 {{from}} = {{rate}} {{to}}; the rate is fixed on issue.",
+    "rateFixed": "Fixed rate: 1 {{from}} = {{rate}} {{to}}."
+  },
+  "quotes": {
+    "title": "Quotes",
+    "description": "Offers with a validity date that become orders."
+  },
+  "orders": {
+    "title": "Orders",
+    "description": "Confirmed orders that reserve stock until invoiced, cancelled or expired."
+  },
+  "invoices": {
+    "title": "Invoices",
+    "description": "Sales invoices, direct or from orders."
+  },
+  "list": {
+    "number": "Number",
+    "draft": "Draft",
+    "date": "Date",
+    "status": "Status",
+    "total": "Total",
+    "referenceTotal": "Total in reference currency",
+    "actions": "Actions",
+    "see": "View",
+    "open": "View {{number}}"
+  },
+  "status": {
+    "draft": "Draft",
+    "issued": "Issued",
+    "voided": "Voided",
+    "cancelled": "Cancelled"
+  },
+  "detail": {
+    "title": "Sales document",
+    "validUntil": "valid until {{date}}",
+    "pending": "Pending",
+    "issue": "Issue",
+    "issued": "Document issued",
+    "convert": "Convert to order",
+    "converted": "Order created",
+    "invoicePending": "Invoice what is pending",
+    "invoiced": "Invoice issued",
+    "cancel": "Cancel order",
+    "cancelReason": "Cancellation reason",
+    "cancelled": "Order cancelled; its reservations were released"
+  },
+  "approvals": {
+    "title": "Sales approvals",
+    "description": "Discounts and credit above the seller's limit. Whoever requests cannot approve.",
+    "kinds": {
+      "discount": "Discounts",
+      "credit": "Credit"
+    },
+    "statuses": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "requestedAt": "Requested",
+    "value": "Requested value",
+    "note": "Note",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveOne": "Approve {{value}}",
+    "rejectOne": "Reject {{value}}",
+    "approved": "Request approved",
+    "rejected": "Request rejected"
+  }
+}

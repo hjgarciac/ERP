@@ -1,0 +1,127 @@
+{
+  "quick": {
+    "title": "Factura rápida",
+    "description": "Facturación de mostrador en {{branch}}, toda por teclado.",
+    "noBranch": "Elige una sucursal activa para facturar.",
+    "customer": "Cliente",
+    "customerSearch": "Buscar cliente por nombre o documento",
+    "noCustomer": "Sin cliente",
+    "warehouse": "Almacén",
+    "payment": "Forma de pago",
+    "creditDays": "Días de crédito",
+    "installmentCount": "Cuotas",
+    "intervalDays": "Cada (días)",
+    "search": "Producto: código de barras, SKU o nombre",
+    "searchPlaceholder": "Escanea o escribe y pulsa Enter",
+    "results": "Productos encontrados",
+    "noPrice": "Sin precio",
+    "available": "{{available}} disponibles",
+    "notFound": "No hay productos con «{{text}}».",
+    "lines": "Líneas de la factura",
+    "product": "Producto",
+    "quantity": "Cantidad",
+    "discount": "Desc. %",
+    "unitPrice": "Precio unitario",
+    "lineTotal": "Total",
+    "remove": "Quitar",
+    "removeLine": "Quitar {{name}}",
+    "quantityOf": "Cantidad de {{name}}",
+    "discountOf": "Descuento en % de {{name}}",
+    "empty": "Busca un producto para empezar (F2).",
+    "stockShort": "Solo hay {{available}} disponibles en el almacén.",
+    "shortages_one": "Un producto supera las existencias disponibles.",
+    "shortages_other": "{{count}} productos superan las existencias disponibles.",
+    "totals": "Totales",
+    "globalDiscount": "Descuento global %",
+    "noTotals": "Los totales aparecen al agregar productos.",
+    "issue": "Emitir",
+    "issued": "Factura {{number}} emitida",
+    "keysHelp": "F2 buscar · Enter agregar · ↑↓ moverse · + y − cantidad · Supr al final del campo quita la línea · ? todos los atajos",
+    "requestApproval": {
+      "discount": "Solicitar aprobación del descuento",
+      "credit": "Solicitar aprobación de crédito"
+    },
+    "approvalRequested": "Solicitud enviada",
+    "approvalRequestedHelp": "La factura quedó en borrador: emítela desde Facturas cuando la aprueben."
+  },
+  "payment": {
+    "cash": "Contado",
+    "credit": "Crédito",
+    "installments": "Cuotas"
+  },
+  "totals": {
+    "subtotal": "Subtotal",
+    "discount": "Descuentos",
+    "tax": "Impuestos",
+    "withholding": "Retenciones",
+    "total": "Total",
+    "referenceTotal": "Total en {{currency}}",
+    "rateEstimated": "Estimado a 1 {{from}} = {{rate}} {{to}}; la tasa se fija al emitir.",
+    "rateFixed": "Tasa fijada: 1 {{from}} = {{rate}} {{to}}."
+  },
+  "quotes": {
+    "title": "Cotizaciones",
+    "description": "Ofertas con vigencia que se convierten en pedidos."
+  },
+  "orders": {
+    "title": "Pedidos",
+    "description": "Pedidos confirmados que reservan existencias hasta facturarse, cancelarse o vencer."
+  },
+  "invoices": {
+    "title": "Facturas",
+    "description": "Facturas de venta directas o desde pedidos."
+  },
+  "list": {
+    "number": "Número",
+    "draft": "Borrador",
+    "date": "Fecha",
+    "status": "Estado",
+    "total": "Total",
+    "referenceTotal": "Total en moneda de referencia",
+    "actions": "Acciones",
+    "see": "Ver",
+    "open": "Ver {{number}}"
+  },
+  "status": {
+    "draft": "Borrador",
+    "issued": "Emitido",
+    "voided": "Anulado",
+    "cancelled": "Cancelado"
+  },
+  "detail": {
+    "title": "Documento de venta",
+    "validUntil": "vigente hasta {{date}}",
+    "pending": "Pendiente",
+    "issue": "Emitir",
+    "issued": "Documento emitido",
+    "convert": "Convertir en pedido",
+    "converted": "Pedido creado",
+    "invoicePending": "Facturar lo pendiente",
+    "invoiced": "Factura emitida",
+    "cancel": "Cancelar pedido",
+    "cancelReason": "Motivo de la cancelación",
+    "cancelled": "Pedido cancelado; sus reservas se liberaron"
+  },
+  "approvals": {
+    "title": "Aprobaciones de venta",
+    "description": "Descuentos y créditos que superan el límite de quien vende. Quien solicita no puede aprobar.",
+    "kinds": {
+      "discount": "Descuentos",
+      "credit": "Crédito"
+    },
+    "statuses": {
+      "pending": "Pendiente",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
+    },
+    "requestedAt": "Solicitada",
+    "value": "Valor solicitado",
+    "note": "Nota",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "approveOne": "Aprobar {{value}}",
+    "rejectOne": "Rechazar {{value}}",
+    "approved": "Solicitud aprobada",
+    "rejected": "Solicitud rechazada"
+  }
+}
