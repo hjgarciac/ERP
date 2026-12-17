@@ -33,10 +33,10 @@ el saldo debe poder explicarse siempre con los movimientos que lo formaron.
 ## Consecuencias
 - El saldo de un producto muy vendido en un mismo lugar es una fila que los documentos se turnan: conviene mover al final de la transacción.
 - Un documento llama una sola vez a cada operación, con todas sus líneas; si no, pierde el orden de bloqueo.
-- `in_transit` existe y vale 0 hasta las transferencias en dos pasos (P17).
-- Las salidas no llevan costo hasta que exista el promedio (P17). Las entradas sí, por unidad base y en la moneda de la empresa.
+- `in_transit` lo llenan las transferencias en dos pasos (ADR-0020).
+- El costo de las salidas, el kardex y los cierres de periodo están en ADR-0020. Las entradas llevan costo por unidad base y en la moneda de la empresa.
 - El libro, los saldos, los lotes, las series y las reservas no pasan por `audit.audit_log`: el libro ya es su historial.
-- Todavía no hay alerta de saldos negativos: encaja con el recosteo de P17.
+- Las alertas de saldos negativos y el recosteo están en ADR-0020.
 
 ## Confirmación
 `tests/Erp.UnitTests/Inventory` y `tests/Erp.IntegrationTests/Inventory`: 50 tareas por la última unidad, 10.000 líneas aleatorias cuyo
