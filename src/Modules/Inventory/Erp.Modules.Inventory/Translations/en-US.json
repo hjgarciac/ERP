@@ -1,5 +1,15 @@
 {
   "menu.inventory.section": "Inventory",
   "menu.inventory.stock": "Stock",
-  "menu.inventory.stock.keywords": "on hand,balances,available,warehouse,lots,expiry"
+  "menu.inventory.stock.keywords": "on hand,balances,available,warehouse,lots,expiry",
+  "menu.inventory.kardex": "Stock ledger",
+  "menu.inventory.kardex.keywords": "kardex,movements,cost,average cost,balance,history,alerts",
+  "menu.inventory.adjustments": "Adjustments",
+  "menu.inventory.adjustments.keywords": "adjustment,damage,loss,shrinkage,approval",
+  "menu.inventory.counts": "Physical counts",
+  "menu.inventory.counts.keywords": "stocktake,count,cycle count,barcode,reconciliation",
+  "menu.inventory.transfers": "Transfers",
+  "menu.inventory.transfers.keywords": "transfer,dispatch,receipt,in transit,between warehouses",
+  "menu.inventory.periods": "Period close",
+  "menu.inventory.periods.keywords": "close,month,period,reopen,snapshot"
 }

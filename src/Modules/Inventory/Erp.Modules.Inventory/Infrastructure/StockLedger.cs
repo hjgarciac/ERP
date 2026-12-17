@@ -1,5 +1,4 @@
 using System.Data.Common;
-using Dapper;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
@@ -12,11 +11,12 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Inventory.Infrastructure;
 
 /// <summary>
-/// Escribe el libro y sus saldos. Un saldo cambia con un solo UPDATE condicionado: PostgreSQL bloquea la fila y vuelve a
-/// comprobar la condición con lo que dejó quien llegó antes, así que la última unidad la obtiene solo uno.
+/// Escribe el libro, sus saldos y su costo. Un saldo cambia con un solo UPDATE condicionado: PostgreSQL bloquea la fila y
+/// vuelve a comprobar la condición con lo que dejó quien llegó antes, así que la última unidad la obtiene solo uno.
 /// <para>
-/// Todas las operaciones bloquean en el mismo orden (productos, lotes, reservas, saldos, series) y, dentro de cada uno, por su
-/// llave: dos documentos con las mismas líneas al revés se esperan en vez de interbloquearse.
+/// Todas las operaciones bloquean en el mismo orden (periodos de las empresas, productos, lotes, reservas, saldos, series y
+/// costos) y, dentro de cada uno, por su llave: dos documentos con las mismas líneas al revés se esperan en vez de
+/// interbloquearse.
 /// </para>
 /// </summary>
 internal sealed class StockLedger(
@@ -26,7 +26,18 @@ internal sealed class StockLedger(
     private const string Savepoint = "stock_ledger";
 
     public Task<Result<StockMoved>> MoveAsync(PreparedStock prepared, DbTransaction transaction, CancellationToken cancellationToken) =>
-        AtomicallyAsync(transaction, work => MoveAsync(work, prepared), cancellationToken);
+        MoveManyAsync([prepared], transaction, cancellationToken);
+
+    public Task<Result<StockMoved>> MoveManyAsync(
+        IReadOnlyList<PreparedStock> operations, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        if (operations.Count == 0 || operations.Any(o => o.Operation == StockOperation.Reserve))
+        {
+            throw new ArgumentException("Indique al menos una entrada, salida o transferencia.", nameof(operations));
+        }
+
+        return AtomicallyAsync(transaction, work => MoveAsync(work, operations), cancellationToken);
+    }
 
     public Task<Result<StockReserved>> ReserveAsync(
         PreparedStock prepared, DbTransaction transaction, CancellationToken cancellationToken) =>
@@ -62,31 +73,42 @@ internal sealed class StockLedger(
         return expired.Count;
     }
 
-    private async Task<Result<StockMoved>> MoveAsync(LedgerTransaction work, PreparedStock prepared)
+    private async Task<Result<StockMoved>> MoveAsync(LedgerTransaction work, IReadOnlyList<PreparedStock> operations)
     {
-        if (await CheckTrackingAsync(work, prepared) is { } changed)
+        var lines = operations.SelectMany(o => o.Lines).ToList();
+        if (await CheckPeriodsAsync(work, lines) is { } closed)
+        {
+            return Result.Failure<StockMoved>(closed);
+        }
+
+        if (await CheckTrackingAsync(work, lines) is { } changed)
         {
             return Result.Failure<StockMoved>(changed);
         }
 
-        var lots = await work.ResolveLotsAsync(prepared);
-        if (lots.IsFailure)
+        var lots = new Dictionary<(Guid ProductId, string Number), LotRow>();
+        foreach (var operation in operations)
         {
-            return Result.Failure<StockMoved>(lots.Error);
+            var resolved = await work.ResolveLotsAsync(operation);
+            if (resolved.IsFailure)
+            {
+                return Result.Failure<StockMoved>(resolved.Error);
+            }
+
+            foreach (var (key, lot) in resolved.Value)
+            {
+                lots[key] = lot;
+            }
         }
 
-        var movements = prepared.Lines.SelectMany(line => Movements(prepared, line, lots.Value)).ToList();
+        var movements = operations.SelectMany(o => o.Lines.SelectMany(line => Movements(o, line, lots))).ToList();
         var consumed = await ConsumeReservationsAsync(work, movements);
         if (consumed.IsFailure)
         {
             return Result.Failure<StockMoved>(consumed.Error);
         }
 
-        foreach (var change in movements
-                     .GroupBy(m => m.Key)
-                     .OrderBy(g => g.Key)
-                     .Select(g => new BalanceChange(
-                         g.Key, g.Sum(m => m.QtyBase), g.Sum(m => consumed.Value.GetValueOrDefault(m)), g.First().Line.AllowNegative)))
+        foreach (var change in BalanceChanges(movements, consumed.Value, lines, lots))
         {
             if (!await work.ChangeBalanceAsync(change))
             {
@@ -95,19 +117,32 @@ internal sealed class StockLedger(
             }
         }
 
-        var serials = await work.MoveSerialsAsync(prepared, lots.Value);
-        if (serials.IsFailure)
+        var serials = new Dictionary<(Guid ProductId, string Number), Guid>();
+        foreach (var operation in operations)
         {
-            return Result.Failure<StockMoved>(serials.Error);
+            var moved = await work.MoveSerialsAsync(operation, lots);
+            if (moved.IsFailure)
+            {
+                return Result.Failure<StockMoved>(moved.Error);
+            }
+
+            foreach (var (key, id) in moved.Value)
+            {
+                serials[key] = id;
+            }
         }
 
-        await work.InsertMovementsAsync(prepared, movements, serials.Value);
-        return Result.Success(new StockMoved(Warnings(prepared, lots.Value)));
+        var costed = await new LedgerCosting(work).ValueAsync(movements);
+        await work.InsertMovementsAsync(operations[0].Source, movements, costed, serials);
+        return Result.Success(new StockMoved([.. operations.SelectMany(o => Warnings(o, lots))])
+        {
+            Costs = [.. LineCosts(movements, costed)],
+        });
     }
 
     private async Task<Result<StockReserved>> ReserveAsync(LedgerTransaction work, PreparedStock prepared)
     {
-        if (await CheckTrackingAsync(work, prepared) is { } changed)
+        if (await CheckTrackingAsync(work, prepared.Lines) is { } changed)
         {
             return Result.Failure<StockReserved>(changed);
         }
@@ -134,12 +169,33 @@ internal sealed class StockLedger(
     }
 
     /// <summary>
+    /// Ninguna fecha puede caer en un periodo cerrado de su empresa. El candado compartido hace esperar al cierre que esté
+    /// en curso, y el cierre espera a los documentos en curso: nada se cuela en un periodo mientras se congela.
+    /// </summary>
+    private static async Task<Error?> CheckPeriodsAsync(LedgerTransaction work, List<PreparedLine> lines)
+    {
+        var dates = lines.Select(l => (l.Cost.CompanyId, l.PostingDate))
+            .Concat(lines.Where(l => l.ToCost is not null).Select(l => (l.ToCost!.Value.CompanyId, l.PostingDate)))
+            .ToList();
+        var closed = await work.LockPeriodsAsync([.. dates.Select(d => d.CompanyId).Distinct()], exclusive: false);
+        foreach (var (company, date) in dates)
+        {
+            if (closed.TryGetValue(company, out var through) && date <= through)
+            {
+                return InventoryErrors.PeriodClosed.With("closedThrough", through);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Nadie puede cambiar el control de esos productos hasta que termine la transacción; si cambió desde que se preparó la
     /// operación, se rechaza.
     /// </summary>
-    private async Task<Error?> CheckTrackingAsync(LedgerTransaction work, PreparedStock prepared)
+    private async Task<Error?> CheckTrackingAsync(LedgerTransaction work, IEnumerable<PreparedLine> lines)
     {
-        var products = prepared.Lines.Select(l => l.Product).DistinctBy(p => p.Id).ToList();
+        var products = lines.Select(l => l.Product).DistinctBy(p => p.Id).ToList();
         await work.LockProductsAsync([.. products.Select(p => p.Id)], exclusive: false);
         var current = await catalog.ReadStockTrackingAsync([.. products.Select(p => p.Id)], work.Transaction, work.Cancellation);
         return products.FirstOrDefault(p => current.GetValueOrDefault(p.Id) != p.Tracking) is { } changed
@@ -153,16 +209,45 @@ internal sealed class StockLedger(
         var origin = StockKey.Of(line, line.Place, lots);
         if (prepared.Operation == StockOperation.Receive)
         {
-            yield return new NewMovement(line, origin, prepared.Kind!.Value, line.Quantity, line.QtyBase);
+            yield return new NewMovement(line, origin, prepared.Kind!.Value, line.Quantity, line.QtyBase, line.Cost);
             yield break;
         }
 
-        yield return new NewMovement(line, origin, prepared.Kind!.Value, -line.Quantity, -line.QtyBase);
+        var issue = new NewMovement(line, origin, prepared.Kind!.Value, -line.Quantity, -line.QtyBase, line.Cost);
+        yield return issue;
         if (line.To is { } destination)
         {
             yield return new NewMovement(
-                line, StockKey.Of(line, destination, lots), MovementKind.TransferIn, line.Quantity, line.QtyBase);
+                line, StockKey.Of(line, destination, lots), MovementKind.TransferIn, line.Quantity, line.QtyBase, line.ToCost!.Value)
+            {
+                Pair = issue,
+            };
         }
+    }
+
+    /// <summary>Lo que cambia en cada saldo, incluido lo que viene en camino, en el orden en que se bloquean.</summary>
+    private static IEnumerable<BalanceChange> BalanceChanges(
+        List<NewMovement> movements,
+        IReadOnlyDictionary<NewMovement, decimal> consumed,
+        List<PreparedLine> lines,
+        IReadOnlyDictionary<(Guid ProductId, string Number), LotRow> lots)
+    {
+        var inTransit = lines.Where(l => l.InTransit is not null)
+            .GroupBy(l => StockKey.Of(l, l.InTransit!.Value.Place, lots))
+            .ToDictionary(g => g.Key, g => g.Sum(l => l.InTransit!.Value.Delta));
+        var changes = movements.GroupBy(m => m.Key).ToDictionary(
+            g => g.Key,
+            g => new BalanceChange(
+                g.Key, g.Sum(m => m.QtyBase), g.Sum(m => consumed.GetValueOrDefault(m)), g.First().Line.AllowNegative)
+            {
+                InTransit = inTransit.GetValueOrDefault(g.Key),
+            });
+        foreach (var (key, delta) in inTransit.Where(t => !changes.ContainsKey(t.Key)))
+        {
+            changes[key] = new BalanceChange(key, 0, 0, true) { InTransit = delta };
+        }
+
+        return changes.Values.OrderBy(c => c.Key);
     }
 
     /// <summary>Cuánto de cada salida estaba reservado. Se bloquean las reservas, así que nadie más las consume ni las suelta.</summary>
@@ -197,6 +282,13 @@ internal sealed class StockLedger(
         await work.ConsumeAsync([.. remaining.Select(r => (r.Key, reservations[r.Key].Remaining - r.Value))]);
         return Result.Success<IReadOnlyDictionary<NewMovement, decimal>>(taken);
     }
+
+    /// <summary>Por línea: lo que salió (o, en una entrada, lo que entró).</summary>
+    private static IEnumerable<StockLineCost> LineCosts(List<NewMovement> movements, IReadOnlyDictionary<NewMovement, CostedValue> costed) =>
+        movements
+            .Where(m => m.Kind != MovementKind.TransferIn)
+            .Select(m => new StockLineCost(
+                m.Line.Index, Math.Abs(m.QtyBase), Math.Abs(costed[m].Value), CostRounding.UnitCostOf(costed[m].Value, m.QtyBase)));
 
     private static async Task<Error> InsufficientAsync(LedgerTransaction work, BalanceChange change, PreparedLine line) =>
         OnLine(InventoryErrors.InsufficientStock, line)

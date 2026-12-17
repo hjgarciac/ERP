@@ -31,4 +31,24 @@ internal sealed record PreparedLine(
     Guid? SourceLineId,
     DateOnly PostingDate,
     bool AllowNegative,
-    Guid? RuleSetId);
+    Guid? RuleSetId)
+{
+    /// <summary>Costeo del lugar de origen (o de entrada).</summary>
+    public CostScope Cost { get; init; }
+
+    /// <summary>Costeo del destino de una transferencia.</summary>
+    public CostScope? ToCost { get; init; }
+
+    /// <summary>
+    /// Lugar cuyo <c>in_transit</c> cambia con esta línea, y cuánto (en la unidad base): lo que viene en camino hacia allá. Lo
+    /// fijan las transferencias en dos pasos; el resto de operaciones no lo usa.
+    /// </summary>
+    public (StockPlace Place, decimal Delta)? InTransit { get; init; }
+}
+
+/// <summary>Empresa de un almacén y si su costo se promedia por almacén o en toda la empresa.</summary>
+internal readonly record struct CostScope(Guid CompanyId, bool ByWarehouse)
+{
+    /// <summary>Almacén de la llave de costo; <c>null</c> si es de toda la empresa.</summary>
+    public Guid? WarehouseOf(Guid warehouseId) => ByWarehouse ? warehouseId : null;
+}

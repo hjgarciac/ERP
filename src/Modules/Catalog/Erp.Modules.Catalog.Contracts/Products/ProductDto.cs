@@ -6,6 +6,7 @@ namespace Erp.Modules.Catalog.Contracts.Products;
 /// <param name="BaseUnit">Unidad en la que se llevan las existencias.</param>
 /// <param name="TaxCategory">Clave que usan las reglas de impuestos; <c>null</c> = sin clasificar.</param>
 /// <param name="IsActive">En una variante, también lo está su producto principal.</param>
+/// <param name="CategoryId">Categoría; una variante tiene la de su producto principal.</param>
 public sealed record ProductDto(
     Guid Id,
     string Sku,
@@ -20,7 +21,8 @@ public sealed record ProductDto(
     bool IsWeighable,
     CostingMethod CostingMethod,
     string? TaxCategory,
-    bool IsActive)
+    bool IsActive,
+    Guid? CategoryId = null)
 {
     public StockTracking Tracking => new(TracksLots, TracksSerials, TracksExpiry, HasVariants);
 }

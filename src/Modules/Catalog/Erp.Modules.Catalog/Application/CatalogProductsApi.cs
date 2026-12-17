@@ -31,7 +31,7 @@ internal sealed class CatalogProductsApi(IProductRepository repository) : ICatal
             p => new ProductDto(
                 p.Id, p.Sku, p.Name, p.ParentId, withVariants.Contains(p.Id), p.Type, p.BaseUnit, p.TracksLots, p.TracksSerials,
                 p.TracksExpiry, p.IsWeighable, p.CostingMethod, p.TaxCategory,
-                p.IsActive && !(p.ParentId is { } parent && inactive.Contains(parent))));
+                p.IsActive && !(p.ParentId is { } parent && inactive.Contains(parent)), p.CategoryId));
     }
 
     public async Task<BarcodeMatch?> FindByBarcodeAsync(string code, CancellationToken cancellationToken) =>

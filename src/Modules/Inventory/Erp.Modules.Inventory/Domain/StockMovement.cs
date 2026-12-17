@@ -32,8 +32,26 @@ public sealed class StockMovement : TenantOwnedEntity<long>
     /// <summary>En la unidad base del producto, con el mismo signo.</summary>
     public decimal QtyBase { get; private set; }
 
-    /// <summary>Por unidad base, en la moneda de la empresa; <c>null</c> en las salidas, que aún no se valoran.</summary>
+    /// <summary>
+    /// Por unidad base, en la moneda de la empresa, el día en que se registró. <c>null</c> solo en movimientos anteriores al
+    /// costeo. Un recálculo no lo cambia: deja una revaloración.
+    /// </summary>
     public decimal? UnitCost { get; private set; }
+
+    /// <summary>Valor con signo (negativo si sale), 4 decimales. <c>null</c> solo antes del costeo.</summary>
+    public decimal? Value { get; private set; }
+
+    /// <summary>Empresa del almacén.</summary>
+    public Guid? CompanyId { get; private set; }
+
+    /// <summary>Llave de costo (<see cref="ProductCost"/>) que valoró el movimiento.</summary>
+    public Guid? CostId { get; private set; }
+
+    /// <summary>Cómo se valora al recalcular.</summary>
+    public CostBasis? CostBasis { get; private set; }
+
+    /// <summary>En la entrada de una transferencia, la salida de la que viene.</summary>
+    public long? PairId { get; private set; }
 
     /// <summary>Documento que lo causó, p. ej. <c>sales.invoice</c>.</summary>
     public string SourceType { get; private set; } = string.Empty;

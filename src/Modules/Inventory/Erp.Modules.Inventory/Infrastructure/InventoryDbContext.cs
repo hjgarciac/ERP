@@ -29,6 +29,30 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     public DbSet<StockReservation> Reservations => Set<StockReservation>();
 
+    public DbSet<ProductCost> Costs => Set<ProductCost>();
+
+    public DbSet<CostLayer> CostLayers => Set<CostLayer>();
+
+    public DbSet<CostRecalculation> Recalculations => Set<CostRecalculation>();
+
+    public DbSet<CostRevaluation> Revaluations => Set<CostRevaluation>();
+
+    public DbSet<InventoryAlert> Alerts => Set<InventoryAlert>();
+
+    public DbSet<StockSnapshot> StockSnapshots => Set<StockSnapshot>();
+
+    public DbSet<CostSnapshot> CostSnapshots => Set<CostSnapshot>();
+
+    public DbSet<InventoryPeriod> Periods => Set<InventoryPeriod>();
+
+    public DbSet<StockAdjustment> Adjustments => Set<StockAdjustment>();
+
+    public DbSet<StockCount> Counts => Set<StockCount>();
+
+    public DbSet<StockCountLine> CountLines => Set<StockCountLine>();
+
+    public DbSet<StockTransfer> Transfers => Set<StockTransfer>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
 }

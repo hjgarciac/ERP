@@ -32,7 +32,10 @@ public sealed record StockLine(Guid ProductId, StockPlace Place, decimal Quantit
     /// <summary>Una por cada unidad base si el producto lleva series. Al reservar no se indican: se eligen al despachar.</summary>
     public IReadOnlyList<string> Serials { get; init; } = [];
 
-    /// <summary>Solo en entradas, y obligatorio en ellas: por unidad BASE, en la moneda de la empresa.</summary>
+    /// <summary>
+    /// Solo en entradas, y obligatorio en ellas salvo en los ajustes: por unidad BASE, en la moneda de la empresa. Un ajuste
+    /// sin costo entra al costo promedio vigente. Una devolución de venta debe traer el costo con que salió.
+    /// </summary>
     public decimal? UnitCost { get; init; }
 
     /// <summary>Solo en salidas y transferencias: lo que cubra la reserva se descuenta de ella; el resto, de lo disponible.</summary>

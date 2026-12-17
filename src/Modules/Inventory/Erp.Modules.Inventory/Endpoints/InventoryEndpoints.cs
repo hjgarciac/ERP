@@ -10,7 +10,10 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Erp.Modules.Inventory.Endpoints;
 
-/// <summary>Solo consultas: las existencias las mueven los documentos de otros módulos, con <c>IInventoryApi</c>.</summary>
+/// <summary>
+/// Consultas de existencias y documentos propios del inventario. Las existencias también las mueven los documentos de otros
+/// módulos, con <c>IInventoryApi</c>.
+/// </summary>
 internal static class InventoryEndpoints
 {
     public const string RoutePrefix = "/api/v1/inventory";
@@ -21,6 +24,7 @@ internal static class InventoryEndpoints
         inventory.MapGet("/stock", ListStockAsync).RequirePermissionInAnyScope(InventoryPermissions.StockRead).WithName("ListStock");
         inventory.MapGet("/availability", GetAvailabilityAsync)
             .RequirePermissionInAnyScope(InventoryPermissions.StockRead).WithName("GetStockAvailability");
+        inventory.MapDocumentEndpoints();
         return endpoints;
     }
 

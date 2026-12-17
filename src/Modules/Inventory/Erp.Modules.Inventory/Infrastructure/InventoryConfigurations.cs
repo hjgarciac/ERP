@@ -4,6 +4,7 @@ using Erp.Modules.Inventory.Domain;
 using Erp.SharedKernel.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Erp.Modules.Inventory.Infrastructure;
 
@@ -35,10 +36,17 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(m => m.Quantity).IsQuantity();
         builder.Property(m => m.Unit).HasMaxLength(InventoryColumns.UnitMaxLength);
         builder.Property(m => m.QtyBase).IsQuantity();
-        builder.Property(m => m.UnitCost).HasPrecision(24, 8);
+        builder.Property(m => m.UnitCost).IsUnitCost();
+        builder.Property(m => m.Value).HasPrecision(19, 4);
+        builder.Property(m => m.CostBasis).HasMaxLength(10)
+            .HasConversion(new ValueConverter<CostBasis, string>(b => InventoryNames.CostBases.Of(b), b => InventoryNames.CostBases.Read(b)));
         builder.Property(m => m.SourceType).HasMaxLength(InventoryColumns.SourceTypeMaxLength);
         builder.HasIndex(m => new { m.TenantId, m.ProductId, m.WarehouseId, m.PostingDate, m.Id }, "ix_stock_movement_product");
         builder.HasIndex(m => new { m.TenantId, m.SourceType, m.SourceId }, "ix_stock_movement_source");
+        builder.HasIndex(m => new { m.TenantId, m.CostId, m.PostingDate, m.Id }, "ix_stock_movement_cost");
+        builder.HasIndex(m => new { m.TenantId, m.CompanyId, m.PostingDate }, "ix_stock_movement_company");
+        builder.HasIndex(m => new { m.TenantId, m.Id }, "ix_stock_movement_id");
+        builder.HasIndex(m => new { m.TenantId, m.PairId }, "ix_stock_movement_pair").HasFilter("pair_id IS NOT NULL");
         builder.ExcludeFromAudit(InventoryColumns.NotAudited);
     }
 }
@@ -132,6 +140,10 @@ internal static class InventoryColumns
     public const string NotAudited = "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.";
 
     public static PropertyBuilder<decimal> IsQuantity(this PropertyBuilder<decimal> property) => property.HasPrecision(19, 6);
+
+    public static PropertyBuilder<T> IsMoney<T>(this PropertyBuilder<T> property) => property.HasPrecision(19, 4);
+
+    public static PropertyBuilder<T> IsUnitCost<T>(this PropertyBuilder<T> property) => property.HasPrecision(24, 8);
 
     public static void HasTenantKey<T>(this EntityTypeBuilder<T> builder)
         where T : TenantOwnedEntity<Guid>

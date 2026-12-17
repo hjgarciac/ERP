@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Parameters;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Inventory.Domain;
@@ -11,7 +12,7 @@ namespace Erp.Modules.Inventory.Application;
 /// bloqueados, no se pide ninguna otra conexión.
 /// </summary>
 internal sealed class StockPreparation(
-    ICatalogProductsApi catalog, IOrganizationDirectory organization, NegativeStockPolicy negatives, TimeProvider clock)
+    ICatalogProductsApi catalog, IOrganizationDirectory organization, NegativeStockPolicy negatives, IParameters parameters, TimeProvider clock)
 {
     private const int CostDecimals = 8;
     private const decimal CostBound = 10_000_000_000_000_000m;
@@ -24,6 +25,7 @@ internal sealed class StockPreparation(
         }
 
         var facts = await ReadAsync(request, cancellationToken);
+        var scopes = await ReadCostScopesAsync(facts, cancellationToken);
         var lines = new List<PreparedLine>(request.Lines.Count);
         var serials = new HashSet<(Guid ProductId, string Number)>();
         var decisions = new Dictionary<(Guid ProductId, Guid WarehouseId), NegativeStockDecision>();
@@ -36,6 +38,20 @@ internal sealed class StockPreparation(
             }
 
             var line = prepared.Value;
+            var origin = facts.Warehouses[line.Place.WarehouseId];
+            if (request.PostingDate is { } date && scopes.MaxBackdateDays[origin.CompanyId] is > 0 and var days &&
+                date < origin.Today.AddDays(-days))
+            {
+                return Fail(InventoryErrors.PostingDateTooOld.With("maxDays", days), i, facts);
+            }
+
+            line = line with
+            {
+                Cost = new CostScope(origin.CompanyId, scopes.ByWarehouse[origin.CompanyId]),
+                ToCost = line.To is { } to
+                    ? new CostScope(facts.Warehouses[to.WarehouseId].CompanyId, scopes.ByWarehouse[facts.Warehouses[to.WarehouseId].CompanyId])
+                    : null,
+            };
             if (line.Serials.FirstOrDefault(s => !serials.Add((line.Product.Id, s))) is { } repeated)
             {
                 return Fail(InventoryErrors.SerialDuplicated.With("serial", repeated), i, facts);
@@ -103,7 +119,9 @@ internal sealed class StockPreparation(
         }
 
         var isReceipt = request.Operation == StockOperation.Receive;
-        if (isReceipt ? !IsCost(line.UnitCost) : line.UnitCost is not null)
+        // Un ajuste que entra sin costo lo toma del promedio vigente.
+        var costOptional = isReceipt && request.Kind == MovementKind.Adjustment && line.UnitCost is null;
+        if (isReceipt ? !costOptional && !IsCost(line.UnitCost) : line.UnitCost is not null)
         {
             return Fail(InventoryErrors.UnitCostInvalid);
         }
@@ -162,6 +180,23 @@ internal sealed class StockPreparation(
 
         return serials.Count != quantity || serials.Contains(null) ? InventoryErrors.SerialsRequired.With("expected", quantity) : null;
     }
+
+    private async Task<CostScopes> ReadCostScopesAsync(Facts facts, CancellationToken cancellationToken)
+    {
+        var byWarehouse = new Dictionary<Guid, bool>();
+        var maxDays = new Dictionary<Guid, int>();
+        foreach (var company in facts.Warehouses.Values.Select(w => w.CompanyId).Distinct())
+        {
+            var scope = ParameterScope.Company(company);
+            byWarehouse[company] =
+                await parameters.GetAsync(InventoryParameters.CostingScope, scope, cancellationToken) == InventoryParameters.WarehouseScope;
+            maxDays[company] = await parameters.GetAsync(InventoryParameters.MaxBackdateDays, scope, cancellationToken);
+        }
+
+        return new CostScopes(byWarehouse, maxDays);
+    }
+
+    private sealed record CostScopes(IReadOnlyDictionary<Guid, bool> ByWarehouse, IReadOnlyDictionary<Guid, int> MaxBackdateDays);
 
     private static bool IsCost(decimal? cost) => cost is >= 0 and < CostBound && decimal.Round(cost.Value, CostDecimals) == cost;
 

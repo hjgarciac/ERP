@@ -11,6 +11,12 @@ public interface IOrganizationDirectory
 
     Task<IReadOnlyDictionary<Guid, LocationDto>> FindLocationsAsync(
         IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken);
+
+    /// <summary>Almacenes de tránsito activos de una empresa, por código; vacío si no tiene.</summary>
+    Task<IReadOnlyList<WarehouseDto>> ListTransitWarehousesAsync(Guid companyId, CancellationToken cancellationToken);
+
+    /// <summary>Empresas del tenant, para los procesos que recorren todas (cierres, alertas).</summary>
+    Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Almacén y lo que otros módulos necesitan de su sucursal y su empresa.</summary>
@@ -18,6 +24,7 @@ public interface IOrganizationDirectory
 /// <param name="CompanyTaxId">Identificación fiscal de la empresa, si la tiene.</param>
 /// <param name="AllowsNegativeStock">Si se puede despachar más de lo que hay.</param>
 /// <param name="Today">Fecha de hoy en la zona horaria de la sucursal.</param>
+/// <param name="IsTransit">Guarda lo que va de un almacén a otro; no es un lugar físico.</param>
 public sealed record WarehouseDto(
     Guid Id,
     string Code,
@@ -28,7 +35,8 @@ public sealed record WarehouseDto(
     string? CompanyTaxId,
     bool AllowsNegativeStock,
     bool IsActive,
-    DateOnly Today);
+    DateOnly Today,
+    bool IsTransit = false);
 
 /// <summary>Lugar dentro de un almacén.</summary>
 /// <param name="Code">Único en el almacén.</param>

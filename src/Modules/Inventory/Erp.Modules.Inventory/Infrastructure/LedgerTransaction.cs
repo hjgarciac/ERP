@@ -39,6 +39,33 @@ internal sealed class LedgerTransaction(
             """,
             new { Tenant = tenantId.ToString(), Ids = productIds.Distinct().Order().ToArray() });
 
+    /// <summary>
+    /// Candado de los periodos de esas empresas: compartido para mover existencias, exclusivo para cerrar o reabrir. Lo primero
+    /// que toma un documento, para que un cierre nunca espere a alguien que lo espera a él.
+    /// </summary>
+    /// <returns>Último día cerrado de cada empresa que tenga alguno.</returns>
+    public async Task<Dictionary<Guid, DateOnly>> LockPeriodsAsync(IReadOnlyCollection<Guid> companyIds, bool exclusive)
+    {
+        var ids = companyIds.Distinct().Order().ToArray();
+        await ExecuteAsync(
+            $"""
+            SELECT pg_advisory_xact_lock{(exclusive ? string.Empty : "_shared")}(
+                       hashtextextended('inventory:' || @Tenant || ':period:' || id, 0))
+              FROM unnest(@Ids) WITH ORDINALITY AS wanted(id, position) ORDER BY position
+            """,
+            new { Tenant = tenantId.ToString(), Ids = ids });
+        var closed = await _connection.QueryRowsAsync(
+            Command(
+                """
+                SELECT company_id, max(ends_on) FROM inventory.inventory_period
+                 WHERE tenant_id = @Tenant AND company_id = ANY(@Ids) AND status = 'closed'
+                 GROUP BY company_id
+                """,
+                new { Tenant = tenantId, Ids = ids }),
+            r => (CompanyId: r.GetGuid(0), ClosedThrough: r.Date(1)));
+        return closed.ToDictionary(c => c.CompanyId, c => c.ClosedThrough);
+    }
+
     /// <summary>Lotes de las líneas; en una entrada crea los que falten.</summary>
     public async Task<Result<IReadOnlyDictionary<(Guid ProductId, string Number), LotRow>>> ResolveLotsAsync(PreparedStock prepared)
     {
@@ -148,26 +175,43 @@ internal sealed class LedgerTransaction(
     /// <returns><c>false</c> si no alcanza: no se cambió nada.</returns>
     public async Task<bool> ChangeBalanceAsync(BalanceChange change)
     {
-        var parameters = OnBalance(change.Key, new { change.Delta, change.FromReservation, Id = Guid.CreateVersion7() });
+        var parameters = OnBalance(change.Key, new { change.Delta, change.FromReservation, change.InTransit, Id = Guid.CreateVersion7() });
         if (change.Delta < 0 && !change.AllowNegative)
         {
             // Sin reserva propia equivale a on_hand - reserved >= cantidad.
             return await ExecuteAsync(
                 $"""
                 UPDATE inventory.stock_balance
-                   SET on_hand = on_hand + @Delta, reserved = reserved - @FromReservation, updated_at = @Now, updated_by = @User
+                   SET on_hand = on_hand + @Delta, reserved = reserved - @FromReservation, in_transit = in_transit + @InTransit,
+                       updated_at = @Now, updated_by = @User
                  WHERE {BalanceKey} AND on_hand + @Delta >= reserved - @FromReservation
                 """,
                 parameters) == 1;
+        }
+
+        // PostgreSQL valida los CHECK de la fila de VALUES antes de ver el conflicto: lo que deja de venir en camino (negativo)
+        // solo puede restarse de una fila que ya existe.
+        if (change.InTransit < 0 &&
+            await ExecuteAsync(
+                $"""
+                UPDATE inventory.stock_balance
+                   SET on_hand = on_hand + @Delta, reserved = reserved - @FromReservation, in_transit = in_transit + @InTransit,
+                       updated_at = @Now, updated_by = @User
+                 WHERE {BalanceKey}
+                """,
+                parameters) == 1)
+        {
+            return true;
         }
 
         await ExecuteAsync(
             """
             INSERT INTO inventory.stock_balance AS b
                    (tenant_id, id, product_id, warehouse_id, location_id, lot_id, on_hand, reserved, in_transit, created_at, created_by)
-            VALUES (@Tenant, @Id, @ProductId, @WarehouseId, @LocationId, @LotId, @Delta, 0, 0, @Now, @User)
+            VALUES (@Tenant, @Id, @ProductId, @WarehouseId, @LocationId, @LotId, @Delta, 0, @InTransit, @Now, @User)
             ON CONFLICT (tenant_id, product_id, warehouse_id, location_id, lot_id) DO UPDATE
-               SET on_hand = b.on_hand + @Delta, reserved = b.reserved - @FromReservation, updated_at = @Now, updated_by = @User
+               SET on_hand = b.on_hand + @Delta, reserved = b.reserved - @FromReservation, in_transit = b.in_transit + @InTransit,
+                   updated_at = @Now, updated_by = @User
             """,
             parameters);
         return true;
@@ -257,31 +301,57 @@ internal sealed class LedgerTransaction(
         return Result.Success<IReadOnlyDictionary<(Guid, string), Guid>>(moved);
     }
 
-    public Task InsertMovementsAsync(
-        PreparedStock prepared, IEnumerable<NewMovement> movements, IReadOnlyDictionary<(Guid ProductId, string Number), Guid> serials)
+    /// <summary>
+    /// Registra los movimientos ya valorados. Los ids se piden antes a la secuencia para que la entrada de una transferencia
+    /// apunte a su salida (<c>pair_id</c>); salen en orden, así que la salida va antes que su entrada.
+    /// </summary>
+    public async Task InsertMovementsAsync(
+        StockSource source,
+        IReadOnlyList<NewMovement> movements,
+        IReadOnlyDictionary<NewMovement, CostedValue> costed,
+        IReadOnlyDictionary<(Guid ProductId, string Number), Guid> serials)
     {
-        // Una serie es una unidad base: su movimiento se registra en ella, no en la unidad del documento.
-        var rows = movements.SelectMany(m => m.Line.Serials.Count == 0
-            ? [(Movement: m, SerialId: (Guid?)null, m.Quantity, m.Line.Unit, m.QtyBase)]
-            : m.Line.Serials.Select(s => (
-                Movement: m, SerialId: (Guid?)serials[(m.Key.ProductId, s)], Quantity: (decimal)Math.Sign(m.QtyBase),
-                Unit: m.Line.Product.BaseUnit, QtyBase: (decimal)Math.Sign(m.QtyBase)))).ToList();
-        return ExecuteAsync(
+        // Una serie es una unidad base: su movimiento se registra en ella, no en la unidad del documento. El valor se reparte.
+        var rows = movements.SelectMany(m =>
+        {
+            var cost = costed[m];
+            if (m.Line.Serials.Count == 0)
+            {
+                return [new MovementRow(m, null, null, m.Quantity, m.Line.Unit, m.QtyBase, cost.Value, cost.UnitCost, cost)];
+            }
+
+            var each = CostRounding.Value(cost.Value / m.Line.Serials.Count);
+            return m.Line.Serials.Select((number, i) => new MovementRow(
+                m, serials[(m.Key.ProductId, number)], number, Math.Sign(m.QtyBase), m.Line.Product.BaseUnit, Math.Sign(m.QtyBase),
+                i == m.Line.Serials.Count - 1 ? cost.Value - (each * (m.Line.Serials.Count - 1)) : each, cost.UnitCost, cost));
+        }).ToList();
+
+        var ids = (await _connection.QueryAsync<long>(Command(
+            "SELECT nextval('inventory.stock_movement_id_seq') FROM generate_series(1, @Count)", new { rows.Count }))).Order().ToArray();
+        var idOf = new Dictionary<(NewMovement, string?), long>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            idOf[(rows[i].Movement, rows[i].Serial)] = ids[i];
+        }
+
+        await ExecuteAsync(
             """
             INSERT INTO inventory.stock_movement
-                   (tenant_id, created_at, product_id, warehouse_id, location_id, lot_id, serial_id, kind, quantity, unit, qty_base,
-                    unit_cost, source_type, source_id, source_line_id, posting_date, rule_set_id, created_by)
-            SELECT @Tenant, @Now, m.product_id, m.warehouse_id, m.location_id, m.lot_id, m.serial_id, m.kind, m.quantity, m.unit, m.qty_base,
-                   m.unit_cost, @SourceType, @SourceId, m.source_line_id, m.posting_date, m.rule_set_id, @User
-              FROM unnest(@Products, @Warehouses, @Locations, @Lots, @Serials, @Kinds, @Quantities, @Units, @QtyBases, @UnitCosts, @SourceLines,
-                          @PostingDates, @RuleSets) WITH ORDINALITY
-                   AS m(product_id, warehouse_id, location_id, lot_id, serial_id, kind, quantity, unit, qty_base, unit_cost, source_line_id,
-                        posting_date, rule_set_id, position)
+                   (tenant_id, created_at, id, product_id, warehouse_id, location_id, lot_id, serial_id, kind, quantity, unit, qty_base,
+                    unit_cost, value, company_id, cost_id, cost_basis, pair_id, source_type, source_id, source_line_id, posting_date,
+                    rule_set_id, created_by)
+            SELECT @Tenant, @Now, m.id, m.product_id, m.warehouse_id, m.location_id, m.lot_id, m.serial_id, m.kind, m.quantity, m.unit,
+                   m.qty_base, m.unit_cost, m.value, m.company_id, m.cost_id, m.cost_basis, m.pair_id, @SourceType, @SourceId,
+                   m.source_line_id, m.posting_date, m.rule_set_id, @User
+              FROM unnest(@Ids, @Products, @Warehouses, @Locations, @Lots, @Serials, @Kinds, @Quantities, @Units, @QtyBases, @UnitCosts,
+                          @Values, @Companies, @Costs, @Bases, @Pairs, @SourceLines, @PostingDates, @RuleSets) WITH ORDINALITY
+                   AS m(id, product_id, warehouse_id, location_id, lot_id, serial_id, kind, quantity, unit, qty_base, unit_cost, value,
+                        company_id, cost_id, cost_basis, pair_id, source_line_id, posting_date, rule_set_id, position)
              ORDER BY m.position
             """,
             new
             {
-                Tenant = tenantId, Now = now, User = userId, SourceType = prepared.Source.Type, SourceId = prepared.Source.DocumentId,
+                Tenant = tenantId, Now = now, User = userId, SourceType = source.Type, SourceId = source.DocumentId, Ids = ids,
                 Products = rows.Select(r => r.Movement.Key.ProductId).ToArray(),
                 Warehouses = rows.Select(r => r.Movement.Key.WarehouseId).ToArray(),
                 Locations = rows.Select(r => r.Movement.Key.LocationId).ToArray(),
@@ -289,11 +359,134 @@ internal sealed class LedgerTransaction(
                 Serials = rows.Select(r => r.SerialId).ToArray(),
                 Kinds = rows.Select(r => InventoryNames.Of(r.Movement.Kind)).ToArray(),
                 Quantities = rows.Select(r => r.Quantity).ToArray(), Units = rows.Select(r => r.Unit).ToArray(),
-                QtyBases = rows.Select(r => r.QtyBase).ToArray(), UnitCosts = rows.Select(r => r.Movement.Line.UnitCost).ToArray(),
+                QtyBases = rows.Select(r => r.QtyBase).ToArray(), UnitCosts = rows.Select(r => r.UnitCost).ToArray(),
+                Values = rows.Select(r => r.Value).ToArray(),
+                Companies = rows.Select(r => r.Movement.Scope.CompanyId).ToArray(),
+                Costs = rows.Select(r => r.Cost.CostId).ToArray(),
+                Bases = rows.Select(r => InventoryNames.CostBases.Of(r.Cost.Basis)).ToArray(),
+                Pairs = rows.Select(r => r.Movement.Pair is { } pair ? idOf[(pair, r.Serial)] : (long?)null).ToArray(),
                 SourceLines = rows.Select(r => r.Movement.Line.SourceLineId).ToArray(),
                 PostingDates = rows.Select(r => r.Movement.Line.PostingDate).ToArray(),
                 RuleSets = rows.Select(r => r.Movement.Line.RuleSetId).ToArray(),
             });
+    }
+
+    /// <summary>
+    /// Bloquea las llaves de costo, creando las que falten, siempre en el orden de PostgreSQL: así lo hacen también el
+    /// recálculo y los demás documentos. Va con los saldos ya bloqueados: un solo viaje a la base en el caso normal.
+    /// </summary>
+    public async Task<Dictionary<CostKey, CostRow>> LockCostsAsync(IReadOnlyList<CostKey> keys)
+    {
+        var parameters = new
+        {
+            Tenant = tenantId, Now = now, User = userId,
+            Ids = keys.Select(_ => Guid.CreateVersion7()).ToArray(), Products = keys.Select(k => k.ProductId).ToArray(),
+            Companies = keys.Select(k => k.CompanyId).ToArray(), Warehouses = keys.Select(k => k.WarehouseId).ToArray(),
+        };
+
+        // Las nuevas las devuelve el INSERT (son nuestras); las existentes, el SELECT ... FOR UPDATE.
+        var found = await ReadCostsAsync(
+            $"""
+            WITH created AS (
+                {InsertCostsSql}
+                RETURNING {CostColumns}),
+            locked AS (
+                {LockCostsSql})
+            SELECT * FROM locked UNION ALL SELECT * FROM created
+            """,
+            parameters);
+
+        // Otra transacción la creó después de que empezó la sentencia: no la vio ninguna de las dos partes.
+        if (found.Count < keys.Distinct().Count())
+        {
+            await ExecuteAsync(InsertCostsSql, parameters);
+            found = await ReadCostsAsync(LockCostsSql, parameters);
+        }
+
+        return found.ToDictionary(
+            c => new CostKey(c.ProductId, c.CompanyId, c.WarehouseId),
+            c => new CostRow(
+                c.Id, new CostKey(c.ProductId, c.CompanyId, c.WarehouseId), new CostState(c.Quantity, c.Value, c.AverageCost, c.LastCost),
+                c.LastPostingDate, c.RecostFrom));
+    }
+
+    private const string CostColumns =
+        "id, product_id, company_id, warehouse_id, quantity, value, average_cost, last_cost, last_posting_date, recost_from";
+
+    private const string InsertCostsSql =
+        """
+        INSERT INTO inventory.product_cost
+               (tenant_id, id, product_id, company_id, warehouse_id, quantity, value, average_cost, last_cost, created_at, created_by)
+        SELECT @Tenant, k.id, k.product_id, k.company_id, k.warehouse_id, 0, 0, 0, 0, @Now, @User
+          FROM unnest(@Ids, @Products, @Companies, @Warehouses) AS k(id, product_id, company_id, warehouse_id)
+         ORDER BY k.product_id, k.company_id, k.warehouse_id NULLS FIRST
+        ON CONFLICT (tenant_id, product_id, company_id, warehouse_id) DO NOTHING
+        """;
+
+    private const string LockCostsSql =
+        """
+        SELECT c.id, c.product_id, c.company_id, c.warehouse_id, c.quantity, c.value, c.average_cost, c.last_cost,
+               c.last_posting_date, c.recost_from
+          FROM inventory.product_cost AS c
+          JOIN unnest(@Products, @Companies, @Warehouses) AS k(product_id, company_id, warehouse_id)
+            ON c.product_id = k.product_id AND c.company_id = k.company_id AND c.warehouse_id IS NOT DISTINCT FROM k.warehouse_id
+         WHERE c.tenant_id = @Tenant
+         ORDER BY c.product_id, c.company_id, c.warehouse_id NULLS FIRST
+           FOR UPDATE OF c
+        """;
+
+    private async Task<IReadOnlyList<CostRecord>> ReadCostsAsync(string sql, object parameters) =>
+        await _connection.QueryRowsAsync(
+            Command(sql, parameters),
+            r => new CostRecord(
+                r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.NullableGuid(3), r.GetDecimal(4), r.GetDecimal(5), r.GetDecimal(6), r.GetDecimal(7),
+                r.NullableDate(8), r.NullableDate(9)));
+
+    public Task SaveCostsAsync(IEnumerable<CostRow> rows)
+    {
+        var all = rows.ToList();
+        return ExecuteAsync(
+            """
+            UPDATE inventory.product_cost AS c
+               SET quantity = r.quantity, value = r.value, average_cost = r.average_cost, last_cost = r.last_cost,
+                   last_posting_date = r.last_posting_date, recost_from = r.recost_from, updated_at = @Now, updated_by = @User
+              FROM unnest(@Ids, @Quantities, @Values, @Averages, @Lasts, @LastDates, @RecostFrom)
+                   AS r(id, quantity, value, average_cost, last_cost, last_posting_date, recost_from)
+             WHERE c.tenant_id = @Tenant AND c.id = r.id
+            """,
+            new
+            {
+                Tenant = tenantId, Now = now, User = userId, Ids = all.Select(r => r.Id).ToArray(),
+                Quantities = all.Select(r => r.State.Quantity).ToArray(), Values = all.Select(r => r.State.Value).ToArray(),
+                Averages = all.Select(r => r.State.AverageCost).ToArray(), Lasts = all.Select(r => r.State.LastCost).ToArray(),
+                LastDates = all.Select(r => r.LastPostingDate).ToArray(), RecostFrom = all.Select(r => r.RecostFrom).ToArray(),
+            });
+    }
+
+    /// <summary>Encola recálculos en la misma transacción: si el documento se revierte, no existen. Uno pendiente por llave.</summary>
+    public Task RequestRecalculationsAsync(IEnumerable<RecalculationRequest> requests)
+    {
+        var all = requests.OrderBy(r => r.CostId).ToList();
+        return all.Count == 0
+            ? Task.CompletedTask
+            : ExecuteAsync(
+                """
+                INSERT INTO inventory.cost_recalculation AS r
+                       (tenant_id, id, cost_id, product_id, company_id, from_date, reason, status, attempts, created_at, created_by)
+                SELECT @Tenant, n.id, n.cost_id, n.product_id, n.company_id, n.from_date, n.reason, 'pending', 0, @Now, @User
+                  FROM unnest(@Ids, @Costs, @Products, @Companies, @Dates, @Reasons) WITH ORDINALITY
+                       AS n(id, cost_id, product_id, company_id, from_date, reason, position)
+                 ORDER BY n.position
+                ON CONFLICT (tenant_id, cost_id) WHERE status = 'pending' DO UPDATE
+                   SET from_date = least(r.from_date, EXCLUDED.from_date), updated_at = @Now, updated_by = @User
+                """,
+                new
+                {
+                    Tenant = tenantId, Now = now, User = userId, Ids = all.Select(_ => Guid.CreateVersion7()).ToArray(),
+                    Costs = all.Select(r => r.CostId).ToArray(), Products = all.Select(r => r.Key.ProductId).ToArray(),
+                    Companies = all.Select(r => r.Key.CompanyId).ToArray(), Dates = all.Select(r => r.FromDate).ToArray(),
+                    Reasons = all.Select(r => r.Reason).ToArray(),
+                });
     }
 
     /// <summary>La serie debe estar justo donde dice la línea. En una transferencia sigue en existencias, en el destino.</summary>
@@ -323,6 +516,14 @@ internal sealed class LedgerTransaction(
          WHERE s.status = 'issued' AND @CanReturn
         RETURNING s.id, s.product_id, s.number
         """;
+
+    private sealed record MovementRow(
+        NewMovement Movement, Guid? SerialId, string? Serial, decimal Quantity, string Unit, decimal QtyBase, decimal Value, decimal UnitCost,
+        CostedValue Cost);
+
+    private sealed record CostRecord(
+        Guid Id, Guid ProductId, Guid CompanyId, Guid? WarehouseId, decimal Quantity, decimal Value, decimal AverageCost, decimal LastCost,
+        DateOnly? LastPostingDate, DateOnly? RecostFrom);
 
     private async Task<Dictionary<(Guid ProductId, string Number), LotRow>> ReadLotsAsync(List<PreparedLine> lines)
     {

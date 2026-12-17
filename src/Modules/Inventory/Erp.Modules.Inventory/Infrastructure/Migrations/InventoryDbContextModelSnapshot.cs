@@ -85,6 +85,500 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.CostLayer", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_id");
+
+                    b.Property<long>("MovementId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("movement_id");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("received_on");
+
+                    b.Property<decimal>("Remaining")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("remaining");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cost_layer");
+
+                    b.HasIndex(new[] { "TenantId", "CostId", "ReceivedOn", "Id" }, "ix_cost_layer_open")
+                        .HasDatabaseName("ix_cost_layer_open")
+                        .HasFilter("remaining > 0");
+
+                    b.ToTable("cost_layer", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_layer_quantity", "quantity > 0 AND remaining BETWEEN 0 AND quantity");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.CostRecalculation", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("CostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_id");
+
+                    b.Property<DateOnly>("FromDate")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("reason");
+
+                    b.Property<int?>("Revalued")
+                        .HasColumnType("integer")
+                        .HasColumnName("revalued");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cost_recalculation");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "FromDate" }, "ix_cost_recalculation_company")
+                        .HasDatabaseName("ix_cost_recalculation_company")
+                        .HasFilter("status = 'pending'");
+
+                    b.HasIndex(new[] { "TenantId", "CostId" }, "ix_cost_recalculation_pending")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cost_recalculation_pending")
+                        .HasFilter("status = 'pending'");
+
+                    b.ToTable("cost_recalculation", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_recalculation_status", "status IN ('pending', 'done', 'failed')");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.CostRevaluation", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_id");
+
+                    b.Property<long>("MovementId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("movement_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<decimal>("PreviousValue")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("previous_value");
+
+                    b.Property<Guid>("RecalculationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recalculation_id");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cost_revaluation");
+
+                    b.HasIndex(new[] { "TenantId", "MovementId", "Id" }, "ix_cost_revaluation_movement")
+                        .HasDatabaseName("ix_cost_revaluation_movement");
+
+                    b.HasIndex(new[] { "TenantId", "RecalculationId" }, "ix_cost_revaluation_recalculation")
+                        .HasDatabaseName("ix_cost_revaluation_recalculation");
+
+                    b.ToTable("cost_revaluation", "inventory");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.CostSnapshot", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("AverageCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("average_cost");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("CostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_id");
+
+                    b.Property<decimal>("LastCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("last_cost");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cost_snapshot");
+
+                    b.HasIndex(new[] { "TenantId", "CostId", "PeriodEnd" }, "ix_cost_snapshot_key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cost_snapshot_key");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "PeriodEnd" }, "ix_cost_snapshot_period")
+                        .HasDatabaseName("ix_cost_snapshot_period");
+
+                    b.ToTable("cost_snapshot", "inventory");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.InventoryAlert", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<DateTimeOffset?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<Guid?>("AcknowledgedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("acknowledged_by");
+
+                    b.Property<int>("AffectedMovements")
+                        .HasColumnType("integer")
+                        .HasColumnName("affected_movements");
+
+                    b.Property<DateOnly>("AlertDate")
+                        .HasColumnType("date")
+                        .HasColumnName("alert_date");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_inventory_alert");
+
+                    b.HasIndex(new[] { "TenantId", "Kind", "ProductId", "WarehouseId", "AlertDate" }, "ix_inventory_alert_daily")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inventory_alert_daily")
+                        .HasFilter("kind = 'negative_stock'");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "Id" }, "ix_inventory_alert_open")
+                        .HasDatabaseName("ix_inventory_alert_open")
+                        .HasFilter("acknowledged_at IS NULL");
+
+                    b.ToTable("inventory_alert", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_inventory_alert_kind", "kind IN ('cost_recalculated', 'negative_stock')");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.InventoryPeriod", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<DateTimeOffset>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid>("ClosedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<string>("ReopenReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reopen_reason");
+
+                    b.Property<DateTimeOffset?>("ReopenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reopened_at");
+
+                    b.Property<Guid?>("ReopenedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reopened_by");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_inventory_period");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "StartsOn" }, "ix_inventory_period_month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inventory_period_month");
+
+                    b.ToTable("inventory_period", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_inventory_period_status", "status IN ('closed', 'reopened')");
+                        });
+                });
+
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.Lot", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -139,6 +633,92 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         .HasDatabaseName("ix_lot_number");
 
                     b.ToTable("lot", "inventory");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.ProductCost", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("AverageCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("average_cost");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<decimal>("LastCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("last_cost");
+
+                    b.Property<DateOnly?>("LastPostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("last_posting_date");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateOnly?>("RecostFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("recost_from");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_product_cost");
+
+                    b.HasIndex(new[] { "TenantId", "ProductId", "CompanyId", "WarehouseId" }, "ix_product_cost_key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_cost_key");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "ProductId", "CompanyId", "WarehouseId" }, "ix_product_cost_key"), false);
+
+                    b.ToTable("product_cost", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_product_cost_costs", "average_cost >= 0 AND last_cost >= 0");
+                        });
 
                     b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
                 });
@@ -220,6 +800,216 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         });
 
                     b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockAdjustment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal?>("PostedValue")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("posted_value");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("source_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_adjustment");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "PostingDate" }, "ix_stock_adjustment_pending")
+                        .HasDatabaseName("ix_stock_adjustment_pending")
+                        .HasFilter("status = 'pending_approval'");
+
+                    b.HasIndex(new[] { "TenantId", "WarehouseId", "Id" }, "ix_stock_adjustment_warehouse")
+                        .HasDatabaseName("ix_stock_adjustment_warehouse");
+
+                    b.ToTable("stock_adjustment", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_adjustment_reason", "reason IN ('physical_count', 'damage', 'loss', 'expiry', 'correction', 'transfer_difference', 'other')");
+
+                            t.HasCheckConstraint("ck_stock_adjustment_status", "status IN ('pending_approval', 'posted', 'rejected')");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockAdjustmentLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("AdjustmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("adjustment_id");
+
+                    b.Property<DateOnly?>("ExpiresOn")
+                        .HasColumnType("date")
+                        .HasColumnName("expires_on");
+
+                    b.Property<Guid?>("InTransitToLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("in_transit_to_location_id");
+
+                    b.Property<Guid?>("InTransitToWarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("in_transit_to_warehouse_id");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_no");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<string>("LotNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("lot_number");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid?>("SourceLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_line_id");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_adjustment_line");
+
+                    b.HasIndex(new[] { "TenantId", "AdjustmentId", "LineNo" }, "ix_stock_adjustment_line_no")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_adjustment_line_no");
+
+                    b.ToTable("stock_adjustment_line", "inventory");
                 });
 
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockBalance", b =>
@@ -309,6 +1099,180 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                     b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockCount", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid?>("AdjustmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("adjustment_id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateOnly>("CountDate")
+                        .HasColumnType("date")
+                        .HasColumnName("count_date");
+
+                    b.Property<DateTimeOffset>("FrozenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("frozen_at");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_count");
+
+                    b.HasIndex(new[] { "TenantId", "WarehouseId", "Id" }, "ix_stock_count_warehouse")
+                        .HasDatabaseName("ix_stock_count_warehouse");
+
+                    b.ToTable("stock_count", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_count_status", "status IN ('counting', 'reconciled', 'adjusted', 'cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockCountLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("count_id");
+
+                    b.Property<decimal?>("Counted")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("counted");
+
+                    b.Property<DateTimeOffset?>("CountedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("counted_at");
+
+                    b.Property<Guid?>("CountedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("counted_by");
+
+                    b.Property<decimal?>("Difference")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("difference");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<Guid?>("LotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lot_id");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("Theoretical")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("theoretical");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_count_line");
+
+                    b.HasIndex("TenantId", "ProductId", "LotId")
+                        .HasDatabaseName("ix_stock_count_line_tenant_id_product_id_lot_id");
+
+                    b.HasIndex(new[] { "TenantId", "CountId", "ProductId", "LocationId", "LotId" }, "ix_stock_count_line_key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_count_line_key");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "CountId", "ProductId", "LocationId", "LotId" }, "ix_stock_count_line_key"), false);
+
+                    b.ToTable("stock_count_line", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_count_line_counted", "counted IS NULL OR counted >= 0");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Lo contado se suma con SQL, a veces escaneo por escaneo: el conteo se audita al conciliarlo.");
+                });
+
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockMovement", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -329,6 +1293,19 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         .HasColumnOrder(2)
                         .HasDefaultValueSql("nextval('inventory.stock_movement_id_seq')");
 
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CostBasis")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("cost_basis");
+
+                    b.Property<Guid?>("CostId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_id");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -342,6 +1319,10 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                     b.Property<Guid?>("LotId")
                         .HasColumnType("uuid")
                         .HasColumnName("lot_id");
+
+                    b.Property<long?>("PairId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pair_id");
 
                     b.Property<DateOnly>("PostingDate")
                         .HasColumnType("date")
@@ -394,6 +1375,11 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         .HasColumnType("numeric(24,8)")
                         .HasColumnName("unit_cost");
 
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
                     b.Property<Guid>("WarehouseId")
                         .HasColumnType("uuid")
                         .HasColumnName("warehouse_id");
@@ -412,6 +1398,19 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
 
                     b.HasKey("TenantId", "created_at", "Id")
                         .HasName("pk_stock_movement");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "PostingDate" }, "ix_stock_movement_company")
+                        .HasDatabaseName("ix_stock_movement_company");
+
+                    b.HasIndex(new[] { "TenantId", "CostId", "PostingDate", "Id" }, "ix_stock_movement_cost")
+                        .HasDatabaseName("ix_stock_movement_cost");
+
+                    b.HasIndex(new[] { "TenantId", "Id" }, "ix_stock_movement_id")
+                        .HasDatabaseName("ix_stock_movement_id");
+
+                    b.HasIndex(new[] { "TenantId", "PairId" }, "ix_stock_movement_pair")
+                        .HasDatabaseName("ix_stock_movement_pair")
+                        .HasFilter("pair_id IS NOT NULL");
 
                     b.HasIndex(new[] { "TenantId", "ProductId", "WarehouseId", "PostingDate", "Id" }, "ix_stock_movement_product")
                         .HasDatabaseName("ix_stock_movement_product");
@@ -533,6 +1532,368 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                     b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockSnapshot", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<Guid?>("LotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lot_id");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_snapshot");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "PeriodEnd", "ProductId", "WarehouseId" }, "ix_stock_snapshot_period")
+                        .HasDatabaseName("ix_stock_snapshot_period");
+
+                    b.HasIndex(new[] { "TenantId", "ProductId", "WarehouseId", "PeriodEnd" }, "ix_stock_snapshot_product")
+                        .HasDatabaseName("ix_stock_snapshot_product");
+
+                    b.ToTable("stock_snapshot", "inventory");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se escribe con SQL y en gran volumen: el rastro de cada cambio es su movimiento, que no se puede alterar.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransfer", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid?>("ClosingAdjustmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closing_adjustment_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("DestinationWarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_warehouse_id");
+
+                    b.Property<DateOnly>("DispatchDate")
+                        .HasColumnType("date")
+                        .HasColumnName("dispatch_date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("OriginWarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_warehouse_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TransitWarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transit_warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_transfer");
+
+                    b.HasIndex(new[] { "TenantId", "DestinationWarehouseId", "Id" }, "ix_stock_transfer_destination")
+                        .HasDatabaseName("ix_stock_transfer_destination");
+
+                    b.HasIndex(new[] { "TenantId", "OriginWarehouseId", "Id" }, "ix_stock_transfer_origin")
+                        .HasDatabaseName("ix_stock_transfer_origin");
+
+                    b.ToTable("stock_transfer", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_transfer_status", "status IN ('in_transit', 'partially_received', 'received', 'closing', 'closed')");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("DispatchValue")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("dispatch_value");
+
+                    b.Property<Guid?>("FromLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_location_id");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_no");
+
+                    b.Property<string>("LotNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("lot_number");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("QtyBase")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("qty_base");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("ReceivedQty")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("received_qty");
+
+                    b.Property<decimal>("ShortageQty")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("shortage_qty");
+
+                    b.Property<Guid?>("ToLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_location_id");
+
+                    b.Property<Guid>("TransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_id");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_transfer_line");
+
+                    b.HasIndex(new[] { "TenantId", "TransferId", "LineNo" }, "ix_stock_transfer_line_no")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_transfer_line_no");
+
+                    b.ToTable("stock_transfer_line", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_transfer_line_quantities", "received_qty >= 0 AND shortage_qty >= 0 AND received_qty + shortage_qty <= qty_base");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferReceipt", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<Guid>("TransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_transfer_receipt");
+
+                    b.HasIndex("TenantId", "TransferId")
+                        .HasDatabaseName("ix_stock_transfer_receipt_tenant_id_transfer_id");
+
+                    b.ToTable("stock_transfer_receipt", "inventory");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferReceiptLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("QtyBase")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("qty_base");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_id");
+
+                    b.Property<Guid>("TransferLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_line_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_transfer_receipt_line");
+
+                    b.HasIndex("TenantId", "ReceiptId")
+                        .HasDatabaseName("ix_stock_transfer_receipt_line_tenant_id_receipt_id");
+
+                    b.ToTable("stock_transfer_receipt_line", "inventory");
+                });
+
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.Serial", b =>
                 {
                     b.HasOne("Erp.Modules.Inventory.Domain.Lot", null)
@@ -541,6 +1902,16 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         .HasPrincipalKey("TenantId", "ProductId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_serial_lot_tenant_id_product_id_lot_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockAdjustmentLine", b =>
+                {
+                    b.HasOne("Erp.Modules.Inventory.Domain.StockAdjustment", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "AdjustmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_adjustment_line_stock_adjustment_tenant_id_adjustment~");
                 });
 
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockBalance", b =>
@@ -553,6 +1924,23 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         .HasConstraintName("fk_stock_balance_lot_tenant_id_product_id_lot_id");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockCountLine", b =>
+                {
+                    b.HasOne("Erp.Modules.Inventory.Domain.StockCount", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "CountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_count_line_stock_count_tenant_id_count_id");
+
+                    b.HasOne("Erp.Modules.Inventory.Domain.Lot", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProductId", "LotId")
+                        .HasPrincipalKey("TenantId", "ProductId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_count_line_lot_tenant_id_product_id_lot_id");
+                });
+
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockReservation", b =>
                 {
                     b.HasOne("Erp.Modules.Inventory.Domain.Lot", null)
@@ -561,6 +1949,58 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                         .HasPrincipalKey("TenantId", "ProductId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_stock_reservation_lot_tenant_id_product_id_lot_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferLine", b =>
+                {
+                    b.HasOne("Erp.Modules.Inventory.Domain.StockTransfer", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "TransferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_transfer_line_stock_transfer_tenant_id_transfer_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferReceipt", b =>
+                {
+                    b.HasOne("Erp.Modules.Inventory.Domain.StockTransfer", null)
+                        .WithMany("Receipts")
+                        .HasForeignKey("TenantId", "TransferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_transfer_receipt_stock_transfer_tenant_id_transfer_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferReceiptLine", b =>
+                {
+                    b.HasOne("Erp.Modules.Inventory.Domain.StockTransferReceipt", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "ReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_transfer_receipt_line_stock_transfer_receipt_tenant_i~");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockAdjustment", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockCount", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransfer", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Receipts");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockTransferReceipt", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

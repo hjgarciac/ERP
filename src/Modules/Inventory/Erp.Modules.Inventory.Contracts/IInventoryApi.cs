@@ -70,7 +70,20 @@ public interface IPreparedStock
 }
 
 /// <param name="Warnings">Lo que conviene que sepa el usuario, aunque no impida la operación.</param>
-public sealed record StockMoved(IReadOnlyList<StockWarning> Warnings);
+public sealed record StockMoved(IReadOnlyList<StockWarning> Warnings)
+{
+    /// <summary>
+    /// Valor de cada línea al costo promedio vigente, en la moneda de la empresa: en una salida o una transferencia, el de lo que
+    /// salió; en una entrada, el de lo que entró. Un recálculo posterior puede cambiarlo (ver <c>cost_revaluation</c>).
+    /// </summary>
+    public IReadOnlyList<StockLineCost> Costs { get; init; } = [];
+}
+
+/// <param name="LineIndex">Línea de la petición, desde 0.</param>
+/// <param name="QtyBase">Cantidad en la unidad base, siempre positiva.</param>
+/// <param name="Value">Valor total, redondeado a 4 decimales.</param>
+/// <param name="UnitCost">Por unidad base, con 8 decimales.</param>
+public sealed record StockLineCost(int LineIndex, decimal QtyBase, decimal Value, decimal UnitCost);
 
 /// <param name="ReservationIds">Una por línea, en el mismo orden.</param>
 /// <param name="Warnings">Lo que conviene que sepa el usuario, aunque no impida la operación.</param>

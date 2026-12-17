@@ -7,7 +7,9 @@ using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain.Products;
 using Erp.Modules.Catalog.Domain.Units;
 using Erp.Modules.Catalog.Infrastructure;
+using Erp.Modules.Inventory.Application;
 using Erp.Modules.Inventory.Contracts;
+using Erp.Modules.Organization.Domain;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -35,8 +37,15 @@ internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, 
     public static async Task<InventoryScenario> CreateAsync(PostgresFixture fixture, Guid? tenant = null)
     {
         var tenantId = tenant ?? await fixture.CreateTenantAsync(plan: "sme");
-        return new InventoryScenario(fixture, tenantId, await OrganizationTestData.CreateStructureAsync(fixture.AppServices, tenantId));
+        var structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, tenantId);
+
+        // El almacén de tránsito de la empresa: por él pasan las transferencias en dos pasos.
+        var transit = Warehouse.Create(structure.BranchA, "TR", "En tránsito", WarehouseType.Transit, false, true).Value;
+        await OrganizationTestData.SaveAsync(fixture.AppServices, tenantId, transit);
+        return new InventoryScenario(fixture, tenantId, structure) { Transit = new StockPlace(transit.Id) };
     }
+
+    public StockPlace Transit { get; private init; } = null!;
 
     public async Task<Product> CreateProductAsync(
         string sku, bool lots = false, bool serials = false, bool expiry = false, ProductType type = ProductType.Stockable)
@@ -157,6 +166,32 @@ internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, 
              WHERE COALESCE(b.on_hand, 0) <> COALESCE(m.total, 0)
             """,
             new { None = Guid.Empty })).AsList();
+    }
+
+    /// <summary>Saldo de costo de un producto en la empresa: cantidad, valor y costo promedio.</summary>
+    public async Task<(decimal Quantity, decimal Value, decimal Average)> CostAsync(Product product)
+    {
+        await using var connection = await fixture.OpenAppConnectionAsync(tenantId);
+        return await connection.QuerySingleAsync<(decimal, decimal, decimal)>(
+            "SELECT quantity, value, average_cost FROM inventory.product_cost WHERE product_id = @Id AND warehouse_id IS NULL", new { product.Id });
+    }
+
+    /// <summary>Lo que hace el worker en cada vuelta para este tenant: los recálculos pendientes y las alertas.</summary>
+    public Task<int> RecalculateAsync() => InScopeAsync(CostRecalculation.RunTenantAsync);
+
+    public async Task<IReadOnlyList<T>> QueryAsync<T>(string sql, object? parameters = null)
+    {
+        await using var connection = await fixture.OpenAppConnectionAsync(tenantId);
+        return (await connection.QueryAsync<T>(sql, parameters)).AsList();
+    }
+
+    /// <summary>Existencias y lo que viene en camino hacia un almacén.</summary>
+    public async Task<(decimal OnHand, decimal InTransit)> PlaceAsync(Product product, StockPlace place)
+    {
+        await using var connection = await fixture.OpenAppConnectionAsync(tenantId);
+        return await connection.QuerySingleAsync<(decimal, decimal)>(
+            "SELECT COALESCE(sum(on_hand), 0), COALESCE(sum(in_transit), 0) FROM inventory.stock_balance WHERE product_id = @Id AND warehouse_id = @Warehouse",
+            new { product.Id, Warehouse = place.WarehouseId });
     }
 
     public async Task<T> ScalarAsync<T>(string sql, object? parameters = null)

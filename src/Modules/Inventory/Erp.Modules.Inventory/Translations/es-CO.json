@@ -1,5 +1,15 @@
 {
   "menu.inventory.section": "Inventario",
   "menu.inventory.stock": "Existencias",
-  "menu.inventory.stock.keywords": "stock,saldos,disponible,bodega,almacén,lotes,vencimientos"
+  "menu.inventory.stock.keywords": "stock,saldos,disponible,bodega,almacén,lotes,vencimientos",
+  "menu.inventory.kardex": "Kardex",
+  "menu.inventory.kardex.keywords": "movimientos,costo,costo promedio,saldo,historial,alertas",
+  "menu.inventory.adjustments": "Ajustes",
+  "menu.inventory.adjustments.keywords": "ajuste,averías,pérdidas,mermas,aprobación",
+  "menu.inventory.counts": "Conteos físicos",
+  "menu.inventory.counts.keywords": "inventario físico,conteo,toma física,código de barras,conciliación",
+  "menu.inventory.transfers": "Transferencias",
+  "menu.inventory.transfers.keywords": "traslado,despacho,recepción,tránsito,entre bodegas",
+  "menu.inventory.periods": "Cierre de periodo",
+  "menu.inventory.periods.keywords": "cierre,mes,periodo,reapertura,instantánea"
 }

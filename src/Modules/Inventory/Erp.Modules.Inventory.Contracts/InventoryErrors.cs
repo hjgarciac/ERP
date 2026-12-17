@@ -86,4 +86,15 @@ public static class InventoryErrors
 
     public static readonly Error ReservationExpiryInvalid = Error.Validation(
         "inventory.reservation.expiry_invalid", "El vencimiento de la reserva debe ser posterior a este momento.");
+
+    /// <summary>
+    /// La fecha contable cae en un periodo de inventario cerrado de la empresa. Con <c>closedThrough</c>, último día cerrado.
+    /// Solo se registra si alguien con permiso reabre el periodo.
+    /// </summary>
+    public static readonly Error PeriodClosed = Error.Conflict(
+        "inventory.period_closed", "La fecha contable está en un periodo de inventario cerrado.");
+
+    /// <summary>Con <c>maxDays</c>, los días hacia atrás que admite la empresa (parámetro <c>inventory.movements.max_backdate_days</c>).</summary>
+    public static readonly Error PostingDateTooOld = Error.Validation(
+        "inventory.posting_date_too_old", "La fecha contable es más antigua de lo que admite la empresa.");
 }

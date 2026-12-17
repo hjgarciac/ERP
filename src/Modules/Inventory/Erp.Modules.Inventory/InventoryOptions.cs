@@ -7,6 +7,8 @@ public sealed class InventoryOptions
 
     public ReservationExpirySettings ReservationExpiry { get; set; } = new();
 
+    public CostRecalculationSettings CostRecalculation { get; set; } = new();
+
     /// <summary>Trabajo que suelta las reservas vencidas.</summary>
     public sealed class ReservationExpirySettings
     {
@@ -14,5 +16,14 @@ public sealed class InventoryOptions
         public bool Enabled { get; set; }
 
         public int IntervalSeconds { get; set; } = 60;
+    }
+
+    /// <summary>Trabajo que recalcula el costo promedio (documentos retroactivos, salidas sin existencias) y avisa de negativos.</summary>
+    public sealed class CostRecalculationSettings
+    {
+        /// <summary>Solo en Erp.Worker.</summary>
+        public bool Enabled { get; set; }
+
+        public int IntervalSeconds { get; set; } = 30;
     }
 }

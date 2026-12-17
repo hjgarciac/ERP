@@ -75,6 +75,9 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
         (atBranch[0].Value, atBranch[0].Source, atBranch[0].ValueId).ShouldBe(("250", "tenant", null));
         (await ListAsync()).Select(p => (p.Module, p.Key, p.Source)).ShouldBe(
         [
+            ("inventory", "inventory.adjustments.approval_required", null),
+            ("inventory", "inventory.costing.scope", null),
+            ("inventory", "inventory.movements.max_backdate_days", null),
             ("parties", PartiesParameters.Uniqueness.Key, null),
             ("platform", PlatformParameters.UsageAlertPercentage.Key, null),
             ("purchasing", PurchasingTestModule.ApprovalRequired.Key, null),
