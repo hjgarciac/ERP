@@ -37,6 +37,9 @@ public class PermissionApiFactory : ApiFactory
         services.RemoveAll<IEntitlements>();
         services.AddSingleton<IPermissionResolver>(Access);
         services.AddSingleton<IEntitlements>(Access);
+
+        // Sin base de datos no hay empresas ni sucursales: se quita la jerarquía real y queda la implementación por defecto.
+        services.Remove(services.Last(d => d.ServiceType == typeof(IScopeResolver)));
     }
 }
 

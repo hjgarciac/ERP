@@ -4,7 +4,8 @@
     "identity": "Users and security",
     "platform": "Platform",
     "rules": "Rules",
-    "currencies": "Currencies and rates"
+    "currencies": "Currencies and rates",
+    "organization": "Companies and numbering"
   },
   "resources": {
     "catalog": {
@@ -27,6 +28,14 @@
     "currencies": {
       "settings": "Currencies and rate types",
       "rates": "Exchange rates"
+    },
+    "organization": {
+      "structure": "Companies, branches and warehouses",
+      "companies": "Companies",
+      "branches": "Branches",
+      "warehouses": "Warehouses",
+      "locations": "Locations",
+      "numbering": "Numbering"
     }
   },
   "actions": {
@@ -92,6 +101,27 @@
       "rates": {
         "read": "View rates and convert",
         "manage": "Enter, import, correct and void rates"
+      }
+    },
+    "organization": {
+      "structure": {
+        "read": "View companies, branches, warehouses and locations"
+      },
+      "companies": {
+        "manage": "Create and edit companies"
+      },
+      "branches": {
+        "manage": "Create and edit branches"
+      },
+      "warehouses": {
+        "manage": "Create and edit warehouses"
+      },
+      "locations": {
+        "manage": "Create and edit locations"
+      },
+      "numbering": {
+        "read": "View numbering series",
+        "manage": "Create and edit numbering series"
       }
     }
   },
@@ -180,8 +210,12 @@
     "chooseRole": "Choose a role",
     "scopeHelp": "For several branches, assign the role once in each.",
     "administratorScope": "Administrators manage the whole organization.",
-    "scopeId": "Identifier",
-    "scopeIdHelp": "Unique identifier (UUID) of the company, branch or warehouse. Later you will pick it from a list.",
+    "chooseScope": {
+      "company": "Choose a company",
+      "branch": "Choose a branch",
+      "warehouse": "Choose a warehouse"
+    },
+    "noScope": "There are none active within your reach.",
     "submit": "Assign",
     "assigned": "Role assigned.",
     "remove": "Remove",

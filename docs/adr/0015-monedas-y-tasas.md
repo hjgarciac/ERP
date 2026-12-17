@@ -29,7 +29,8 @@ se corrigen, faltan en festivos y en algunos países tienen muchos dígitos. Cad
 
 ## Consecuencias
 - Si un tenant opera en dos zonas horarias, la hora de una tasa se entiende como la local de cada sucursal.
-- `company_id` existe en las monedas habilitadas, pero siempre vacío hasta P13.
+- `company_id` existe en las monedas habilitadas, pero siempre vacío: la pantalla habilita
+  monedas para todo el tenant.
 - No hay caché: elegir la tasa es una lectura por índice.
 - La lista de documentos de una tasa está vacía hasta que un módulo implemente `IExchangeRateUsage`.
 - ISO 4217 cambia alguna vez: entonces se actualiza la lista y se despliega.

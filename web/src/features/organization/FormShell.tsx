@@ -1,0 +1,88 @@
+import type { FormEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
+import { ErrorState } from '@/shared/ui/ErrorState';
+import { Field } from '@/shared/ui/field';
+import { Input } from '@/shared/ui/input';
+
+/** Diálogo de edición. El formulario se monta al abrir: empieza siempre con los datos actuales. */
+export function FormDialog({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription className="mt-1 mb-4">{description}</DialogDescription>
+        {open ? children : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function FormShell({
+  error,
+  disabled,
+  onSubmit,
+  children,
+}: {
+  error: unknown;
+  disabled: boolean;
+  onSubmit: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!disabled) onSubmit();
+  };
+  return (
+    <form noValidate onSubmit={submit} className="space-y-4">
+      {error ? <ErrorState error={error} /> : null}
+      {children}
+      <div className="flex justify-end gap-2 pt-2">
+        <DialogClose asChild>
+          <Button variant="outline">{t('actions.cancel')}</Button>
+        </DialogClose>
+        <Button type="submit" disabled={disabled}>
+          {t('actions.save')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function TextField({
+  label,
+  help,
+  value,
+  onChange,
+  ...input
+}: {
+  label: string;
+  help?: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  disabled?: boolean;
+  maxLength?: number;
+  type?: 'text' | 'date';
+  inputMode?: 'numeric';
+}) {
+  return (
+    <Field label={label} help={help}>
+      {(c) => <Input {...c} {...input} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
+  );
+}

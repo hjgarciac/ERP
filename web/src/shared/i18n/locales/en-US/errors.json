@@ -216,5 +216,59 @@
       "number_invalid": "The rate is not a number with the chosen decimal separator. Do not use a thousands separator.",
       "duplicated": "It repeats the currencies, type, date and time of another line."
     }
+  },
+  "organization": {
+    "company": {
+      "not_found": "The company does not exist.",
+      "legal_name_required": "Enter the legal name (200 characters at most).",
+      "country_invalid": "Choose a country from the list.",
+      "currency_not_enabled": "The base currency is not enabled.",
+      "in_use": "The company has already issued documents: its country and base currency cannot change.",
+      "tax_id_invalid": "Enter both the type and the number of the tax ID.",
+      "tax_id_taken": "There is already a company with that tax ID in that country.",
+      "localization_invalid": "That localization package is not installed or belongs to another country.",
+      "ext_invalid": "Country-specific data requires a localization package.",
+      "limit_reached": "Your plan does not allow more active companies."
+    },
+    "branch": {
+      "not_found": "The branch does not exist.",
+      "address_too_long": "The address allows up to 300 characters.",
+      "time_zone_invalid": "Choose a time zone from the list.",
+      "limit_reached": "Your plan does not allow more active branches."
+    },
+    "warehouse": {
+      "not_found": "The warehouse does not exist.",
+      "multi_warehouse_required": "Your plan allows only one active warehouse."
+    },
+    "location": {
+      "not_found": "The location does not exist.",
+      "parent_invalid": "The parent must be another location in the same warehouse.",
+      "cycle": "A location cannot be inside itself or one it contains."
+    },
+    "structure": {
+      "code_invalid": "The code allows up to 20 letters, numbers, dots and hyphens, starting with a letter or number.",
+      "name_required": "Enter the name (100 characters at most).",
+      "code_taken": "Another record already has that code.",
+      "parent_inactive": "The company, branch or warehouse it belongs to is inactive.",
+      "has_active_children": "Deactivate what depends on this record first."
+    },
+    "numbering": {
+      "not_found": "The series does not exist.",
+      "inactive": "The series is inactive.",
+      "not_started": "The series is not valid yet.",
+      "expired": "The series has expired. Register a new one to keep issuing.",
+      "exhausted": "The series has used up its range. Register a new one to keep issuing.",
+      "not_configured": "The branch has no valid series for this document type.",
+      "ambiguous": "There are several valid series and no numbering rule says which one to use.",
+      "rule_series_not_found": "The numbering rule asks for series {{series}}, which the branch does not have.",
+      "document_type_unknown": "Choose a document type from the list.",
+      "prefix_invalid": "The prefix allows up to 20 letters, numbers, dots, slashes and hyphens.",
+      "range_invalid": "The range must start at 1 or higher and end at the same number or later.",
+      "next_number_invalid": "The next number must be within the range.",
+      "validity_invalid": "It cannot end before it starts.",
+      "alert_invalid": "Alert between 1 and 100% of the range, and 365 days at most.",
+      "in_use": "The series has already numbered documents: only its end, its alerts and its status can change.",
+      "range_overlap": "Another series of the company uses numbers in that range with the same prefix and document type."
+    }
   }
 }

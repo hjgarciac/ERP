@@ -5,6 +5,7 @@ using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog;
 using Erp.Modules.Currencies;
 using Erp.Modules.Identity;
+using Erp.Modules.Organization;
 using Erp.Modules.Platform;
 using Erp.Modules.Platform.Infrastructure;
 using Erp.Modules.Rules;
@@ -78,7 +79,7 @@ public sealed class MessagingFixture(PostgresFixture postgres, RedisFixture redi
             ["Messaging:RetryCooldowns:0"] = "00:00:00.050",
             ["Messaging:ScheduledRetries:0"] = "00:00:00.200",
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new PlatformModule(), new RulesModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new OrganizationModule(), new PlatformModule(), new RulesModule()]);
         builder.Services.AddSingleton(postgres.DataProtection);
         builder.Services.AddSingleton<EventLog>();
         var cache = await redis.GetConnectionStringAsync();

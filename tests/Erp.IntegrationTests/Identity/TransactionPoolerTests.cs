@@ -6,6 +6,7 @@ using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Api;
+using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Identity;
 using Erp.Modules.Identity.Application;
@@ -72,7 +73,8 @@ public sealed class TransactionPoolerTests(PostgresFixture fixture)
 
         var role = await AccessTestData.CreateRoleAsync(admin, "Consulta", [IdentityPermissions.UsersRead]);
         await AccessTestData.AssignAsync(admin, member.Id, role.Id);
-        await AccessTestData.AssignAsync(admin, member.Id, seller, "branch", Guid.CreateVersion7());
+        var structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, tenant);
+        await AccessTestData.AssignAsync(admin, member.Id, seller, "branch", structure.BranchA);
         await ExpectAsync(HttpStatusCode.OK, factory.ClientFor(member), HttpMethod.Get, Users);
         await ExpectAsync(HttpStatusCode.OK, admin, HttpMethod.Get, RoleEndpoints.CatalogRoute);
         await ExpectAsync(HttpStatusCode.OK, admin, HttpMethod.Get, $"{roles}/{role.Id}");

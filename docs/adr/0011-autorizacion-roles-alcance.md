@@ -34,7 +34,7 @@ ser vendedora en una sucursal y supervisora en otra. Quitar un permiso debe nota
 - `IAccessControl.AuthorizeValueAsync`: además comprueba un límite.
 
 ## Consecuencias
-- Hasta P13 no hay empresas, sucursales ni almacenes: `user_role` guarda sus ids sin clave foránea y `FlatScopeResolver`
-  no conoce la jerarquía ni comprueba que existan. P13 debe sustituirlo y añadir las claves.
+- La jerarquía y la existencia de empresas, sucursales y almacenes las aporta `Organization` (ADR-0016). `user_role` guarda sus
+  ids sin clave foránea, porque esas tablas son de otro módulo.
 - Si Redis no responde justo al quitar un permiso, la caché anterior puede valer hasta que el Worker procese el evento.
 - Exigir 2FA por rol (`SecurityPolicy.MfaRequiredRoleIds`) sigue sin exponerse en la API.

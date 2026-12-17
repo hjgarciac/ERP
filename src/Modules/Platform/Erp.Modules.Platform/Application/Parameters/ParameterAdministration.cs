@@ -179,8 +179,16 @@ internal sealed class ParameterAdministration(
             return ParameterErrors.ScopeInvalid;
         }
 
-        var valid = (companyId is not { } company || await scopes.ExistsAsync(new DataScopeRef(DataScopeKind.Company, company), cancellationToken)) &&
-                    (branchId is not { } branch || await scopes.ExistsAsync(new DataScopeRef(DataScopeKind.Branch, branch), cancellationToken));
+        if (companyId is not { } company)
+        {
+            return null;
+        }
+
+        // La sucursal tiene que ser de esa empresa: el valor se guarda con las dos.
+        var companyScope = new DataScopeRef(DataScopeKind.Company, company);
+        var valid = branchId is { } branch
+            ? (await scopes.GetContainingAsync(new DataScopeRef(DataScopeKind.Branch, branch), cancellationToken)).Contains(companyScope)
+            : await scopes.ExistsAsync(companyScope, cancellationToken);
         return valid ? null : ParameterErrors.ScopeInvalid;
     }
 }

@@ -23,3 +23,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0013](0013-menu-dinamico.md) | Menú dinámico por usuario | Propuesto |
 | [0014](0014-motor-de-reglas.md) | Motor de reglas | Propuesto |
 | [0015](0015-monedas-y-tasas.md) | Monedas y tasas de cambio | Propuesto |
+| [0016](0016-organizacion-y-numeracion.md) | Empresas, sucursales, almacenes y numeración | Propuesto |

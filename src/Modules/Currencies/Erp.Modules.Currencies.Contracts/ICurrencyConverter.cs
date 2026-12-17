@@ -11,6 +11,9 @@ public interface ICurrenciesApi
     /// los decimales de ISO 4217 y redondeo comercial. <c>null</c> si el código no existe.
     /// </summary>
     Task<Currency?> FindAsync(string code, CancellationToken cancellationToken);
+
+    /// <summary>Las que se pueden usar hoy, por código.</summary>
+    Task<IReadOnlyList<Currency>> ListEnabledAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Convierte importes con las tasas del tenant actual.</summary>

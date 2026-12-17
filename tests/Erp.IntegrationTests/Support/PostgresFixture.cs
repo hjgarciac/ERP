@@ -27,7 +27,9 @@ public sealed class PostgresFixture : IAsyncLifetime
     public const string Shard1 = "shard_01";
     public const string Shard2 = "shard_02";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    // Varias clases a la vez, cada una con sus pools: con las 100 conexiones por defecto, las pruebas de concurrencia las agotan.
+    private readonly PostgreSqlContainer _container =
+        new PostgreSqlBuilder("postgres:17-alpine").WithCommand("-c", "max_connections=500").Build();
     private readonly Dictionary<string, string> _shardAppConnections = new(StringComparer.Ordinal);
     private ServiceProvider? _appServices;
     private string _appPassword = string.Empty;

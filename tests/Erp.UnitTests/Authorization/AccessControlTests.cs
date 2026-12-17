@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.UnitTests.Authorization;
 
-/// <summary>Con la jerarquía empresa → sucursal → almacén que traerá P13, simulada aquí.</summary>
+/// <summary>Con la jerarquía empresa → sucursal → almacén simulada aquí.</summary>
 public sealed class AccessControlTests
 {
     private const string Issue = "sales.invoice.issue";

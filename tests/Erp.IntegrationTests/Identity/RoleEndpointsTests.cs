@@ -6,6 +6,7 @@ using Dapper;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.BuildingBlocks.Pagination;
+using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Identity;
 using Erp.Modules.Identity.Application;
@@ -166,7 +167,8 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var items = (await Admin.GetFromJsonAsync<PredefinedRolesResponse>(Roles + "/predefined", Ct))!.Items;
         items.Select(r => r.TemplateKey).ShouldBe(DefaultRoles.All);
-        (await Admin.GetFromJsonAsync<RoleResponse>($"{Roles}/{SellerId}", Ct))!.Permissions.ShouldBe(["catalog.products.read", "currencies.rates.read", "currencies.settings.read"]);
+        (await Admin.GetFromJsonAsync<RoleResponse>($"{Roles}/{SellerId}", Ct))!.Permissions.ShouldBe(
+            ["catalog.products.read", "currencies.rates.read", "currencies.settings.read", "organization.structure.read"]);
 
         await ShouldFailAsync(
             await SendAsync(Admin, "PUT", $"{Roles}/{SellerId}", new { name = "X", permissions = Array.Empty<string>(), version = 0 }),
@@ -198,7 +200,8 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     public async Task Permissions_that_administer_the_tenant_are_not_granted_through_a_scoped_role()
     {
         var role = await CreateRoleAsync(Admin, "Soporte", [IdentityPermissions.UsersRead]);
-        await AssignAsync(Admin, _member.Id, role.Id, "branch", Guid.CreateVersion7());
+        var structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, _admin.TenantId);
+        await AssignAsync(Admin, _member.Id, role.Id, "branch", structure.BranchA);
 
         await ShouldFailAsync(await _factory.ClientFor(_member).GetAsync(Users, Ct), HttpStatusCode.Forbidden, "auth.permission_denied");
         (await _factory.ClientFor(_member).GetFromJsonAsync<CurrentIdentity>(IdentityEndpoints.MeRoute, Ct))!.Permissions.ShouldBeEmpty();
@@ -222,7 +225,8 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task The_same_role_can_be_assigned_once_per_scope()
     {
-        var (branchA, branchB) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var structure = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, _admin.TenantId);
+        var (branchA, branchB) = (structure.BranchA, structure.BranchB);
         await AssignAsync(Admin, _member.Id, SellerId);
         await AssignAsync(Admin, _member.Id, SellerId, "branch", branchA);
         await AssignAsync(Admin, _member.Id, SellerId, "branch", branchB);

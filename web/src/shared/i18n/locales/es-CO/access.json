@@ -4,7 +4,8 @@
     "identity": "Usuarios y seguridad",
     "platform": "Plataforma",
     "rules": "Reglas",
-    "currencies": "Monedas y tasas"
+    "currencies": "Monedas y tasas",
+    "organization": "Empresas y numeración"
   },
   "resources": {
     "catalog": {
@@ -27,6 +28,14 @@
     "currencies": {
       "settings": "Monedas y tipos de tasa",
       "rates": "Tasas de cambio"
+    },
+    "organization": {
+      "structure": "Empresas, sucursales y almacenes",
+      "companies": "Empresas",
+      "branches": "Sucursales",
+      "warehouses": "Almacenes",
+      "locations": "Ubicaciones",
+      "numbering": "Numeración"
     }
   },
   "actions": {
@@ -92,6 +101,27 @@
       "rates": {
         "read": "Consultar tasas y convertir",
         "manage": "Registrar, importar, corregir y anular tasas"
+      }
+    },
+    "organization": {
+      "structure": {
+        "read": "Consultar empresas, sucursales, almacenes y ubicaciones"
+      },
+      "companies": {
+        "manage": "Crear y editar empresas"
+      },
+      "branches": {
+        "manage": "Crear y editar sucursales"
+      },
+      "warehouses": {
+        "manage": "Crear y editar almacenes"
+      },
+      "locations": {
+        "manage": "Crear y editar ubicaciones"
+      },
+      "numbering": {
+        "read": "Consultar las series de numeración",
+        "manage": "Crear y editar series de numeración"
       }
     }
   },
@@ -180,8 +210,12 @@
     "chooseRole": "Elige un rol",
     "scopeHelp": "Para varias sucursales, asigna el rol una vez en cada una.",
     "administratorScope": "El administrador lo es de toda la organización.",
-    "scopeId": "Identificador",
-    "scopeIdHelp": "Identificador único (UUID) de la empresa, sucursal o almacén. Más adelante podrás elegirlo de una lista.",
+    "chooseScope": {
+      "company": "Elige una empresa",
+      "branch": "Elige una sucursal",
+      "warehouse": "Elige un almacén"
+    },
+    "noScope": "No hay ninguno activo a tu alcance.",
     "submit": "Asignar",
     "assigned": "Rol asignado.",
     "remove": "Quitar",

@@ -14,8 +14,8 @@ public enum DataScopeKind
 public readonly record struct DataScopeRef(DataScopeKind Kind, Guid Id);
 
 /// <summary>
-/// Jerarquía empresa → sucursal → almacén del tenant actual. La implementará el módulo que tenga esas tablas (P13);
-/// mientras tanto <see cref="FlatScopeResolver"/> no conoce ninguna relación.
+/// Jerarquía empresa → sucursal → almacén del tenant actual. La implementa el módulo de organización;
+/// sin él, <see cref="FlatScopeResolver"/> no conoce ninguna relación.
 /// </summary>
 public interface IScopeResolver
 {
@@ -32,7 +32,7 @@ public interface IScopeResolver
 
 /// <summary>
 /// Sin tablas de empresas, sucursales ni almacenes: un alcance solo se contiene a sí mismo, así que un rol limitado a una
-/// sucursal aún no da acceso a sus almacenes (más restrictivo, nunca menos). No puede comprobar que el id exista; uno
+/// sucursal no da acceso a sus almacenes (más restrictivo, nunca menos). No puede comprobar que el id exista; uno
 /// inventado o de otro tenant no da acceso a nada, porque los datos ya están aislados por tenant.
 /// </summary>
 internal sealed class FlatScopeResolver : IScopeResolver

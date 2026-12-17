@@ -529,6 +529,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organization/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOrganizationContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOrganizationOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCompanies"];
+        put?: never;
+        post: operations["CreateCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/companies/{companyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateCompany"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListBranches"];
+        put?: never;
+        post: operations["CreateBranch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/branches/{branchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateBranch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListWarehouses"];
+        put?: never;
+        post: operations["CreateWarehouse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/warehouses/{warehouseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateWarehouse"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/warehouses/{warehouseId}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListLocations"];
+        put?: never;
+        post: operations["CreateLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/locations/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/numbering-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListNumberingSeries"];
+        put?: never;
+        post: operations["CreateNumberingSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/numbering-series/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListNumberingAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/numbering-series/{seriesId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateNumberingSeries"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/test-tenants": {
         parameters: {
             query?: never;
@@ -1098,6 +1306,19 @@ export interface components {
             /** Format: uuid */
             scopeId: null | string;
         };
+        BranchResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            name: string;
+            address: null | string;
+            timeZone: string;
+            isActive: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
         ChangePlanRequest: {
             plan: null | string;
         };
@@ -1111,12 +1332,54 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        CompanyResponse: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            countryCode: string;
+            baseCurrency: string;
+            taxIdType: null | string;
+            taxId: null | string;
+            taxIdCheckDigit: null | string;
+            localizationPackage: null | string;
+            localizationVersion: null | string;
+            ext: components["schemas"]["JsonElement"];
+            isActive: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
         ConditionTraceResponse: {
             path: string;
             operator: string;
             attribute: null | string;
             passed: boolean;
             children: components["schemas"]["ConditionTraceResponse"][];
+        };
+        ContextBranchResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            name: string;
+            timeZone: string;
+            isActive: boolean;
+        };
+        ContextCompanyResponse: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            baseCurrency: string;
+            isActive: boolean;
+        };
+        ContextWarehouseResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            name: string;
+            isActive: boolean;
         };
         ConversionResponse: {
             /** Format: double */
@@ -1141,6 +1404,22 @@ export interface components {
             /** Format: double */
             rate: null | number | string;
             reason: null | string;
+        };
+        CreateBranchRequest: {
+            /** Format: uuid */
+            companyId: null | string;
+            code: null | string;
+            name: null | string;
+            address: null | string;
+            timeZone: null | string;
+            isActive: null | boolean;
+        };
+        CreateLocationRequest: {
+            /** Format: uuid */
+            parentId: null | string;
+            code: null | string;
+            name: null | string;
+            isActive: null | boolean;
         };
         CreateRoleRequest: {
             name: null | string;
@@ -1170,6 +1449,15 @@ export interface components {
             /** Format: double */
             value: null | number | string;
         };
+        CreateWarehouseRequest: {
+            /** Format: uuid */
+            branchId: null | string;
+            code: null | string;
+            name: null | string;
+            type: null | string;
+            allowsNegativeStock: null | boolean;
+            isActive: null | boolean;
+        };
         CurrencyListResponse: {
             items: components["schemas"]["CurrencyResponse"][];
             catalog: components["schemas"]["IsoCurrencyResponse"][];
@@ -1198,8 +1486,28 @@ export interface components {
             features: string[];
             flags: string[];
         };
+        CursorPageOfBranchResponse: {
+            items: components["schemas"]["BranchResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfCompanyResponse: {
+            items: components["schemas"]["CompanyResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfExchangeRateResponse: {
             items: components["schemas"]["ExchangeRateResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfLocationResponse: {
+            items: components["schemas"]["LocationResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfNumberingSeriesResponse: {
+            items: components["schemas"]["NumberingSeriesResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -1235,6 +1543,11 @@ export interface components {
         };
         CursorPageOfValueUnitResponse: {
             items: components["schemas"]["ValueUnitResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfWarehouseResponse: {
+            items: components["schemas"]["WarehouseResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -1349,6 +1662,25 @@ export interface components {
             kind: string;
             descriptionKey: string;
         };
+        LocalizationPackageResponse: {
+            code: string;
+            version: string;
+            country: string;
+        };
+        LocationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            warehouseId: string;
+            /** Format: uuid */
+            parentId: null | string;
+            code: string;
+            name: string;
+            isActive: boolean;
+            hasChildren: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
         MenuItemResponse: {
             code: string;
             parentCode: null | string;
@@ -1385,6 +1717,53 @@ export interface components {
             /** Format: int64 */
             included: null | number | string;
             months: components["schemas"]["UsageMonthResponse"][];
+        };
+        NumberingAlertsResponse: {
+            items: components["schemas"]["NumberingSeriesResponse"][];
+        };
+        NumberingSeriesResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            documentType: string;
+            code: string;
+            prefix: string;
+            /** Format: int64 */
+            rangeFrom: number | string;
+            /** Format: int64 */
+            rangeTo: null | number | string;
+            /** Format: int64 */
+            nextNumber: number | string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            isFiscal: boolean;
+            /** Format: int32 */
+            alertPercent: null | number | string;
+            /** Format: int32 */
+            alertDays: null | number | string;
+            isActive: boolean;
+            inUse: boolean;
+            /** Format: int64 */
+            remaining: null | number | string;
+            alerts: string[];
+            /** Format: int32 */
+            version: number | string;
+        };
+        OrganizationContextResponse: {
+            companies: components["schemas"]["ContextCompanyResponse"][];
+            branches: components["schemas"]["ContextBranchResponse"][];
+            warehouses: components["schemas"]["ContextWarehouseResponse"][];
+        };
+        OrganizationOptionsResponse: {
+            countries: string[];
+            currencies: string[];
+            documentTypes: string[];
+            localizationPackages: components["schemas"]["LocalizationPackageResponse"][];
         };
         ParameterChangeResponse: {
             value: string;
@@ -1606,6 +1985,20 @@ export interface components {
             publishedBy: null | string;
             publishReason: null | string;
         };
+        SaveCompanyRequest: {
+            legalName: null | string;
+            countryCode: null | string;
+            baseCurrency: null | string;
+            taxIdType: null | string;
+            taxId: null | string;
+            taxIdCheckDigit: null | string;
+            localizationPackage: null | string;
+            localizationVersion: null | string;
+            ext: null | components["schemas"]["JsonElement"];
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         SaveCurrencyRequest: {
             /** Format: int32 */
             decimalPlaces: null | number | string;
@@ -1622,6 +2015,31 @@ export interface components {
         SaveMenuRequest: {
             version: null | string;
             items: null | components["schemas"]["SaveMenuItemRequest"][];
+        };
+        SaveNumberingSeriesRequest: {
+            /** Format: uuid */
+            branchId: null | string;
+            documentType: null | string;
+            code: null | string;
+            prefix: null | string;
+            /** Format: int64 */
+            rangeFrom: null | number | string;
+            /** Format: int64 */
+            rangeTo: null | number | string;
+            /** Format: int64 */
+            nextNumber: null | number | string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+            isFiscal: null | boolean;
+            /** Format: int32 */
+            alertPercent: null | number | string;
+            /** Format: int32 */
+            alertDays: null | number | string;
+            isActive: null | boolean;
+            /** Format: int32 */
+            version: null | number | string;
         };
         SaveRateTypeRequest: {
             name: null | string;
@@ -1761,6 +2179,24 @@ export interface components {
             planCode: null | string;
             metrics: components["schemas"]["MetricUsageResponse"][];
         };
+        UpdateBranchRequest: {
+            code: null | string;
+            name: null | string;
+            address: null | string;
+            timeZone: null | string;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        UpdateLocationRequest: {
+            /** Format: uuid */
+            parentId: null | string;
+            code: null | string;
+            name: null | string;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         UpdateProfileRequest: {
             language: null | string;
             timeZone: null | string;
@@ -1778,6 +2214,15 @@ export interface components {
         };
         UpdateSegregationRuleRequest: {
             enforced: null | boolean;
+        };
+        UpdateWarehouseRequest: {
+            code: null | string;
+            name: null | string;
+            type: null | string;
+            allowsNegativeStock: null | boolean;
+            isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
         };
         UsageMonthResponse: {
             /** Format: date */
@@ -1831,6 +2276,19 @@ export interface components {
             validTo: null | string;
             /** Format: double */
             value: number | string;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        WarehouseResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            name: string;
+            type: string;
+            allowsNegativeStock: boolean;
+            isActive: boolean;
             /** Format: uint32 */
             rowVersion: number | string;
         };
@@ -2806,6 +3264,437 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SegregationRuleResponse"];
+                };
+            };
+        };
+    };
+    GetOrganizationContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationContextResponse"];
+                };
+            };
+        };
+    };
+    GetOrganizationOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationOptionsResponse"];
+                };
+            };
+        };
+    };
+    ListCompanies: {
+        parameters: {
+            query?: {
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfCompanyResponse"];
+                };
+            };
+        };
+    };
+    CreateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyResponse"];
+                };
+            };
+        };
+    };
+    UpdateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyResponse"];
+                };
+            };
+        };
+    };
+    ListBranches: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfBranchResponse"];
+                };
+            };
+        };
+    };
+    CreateBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchResponse"];
+                };
+            };
+        };
+    };
+    UpdateBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchResponse"];
+                };
+            };
+        };
+    };
+    ListWarehouses: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfWarehouseResponse"];
+                };
+            };
+        };
+    };
+    CreateWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWarehouseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseResponse"];
+                };
+            };
+        };
+    };
+    UpdateWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWarehouseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseResponse"];
+                };
+            };
+        };
+    };
+    ListLocations: {
+        parameters: {
+            query?: {
+                parentId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path: {
+                warehouseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfLocationResponse"];
+                };
+            };
+        };
+    };
+    CreateLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationResponse"];
+                };
+            };
+        };
+    };
+    UpdateLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLocationRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListNumberingSeries: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfNumberingSeriesResponse"];
+                };
+            };
+        };
+    };
+    CreateNumberingSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNumberingSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumberingSeriesResponse"];
+                };
+            };
+        };
+    };
+    ListNumberingAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumberingAlertsResponse"];
+                };
+            };
+        };
+    };
+    UpdateNumberingSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveNumberingSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NumberingSeriesResponse"];
                 };
             };
         };

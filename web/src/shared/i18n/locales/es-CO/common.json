@@ -44,13 +44,7 @@
   "org": {
     "switcherLabel": "Empresa y sucursal: {{company}}, {{branch}}. Cambiar",
     "branch": "Empresa y sucursal",
-    "placeholderNote": "Ejemplo: las empresas y sucursales reales llegarán con el módulo de plataforma.",
-    "placeholder": {
-      "company1": "Empresa de ejemplo S.A.S.",
-      "company2": "Comercializadora de ejemplo",
-      "branchMain": "Sede principal",
-      "branchNorth": "Sede norte"
-    }
+    "noBranches": "Sin sucursales"
   },
   "language": { "change": "Cambiar idioma", "label": "Idioma" },
   "theme": { "change": "Cambiar tema (actual: {{current}})", "label": "Tema", "light": "Claro", "dark": "Oscuro", "system": "Del sistema" },
