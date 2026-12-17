@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ document.type | t }} {{ document.number }}</title>
+<style>
+  @page { size: Letter; margin: 14mm 12mm; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10pt; color: #1f2933; }
+  h1 { font-size: 15pt; margin: 0 0 2mm; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 6mm; }
+  .meta div { line-height: 1.5; }
+  .label { color: #616e7c; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; border-bottom: 1px solid #9aa5b1; padding: 1.5mm 1mm; font-weight: 600; }
+  td { border-bottom: 1px solid #e4e7eb; padding: 1.5mm 1mm; vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .technical td { color: #616e7c; font-style: italic; }
+  .totals { width: 45%; margin-left: auto; margin-top: 5mm; }
+  .totals td { border: none; padding: 0.8mm 1mm; }
+  .grand td { font-weight: 700; border-top: 1px solid #9aa5b1; }
+  .notes { margin-top: 6mm; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h1>{{ document.type | t }} {{ document.number }}</h1>
+  <div class="meta">
+    <div>
+      {% if company %}<div><strong>{{ company.name }}</strong></div>{% if company.tax_id %}<div>{{ company.tax_id }}</div>{% endif %}{% endif %}
+      {% if party %}<div><span class="label">{{ "documents.pdf.party" | t }}:</span> {{ party.name }}{% if party.tax_id %} · {{ party.tax_id }}{% endif %}</div>{% endif %}
+    </div>
+    <div>
+      <div><span class="label">{{ "documents.pdf.date" | t }}:</span> {{ document.date }}</div>
+      <div><span class="label">{{ "documents.pdf.currency" | t }}:</span> {{ document.currency }}</div>
+      {% if document.currency != document.base_currency %}
+      <div><span class="label">{{ "documents.pdf.exchange_rate" | t }}:</span> {{ document.exchange_rate }} {{ document.base_currency }}</div>
+      {% endif %}
+      {% if document.reference_currency %}
+      <div><span class="label">{{ "documents.pdf.reference_rate" | t }}:</span> {{ document.reference_rate }} {{ document.currency }}/{{ document.reference_currency }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{{ "documents.pdf.description" | t }}</th>
+        <th class="num">{{ "documents.pdf.quantity" | t }}</th>
+        <th>{{ "documents.pdf.unit" | t }}</th>
+        <th class="num">{{ "documents.pdf.unit_price" | t }}</th>
+        <th class="num">{{ "documents.pdf.discount" | t }}</th>
+        <th class="num">{{ "documents.pdf.tax" | t }}</th>
+        <th class="num">{{ "documents.pdf.total" | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      {% if line.technical %}
+      <tr class="technical">
+        <td></td>
+        <td colspan="6">{{ line.description | t }}</td>
+        <td class="num">{{ line.total | amount: document.decimals }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td>{{ line.number }}</td>
+        <td>{{ line.description }}</td>
+        <td class="num">{{ line.quantity }}</td>
+        <td>{{ line.unit }}</td>
+        <td class="num">{{ line.unit_price | amount: document.decimals }}</td>
+        <td class="num">{{ line.discount | amount: document.decimals }}</td>
+        <td class="num">{{ line.tax | amount: document.decimals }}</td>
+        <td class="num">{{ line.total | amount: document.decimals }}</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>{{ "documents.pdf.subtotal" | t }}</td><td class="num">{{ document.subtotal | amount: document.decimals }}</td></tr>
+    {% if document.discount_total != 0 %}
+    <tr><td>{{ "documents.pdf.discount_total" | t }}</td><td class="num">-{{ document.discount_total | amount: document.decimals }}</td></tr>
+    {% endif %}
+    <tr><td>{{ "documents.pdf.net_total" | t }}</td><td class="num">{{ document.net_total | amount: document.decimals }}</td></tr>
+    {% for tax in taxes %}{% unless tax.withholding %}
+    <tr><td>{{ tax.code }} {{ tax.rate }} %</td><td class="num">{{ tax.amount | amount: document.decimals }}</td></tr>
+    {% endunless %}{% endfor %}
+    {% if document.rounding_adjustment != 0 %}
+    <tr><td>{{ "documents.rounding_adjustment" | t }}</td><td class="num">{{ document.rounding_adjustment | amount: document.decimals }}</td></tr>
+    {% endif %}
+    <tr class="grand"><td>{{ "documents.pdf.total" | t }}</td><td class="num">{{ document.total | amount: document.decimals }} {{ document.currency }}</td></tr>
+    {% for tax in taxes %}{% if tax.withholding %}
+    <tr><td>{{ tax.code }} {{ tax.rate }} %</td><td class="num">-{{ tax.amount | amount: document.decimals }}</td></tr>
+    {% endif %}{% endfor %}
+    {% if document.withholding_total != 0 %}
+    <tr class="grand"><td>{{ "documents.pdf.payable_total" | t }}</td><td class="num">{{ document.payable_total | amount: document.decimals }}</td></tr>
+    {% endif %}
+    {% if document.reference_total %}
+    <tr><td>{{ "documents.pdf.reference_total" | t }}</td><td class="num">{{ document.reference_total }} {{ document.reference_currency }}</td></tr>
+    {% endif %}
+  </table>
+
+  {% if document.notes %}<div class="notes">{{ document.notes }}</div>{% endif %}
+</body>
+</html>
