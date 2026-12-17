@@ -160,13 +160,17 @@ public sealed class DataScopeTests(PostgresFixture fixture, RedisFixture redis) 
         var route = $"{RoleEndpoints.SegregationRoute}/{TestingModule.DocumentType}";
         (await AccessTestData.SendAsync(Admin, "PUT", route, new { enforced = false })).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await Admin.GetFromJsonAsync<SegregationRulesResponse>(RoleEndpoints.SegregationRoute, Ct))!.Items
-            .ShouldBe([new SegregationRuleResponse(TestingModule.DocumentType, "approvables.testing.document", false)]);
+            .ShouldBe(
+            [
+                new SegregationRuleResponse("inventory.adjustment", "approvables.inventory.adjustment", true),
+                new SegregationRuleResponse(TestingModule.DocumentType, "approvables.testing.document", false),
+            ]);
         (await ApproveAsync(own)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         // La decisión es de cada tenant.
         var other = await IdentityTestData.CreateUserAsync(fixture.AppServices, await fixture.CreateTenantAsync(), administrator: true);
         (await _replica1.ClientFor(other).GetFromJsonAsync<SegregationRulesResponse>(RoleEndpoints.SegregationRoute, Ct))!
-            .Items.ShouldHaveSingleItem().Enforced.ShouldBeTrue();
+            .Items.Single(r => r.ResourceType == TestingModule.DocumentType).Enforced.ShouldBeTrue();
         await AccessTestData.ShouldFailAsync(
             await AccessTestData.SendAsync(Admin, "PUT", $"{RoleEndpoints.SegregationRoute}/ghost", new { enforced = false }),
             HttpStatusCode.NotFound, "identity.segregation.resource_not_found");

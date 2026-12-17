@@ -10,5 +10,7 @@
   "menu.platform.usage": "Plan and usage",
   "menu.platform.usage.keywords": "subscription,limits,documents,consumption",
   "menu.platform.settings": "Preferences",
-  "menu.platform.settings.keywords": "settings,configuration,options,theme"
+  "menu.platform.settings.keywords": "settings,configuration,options,theme",
+  "menu.platform.data_transfer": "Import and export",
+  "menu.platform.data_transfer.keywords": "import,export,template,excel,csv,migration,bulk load,opening balances"
 }

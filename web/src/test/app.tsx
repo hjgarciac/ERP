@@ -28,7 +28,10 @@ export function mockApi(me: CurrentIdentity, routes: Record<string, Handler>) {
     const handler = routes[route] ?? shellRoute(route, me);
     if (!handler) throw new Error(`Ruta no simulada: ${route}`);
     const text = request.method === 'GET' ? '' : await request.text();
-    const [status, body] = handler({ body: text ? (JSON.parse(text) as unknown) : null, url, key: request.headers.get('Idempotency-Key') });
+    // Los archivos (importaciones) llegan tal cual; el resto es JSON.
+    const json = request.headers.get('Content-Type')?.includes('json') ?? true;
+    const parsed = text && json ? (JSON.parse(text) as unknown) : text || null;
+    const [status, body] = handler({ body: parsed, url, key: request.headers.get('Idempotency-Key') });
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' },
@@ -51,6 +54,13 @@ export function renderApp(path: string) {
   );
   return router;
 }
+
+/** Lo que pide la lista de productos sin ninguno: para las pruebas que solo pasan por ella. */
+export const emptyCatalog: Record<string, Handler> = {
+  'GET /catalog/products': () => [200, { items: [], nextCursor: null }],
+  'GET /catalog/categories': () => [200, { items: [] }],
+  'GET /catalog/uoms': () => [200, { items: [], categories: [] }],
+};
 
 export const problem = (status: number, code: string, extra: object = {}): [number, unknown] => [status, { status, code, title: code, ...extra }];
 

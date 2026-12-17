@@ -9,6 +9,9 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\Erp.Modules.Catalog.Contracts\Erp.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />
+    <ProjectReference Include="..\..\Inventory\Erp.Modules.Inventory.Contracts\Erp.Modules.Inventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />

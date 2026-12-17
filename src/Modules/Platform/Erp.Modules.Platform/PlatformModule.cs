@@ -128,6 +128,8 @@ public sealed class PlatformModule : IModule
             new MenuItemDefinition(MenuSections.Administration, 900, "building") { CanHide = false },
             new MenuItemDefinition(MenuSections.Account, 1000, "user-round"),
             new MenuItemDefinition("platform.home", 10, "house") { Parent = MenuSections.General, Route = "/" },
+            // Sin permiso propio: la pantalla solo ofrece las importaciones y listas que el usuario puede usar (ADR-0021).
+            new MenuItemDefinition("platform.data_transfer", 900, "file-spreadsheet") { Parent = MenuSections.General, Route = "/data-transfer" },
             new MenuItemDefinition("platform.parameters", 110, "sliders-horizontal")
             {
                 Parent = MenuSections.Administration, Route = "/admin/parameters", Permission = PlatformPermissions.ParametersRead,

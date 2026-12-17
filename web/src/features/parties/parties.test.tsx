@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { permissions, type Party, type PartyDetail, type PartyOptions, type PartyRole, type TaxAttribute } from './api';
-import { validityOn } from './validity';
+import { validityOn } from '@/shared/lib/validity';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { mockApi, problem, renderApp, type Handler } from '@/test/app';
 
@@ -226,6 +226,32 @@ describe('ficha de un tercero', () => {
     });
     // Tras guardar se lee de nuevo la ficha.
     await waitFor(() => expect(calls.filter((c) => c === 'GET /parties/p-1')).toHaveLength(2));
+  });
+
+  it('al cambiar otro dato del rol, devuelve el límite de crédito con todas sus cifras', async () => {
+    const sent: unknown[] = [];
+    const creditLimit = '999999999999999.9999';
+    mockApi(
+      { ...me, permissions: [permissions.read, permissions.manage] },
+      routes({
+        'GET /parties': () => page(),
+        'GET /parties/p-1': () => [200, { ...detail, roles: [{ ...customer, creditLimit }] }],
+        'PUT /parties/p-1/roles/customer': ({ body }) => {
+          sent.push(body);
+          return [200, customer];
+        },
+      }),
+    );
+    renderApp('/parties/p-1?tab=roles');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar el rol Cliente' }, slow));
+    const dialog = within(screen.getByRole('dialog'));
+    const days = dialog.getByLabelText('Plazo de pago (días)');
+    await user.clear(days);
+    await user.type(days, '60');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ paymentTermDays: '60', creditLimit, creditCurrency: 'COP' }));
   });
 
   it('sin el permiso de crédito, el límite se ve pero no se cambia', async () => {

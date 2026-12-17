@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePartyOptions, useSaveParty, type Party, type PartyOptions } from './api';
-import { orNull } from './text';
+import { orNull } from '@/shared/lib/text';
 import { useActiveOrg, useOrgContext } from '@/shared/layout/org';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { CheckboxField, Field } from '@/shared/ui/field';

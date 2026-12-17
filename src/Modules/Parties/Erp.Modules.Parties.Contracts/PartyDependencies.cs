@@ -9,7 +9,7 @@ public interface IPartyCreditUsage
     Task<decimal> GetUsedAsync(Guid partyId, string currency, CancellationToken cancellationToken);
 }
 
-/// <summary>Listas de precios que se pueden asignar a un cliente. La implementará el módulo que las tenga; hasta entonces no hay.</summary>
+/// <summary>Listas de precios que se pueden asignar a un cliente. La implementa el catálogo; si no está instalado, no hay.</summary>
 public interface IPriceListDirectory
 {
     Task<IReadOnlyList<PriceListRef>> ListAsync(CancellationToken cancellationToken);

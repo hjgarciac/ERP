@@ -25,4 +25,8 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
             .FirstOrDefault(r => r is { Role: PartyRoles.Customer, IsActive: true }) is { CreditLimit: { } limit, CreditCurrency: { } currency }
             ? new PartyCredit(limit, currency, await usage.GetUsedAsync(partyId, currency, cancellationToken))
             : null;
+
+    public async Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken) =>
+        (await repository.ListRolesAsync(partyId, cancellationToken))
+            .FirstOrDefault(r => r is { Role: PartyRoles.Customer, IsActive: true })?.PriceListId;
 }

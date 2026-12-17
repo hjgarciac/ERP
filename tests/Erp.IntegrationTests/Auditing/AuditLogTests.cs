@@ -45,9 +45,15 @@ public sealed class AuditLogTests(PostgresFixture fixture)
         rows.Select(r => r.Action).ShouldBe(["created", "updated", "deleted"]);
         rows.ShouldAllBe(r => r.Module == "catalog" && r.EntityType == "Product" && r.EntityId == product.Id.ToString());
         rows.ShouldAllBe(r => r.UserId == SystemUser.Id && r.Ip == "203.0.113.7" && r.CorrelationId == "corr-audit");
-        ShouldBeJson(rows[0].Changes, """{"sku":{"new":"SKU-1"},"name":{"new":"Antes"}}""");
+        ShouldBeJson(rows[0].Changes, """
+            {"sku":{"new":"SKU-1"},"name":{"new":"Antes"},"type":{"new":"stockable"},"base_unit":{"new":"unit"},"costing_method":{"new":"average"},"attributes":{"new":"[]"},
+            "tracks_lots":{"new":false},"tracks_serials":{"new":false},"tracks_expiry":{"new":false},"is_weighable":{"new":false},"is_active":{"new":true}}
+            """);
         ShouldBeJson(rows[1].Changes, """{"name":{"old":"Antes","new":"Después"}}""");
-        ShouldBeJson(rows[2].Changes, """{"sku":{"old":"SKU-1"},"name":{"old":"Después"}}""");
+        ShouldBeJson(rows[2].Changes, """
+            {"sku":{"old":"SKU-1"},"name":{"old":"Después"},"type":{"old":"stockable"},"base_unit":{"old":"unit"},"costing_method":{"old":"average"},"attributes":{"old":"[]"},
+            "tracks_lots":{"old":false},"tracks_serials":{"old":false},"tracks_expiry":{"old":false},"is_weighable":{"old":false},"is_active":{"old":true}}
+            """);
     }
 
     [Fact]
