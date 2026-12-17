@@ -1,0 +1,13 @@
+{
+  "menu.sales.section": "Ventas",
+  "menu.sales.quick_invoice": "Factura rápida",
+  "menu.sales.quick_invoice.keywords": "facturar,caja,punto de venta,pos,código de barras,vender",
+  "menu.sales.invoices": "Facturas",
+  "menu.sales.invoices.keywords": "factura de venta,facturación,clientes,emitidas",
+  "menu.sales.orders": "Pedidos",
+  "menu.sales.orders.keywords": "pedido,orden de venta,reserva,despacho,pendiente por facturar",
+  "menu.sales.quotes": "Cotizaciones",
+  "menu.sales.quotes.keywords": "cotización,proforma,oferta,presupuesto,vigencia",
+  "menu.sales.approvals": "Aprobaciones de venta",
+  "menu.sales.approvals.keywords": "descuento,crédito,cupo,autorizar,aprobar"
+}

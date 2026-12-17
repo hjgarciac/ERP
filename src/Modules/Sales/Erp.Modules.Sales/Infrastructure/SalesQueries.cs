@@ -1,0 +1,97 @@
+using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Pagination;
+using Erp.BuildingBlocks.Persistence;
+using Erp.Documents.Model;
+using Erp.Modules.Sales.Application;
+using Erp.Modules.Sales.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Erp.Modules.Sales.Infrastructure;
+
+/// <summary>Filtro de la lista de documentos.</summary>
+/// <param name="Status"><c>draft</c>, <c>issued</c>, <c>cancelled</c>...; <c>null</c> = todos.</param>
+internal sealed record SalesDocumentFilter(string Type, string? Status, Guid? BranchId, Guid? PartyId);
+
+/// <summary>Listas y detalle, siempre dentro de las sucursales donde el usuario tiene el permiso de lectura del tipo.</summary>
+internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAccessControl access)
+{
+    private static readonly Keyset<Document> Newest = Keyset.For<Document>().Unique(d => d.Id, descending: true);
+    private static readonly Keyset<SalesApproval> NewestApprovals = Keyset.For<SalesApproval>().Unique(a => a.Id, descending: true);
+
+    public async Task<CursorPage<(Document Document, uint Version)>> ListAsync(
+        SalesDocumentFilter filter, PageRequest page, CancellationToken cancellationToken)
+    {
+        var allowed = await access.GetAllowedScopesAsync(SalesAccess.ReadPermission(filter.Type), DataScopeKind.Branch, cancellationToken);
+
+        // Con seguimiento: la versión (xmin) es una propiedad sombra.
+        var query = db.Documents.IgnoreAutoIncludes().Where(d => d.DocumentType == filter.Type).WhereInScope(allowed, d => d.BranchId);
+        query = filter.Status is null ? query : query.Where(d => d.Status == filter.Status);
+        query = filter.BranchId is null ? query : query.Where(d => d.BranchId == filter.BranchId);
+        query = filter.PartyId is null ? query : query.Where(d => d.PartyId == filter.PartyId);
+        var found = await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(Newest, page, ct), cancellationToken);
+        return found.Map(d => (d, db.GetVersion(d)));
+    }
+
+    /// <summary>El documento con lo de ventas; <c>null</c> si no existe o el usuario no lo puede leer en su sucursal.</summary>
+    public async Task<SalesDocumentView?> GetAsync(Document document, CancellationToken cancellationToken)
+    {
+        var allowed = await access.AuthorizeAsync(
+            SalesAccess.ReadPermission(document.DocumentType), SalesAccess.Branch(document.BranchId), cancellationToken);
+        if (allowed.IsFailure)
+        {
+            return null;
+        }
+
+        var parts = await details.GetAsync(document.Id, cancellationToken);
+        var pending = document.DocumentType == Contracts.SalesDocumentTypes.Order && !document.IsEditable
+            ? await PendingAsync(document.Id, cancellationToken)
+            : null;
+        return new SalesDocumentView(
+            document,
+            db.GetVersion(document),
+            parts,
+            await details.InstallmentsAsync(document.Id, cancellationToken),
+            await details.ApprovalsAsync(document.Id, cancellationToken),
+            await details.LinksAsync(document.Id, cancellationToken),
+            pending);
+    }
+
+    /// <summary>Lo que falta facturar de cada línea del pedido, en unidad base.</summary>
+    public async Task<IReadOnlyList<LinePending>> PendingAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var lines = await db.ExecuteInTenantTransactionAsync(
+            ct => db.Set<DocumentLine>().Where(l => l.DocumentId == orderId && l.Kind == DocumentLineKind.Item)
+                .Select(l => l.Id).ToListAsync(ct),
+            cancellationToken);
+        var invoiced = await db.ExecuteInTenantTransactionAsync(
+            ct => db.Links.Where(l => lines.Contains(l.SourceLineId) && l.Kind == DocumentLinkKinds.Invoice)
+                .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), l => l.DocumentId, d => d.Id, (l, d) => l)
+                .GroupBy(l => l.SourceLineId)
+                .Select(g => new { g.Key, Quantity = g.Sum(l => l.QuantityBase) })
+                .ToDictionaryAsync(g => g.Key, g => g.Quantity, ct),
+            cancellationToken);
+        return await db.ExecuteInTenantTransactionAsync(
+            async ct => (IReadOnlyList<LinePending>)
+            [
+                .. (await db.Set<DocumentLine>().AsNoTracking().Where(l => lines.Contains(l.Id)).OrderBy(l => l.LineNumber).ToListAsync(ct))
+                    .Select(l => new LinePending(l.Id, l.LineNumber, l.QuantityBase, invoiced.GetValueOrDefault(l.Id))),
+            ],
+            cancellationToken);
+    }
+
+    /// <summary>Solicitudes de aprobación de las sucursales donde el usuario puede aprobar esa clase.</summary>
+    public async Task<CursorPage<SalesApproval>> ListApprovalsAsync(
+        ApprovalKind kind, ApprovalStatus? status, PageRequest page, CancellationToken cancellationToken)
+    {
+        var allowed = await access.GetAllowedScopesAsync(SalesAccess.ApprovePermission(kind), DataScopeKind.Branch, cancellationToken);
+        var documents = db.Documents.WhereInScope(allowed, d => d.BranchId).Select(d => d.Id);
+        var query = db.Approvals.Where(a => a.Kind == kind && documents.Contains(a.DocumentId));
+        query = status is null ? query : query.Where(a => a.Status == status);
+        return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(NewestApprovals, page, ct), cancellationToken);
+    }
+
+    public Task<SalesApproval?> FindApprovalAsync(Guid id, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(ct => db.Approvals.FirstOrDefaultAsync(a => a.Id == id, ct), cancellationToken);
+
+    public uint VersionOf(object entity) => db.GetVersion(entity);
+}

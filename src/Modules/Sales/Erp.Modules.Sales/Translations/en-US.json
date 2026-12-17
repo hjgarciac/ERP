@@ -1,0 +1,13 @@
+{
+  "menu.sales.section": "Sales",
+  "menu.sales.quick_invoice": "Quick invoice",
+  "menu.sales.quick_invoice.keywords": "invoice,checkout,point of sale,pos,barcode,sell",
+  "menu.sales.invoices": "Invoices",
+  "menu.sales.invoices.keywords": "sales invoice,billing,customers,issued",
+  "menu.sales.orders": "Orders",
+  "menu.sales.orders.keywords": "sales order,reservation,dispatch,pending to invoice",
+  "menu.sales.quotes": "Quotes",
+  "menu.sales.quotes.keywords": "quote,proforma,offer,estimate,validity",
+  "menu.sales.approvals": "Sales approvals",
+  "menu.sales.approvals.keywords": "discount,credit,limit,authorize,approve"
+}
