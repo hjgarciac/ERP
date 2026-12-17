@@ -257,6 +257,7 @@ public sealed class DataTransferApiTests(PostgresFixture fixture) : IAsyncLifeti
             created.Status.ShouldBe(ExportStatus.Queued);
             while (await RunOnceAsync(Ct))
             {
+                // Corre el worker hasta que no quede trabajo pendiente.
             }
 
             var done = await GetAsync<ExportJobResponse>($"{Exports}/{created.Id}");

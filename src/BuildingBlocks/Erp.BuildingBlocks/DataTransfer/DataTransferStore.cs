@@ -589,8 +589,8 @@ internal sealed class DataTransferStore(ITenantConnectionFactory connections, IT
             insert.Parameters.AddWithValue("user", user.UserId);
             insert.Parameters.Add(new NpgsqlParameter("rows", NpgsqlDbType.Array | NpgsqlDbType.Integer) { Value = stored.Select(e => e.Row).ToArray() });
             insert.Parameters.Add(Texts("columns", stored.Select(e => e.Field)));
-            insert.Parameters.Add(Texts("codes", stored.Select(e => (string?)e.Error.Code)));
-            insert.Parameters.Add(Texts("messages", stored.Select(e => (string?)(e.Error.Message.Length > 1000 ? e.Error.Message[..1000] : e.Error.Message))));
+            insert.Parameters.Add(Texts("codes", stored.Select(e => e.Error.Code)));
+            insert.Parameters.Add(Texts("messages", stored.Select(e => e.Error.Message.Length > 1000 ? e.Error.Message[..1000] : e.Error.Message)));
             insert.Parameters.Add(Texts("values", stored.Select(e => ImportRow.Trim(e.Value))));
             insert.Parameters.Add(new NpgsqlParameter("args", NpgsqlDbType.Array | NpgsqlDbType.Jsonb)
             {

@@ -169,7 +169,7 @@ public sealed class InventoryDocumentsApiTests(PostgresFixture fixture) : IAsync
         var product = await _stock.CreateProductAsync("PAGINAS");
         for (var i = 1; i <= 5; i++)
         {
-            await ReceiveAsync(product, i, 10 * i);
+            await ReceiveAsync(product, i, 10m * i);
         }
 
         var first = await GetAsync<KardexResponse>(KardexRoute(product, _stock.A, _stock.Today, _stock.Today) + "&limit=2");

@@ -141,12 +141,16 @@ internal static class ImportTemplate
         translate(definition.FieldHelpKey(field.Name)),
     ];
 
+    // Sustituye {0} sin string.Format: si falta la traducción llega la clave, que no tiene marcador.
+    private static string WithValue(string text, int value) =>
+        text.Replace("{0}", value.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
     private static string Format(ImportField field, Translate translate)
     {
         var text = field.Kind switch
         {
-            ImportFieldKind.Text => string.Format(CultureInfo.InvariantCulture, translate("imports.template.format.text"), field.MaxLength),
-            ImportFieldKind.Number => string.Format(CultureInfo.InvariantCulture, translate("imports.template.format.decimal"), field.Scale ?? 0),
+            ImportFieldKind.Text => WithValue(translate("imports.template.format.text"), field.MaxLength),
+            ImportFieldKind.Number => WithValue(translate("imports.template.format.decimal"), field.Scale ?? 0),
             ImportFieldKind.Date => translate("imports.template.format.date"),
             ImportFieldKind.Boolean => translate("imports.template.format.boolean"),
             ImportFieldKind.Choice => string.Join(", ", field.Choices),
