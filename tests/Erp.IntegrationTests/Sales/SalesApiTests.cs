@@ -98,6 +98,34 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_kit_issues_its_components_and_splits_its_price_by_list_price_for_taxes()
+    {
+        var soap = await ProductAsync("JABON", price: "3000", stock: 10);
+        var towel = await ProductAsync("TOALLA", price: "1000", stock: 5);
+        var kit = await _stock.CreateProductAsync("COMBO", type: Erp.Modules.Catalog.Contracts.Products.ProductType.Kit);
+        await IdOfAsync("PUT", $"/api/v1/catalog/products/{kit.Id}/components/{soap.Id}", new { quantity = "2", unit = "unit" }, idProperty: null);
+        await IdOfAsync("PUT", $"/api/v1/catalog/products/{kit.Id}/components/{towel.Id}", new { quantity = "1", unit = "unit" }, idProperty: null);
+        await IdOfAsync("POST", "/api/v1/catalog/prices", new { priceListId = _priceList, productId = kit.Id, unit = "unit", price = "6500", validFrom = "2026-01-01" });
+
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders", Draft(Line(kit, "2"), issue: true));
+        (await AvailabilityAsync(soap)).ShouldBe((10m, 4m), "El pedido del kit reserva sus componentes.");
+        (await AvailabilityAsync(towel)).ShouldBe((5m, 2m));
+
+        var invoice = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new { orderId = order.Header.Id, issue = true });
+
+        var line = invoice.Lines.Single();
+        (line.ProductId, line.UnitPrice, line.Total).ShouldBe((kit.Id, 6500m, 13000m), "El kit se vende como uno, a su propio precio.");
+        // Pesos por precio de lista: 2 × 3.000 frente a 1 × 1.000, es decir 6/7 y 1/7 a 10 decimales.
+        line.KitComponents.Select(c => (c.ComponentId, c.QuantityPerKit, c.Share)).ShouldBe(
+            [(soap.Id, 2m, 0.8571428571m), (towel.Id, 1m, 0.1428571429m)]);
+        line.KitComponents.Sum(c => c.Share).ShouldBe(1m);
+        (await AvailabilityAsync(soap)).ShouldBe((6m, 0m), "Salen los componentes, contra la reserva del pedido.");
+        (await AvailabilityAsync(towel)).ShouldBe((3m, 0m));
+        (await _stock.ScalarAsync<long>(
+            "SELECT count(*) FROM inventory.stock_balance WHERE product_id = @Id", new { kit.Id })).ShouldBe(0, "El kit no tiene existencias propias.");
+    }
+
+    [Fact]
     public async Task Cancelling_an_order_releases_what_it_reserved()
     {
         var product = await ProductAsync("CANCELA", price: "500", stock: 5);
