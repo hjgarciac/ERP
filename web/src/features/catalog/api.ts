@@ -65,6 +65,21 @@ export function useTaxCategories() {
   });
 }
 
+const defined = (values: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(Object.entries(values).filter((e): e is [string, string] => Boolean(e[1])));
+
+/** Los mismos filtros de la tabla, para la exportación completa en el servidor. */
+export const productExport = {
+  list: 'catalog.products',
+  parameters: (filters: Record<string, string>) =>
+    defined({
+      search: filters['q'],
+      type: filters['type'],
+      categoryId: filters['category'],
+      isActive: filters['status'] ? String(filters['status'] === 'active') : undefined,
+    }),
+};
+
 export const fetchProducts = ({ cursor, limit, filters }: DataTableQuery, signal: AbortSignal): Promise<CursorPage<ProductListItem>> =>
   unwrap(
     api.GET('/api/v1/catalog/products', {

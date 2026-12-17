@@ -37,6 +37,7 @@ export function StockPage() {
     () => ({ ...(productId ? { productId } : {}), ...(warehouseId ? { warehouseId } : {}) }),
     [productId, warehouseId],
   );
+  const serverExport = useMemo(() => ({ list: 'inventory.stock', parameters: () => filter }), [filter]);
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchStock(filter, query, signal), [filter]);
 
   const columns = useMemo<DataTableColumn<StockRow>[]>(() => {
@@ -146,6 +147,7 @@ export function StockPage() {
         getRowId={(row) => row.id}
         searchable={false}
         exportFileName={t('stock.exportFileName')}
+        serverExport={serverExport}
       />
     </>
   );

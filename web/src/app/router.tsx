@@ -139,6 +139,12 @@ const periodsRoute = createRoute({
   beforeLoad: requireAccess({ permission: inventoryPermissions.periodClose }),
   component: lazyRouteComponent(() => import('@/features/inventory/PeriodsPage'), 'PeriodsPage'),
 });
+const dataTransferRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/data-transfer',
+  // Sin permiso propio: la pantalla ofrece solo las importaciones y listas que el usuario puede usar.
+  component: lazyRouteComponent(() => import('@/features/data-transfer/DataTransferPage'), 'DataTransferPage'),
+});
 const partiesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/parties',
@@ -340,6 +346,7 @@ export const routeTree = rootRoute.addChildren([
     profileRoute,
     sessionsRoute,
     settingsRoute,
+    dataTransferRoute,
   ]),
   platformRoute.addChildren([tenantsRoute, tenantRoute, plansRoute, flagsRoute]),
 ]);

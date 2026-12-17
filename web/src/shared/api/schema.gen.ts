@@ -2097,6 +2097,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListImportDefinitions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/definitions/{definition}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/definitions/{definition}/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListImportMappings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/definitions/{definition}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UploadImportFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SaveImportMapping"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/mappings/{mappingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteImportMapping"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{jobId}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ValidateImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{jobId}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConfirmImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{jobId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{jobId}/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListImportErrors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{jobId}/errors/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetImportErrorReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListExportLists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListExports"];
+        put?: never;
+        post: operations["CreateExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{exportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{exportId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetExportFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2330,6 +2602,9 @@ export interface components {
             passed: boolean;
             children: components["schemas"]["ConditionTraceResponse"][];
         };
+        ConfirmImportRequest: {
+            skipInvalid: boolean;
+        };
         ContextBranchResponse: {
             /** Format: uuid */
             id: string;
@@ -2468,6 +2743,13 @@ export interface components {
             /** Format: date */
             countDate: null | string;
             notes: null | string;
+        };
+        CreateExportRequest: {
+            list: string;
+            format: string;
+            parameters: null | {
+                [key: string]: string;
+            };
         };
         CreateLocationRequest: {
             /** Format: uuid */
@@ -2611,6 +2893,21 @@ export interface components {
         };
         CursorPageOfExchangeRateResponse: {
             items: components["schemas"]["ExchangeRateResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfExportJobResponse: {
+            items: components["schemas"]["ExportJobResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfImportJobResponse: {
+            items: components["schemas"]["ImportJobResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfImportRowErrorResponse: {
+            items: components["schemas"]["ImportRowErrorResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -2768,6 +3065,27 @@ export interface components {
             createdAt: string;
             createdBy: null | string;
         };
+        ExportJobResponse: {
+            /** Format: uuid */
+            id: string;
+            list: string;
+            format: string;
+            status: string;
+            /** Format: int32 */
+            processedRows: number | string;
+            fileName: null | string;
+            failure: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: null | string;
+        };
+        ExportListResponse: {
+            key: string;
+            name: string;
+            columns: string[];
+            parameters: string[];
+        };
         FeatureFlagListResponse: {
             flags: components["schemas"]["FeatureFlagResponse"][];
         };
@@ -2777,12 +3095,80 @@ export interface components {
             /** Format: int32 */
             percentage: number | string;
         };
+        ImportDefinitionResponse: {
+            key: string;
+            name: string;
+            allowPartial: boolean;
+            keyFields: string[];
+            fields: components["schemas"]["ImportFieldResponse"][];
+            options: components["schemas"]["ImportFieldResponse"][];
+        };
         ImportErrorResponse: {
             /** Format: int32 */
             line: number | string;
             code: string;
             message: string;
             args: null | Record<string, never>;
+        };
+        ImportFieldResponse: {
+            name: string;
+            title: string;
+            help: string;
+            kind: string;
+            required: boolean;
+            /** Format: int32 */
+            maxLength: null | number | string;
+            choices: string[];
+            /** Format: int32 */
+            scale: null | number | string;
+            minimum: null | string;
+            maximum: null | string;
+        };
+        ImportJobResponse: {
+            /** Format: uuid */
+            id: string;
+            definition: string;
+            status: string;
+            fileName: string;
+            format: string;
+            headers: string[];
+            mapping: null | {
+                [key: string]: string;
+            };
+            options: null | {
+                [key: string]: string;
+            };
+            decimalSeparator: string;
+            skipInvalid: boolean;
+            /** Format: int32 */
+            totalRows: null | number | string;
+            /** Format: int32 */
+            processedRows: number | string;
+            /** Format: int32 */
+            errorRows: number | string;
+            /** Format: int32 */
+            errorCount: number | string;
+            errorsTruncated: boolean;
+            /** Format: int32 */
+            appliedRows: number | string;
+            /** Format: int32 */
+            skippedRows: number | string;
+            failure: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            finishedAt: null | string;
+        };
+        ImportMappingResponse: {
+            /** Format: uuid */
+            id: string;
+            definition: string;
+            name: string;
+            mapping: {
+                [key: string]: string;
+            };
         };
         ImportRatesRequest: {
             content: null | string;
@@ -2796,6 +3182,17 @@ export interface components {
             /** Format: int32 */
             unchanged: number | string;
             errors: components["schemas"]["ImportErrorResponse"][];
+        };
+        ImportRowErrorResponse: {
+            /** Format: int32 */
+            row: number | string;
+            field: null | string;
+            column: null | string;
+            code: string;
+            message: string;
+            value: null | string;
+            args: null | components["schemas"]["JsonElement"];
+            phase: string;
         };
         IncludedLimits: {
             /** Format: int32 */
@@ -3563,6 +3960,13 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        SaveImportMappingRequest: {
+            definition: string;
+            name: string;
+            mapping: {
+                [key: string]: string;
+            };
+        };
         SaveKitComponentRequest: {
             /** Format: double */
             quantity: null | number | string;
@@ -3775,6 +4179,8 @@ export interface components {
             /** Format: double */
             inTransit: number | string;
         };
+        /** Format: binary */
+        Stream: string;
         TaxAttributeDefinitionResponse: {
             key: string;
             name: string;
@@ -4025,6 +4431,15 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        UploadImportResponse: {
+            job: components["schemas"]["ImportJobResponse"];
+            preview: string[][];
+            suggestedMapping: {
+                [key: string]: string;
+            };
+            isTemplate: boolean;
+            mappings: components["schemas"]["ImportMappingResponse"][];
+        };
         UsageMonthResponse: {
             /** Format: date */
             period: string;
@@ -4066,6 +4481,16 @@ export interface components {
             scopeKind: null | string;
             /** Format: uuid */
             scopeId: null | string;
+        };
+        ValidateImportRequest: {
+            mapping: null | {
+                [key: string]: string;
+            };
+            options: null | {
+                [key: string]: string;
+            };
+            decimalSeparator: null | string;
+            saveMappingAs: null | string;
         };
         ValueUnitResponse: {
             /** Format: uuid */
@@ -8082,6 +8507,418 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListImportDefinitions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDefinitionResponse"][];
+                };
+            };
+        };
+    };
+    GetImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListImportMappings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMappingResponse"][];
+                };
+            };
+        };
+    };
+    UploadImportFile: {
+        parameters: {
+            query: {
+                FileName: string;
+            };
+            header?: never;
+            path: {
+                definition: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": components["schemas"]["Stream"];
+                "text/csv": components["schemas"]["Stream"];
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["Stream"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadImportResponse"];
+                };
+            };
+        };
+    };
+    SaveImportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveImportMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMappingResponse"];
+                };
+            };
+        };
+    };
+    DeleteImportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mappingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListImports: {
+        parameters: {
+            query?: {
+                definition?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfImportJobResponse"];
+                };
+            };
+        };
+    };
+    GetImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobResponse"];
+                };
+            };
+        };
+    };
+    ValidateImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobResponse"];
+                };
+            };
+        };
+    };
+    ConfirmImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobResponse"];
+                };
+            };
+        };
+    };
+    CancelImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobResponse"];
+                };
+            };
+        };
+    };
+    ListImportErrors: {
+        parameters: {
+            query?: {
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfImportRowErrorResponse"];
+                };
+            };
+        };
+    };
+    GetImportErrorReport: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListExportLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportListResponse"][];
+                };
+            };
+        };
+    };
+    ListExports: {
+        parameters: {
+            query?: {
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfExportJobResponse"];
+                };
+            };
+        };
+    };
+    CreateExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJobResponse"];
+                };
+            };
+        };
+    };
+    GetExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJobResponse"];
+                };
+            };
+        };
+    };
+    GetExportFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -388,7 +388,11 @@
     },
     "notes_too_long": "Las notas admiten máximo 500 caracteres.",
     "period_closed": "La fecha contable cae en un periodo de inventario cerrado (cerrado hasta el {{closedThrough}}).",
-    "posting_date_too_old": "La fecha contable es más antigua de lo que admite la empresa (máximo {{maxDays}} días atrás)."
+    "posting_date_too_old": "La fecha contable es más antigua de lo que admite la empresa (máximo {{maxDays}} días atrás).",
+    "opening_balance": {
+      "locked": "Los saldos iniciales ya están cerrados: la empresa tiene documentos de inventario.",
+      "warehouse_ambiguous": "Hay varios almacenes con ese código: indica también la sucursal."
+    }
   },
   "catalog": {
     "product": {
@@ -469,6 +473,60 @@
       "unit_not_for_sale": "El producto no se vende en esa unidad de medida.",
       "validity_invalid": "La vigencia no puede terminar antes de empezar.",
       "validity_overlap": "Ya hay un precio para ese producto, unidad y cantidad en parte de esas fechas. Cambia su fin o anúlalo primero."
+    }
+  },
+  "imports": {
+    "value": {
+      "required": "El campo es obligatorio.",
+      "too_long": "El texto es más largo de lo permitido.",
+      "integer_invalid": "Debe ser un número entero.",
+      "decimal_invalid": "Debe ser un número con el separador decimal elegido y sin separador de miles.",
+      "too_many_decimals": "El número tiene demasiados decimales.",
+      "out_of_range": "El número está fuera del rango admitido.",
+      "date_invalid": "Debe ser una fecha AAAA-MM-DD o DD/MM/AAAA, o una celda con formato de fecha.",
+      "boolean_invalid": "Debe ser SI o NO.",
+      "choice_invalid": "No es uno de los valores admitidos: {{options}}."
+    },
+    "row": {
+      "rejected": "La base de datos rechazó la fila.",
+      "duplicated": "Otra fila del archivo tiene los mismos valores en las columnas clave."
+    },
+    "mapping": {
+      "column_missing": "Falta la columna de un campo obligatorio.",
+      "column_unknown": "El mapeo usa una columna que el archivo no tiene.",
+      "field_unknown": "El mapeo usa un campo que no existe.",
+      "name_invalid": "El nombre del mapeo es obligatorio.",
+      "not_found": "El mapeo no existe."
+    },
+    "file": {
+      "empty": "El archivo no tiene títulos ni filas.",
+      "unreadable": "No se pudo leer el archivo: usa la plantilla en xlsx o un CSV en UTF-8.",
+      "too_large": "El archivo supera el tamaño máximo.",
+      "format": "Solo se admiten archivos .xlsx y .csv.",
+      "too_many_rows": "El archivo supera el número máximo de filas."
+    },
+    "definition": {
+      "not_found": "Esa importación no existe."
+    },
+    "job": {
+      "not_found": "La importación no existe.",
+      "state_invalid": "La importación no está en un estado que permita esta acción.",
+      "has_errors": "La simulación encontró errores: corrígelos o, si la importación lo permite, omite esas filas."
+    },
+    "options": {
+      "invalid": "Las opciones no son válidas."
+    }
+  },
+  "exports": {
+    "list": {
+      "not_found": "Esa lista no se puede exportar."
+    },
+    "job": {
+      "not_found": "La exportación no existe.",
+      "not_ready": "La exportación aún no termina."
+    },
+    "format": {
+      "invalid": "El formato debe ser csv o xlsx."
     }
   }
 }

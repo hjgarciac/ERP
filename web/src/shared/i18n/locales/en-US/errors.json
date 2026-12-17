@@ -388,7 +388,11 @@
     },
     "notes_too_long": "Notes allow at most 500 characters.",
     "period_closed": "The posting date falls in a closed inventory period (closed through {{closedThrough}}).",
-    "posting_date_too_old": "The posting date is older than the company allows (at most {{maxDays}} days back)."
+    "posting_date_too_old": "The posting date is older than the company allows (at most {{maxDays}} days back).",
+    "opening_balance": {
+      "locked": "Opening balances are closed: the company already has inventory documents.",
+      "warehouse_ambiguous": "Several warehouses share that code: give the branch as well."
+    }
   },
   "catalog": {
     "product": {
@@ -469,6 +473,60 @@
       "unit_not_for_sale": "The product is not sold in that unit of measure.",
       "validity_invalid": "The validity cannot end before it starts.",
       "validity_overlap": "There is already a price for that product, unit and quantity in part of those dates. Change its end or void it first."
+    }
+  },
+  "imports": {
+    "value": {
+      "required": "This field is required.",
+      "too_long": "The text is longer than allowed.",
+      "integer_invalid": "Must be a whole number.",
+      "decimal_invalid": "Must be a number with the chosen decimal separator and no thousands separator.",
+      "too_many_decimals": "The number has too many decimals.",
+      "out_of_range": "The number is out of the allowed range.",
+      "date_invalid": "Must be a YYYY-MM-DD or DD/MM/YYYY date, or a date-formatted cell.",
+      "boolean_invalid": "Must be YES or NO.",
+      "choice_invalid": "Not one of the allowed values: {{options}}."
+    },
+    "row": {
+      "rejected": "The database rejected the row.",
+      "duplicated": "Another row in the file has the same values in the key columns."
+    },
+    "mapping": {
+      "column_missing": "A required field has no column.",
+      "column_unknown": "The mapping uses a column the file does not have.",
+      "field_unknown": "The mapping uses a field that does not exist.",
+      "name_invalid": "The mapping name is required.",
+      "not_found": "The mapping does not exist."
+    },
+    "file": {
+      "empty": "The file has no headers or rows.",
+      "unreadable": "The file could not be read: use the xlsx template or a UTF-8 CSV.",
+      "too_large": "The file exceeds the maximum size.",
+      "format": "Only .xlsx and .csv files are accepted.",
+      "too_many_rows": "The file exceeds the maximum number of rows."
+    },
+    "definition": {
+      "not_found": "That import does not exist."
+    },
+    "job": {
+      "not_found": "The import does not exist.",
+      "state_invalid": "The import is not in a state that allows this action.",
+      "has_errors": "The simulation found errors: fix them or, if the import allows it, skip those rows."
+    },
+    "options": {
+      "invalid": "The options are not valid."
+    }
+  },
+  "exports": {
+    "list": {
+      "not_found": "That list cannot be exported."
+    },
+    "job": {
+      "not_found": "The export does not exist.",
+      "not_ready": "The export has not finished yet."
+    },
+    "format": {
+      "invalid": "The format must be csv or xlsx."
     }
   }
 }

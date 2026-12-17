@@ -11,6 +11,7 @@ import {
   useFindBarcode,
   useUnitName,
   type ProductListItem,
+  productExport,
 } from './api';
 import { ProductForm } from './ProductForm';
 import { translateError } from '@/shared/api/queryClient';
@@ -111,6 +112,7 @@ export function ProductsPage() {
         fetchPage={fetchProducts}
         getRowId={(p) => p.id}
         exportFileName={t('products.exportFileName')}
+        serverExport={productExport}
       />
       <FormDialog open={creating} title={t('products.new')} description={t('products.formDescription')} onClose={() => setCreating(false)}>
         <ProductForm
