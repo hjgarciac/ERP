@@ -16,6 +16,7 @@ using Erp.Modules.Organization;
 using Erp.Modules.Parties;
 using Erp.Modules.Platform;
 using Erp.Modules.Rules;
+using Erp.Modules.Sales;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -44,7 +45,7 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
         {
             [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.PlatformConnectionStringName}"] = fixture.CatalogAppConnectionString,
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule()]);
         builder.Services.AddSingleton(fixture.DataProtection);
         builder.Services.AddSingleton<ProbeLog>();
         builder.Services.AddWolverine(options =>
