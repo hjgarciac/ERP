@@ -103,6 +103,42 @@ const stockRoute = createRoute({
   beforeLoad: requireAccess({ permission: inventoryPermissions.stockRead }),
   component: lazyRouteComponent(() => import('@/features/inventory/StockPage'), 'StockPage'),
 });
+const kardexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/kardex',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.kardexRead }),
+  component: lazyRouteComponent(() => import('@/features/inventory/KardexPage'), 'KardexPage'),
+});
+const adjustmentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/adjustments',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.adjustmentCreate }),
+  component: lazyRouteComponent(() => import('@/features/inventory/AdjustmentsPage'), 'AdjustmentsPage'),
+});
+const countsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/counts',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.countCapture }),
+  component: lazyRouteComponent(() => import('@/features/inventory/CountsPage'), 'CountsPage'),
+});
+const countRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/counts/$countId',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.countCapture }),
+  component: lazyRouteComponent(() => import('@/features/inventory/CountRoute'), 'CountRoute'),
+});
+const transfersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/transfers',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.transferReceive }),
+  component: lazyRouteComponent(() => import('@/features/inventory/TransfersPage'), 'TransfersPage'),
+});
+const periodsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/periods',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.periodClose }),
+  component: lazyRouteComponent(() => import('@/features/inventory/PeriodsPage'), 'PeriodsPage'),
+});
 const partiesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/parties',
@@ -276,6 +312,12 @@ export const routeTree = rootRoute.addChildren([
     priceListsRoute,
     unitsRoute,
     stockRoute,
+    kardexRoute,
+    adjustmentsRoute,
+    countsRoute,
+    countRoute,
+    transfersRoute,
+    periodsRoute,
     partiesRoute,
     partyRoute,
     usersRoute,

@@ -1,0 +1,188 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { permissions, type Count, type Period, type Transfer } from './api';
+import type { CurrentIdentity } from '@/shared/auth/me';
+import { mockApi, problem, renderApp, type Handler } from '@/test/app';
+
+const me: CurrentIdentity = {
+  userId: 'sub-1',
+  tenantId: 't-1',
+  username: 'ana@example.com',
+  email: 'ana@example.com',
+  displayName: 'Ana Pérez',
+  language: 'es-CO',
+  timeZone: 'America/Bogota',
+  permissions: Object.values(permissions),
+  modules: ['inventory', 'catalog'],
+  features: [],
+  flags: [],
+};
+
+const warehouse = (id: string, code: string) => ({ id, branchId: 'b-1', code, name: code, isActive: true });
+const context: Record<string, Handler> = {
+  'GET /organization/context': () => [
+    200,
+    {
+      companies: [{ id: 'c-1', legalName: 'Empresa', baseCurrency: 'COP', isActive: true }],
+      branches: [{ id: 'b-1', companyId: 'c-1', code: 'BOG', name: 'Bogotá', timeZone: 'America/Bogota', isActive: true }],
+      warehouses: [warehouse('w-a', 'A1'), warehouse('w-b', 'B1'), warehouse('w-t', 'TR')],
+    },
+  ],
+  'GET /catalog/uoms': () => [200, { items: [{ code: 'unit', name: 'Unidad' }], categories: [] }],
+};
+
+const count: Count = {
+  id: 'k-1',
+  companyId: 'c-1',
+  warehouseId: 'w-a',
+  locationId: null,
+  categoryId: null,
+  status: 'counting',
+  countDate: '2026-12-15',
+  frozenAt: '2026-12-15T14:00:00Z',
+  notes: null,
+  adjustmentId: null,
+  lineCount: 1,
+  countedLines: 0,
+  lines: [
+    {
+      id: 'l-1', productId: 'p-1', sku: 'LECHE', productName: 'Leche entera', unit: 'unit', locationId: null, locationCode: null, lotNumber: null,
+      theoretical: '10.000000', counted: null, difference: null,
+    },
+  ],
+  rowVersion: 1,
+};
+
+describe('Conteo físico', () => {
+  it('suma lo que escanea el lector de código de barras al pulsar Enter', async () => {
+    const sent: unknown[] = [];
+    let counted = 0;
+    mockApi(me, {
+      ...context,
+      'GET /inventory/counts/k-1': () => [
+        200,
+        { ...count, lines: [{ ...count.lines[0], counted: counted ? String(counted) : null }] },
+      ],
+      'POST /inventory/counts/k-1/captures': ({ body, key }) => {
+        sent.push({ body, key: Boolean(key) });
+        counted += 1;
+        return [200, { lineId: 'l-1', productId: 'p-1', sku: 'LECHE', productName: 'Leche entera', unit: 'unit', locationId: null, counted: String(counted) }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/inventory/counts/k-1');
+
+    const code = await screen.findByLabelText('Código de barras');
+    await user.type(code, '7701234567890{Enter}');
+    await screen.findByText('LECHE · Leche entera: contado 1');
+    await user.type(code, '7701234567890{Enter}');
+
+    await screen.findByText('LECHE · Leche entera: contado 2');
+    expect(sent).toEqual([
+      { body: expect.objectContaining({ barcode: '7701234567890', quantity: '1', replace: false }) as unknown, key: true },
+      { body: expect.objectContaining({ barcode: '7701234567890', quantity: '1', replace: false }) as unknown, key: true },
+    ]);
+    expect(code).toHaveValue('');
+    const row = within(screen.getByRole('table', { name: 'Hoja de conteo' })).getByRole('row', { name: /LECHE/ });
+    await waitFor(() => expect(within(row).getByText('-8')).toBeVisible());
+  });
+
+  it('muestra el error del código que no existe', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /inventory/counts/k-1': () => [200, count],
+      'POST /inventory/counts/k-1/captures': () => problem(404, 'inventory.count.barcode_not_found'),
+    });
+    const user = userEvent.setup();
+    renderApp('/inventory/counts/k-1');
+
+    await user.type(await screen.findByLabelText('Código de barras'), '000{Enter}');
+
+    expect(await screen.findByRole('alert')).toBeVisible();
+  });
+});
+
+const transfer: Transfer = {
+  id: 'x-1',
+  companyId: 'c-1',
+  originWarehouseId: 'w-a',
+  transitWarehouseId: 'w-t',
+  destinationWarehouseId: 'w-b',
+  status: 'in_transit',
+  dispatchDate: '2026-12-15',
+  notes: null,
+  closingAdjustmentId: null,
+  lines: [
+    {
+      id: 'tl-1', lineNo: 1, productId: 'p-1', fromLocationId: null, toLocationId: null, lotNumber: null, quantity: '10', unit: 'unit',
+      qtyBase: '10', dispatchValue: '1000', unitCost: '100', receivedQty: '0', shortageQty: '0', pending: '10',
+    },
+  ],
+  receipts: [],
+  rowVersion: 7,
+};
+
+describe('Transferencias', () => {
+  it('recibe solo una parte de lo despachado', async () => {
+    let received: unknown = null;
+    mockApi(me, {
+      ...context,
+      'GET /inventory/transfers': () => [200, { items: [transfer], nextCursor: null }],
+      'POST /inventory/transfers/x-1/receipts': ({ body }) => {
+        received = body;
+        return [200, { ...transfer, status: 'partially_received' }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/inventory/transfers');
+
+    const row = await within(await screen.findByRole('table', { name: 'Transferencias' })).findByRole('row', { name: /A1/ });
+    expect(within(row).getByText('En tránsito')).toBeVisible();
+    await user.click(within(row).getByRole('button', { name: 'Recibir' }));
+    const quantity = await screen.findByLabelText('Línea 1 (pendiente 10)');
+    await user.clear(quantity);
+    await user.type(quantity, '6');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(received).toEqual({ postingDate: null, rowVersion: 7, lines: [{ lineId: 'tl-1', quantity: '6' }] }));
+  });
+});
+
+describe('Cierre de periodo', () => {
+  const closed: Period = {
+    id: 'pe-1', companyId: 'c-1', startsOn: '2026-10-01', endsOn: '2026-10-31', status: 'closed', closedAt: '2026-11-02T13:00:00Z',
+    closedBy: 'u-1', reopenedAt: null, reopenedBy: null, reopenReason: null, rowVersion: 3,
+  };
+
+  it('propone el mes siguiente al último cerrado y pide motivo para reabrir', async () => {
+    const asked: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /inventory/periods': () => [200, [closed]],
+      'POST /inventory/periods/close': ({ body }) => {
+        asked.push(body);
+        return [200, { ...closed, id: 'pe-2', startsOn: '2026-11-01', endsOn: '2026-11-30' }];
+      },
+      'POST /inventory/periods/reopen': ({ body }) => {
+        asked.push(body);
+        return [200, { ...closed, status: 'reopened' }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/inventory/periods');
+
+    await user.click(await screen.findByRole('button', { name: 'Cerrar mes' }));
+    expect(screen.getByLabelText('Mes')).toHaveValue('2026-11');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(asked).toEqual([{ companyId: 'c-1', month: '2026-11-01' }]));
+
+    await user.click(await screen.findByRole('button', { name: 'Reabrir' }));
+    const save = screen.getByRole('button', { name: 'Guardar' });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByLabelText(/Motivo de reapertura/), 'Factura tardía');
+    await user.click(save);
+    await waitFor(() =>
+      expect(asked.at(-1)).toEqual({ companyId: 'c-1', month: '2026-10-01', reason: 'Factura tardía', rowVersion: 3 }),
+    );
+  });
+});
