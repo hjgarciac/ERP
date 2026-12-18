@@ -1,6 +1,6 @@
 import { ApiError, errorMessageKey, toApiError } from './problem';
 import i18n from '@/shared/i18n';
-import { fieldErrorMessage, translateError } from './queryClient';
+import { fieldErrorMessage, localizeArgs, translateError } from './queryClient';
 
 describe('toApiError', () => {
   it('conserva el código estable y las extensiones del ProblemDetails', () => {
@@ -44,6 +44,16 @@ describe('traducción de errores', () => {
       'Otro usuario modificó este registro. Recarga e intenta de nuevo.',
     );
     expect(errorMessageKey(new Error('x')).key).toBe('errors:client.unexpected');
+  });
+
+  it('escribe los decimales de los valores del mensaje con el formato del idioma', async () => {
+    const error = new ApiError(409, { code: 'sales.discount.approval_required', args: { required: 12.6 } });
+    expect(translateError(error)).toBe('El descuento de 12,6 % supera tu límite. Solicita la aprobación de descuento.');
+    await i18n.changeLanguage('en-US');
+    expect(translateError(error)).toContain('12.6');
+    await i18n.changeLanguage('es-CO');
+    // Los enteros no se tocan: una línea 1500 no se vuelve «1.500».
+    expect(localizeArgs({ line: 1500, sku: 'X', share: 0.25 })).toEqual({ line: 1500, sku: 'X', share: '0,25' });
   });
 
   it('sigue el idioma activo', async () => {
