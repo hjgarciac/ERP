@@ -34,6 +34,7 @@
     "totals": "Totales",
     "globalDiscount": "Descuento global %",
     "noTotals": "Los totales aparecen al agregar productos.",
+    "chooseCustomer": "Elige el cliente para ver los totales y emitir.",
     "issue": "Emitir",
     "issued": "Factura {{number}} emitida",
     "keysHelp": "F2 buscar · Enter agregar · ↑↓ moverse · + y − cantidad · Supr al final del campo quita la línea · ? todos los atajos",

@@ -59,7 +59,7 @@ internal sealed class SalesDocuments(
         }
 
         await engine.SaveAsync(cancellationToken);
-        return issue ? await IssueAsync(draft.Value.Id, null, cancellationToken) : draft;
+        return issue ? await IssueNewAsync(draft.Value.Id, cancellationToken) : draft;
     }
 
     /// <summary>Calcula sin guardar nada: totales en vivo de la pantalla.</summary>
@@ -144,6 +144,29 @@ internal sealed class SalesDocuments(
         // El borrador sigue guardado: la pantalla puede pedir la aprobación o corregirlo.
         return issued.IsSuccess ? issued : Forget(Result.Failure<Document>(issued.Error.With("documentId", id)));
     }
+
+    /// <summary>
+    /// Emite lo que se acaba de crear en la misma petición. Si falta una aprobación, el borrador queda para pedirla sobre él; si
+    /// falla por otra causa (existencias, numeración...), se borra: corregir y reintentar no debe ir acumulando borradores.
+    /// </summary>
+    private async Task<Result<Document>> IssueNewAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var issued = await IssueAsync(id, null, cancellationToken);
+        if (issued.IsSuccess || NeedsApproval(issued.Error))
+        {
+            return issued;
+        }
+
+        var deleted = await DeleteDraftAsync(id, cancellationToken);
+        return Result.Failure<Document>(deleted.IsSuccess ? WithoutDocument(issued.Error) : issued.Error);
+    }
+
+    private static bool NeedsApproval(Error error) =>
+        error.Code == SalesErrors.DiscountApprovalRequired.Code || error.Code == SalesErrors.CreditApprovalRequired.Code;
+
+    /// <summary>El mismo error sin el documento, que ya no existe.</summary>
+    private static Error WithoutDocument(Error error) =>
+        error with { Args = error.Args?.Where(p => p.Key != "documentId").ToDictionary(StringComparer.Ordinal) };
 
     public async Task<Result> DeleteDraftAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -492,7 +515,7 @@ internal sealed class SalesDocuments(
         }
 
         await engine.SaveAsync(cancellationToken);
-        return issue ? await IssueAsync(target.Id, null, cancellationToken) : Result.Success(target);
+        return issue ? await IssueNewAsync(target.Id, cancellationToken) : Result.Success(target);
     }
 
     private async Task<Result<DraftHeader>> HeaderAsync(SalesDraftInput input, CancellationToken cancellationToken)

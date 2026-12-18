@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { permissions, type ProductHit, type SalesDocument, type SalesDraft } from './api';
 import type { CurrentIdentity } from '@/shared/auth/me';
@@ -33,7 +33,13 @@ const context: Record<string, Handler> = {
       ],
     },
   ],
-  'GET /parties': () => [200, { items: [], nextCursor: null }],
+  'GET /parties': () => [
+    200,
+    {
+      items: [{ id: 'pa-1', companyId: null, kind: 'organization', idType: 'tax_id', idNumber: '900100', idCheckDigit: null, displayName: 'Tienda Uno', tradeName: null, isActive: true, roles: ['customer'] }],
+      nextCursor: null,
+    },
+  ],
 };
 
 const milk: ProductHit = {
@@ -65,6 +71,13 @@ function calculated(body: SalesDraft, reference?: { currency: string; rate: stri
 
 const lookup: Handler = ({ url }) => [200, url.searchParams.get('q') === '7701234567890' ? [milk] : []];
 
+/** La Api exige el cliente para calcular y emitir. */
+async function chooseCustomer(user: ReturnType<typeof userEvent.setup>) {
+  const select = await screen.findByLabelText('Cliente');
+  await screen.findByRole('option', { name: 'Tienda Uno · 900100' });
+  await user.selectOptions(select, 'pa-1');
+}
+
 describe('Factura rápida', () => {
   it('se maneja con el teclado: escanea, ajusta la cantidad, avisa del stock y emite con Ctrl+Enter', async () => {
     const issued: { body: unknown; key: boolean }[] = [];
@@ -82,6 +95,7 @@ describe('Factura rápida', () => {
 
     const search = await screen.findByRole('combobox', { name: /código de barras/i });
     await waitFor(() => expect(search).toHaveFocus());
+    await chooseCustomer(user);
     await user.type(search, '7701234567890{Enter}');
 
     const quantity = await screen.findByLabelText('Cantidad de LECHE · Leche entera');
@@ -98,13 +112,45 @@ describe('Factura rápida', () => {
     await waitFor(() => expect(issued).toHaveLength(1));
     expect(issued[0]).toEqual({
       body: expect.objectContaining({
-        branchId: 'b-1', warehouseId: 'w-a', issue: true, payment: expect.objectContaining({ kind: 'cash' }) as unknown,
+        branchId: 'b-1', partyId: 'pa-1', warehouseId: 'w-a', issue: true, payment: expect.objectContaining({ kind: 'cash' }) as unknown,
         lines: [{ productId: 'p-1', quantity: '3', discountPercent: '0' }],
       }) as unknown,
       key: true,
     });
     await waitFor(() => expect(toasts()).toContain('Factura FAC-1 emitida'));
     expect(screen.queryByLabelText('Cantidad de LECHE · Leche entera')).not.toBeInTheDocument();
+  });
+
+  it('sin cliente pide elegirlo y no calcula ni emite', async () => {
+    const calls = mockApi(me, { ...context, 'GET /sales/products/lookup': lookup });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+
+    expect(await screen.findByText('Elige el cliente para ver los totales y emitir.')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Emitir/ })).toBeDisabled();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(calls.filter((c) => c.startsWith('POST /sales'))).toEqual([]);
+  });
+
+  it('suma todas las pulsaciones de + aunque lleguen antes de volver a pintar', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+    const quantity = await screen.findByLabelText('Cantidad de LECHE · Leche entera');
+    // Tres teclas en el mismo ciclo, como al mantener pulsado «+».
+    act(() => {
+      for (let i = 0; i < 3; i++) quantity.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }));
+    });
+
+    expect(quantity).toHaveValue('4');
   });
 
   it('quita la línea con Supr y vuelve a la búsqueda', async () => {
@@ -139,6 +185,7 @@ describe('Factura rápida', () => {
     });
     const user = userEvent.setup();
     renderApp('/sales/quick-invoice');
+    await chooseCustomer(user);
 
     await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
     await user.type(await screen.findByLabelText('Descuento en % de LECHE · Leche entera'), '{Backspace}15');
@@ -159,6 +206,7 @@ describe('Factura rápida', () => {
     });
     const user = userEvent.setup();
     renderApp('/sales/quick-invoice');
+    await chooseCustomer(user);
 
     await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
 

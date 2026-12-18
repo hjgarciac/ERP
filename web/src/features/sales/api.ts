@@ -104,6 +104,8 @@ function useInvalidateSales() {
 export function useCreateSalesDocument(kind: SalesKind) {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: (body: SalesDraft, key: string) => unwrap(api.POST(invoices(kind), { headers: idempotencyHeaders(key), body })),
     onSuccess: invalidate,
   });
@@ -112,6 +114,8 @@ export function useCreateSalesDocument(kind: SalesKind) {
 export function useIssueSalesDocument(kind: SalesKind) {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: ({ id, rowVersion }: { id: string; rowVersion: number | string }, key: string) =>
       unwrap(
         api.POST(`${invoice(kind)}/issue` as `${typeof base}/invoices/{id}/issue`, {
@@ -127,6 +131,8 @@ export function useIssueSalesDocument(kind: SalesKind) {
 export function useConvertQuote() {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: ({ quoteId }: { quoteId: string }, key: string) =>
       unwrap(api.POST(`${base}/orders/from-quote`, { headers: idempotencyHeaders(key), body: { quoteId, issue: true } })),
     onSuccess: invalidate,
@@ -137,6 +143,8 @@ export function useConvertQuote() {
 export function useInvoiceOrder() {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: ({ orderId }: { orderId: string }, key: string) =>
       unwrap(api.POST(`${base}/invoices/from-order`, { headers: idempotencyHeaders(key), body: { orderId, lines: null, issue: true } })),
     onSuccess: invalidate,
@@ -146,6 +154,8 @@ export function useInvoiceOrder() {
 export function useCancelOrder() {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: ({ id, reason, rowVersion }: { id: string; reason: string; rowVersion: number | string }, key: string) =>
       unwrap(
         api.POST(`${base}/orders/{id}/cancel`, { headers: idempotencyHeaders(key), params: { path: { id } }, body: { reason, rowVersion } }),
@@ -157,6 +167,8 @@ export function useCancelOrder() {
 export function useRequestApproval(kind: SalesKind) {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: ({ documentId, approval }: { documentId: string; approval: ApprovalKind }, key: string) =>
       unwrap(
         api.POST(`${invoice(kind)}/approvals` as `${typeof base}/invoices/{id}/approvals`, {
@@ -172,6 +184,8 @@ export function useRequestApproval(kind: SalesKind) {
 export function useDecideApproval(kind: ApprovalKind) {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
     mutationFn: ({ id, approve, rowVersion }: { id: string; approve: boolean; rowVersion: number | string }, key: string) =>
       unwrap(
         api.POST(`${approvals(kind)}/{id}/${approve ? 'approve' : 'reject'}` as `${typeof base}/discount-approvals/{id}/approve`, {

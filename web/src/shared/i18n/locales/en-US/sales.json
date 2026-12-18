@@ -34,6 +34,7 @@
     "totals": "Totals",
     "globalDiscount": "Global discount %",
     "noTotals": "Totals appear once you add products.",
+    "chooseCustomer": "Choose the customer to see the totals and issue.",
     "issue": "Issue",
     "issued": "Invoice {{number}} issued",
     "keysHelp": "F2 search · Enter add · ↑↓ move · + and − quantity · Del at the end of the field removes the line · ? all shortcuts",

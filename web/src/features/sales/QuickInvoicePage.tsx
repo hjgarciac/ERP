@@ -80,10 +80,11 @@ export function QuickInvoicePage() {
   const requestApproval = useRequestApproval('invoices');
 
   const draft = useMemo((): SalesDraft | null => {
-    if (!branch || lines.length === 0 || !lines.every((l) => isPositive(l.quantity))) return null;
+    // La Api exige el cliente: sin él no hay cálculo ni emisión.
+    if (!branch || !customer || lines.length === 0 || !lines.every((l) => isPositive(l.quantity))) return null;
     return {
       branchId: branch.id,
-      partyId: customer?.id ?? null,
+      partyId: customer.id,
       warehouseId: warehouse?.id ?? null,
       payment: {
         kind: payment.kind,
@@ -116,6 +117,14 @@ export function QuickInvoicePage() {
       return [...current, { key: crypto.randomUUID(), product, quantity: '1', discountPercent: '0' }];
     });
   };
+  // Sobre el estado vigente, no el del último render: varias pulsaciones seguidas suman todas.
+  const bump = (key: string, delta: number) =>
+    setLines((current) =>
+      current.map((l) => {
+        const next = toNumber(l.quantity) + delta;
+        return l.key === key && next > 0 ? { ...l, quantity: String(next) } : l;
+      }),
+    );
   const change = (key: string, patch: Partial<DraftLine>) => setLines((current) => current.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const focusLine = (index: number) => {
     const line = lines[index];
@@ -250,8 +259,7 @@ export function QuickInvoicePage() {
                     if (event.ctrlKey || event.metaKey) return;
                     if (event.key === '+' || event.key === '-') {
                       event.preventDefault();
-                      const next = toNumber(line.quantity) + (event.key === '+' ? 1 : -1);
-                      if (next > 0) change(line.key, { quantity: String(next) });
+                      bump(line.key, event.key === '+' ? 1 : -1);
                     } else if (event.key === 'Delete' && input.selectionStart === input.value.length) {
                       event.preventDefault();
                       remove(index);
@@ -325,7 +333,13 @@ export function QuickInvoicePage() {
             <Field label={t('quick.globalDiscount')}>
               {(c) => <Input {...c} inputMode="decimal" value={globalDiscount} onChange={(e) => setGlobalDiscount(e.target.value)} />}
             </Field>
-            <Totals calculation={calculation} loading={totals.isFetching} />
+            {lines.length > 0 && !customer ? (
+              <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                {t('quick.chooseCustomer')}
+              </p>
+            ) : (
+              <Totals calculation={calculation} loading={totals.isFetching} />
+            )}
             {totals.isError && draft ? <ErrorState error={totals.error} /> : null}
             {shortages.size > 0 ? (
               <p role="status" className="text-sm text-amber-700 dark:text-amber-400">

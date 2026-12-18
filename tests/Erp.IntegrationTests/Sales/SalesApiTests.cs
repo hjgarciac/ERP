@@ -126,6 +126,23 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Issuing_more_than_the_stock_fails_without_leaving_drafts_behind()
+    {
+        var product = await ProductAsync("ESCASO", price: "100", stock: 3);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var refused = await ProblemAsync("POST", $"{Route}/invoices", HttpStatusCode.Conflict, Draft(Line(product, "5"), issue: true));
+            refused.GetProperty("code").GetString().ShouldBe("inventory.insufficient_stock");
+            refused.TryGetProperty("args", out var args).ShouldBeTrue();
+            args.TryGetProperty("documentId", out _).ShouldBeFalse("El borrador se borró: no hay documento al que volver.");
+        }
+
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices")).Items.ShouldBeEmpty("Corregir y reintentar no acumula borradores.");
+        (await AvailabilityAsync(product)).ShouldBe((3m, 0m));
+    }
+
+    [Fact]
     public async Task Cancelling_an_order_releases_what_it_reserved()
     {
         var product = await ProductAsync("CANCELA", price: "500", stock: 5);
