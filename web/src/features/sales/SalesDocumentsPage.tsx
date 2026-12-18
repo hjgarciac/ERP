@@ -246,7 +246,7 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
             {t('detail.invoicePending')}
           </Button>
         ) : null}
-        {kind === 'orders' && header.status === 'issued' && can(permissions.orderCancel) ? (
+        {kind === 'orders' && header.status === 'issued' && (header.invoicing ?? 'none') === 'none' && can(permissions.orderCancel) ? (
           <Button variant="outline" onClick={() => setCancelling(true)}>
             {t('detail.cancel')}
           </Button>

@@ -58,6 +58,9 @@ public static class SalesErrors
     public static readonly Error SourceInvalid = Error.Validation(
         "sales.source_invalid", "El documento de origen no es del tipo esperado, no está emitido o está anulado.");
 
+    public static readonly Error OrderInvoiced = Error.Conflict(
+        "sales.order.invoiced", "El pedido ya tiene facturas emitidas: no se puede anular. Corrige las facturas con otro documento.");
+
     public static readonly Error NothingPending = Error.Conflict("sales.nothing_pending", "No queda nada pendiente en el documento de origen.");
 
     /// <summary>Con <c>line</c>.</summary>

@@ -85,6 +85,9 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         (pending.Ordered, pending.Invoiced, pending.Pending).ShouldBe((10m, 4m, 6m));
         (await AvailabilityAsync(product)).ShouldBe((16m, 6m), "Lo facturado sale de lo reservado por el pedido.");
         (await InvoicingAsync(order.Header.Id)).ShouldBe("partial");
+        (await CodeAsync("POST", $"{Route}/orders/{order.Header.Id}/cancel", HttpStatusCode.Conflict, new { reason = "El cliente desistió" }))
+            .ShouldBe("sales.order.invoiced", "Un pedido con facturas emitidas ya no se anula.");
+        (await AvailabilityAsync(product)).ShouldBe((16m, 6m), "Lo pendiente sigue reservado.");
 
         (await CodeAsync("POST", $"{Route}/invoices/from-order", HttpStatusCode.BadRequest, new
         {

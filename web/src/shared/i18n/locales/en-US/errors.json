@@ -596,6 +596,7 @@
     "lines_locked": "The document comes from another one: its lines cannot change.",
     "note_too_long": "The note is too long.",
     "nothing_pending": "Nothing is pending on the source document.",
+    "order": { "invoiced": "The order already has issued invoices: it cannot be cancelled." },
     "payment_terms_invalid": "Check the payment terms: credit needs days and installments need a count and an interval.",
     "quote": { "expired": "The quote expired on {{validUntil}}." },
     "reference_currency_invalid": "The reference currency is not enabled.",

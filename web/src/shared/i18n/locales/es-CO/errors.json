@@ -596,6 +596,7 @@
     "lines_locked": "El documento viene de otro: sus líneas no se pueden cambiar.",
     "note_too_long": "La nota es demasiado larga.",
     "nothing_pending": "No queda nada pendiente en el documento de origen.",
+    "order": { "invoiced": "El pedido ya tiene facturas emitidas: no se puede anular." },
     "payment_terms_invalid": "Revisa la forma de pago: crédito necesita días y cuotas necesita número e intervalo.",
     "quote": { "expired": "La cotización venció el {{validUntil}}." },
     "reference_currency_invalid": "La moneda de referencia no está habilitada.",

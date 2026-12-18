@@ -257,6 +257,12 @@ internal sealed class SalesDocuments(
             return Result.Failure<Document>(SalesErrors.NotFound);
         }
 
+        // Lo facturado ya salió del inventario contra sus reservas: anular el pedido no lo devuelve.
+        if ((await engine.GetPendingAsync(id, DocumentLinkKinds.Invoice, cancellationToken)).Any(l => l.Linked > 0))
+        {
+            return Result.Failure<Document>(SalesErrors.OrderInvoiced);
+        }
+
         var cancelled = await engine.TransitionAsync(id, DocumentTrack.Lifecycle, SalesStates.Cancel, reason, version, cancellationToken);
         return cancelled.IsSuccess ? cancelled : Forget(cancelled);
     }
