@@ -46,6 +46,37 @@ internal sealed class StockReader(ITenantConnectionFactory connections, ITenantC
         return found.AsList();
     }
 
+    public async Task<IReadOnlyList<StockReservationState>> FindReservationsAsync(
+        IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken)
+    {
+        await using var transaction = await connections.BeginTransactionAsync(cancellationToken);
+        await using var reader = await transaction.Connection.ExecuteReaderAsync(new CommandDefinition(
+            """
+            SELECT r.id, r.product_id, r.warehouse_id, r.location_id, l.number, l.expires_on, r.remaining, r.status = 'active'
+              FROM inventory.stock_reservation AS r
+              LEFT JOIN inventory.lot AS l ON l.tenant_id = r.tenant_id AND l.product_id = r.product_id AND l.id = r.lot_id
+             WHERE r.tenant_id = @Tenant AND r.id = ANY(@Ids)
+             ORDER BY r.id
+            """,
+            new { Tenant = tenant.TenantId, Ids = reservationIds.Distinct().ToArray() },
+            transaction.Transaction,
+            cancellationToken: cancellationToken));
+        var found = new List<StockReservationState>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            found.Add(new StockReservationState(
+                reader.GetGuid(0),
+                reader.GetGuid(1),
+                new StockPlace(reader.GetGuid(2), await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3)),
+                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
+                await reader.IsDBNullAsync(5, cancellationToken) ? null : await reader.GetFieldValueAsync<DateOnly>(5, cancellationToken),
+                reader.GetDecimal(6),
+                reader.GetBoolean(7)));
+        }
+
+        return found;
+    }
+
     /// <summary>Usa <c>ix_stock_balance_key</c>: solo lee las filas de esos productos.</summary>
     internal const string AvailabilitySql =
         """

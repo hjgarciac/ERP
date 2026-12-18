@@ -63,7 +63,16 @@ internal sealed class InventoryApi(
 
         var batches = await reader.ListBatchesAsync(need.ProductId, need.WarehouseId, cancellationToken);
         var (allocations, missing) = Fefo.Allocate(batches, quantity.Value, warehouse.Today);
-        return Result.Success(new StockSuggestion(allocations, missing, product.BaseUnit));
+        return Result.Success(new StockSuggestion(allocations, missing, product.BaseUnit) { WarehouseCode = warehouse.Code });
+    }
+
+    public Task<IReadOnlyList<StockReservationState>> FindReservationsAsync(
+        IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reservationIds);
+        return reservationIds.Count == 0
+            ? Task.FromResult<IReadOnlyList<StockReservationState>>([])
+            : reader.FindReservationsAsync(reservationIds, cancellationToken);
     }
 
     public Task<IReadOnlyList<StockAvailability>> GetAvailabilityAsync(

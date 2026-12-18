@@ -130,7 +130,7 @@ internal sealed class InstallmentsEffect(ISalesStore details, IDocumentCurrencie
 }
 
 /// <summary>Lo que un documento de venta mueve en existencias, por producto real (los kits se abren en sus componentes).</summary>
-internal sealed class SalesStockLines(ISalesStore details, ICatalogProductsApi catalog)
+internal sealed class SalesStockLines(ISalesStore details, ICatalogProductsApi catalog, IInventoryApi inventory)
 {
     /// <summary>Líneas de existencias; <see cref="StockLineOf.LineId"/> es la línea del documento de la que sale cada una.</summary>
     public async Task<IReadOnlyList<StockLineOf>> BuildAsync(Document document, CancellationToken cancellationToken)
@@ -150,25 +150,120 @@ internal sealed class SalesStockLines(ISalesStore details, ICatalogProductsApi c
 
             if (product.Type == ProductType.Stockable)
             {
-                result.Add(new StockLineOf(line.Id, new StockLine(productId, place, line.Quantity, line.Unit)
-                {
-                    LotNumber = line.LotNumber,
-                    SourceLineId = line.Id,
-                }));
+                result.Add(new StockLineOf(
+                    line.Id,
+                    new StockLine(productId, place, line.Quantity, line.Unit) { LotNumber = line.LotNumber, SourceLineId = line.Id },
+                    line.QuantityBase));
             }
             else if (product.Type == ProductType.Kit)
             {
-                result.AddRange(parts.Components[line.Id].Select(c => new StockLineOf(
-                    line.Id,
-                    new StockLine(c.ComponentId, place, decimal.Round(line.QuantityBase * c.QuantityPerKit, 6), c.Unit) { SourceLineId = line.Id })));
+                result.AddRange(parts.Components[line.Id].Select(c =>
+                {
+                    var quantity = decimal.Round(line.QuantityBase * c.QuantityPerKit, 6);
+                    return new StockLineOf(line.Id, new StockLine(c.ComponentId, place, quantity, c.Unit) { SourceLineId = line.Id }, quantity);
+                }));
             }
         }
 
         return result;
     }
+
+    /// <summary>
+    /// Da lote a las líneas que no lo traen de productos que llevan lotes (ADR-0019): primero lo que el pedido de origen reservó
+    /// para ellas, y el resto de lo disponible, primero lo que vence antes. Una línea puede quedar repartida en varios lotes;
+    /// las demás no cambian. Con ubicación elegida en la línea, el lote también se elige a mano.
+    /// </summary>
+    /// <param name="lines">De <see cref="BuildAsync"/>.</param>
+    /// <param name="reservedFor">Reservas activas de las que puede despachar cada línea.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    public async Task<Result<IReadOnlyList<StockLineOf>>> AssignLotsAsync(
+        IReadOnlyList<StockLineOf> lines, Func<StockLineOf, IEnumerable<StockReservationState>> reservedFor,
+        CancellationToken cancellationToken)
+    {
+        var products = await catalog.FindManyAsync([.. lines.Select(l => l.Stock.ProductId).Distinct()], cancellationToken);
+        var result = new List<(int Index, StockLineOf Line)>();
+        var pending = new List<(int Index, StockLineOf Line, decimal Missing)>();
+        var used = new Dictionary<Guid, decimal>();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            if (line.Stock.LotNumber is not null || line.Stock.Place.LocationId is not null ||
+                !products.TryGetValue(line.Stock.ProductId, out var product) || !product.TracksLots)
+            {
+                result.Add((i, line));
+                continue;
+            }
+
+            var missing = line.QuantityBase;
+            foreach (var reservation in reservedFor(line).OrderBy(r => r.ExpiresOn ?? DateOnly.MaxValue).ThenBy(r => r.Id))
+            {
+                var take = Math.Min(reservation.Remaining - used.GetValueOrDefault(reservation.Id), missing);
+                if (take <= 0)
+                {
+                    continue;
+                }
+
+                used[reservation.Id] = used.GetValueOrDefault(reservation.Id) + take;
+                missing -= take;
+                result.Add((i, line.Taking(reservation.Place, reservation.LotNumber, take, product.BaseUnit, reservation.Id)));
+            }
+
+            if (missing > 0)
+            {
+                pending.Add((i, line, missing));
+            }
+        }
+
+        // Una sugerencia por producto y almacén para todas sus líneas: dos líneas del mismo producto no toman el mismo saldo.
+        foreach (var group in pending.GroupBy(p => (p.Line.Stock.ProductId, p.Line.Stock.Place.WarehouseId)))
+        {
+            var product = products[group.Key.ProductId];
+            var total = group.Sum(p => p.Missing);
+            var suggested = await inventory.SuggestAsync(
+                new StockNeed(group.Key.ProductId, group.Key.WarehouseId, total, product.BaseUnit), cancellationToken);
+            if (suggested.IsFailure)
+            {
+                return Result.Failure<IReadOnlyList<StockLineOf>>(suggested.Error);
+            }
+
+            if (suggested.Value.Missing > 0)
+            {
+                return Result.Failure<IReadOnlyList<StockLineOf>>(InventoryErrors.InsufficientStock
+                    .With("sku", product.Sku).With("warehouse", suggested.Value.WarehouseCode).With("unit", product.BaseUnit)
+                    .With("available", total - suggested.Value.Missing).With("requested", total));
+            }
+
+            var allocations = suggested.Value.Allocations;
+            var left = allocations.Select(a => a.Quantity).ToArray();
+            var next = 0;
+            foreach (var (index, line, missing) in group)
+            {
+                for (var need = missing; need > 0; next += left[next] == 0 ? 1 : 0)
+                {
+                    var take = Math.Min(left[next], need);
+                    left[next] -= take;
+                    need -= take;
+                    var place = new StockPlace(group.Key.WarehouseId, allocations[next].LocationId);
+                    result.Add((index, line.Taking(place, allocations[next].LotNumber, take, product.BaseUnit, null)));
+                }
+            }
+        }
+
+        return Result.Success<IReadOnlyList<StockLineOf>>([.. result.OrderBy(r => r.Index).Select(r => r.Line)]);
+    }
 }
 
-internal sealed record StockLineOf(Guid LineId, StockLine Stock);
+/// <param name="QuantityBase">La de <paramref name="Stock"/>, en la unidad base del producto.</param>
+internal sealed record StockLineOf(Guid LineId, StockLine Stock, decimal QuantityBase)
+{
+    /// <summary>El lote se lo dio <see cref="SalesStockLines.AssignLotsAsync"/>: ya sabe de qué reserva sale, si de alguna.</summary>
+    public bool LotAssigned { get; private init; }
+
+    /// <summary>Esta línea, por una parte de su cantidad, de un saldo concreto.</summary>
+    public StockLineOf Taking(StockPlace place, string? lotNumber, decimal quantityBase, string baseUnit, Guid? reservationId) =>
+        new(LineId, Stock with { Place = place, LotNumber = lotNumber, Quantity = quantityBase, Unit = baseUnit, ReservationId = reservationId },
+            quantityBase) { LotAssigned = true };
+}
 
 /// <summary>Un pedido confirmado aparta sus existencias por los días del parámetro; después se sueltan solas.</summary>
 internal sealed class OrderReservationEffect(
@@ -178,12 +273,19 @@ internal sealed class OrderReservationEffect(
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
-        var lines = await stock.BuildAsync(document, cancellationToken);
-        if (lines.Count == 0)
+        var built = await stock.BuildAsync(document, cancellationToken);
+        if (built.Count == 0)
         {
             return Result.Success<IPreparedEffect>(NothingToApply.Instance);
         }
 
+        var assigned = await stock.AssignLotsAsync(built, _ => [], cancellationToken);
+        if (assigned.IsFailure)
+        {
+            return Result.Failure<IPreparedEffect>(assigned.Error);
+        }
+
+        var lines = assigned.Value;
         var days = await parameters.GetAsync(
             SalesParameters.ReservationDays, ParameterScope.Branch(document.CompanyId, document.BranchId), cancellationToken);
         var expiresAt = clock.GetUtcNow().AddDays(days);
@@ -241,8 +343,23 @@ internal sealed class InvoiceStockEffect(SalesStockLines stock, ISalesStore deta
             ? []
             : await details.ReservationsOfLinesAsync([.. sourceLines.Values.Distinct()], cancellationToken);
         var reservations = reserved.ToLookup(r => (r.LineId, r.ProductId));
-        var withReservations = lines.Select(l => sourceLines.TryGetValue(l.LineId, out var source) &&
-                                                  reservations[(source, l.Stock.ProductId)].FirstOrDefault() is { } reservation
+        IEnumerable<OrderReservation> ReservationsOf(StockLineOf line) =>
+            sourceLines.TryGetValue(line.LineId, out var source) ? reservations[(source, line.Stock.ProductId)] : [];
+
+        var states = (await inventory.FindReservationsAsync([.. reserved.Select(r => r.ReservationId)], cancellationToken))
+            .ToDictionary(s => s.Id);
+        var assigned = await stock.AssignLotsAsync(
+            lines,
+            line => ReservationsOf(line).Select(r => states.GetValueOrDefault(r.ReservationId))
+                .OfType<StockReservationState>().Where(s => s.IsActive && s.Remaining > 0),
+            cancellationToken);
+        if (assigned.IsFailure)
+        {
+            return Result.Failure<IPreparedEffect>(assigned.Error);
+        }
+
+        // Las de lote ya asignado saben de qué reserva salen; las demás toman la de su línea del pedido, si la hay.
+        var withReservations = assigned.Value.Select(l => !l.LotAssigned && ReservationsOf(l).FirstOrDefault() is { } reservation
                 ? l.Stock with { ReservationId = reservation.ReservationId }
                 : l.Stock)
             .ToList();

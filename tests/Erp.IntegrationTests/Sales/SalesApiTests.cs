@@ -163,6 +163,41 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Without_a_lot_the_sale_takes_first_what_expires_first_and_the_invoice_the_lots_its_order_reserved()
+    {
+        var milk = await _stock.CreateProductAsync("LECHELOTE", lots: true, expiry: true);
+        await IdOfAsync("POST", "/api/v1/catalog/prices", new { priceListId = _priceList, productId = milk.Id, unit = "unit", price = "1000", validFrom = "2026-01-01" });
+        (await _stock.MoveAsync(Receive(
+            InventoryScenario.Line(milk, _stock.A, 10) with { LotNumber = "VENCIDO", ExpiresOn = _stock.Today.AddDays(-1) },
+            InventoryScenario.Line(milk, _stock.A, 5) with { LotNumber = "TARDE", ExpiresOn = _stock.Today.AddDays(60) },
+            InventoryScenario.Line(milk, _stock.A, 3) with { LotNumber = "PRONTO", ExpiresOn = _stock.Today.AddDays(10) }))).IsSuccess.ShouldBeTrue();
+
+        // La cotización no pide ni valida el lote: no toca existencias.
+        var quote = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/quotes", Draft(Line(milk, "6"), issue: true));
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders/from-quote", new { quoteId = quote.Header.Id, issue = true });
+        order.Header.Status.ShouldBe("issued");
+        (await LotsAsync(milk)).ShouldBe("PRONTO 3/3 · TARDE 5/3 · VENCIDO 10/0", "Reserva primero lo que vence antes, sin tocar lo vencido.");
+
+        var first = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new
+        {
+            orderId = order.Header.Id, lines = new[] { new { orderLineId = order.Lines.Single().Id, quantity = "4" } }, issue = true,
+        });
+        first.Header.Status.ShouldBe("issued");
+        (await LotsAsync(milk)).ShouldBe("PRONTO 0/0 · TARDE 4/2 · VENCIDO 10/0", "La factura saca de los lotes que reservó el pedido.");
+
+        // Sin pedido solo queda libre lo no reservado de TARDE: 2. Lo vencido no cuenta.
+        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.Conflict, Draft(Line(milk, "3"), issue: true)))
+            .ShouldBe("inventory.insufficient_stock");
+        var direct = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(milk, "2"), issue: true));
+        direct.Header.Status.ShouldBe("issued");
+        (await LotsAsync(milk)).ShouldBe("PRONTO 0/0 · TARDE 2/2 · VENCIDO 10/0");
+
+        var rest = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new { orderId = order.Header.Id, issue = true });
+        rest.Header.Status.ShouldBe("issued");
+        (await LotsAsync(milk)).ShouldBe("PRONTO 0/0 · TARDE 0/0 · VENCIDO 10/0", "El resto del pedido sale de lo que seguía reservado.");
+    }
+
+    [Fact]
     public async Task A_valid_quote_becomes_an_order_with_the_same_prices_and_terms()
     {
         var product = await ProductAsync("COTIZA", price: "2500", stock: 10);
@@ -484,6 +519,16 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     /// <summary>El estado de facturación del pedido tal como lo muestra la lista.</summary>
     private async Task<string?> InvoicingAsync(Guid orderId) =>
         (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/orders?limit=100")).Items.Single(o => o.Id == orderId).Invoicing;
+
+    /// <summary>«LOTE existencias/reservado» de cada lote del producto en el almacén A, por número de lote.</summary>
+    private Task<string> LotsAsync(Product product) => _stock.ScalarAsync<string>(
+        """
+        SELECT string_agg(l.number || ' ' || trim_scale(b.on_hand) || '/' || trim_scale(b.reserved), ' · ' ORDER BY l.number)
+          FROM inventory.stock_balance AS b
+          JOIN inventory.lot AS l ON l.tenant_id = b.tenant_id AND l.product_id = b.product_id AND l.id = b.lot_id
+         WHERE b.product_id = @Product AND b.warehouse_id = @Warehouse
+        """,
+        new { Product = product.Id, Warehouse = _stock.A.WarehouseId });
 
     private async Task<(decimal OnHand, decimal Reserved)> AvailabilityAsync(Product product)
     {

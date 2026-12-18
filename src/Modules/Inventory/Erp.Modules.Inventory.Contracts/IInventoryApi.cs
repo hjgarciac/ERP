@@ -59,7 +59,18 @@ public interface IInventoryApi
 
     /// <summary>Existencias por producto y almacén. Los almacenes donde nunca hubo no vienen en la respuesta.</summary>
     Task<IReadOnlyList<StockAvailability>> GetAvailabilityAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Qué apartó cada reserva y cuánto le queda, para despachar del mismo saldo. Las que no existen no vienen en la respuesta.
+    /// Es una lectura: al despachar se vuelve a comprobar con la reserva bloqueada.
+    /// </summary>
+    Task<IReadOnlyList<StockReservationState>> FindReservationsAsync(IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken);
 }
+
+/// <param name="LotNumber"><c>null</c> si el producto no lleva lotes.</param>
+/// <param name="Remaining">Lo que falta por despachar, en la unidad base; 0 si ya no está activa.</param>
+public sealed record StockReservationState(
+    Guid Id, Guid ProductId, StockPlace Place, string? LotNumber, DateOnly? ExpiresOn, decimal Remaining, bool IsActive);
 
 /// <summary>Operación ya validada. Sirve para una transacción, o para volver a intentarla si se revirtió.</summary>
 public interface IPreparedStock
@@ -103,7 +114,11 @@ public sealed record StockNeed(Guid ProductId, Guid WarehouseId, decimal Quantit
 
 /// <param name="Missing">Lo que falta por cubrir, en la unidad base; 0 si alcanza.</param>
 /// <param name="BaseUnit">Unidad de todas las cantidades de la respuesta.</param>
-public sealed record StockSuggestion(IReadOnlyList<StockAllocation> Allocations, decimal Missing, string BaseUnit);
+public sealed record StockSuggestion(IReadOnlyList<StockAllocation> Allocations, decimal Missing, string BaseUnit)
+{
+    /// <summary>Código del almacén, para explicar lo que falta.</summary>
+    public string WarehouseCode { get; init; } = string.Empty;
+}
 
 /// <param name="LocationId"><c>null</c> = directamente en el almacén.</param>
 /// <param name="LotNumber"><c>null</c> si el producto no lleva lotes.</param>
