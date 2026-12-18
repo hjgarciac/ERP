@@ -94,6 +94,8 @@ dotnet run --project src/Host/Erp.Api     # http://localhost:5080
 dotnet run --project src/Host/Erp.Worker  # en otra terminal
 ```
 
+Guía para levantar, monitorear y detener todo el entorno: [docs/servicios-locales.md](docs/servicios-locales.md).
+
 - `GET http://localhost:5080/health/live`: el proceso responde.
 - `GET http://localhost:5080/health/ready`: PostgreSQL (plataforma y negocio), Redis, RabbitMQ y Keycloak; 503 si alguno falla.
   También falla si la app se conecta con un rol que ignora RLS (superusuario o `BYPASSRLS`).
