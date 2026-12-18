@@ -21,14 +21,18 @@ export interface QueryClientHooks {
 
 /**
  * Los valores del mensaje con el formato del idioma: la Api manda 12.6 y en es-CO se lee 12,6. Solo los números con decimales;
- * los enteros (líneas, años, cantidades exactas) se dejan como llegan.
+ * los enteros (líneas, años, cantidades exactas) se dejan como llegan. Si el error trae `currency`, sus números son montos en esa
+ * moneda y todos llevan separador de miles: «20.000 COP», no «20000 COP».
  */
 export function localizeArgs(args: Record<string, unknown> | null | undefined): Record<string, unknown> {
   if (!args) return {};
+  const amounts = typeof args['currency'] === 'string';
   return Object.fromEntries(
     Object.entries(args).map(([name, value]) => [
       name,
-      typeof value === 'number' && !Number.isInteger(value) ? formatNumber(i18n.language, value, { maximumFractionDigits: 10 }) : value,
+      typeof value === 'number' && (amounts || !Number.isInteger(value))
+        ? formatNumber(i18n.language, value, { maximumFractionDigits: 10 })
+        : value,
     ]),
   );
 }

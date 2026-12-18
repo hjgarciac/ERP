@@ -56,6 +56,16 @@ describe('traducción de errores', () => {
     expect(localizeArgs({ line: 1500, sku: 'X', share: 0.25 })).toEqual({ line: 1500, sku: 'X', share: '0,25' });
   });
 
+  it('escribe con separador de miles los montos de un error que trae moneda', () => {
+    const error = new ApiError(409, {
+      code: 'sales.credit.approval_required',
+      args: { available: 20000, requested: 36000.5, currency: 'COP' },
+    });
+    expect(translateError(error)).toBe(
+      'El cliente supera su cupo: tiene 20.000 COP disponibles y la venta pide 36.000,5. Solicita la aprobación de crédito.',
+    );
+  });
+
   it('sigue el idioma activo', async () => {
     await i18n.changeLanguage('en-US');
     expect(translateError(ApiError.network())).toBe('Cannot reach the server. Check your network and try again.');

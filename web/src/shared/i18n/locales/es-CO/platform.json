@@ -126,6 +126,7 @@
     "title": "Parámetros",
     "description": "Cómo se comporta cada módulo en toda la organización.",
     "default": "Por defecto: {{value}}.",
+    "empty": "vacío",
     "range": "Entre {{minimum}} y {{maximum}}.",
     "yes": "Sí",
     "no": "No",
@@ -202,6 +203,42 @@
           "tenant": "Comunes a todas las empresas",
           "company": "Cada empresa lleva los suyos"
         }
+      }
+    },
+    "sales": {
+      "bimonetary": {
+        "rate_fixing": "Fijación de la tasa de referencia",
+        "rate_fixing_help": "Cuándo queda fija la tasa de la moneda de referencia en una venta bimonetaria.",
+        "rate_fixing_options": {
+          "issue": "Al emitir",
+          "draft": "Al crear el borrador"
+        },
+        "reference_currency": "Moneda de referencia",
+        "reference_currency_help": "Código ISO de la moneda en que se fijan los precios (por ejemplo USD). Vacío: sin ventas bimonetarias."
+      },
+      "credit": {
+        "on_exceeded": "Venta a crédito sobre el cupo",
+        "on_exceeded_help": "Qué pasa cuando una venta a crédito supera el cupo disponible del cliente.",
+        "on_exceeded_options": {
+          "block": "Bloquear la venta",
+          "approval": "Pedir aprobación"
+        }
+      },
+      "kits": {
+        "price_allocation": "Reparto del precio de los kits",
+        "price_allocation_help": "Cómo se reparte el precio de un kit entre sus componentes para calcular los impuestos.",
+        "price_allocation_options": {
+          "list_price": "Según el precio de lista",
+          "quantity": "Según la cantidad"
+        }
+      },
+      "orders": {
+        "reservation_days": "Días de reserva de un pedido",
+        "reservation_days_help": "Días que un pedido confirmado aparta las existencias; después se liberan solas."
+      },
+      "quotes": {
+        "validity_days": "Vigencia de las cotizaciones (días)",
+        "validity_days_help": "Vigencia por defecto de una cotización nueva, contada desde su fecha."
       }
     }
   }

@@ -126,6 +126,7 @@
     "title": "Parameters",
     "description": "How each module behaves across the organization.",
     "default": "Default: {{value}}.",
+    "empty": "empty",
     "range": "Between {{minimum}} and {{maximum}}.",
     "yes": "Yes",
     "no": "No",
@@ -202,6 +203,42 @@
           "tenant": "Common to all companies",
           "company": "Each company keeps its own"
         }
+      }
+    },
+    "sales": {
+      "bimonetary": {
+        "rate_fixing": "Reference rate fixing",
+        "rate_fixing_help": "When the reference currency rate is locked in a dual-currency sale.",
+        "rate_fixing_options": {
+          "issue": "On issue",
+          "draft": "When the draft is created"
+        },
+        "reference_currency": "Reference currency",
+        "reference_currency_help": "ISO code of the currency prices are set in (for example USD). Empty: no dual-currency sales."
+      },
+      "credit": {
+        "on_exceeded": "Credit sale over the limit",
+        "on_exceeded_help": "What happens when a credit sale exceeds the customer's available credit.",
+        "on_exceeded_options": {
+          "block": "Block the sale",
+          "approval": "Ask for approval"
+        }
+      },
+      "kits": {
+        "price_allocation": "Kit price allocation",
+        "price_allocation_help": "How a kit's price is split among its components to compute taxes.",
+        "price_allocation_options": {
+          "list_price": "By list price",
+          "quantity": "By quantity"
+        }
+      },
+      "orders": {
+        "reservation_days": "Order reservation days",
+        "reservation_days_help": "Days a confirmed order holds stock; after that it is released automatically."
+      },
+      "quotes": {
+        "validity_days": "Quote validity (days)",
+        "validity_days_help": "Default validity of a new quote, counted from its date."
       }
     }
   }
