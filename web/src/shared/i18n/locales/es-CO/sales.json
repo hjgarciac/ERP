@@ -118,7 +118,7 @@
     "full": "Facturado"
   },
   "detail": {
-    "title": "Documento de venta",
+    "title": { "quotes": "Cotización", "orders": "Pedido", "invoices": "Factura" },
     "validUntil": "vigente hasta {{date}}",
     "pending": "Pendiente",
     "issue": "Emitir",

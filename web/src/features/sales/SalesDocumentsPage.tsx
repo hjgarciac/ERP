@@ -132,7 +132,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         searchable={false}
         exportFileName={t(`${kind}.title`)}
       />
-      <FormDialog open={open !== null} title={t('detail.title')} description={t(`${kind}.description`)} onClose={() => setOpen(null)}>
+      <FormDialog open={open !== null} title={t(`detail.title.${kind}`)} description={t(`${kind}.description`)} onClose={() => setOpen(null)}>
         {open ? <DocumentDetail kind={kind} id={open} onDone={() => setOpen(null)} /> : null}
       </FormDialog>
     </>

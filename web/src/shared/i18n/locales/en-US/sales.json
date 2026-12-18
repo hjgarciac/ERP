@@ -118,7 +118,7 @@
     "full": "Invoiced"
   },
   "detail": {
-    "title": "Sales document",
+    "title": { "quotes": "Quote", "orders": "Order", "invoices": "Invoice" },
     "validUntil": "valid until {{date}}",
     "pending": "Pending",
     "issue": "Issue",

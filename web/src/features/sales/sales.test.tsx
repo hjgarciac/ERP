@@ -264,6 +264,7 @@ describe('Pedidos', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Ver PED-1' }));
     const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Pedido' })).toBeVisible();
     expect(await within(dialog).findByRole('cell', { name: '6' })).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: 'Facturar lo pendiente' }));
 
