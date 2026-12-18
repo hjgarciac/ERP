@@ -215,6 +215,22 @@ describe('Factura rápida', () => {
     expect(within(totals).getByText(/0,83/)).toBeVisible();
     expect(within(totals).getByText(/la tasa se fija al emitir/)).toBeVisible();
   });
+
+  it('muestra completa una tasa menor que 1 (referencia en una moneda de menos valor)', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft, { currency: 'EUR', rate: '0.0002500000' })],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+    await chooseCustomer(user);
+
+    await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+
+    const totals = await screen.findByRole('complementary', { name: 'Totales' });
+    expect(await within(totals).findByText('Estimado a 1 EUR = 0,00025 COP; la tasa se fija al emitir.')).toBeVisible();
+  });
 });
 
 describe('Pedidos', () => {

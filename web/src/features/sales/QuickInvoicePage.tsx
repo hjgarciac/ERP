@@ -17,6 +17,7 @@ import {
   type SalesKind,
 } from './api';
 import { fetchParties } from '@/features/parties/api';
+import { RATE_DECIMALS } from '@/features/currencies/useCurrencyText';
 import { useWarehouses } from '@/features/inventory/api';
 import { ApiError } from '@/shared/api/problem';
 import { useFormat } from '@/shared/i18n/useFormat';
@@ -618,7 +619,8 @@ export function Totals({ calculation, loading }: { calculation: SalesDocument | 
       {header.referenceCurrency && header.referenceRate !== null ? (
         <p className="text-xs text-muted-foreground">
           {t(header.referenceRateFixed ? 'totals.rateFixed' : 'totals.rateEstimated', {
-            rate: format.number(header.referenceRate),
+            // Con los decimales de las tasas: 1 COP = 0,00025 USD no puede verse como 0.
+            rate: format.quantity(header.referenceRate, RATE_DECIMALS),
             from: header.referenceCurrency,
             to: header.currency,
           })}
