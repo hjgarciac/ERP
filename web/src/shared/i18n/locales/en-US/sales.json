@@ -2,7 +2,7 @@
   "quick": {
     "title": "Quick invoice",
     "description": "Counter invoicing at {{branch}}, all from the keyboard.",
-    "noBranch": "Choose an active branch to invoice.",
+    "noBranch": "Choose an active branch to continue.",
     "customer": "Customer",
     "customerSearch": "Find a customer by name or ID",
     "noCustomer": "No customer",
@@ -62,11 +62,34 @@
   },
   "quotes": {
     "title": "Quotes",
-    "description": "Offers with a validity date that become orders."
+    "description": "Offers with a validity date that become orders.",
+    "new": "New quote"
   },
   "orders": {
     "title": "Orders",
-    "description": "Confirmed orders that reserve stock until invoiced, cancelled or expired."
+    "description": "Confirmed orders that reserve stock until invoiced, cancelled or expired.",
+    "new": "New order"
+  },
+  "entry": {
+    "saveDraft": "Save draft",
+    "validUntil": "Valid until",
+    "validUntilHelp": "Empty: the validity set for the branch.",
+    "quotes": {
+      "title": "New quote",
+      "description": "Quote at {{branch}}: it reserves no stock; once issued it can become an order.",
+      "lines": "Quote lines",
+      "issued": "Quote {{number}} issued",
+      "saved": "Quote saved as a draft",
+      "approvalRequestedHelp": "The quote stays as a draft: issue it from Quotes once approved."
+    },
+    "orders": {
+      "title": "New order",
+      "description": "Order at {{branch}}: once issued it reserves stock until invoiced, cancelled or expired.",
+      "lines": "Order lines",
+      "issued": "Order {{number}} issued",
+      "saved": "Order saved as a draft",
+      "approvalRequestedHelp": "The order stays as a draft: issue it from Orders once approved."
+    }
   },
   "invoices": {
     "title": "Invoices",

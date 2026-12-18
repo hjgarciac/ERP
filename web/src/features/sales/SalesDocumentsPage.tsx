@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Eye, Zap } from 'lucide-react';
+import { Eye, Plus, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -98,6 +98,20 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
               <Link to="/sales/quick-invoice">
                 <Zap aria-hidden />
                 {t('quick.title')}
+              </Link>
+            </Button>
+          ) : kind === 'quotes' && can(permissions.quoteCreate) ? (
+            <Button asChild>
+              <Link to="/sales/quotes/new">
+                <Plus aria-hidden />
+                {t('quotes.new')}
+              </Link>
+            </Button>
+          ) : kind === 'orders' && can(permissions.orderCreate) ? (
+            <Button asChild>
+              <Link to="/sales/orders/new">
+                <Plus aria-hidden />
+                {t('orders.new')}
               </Link>
             </Button>
           ) : null

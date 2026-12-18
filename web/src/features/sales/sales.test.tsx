@@ -276,3 +276,80 @@ describe('Aprobaciones de venta', () => {
     await waitFor(() => expect(toasts()).toContain('Solicitud aprobada'));
   });
 });
+
+describe('Cotizaciones y pedidos nuevos', () => {
+  const emptyPage: Handler = () => [200, { items: [], nextCursor: null }];
+
+  it('crea una cotización desde su lista, con vigencia, y la emite con Ctrl+Enter', async () => {
+    const created: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /sales/quotes': emptyPage,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/quotes/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'POST /sales/quotes': ({ body }) => {
+        created.push(body);
+        const quote = calculated(body as SalesDraft);
+        return [201, { ...quote, header: { ...quote.header, type: 'sales.quote', status: 'issued', number: 'COT-1' } }];
+      },
+    });
+    const user = userEvent.setup();
+    const router = renderApp('/sales/quotes');
+
+    await user.click(await screen.findByRole('link', { name: 'Nueva cotización' }));
+    expect(await screen.findByRole('heading', { name: 'Nueva cotización' })).toBeVisible();
+    await chooseCustomer(user);
+    await user.type(screen.getByLabelText('Válida hasta'), '2027-01-31');
+    await user.type(screen.getByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+    await screen.findByLabelText('Cantidad de LECHE · Leche entera');
+    const totals = screen.getByRole('complementary', { name: 'Totales' });
+    await waitFor(() => expect(within(totals).getAllByText(/3\.300/)).toHaveLength(2));
+
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).toEqual(expect.objectContaining({ partyId: 'pa-1', validUntil: '2027-01-31', issue: true }));
+    await waitFor(() => expect(toasts()).toContain('Cotización COT-1 emitida'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sales/quotes'));
+  });
+
+  it('guarda un pedido como borrador sin emitirlo ni enviar vigencia', async () => {
+    const created: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /sales/orders': emptyPage,
+      'GET /sales/products/lookup': lookup,
+      'POST /sales/orders/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'POST /sales/orders': ({ body }) => {
+        created.push(body);
+        return [201, calculated(body as SalesDraft)];
+      },
+    });
+    const user = userEvent.setup();
+    const router = renderApp('/sales/orders/new');
+
+    expect(await screen.findByRole('heading', { name: 'Nuevo pedido' })).toBeVisible();
+    expect(screen.queryByLabelText('Válida hasta')).not.toBeInTheDocument();
+    await chooseCustomer(user);
+    await user.type(screen.getByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+    await screen.findByLabelText('Cantidad de LECHE · Leche entera');
+    const save = screen.getByRole('button', { name: 'Guardar borrador' });
+    await waitFor(() => expect(save).toBeEnabled());
+
+    await user.click(save);
+
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(created[0]).toEqual(expect.objectContaining({ issue: false }));
+    expect(created[0]).not.toHaveProperty('validUntil');
+    await waitFor(() => expect(toasts()).toContain('Pedido guardado como borrador'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sales/orders'));
+  });
+
+  it('la factura rápida no ofrece guardar borrador', async () => {
+    mockApi(me, context);
+    renderApp('/sales/quick-invoice');
+
+    expect(await screen.findByRole('heading', { name: 'Factura rápida' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Guardar borrador' })).not.toBeInTheDocument();
+  });
+});

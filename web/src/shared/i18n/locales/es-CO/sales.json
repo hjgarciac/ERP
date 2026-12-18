@@ -2,7 +2,7 @@
   "quick": {
     "title": "Factura rápida",
     "description": "Facturación de mostrador en {{branch}}, toda por teclado.",
-    "noBranch": "Elige una sucursal activa para facturar.",
+    "noBranch": "Elige una sucursal activa para continuar.",
     "customer": "Cliente",
     "customerSearch": "Buscar cliente por nombre o documento",
     "noCustomer": "Sin cliente",
@@ -62,11 +62,34 @@
   },
   "quotes": {
     "title": "Cotizaciones",
-    "description": "Ofertas con vigencia que se convierten en pedidos."
+    "description": "Ofertas con vigencia que se convierten en pedidos.",
+    "new": "Nueva cotización"
   },
   "orders": {
     "title": "Pedidos",
-    "description": "Pedidos confirmados que reservan existencias hasta facturarse, cancelarse o vencer."
+    "description": "Pedidos confirmados que reservan existencias hasta facturarse, cancelarse o vencer.",
+    "new": "Nuevo pedido"
+  },
+  "entry": {
+    "saveDraft": "Guardar borrador",
+    "validUntil": "Válida hasta",
+    "validUntilHelp": "Vacía: la vigencia configurada para la sucursal.",
+    "quotes": {
+      "title": "Nueva cotización",
+      "description": "Cotización en {{branch}}: no reserva existencias; al emitirla se puede convertir en pedido.",
+      "lines": "Líneas de la cotización",
+      "issued": "Cotización {{number}} emitida",
+      "saved": "Cotización guardada como borrador",
+      "approvalRequestedHelp": "La cotización quedó en borrador: emítela desde Cotizaciones cuando la aprueben."
+    },
+    "orders": {
+      "title": "Nuevo pedido",
+      "description": "Pedido en {{branch}}: al emitirlo reserva las existencias hasta facturarlo, cancelarlo o que venza.",
+      "lines": "Líneas del pedido",
+      "issued": "Pedido {{number}} emitido",
+      "saved": "Pedido guardado como borrador",
+      "approvalRequestedHelp": "El pedido quedó en borrador: emítelo desde Pedidos cuando lo aprueben."
+    }
   },
   "invoices": {
     "title": "Facturas",

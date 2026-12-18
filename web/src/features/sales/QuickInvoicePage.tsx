@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { TriangleAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from '@tanstack/react-router';
 import {
   calculateDraft,
   lookupProducts,
@@ -13,6 +14,7 @@ import {
   type ProductHit,
   type SalesDocument,
   type SalesDraft,
+  type SalesKind,
 } from './api';
 import { fetchParties } from '@/features/parties/api';
 import { useWarehouses } from '@/features/inventory/api';
@@ -58,13 +60,25 @@ const fetchCustomers = async (query: DataTableQuery, signal: AbortSignal) => {
 const toNumber = (value: string) => (value.trim() === '' ? 0 : Number(value.replace(',', '.')));
 const isPositive = (value: string) => Number.isFinite(toNumber(value)) && toNumber(value) > 0;
 
+/** Factura de mostrador: se emite y la pantalla queda lista para la siguiente. */
+export const QuickInvoicePage = () => <SalesEntryPage kind="invoices" />;
+/** Cotización nueva: borrador o emitida, con su vigencia. */
+export const NewQuotePage = () => <SalesEntryPage kind="quotes" />;
+/** Pedido nuevo: al emitirlo reserva las existencias. */
+export const NewOrderPage = () => <SalesEntryPage kind="orders" />;
+
 /**
- * Factura de mostrador hecha para el teclado: F2 busca (lector de código de barras o texto), Enter agrega, + y − cambian la
- * cantidad, Supr quita la línea y Ctrl+Enter emite. Los totales los calcula la Api mientras se escribe.
+ * Captura de documentos de venta hecha para el teclado: F2 busca (lector de código de barras o texto), Enter agrega, + y −
+ * cambian la cantidad, Supr quita la línea y Ctrl+Enter emite. Los totales los calcula la Api mientras se escribe.
  */
-export function QuickInvoicePage() {
+function SalesEntryPage({ kind }: { kind: SalesKind }) {
   const { t } = useTranslation('sales');
-  usePageTitle(t('quick.title'));
+  const isInvoice = kind === 'invoices';
+  // La factura rápida conserva sus textos; cotizaciones y pedidos tienen los suyos.
+  const text = (key: 'title' | 'description' | 'lines' | 'issued' | 'approvalRequestedHelp', args?: Record<string, string>) =>
+    t(isInvoice ? `quick.${key}` : `entry.${kind}.${key}`, args ?? {});
+  usePageTitle(text('title'));
+  const navigate = useNavigate();
   const org = useActiveOrg();
   const branch = org?.branch ?? null;
   const warehouses = useWarehouses().filter((w) => w.branchId === branch?.id && w.type !== 'transit' && w.isActive);
@@ -73,11 +87,12 @@ export function QuickInvoicePage() {
   const [customer, setCustomer] = useState<Choice | null>(null);
   const [payment, setPayment] = useState<Payment>({ kind: 'cash', creditDays: '30', installmentCount: '3', intervalDays: '30' });
   const [globalDiscount, setGlobalDiscount] = useState('0');
+  const [validUntil, setValidUntil] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([]);
   const search = useRef<HTMLInputElement>(null);
   const quantities = useRef(new Map<string, HTMLInputElement>());
-  const create = useCreateSalesDocument('invoices');
-  const requestApproval = useRequestApproval('invoices');
+  const create = useCreateSalesDocument(kind);
+  const requestApproval = useRequestApproval(kind);
 
   const draft = useMemo((): SalesDraft | null => {
     // La Api exige el cliente: sin él no hay cálculo ni emisión.
@@ -95,13 +110,15 @@ export function QuickInvoicePage() {
       },
       lines: lines.map((l) => ({ productId: l.product.productId, quantity: l.quantity, discountPercent: l.discountPercent || '0' })),
       globalDiscountPercent: globalDiscount || '0',
+      // Sin fecha, la Api toma la vigencia configurada para la sucursal.
+      ...(kind === 'quotes' && validUntil ? { validUntil } : {}),
     };
-  }, [branch, customer, warehouse, payment, lines, globalDiscount]);
+  }, [branch, customer, warehouse, payment, lines, globalDiscount, kind, validUntil]);
 
   const pendingDraft = useDebouncedValue(draft, 350);
   const totals = useQuery({
     queryKey: [...salesKey, 'calculate', pendingDraft],
-    queryFn: ({ signal }) => calculateDraft('invoices', pendingDraft!, signal),
+    queryFn: ({ signal }) => calculateDraft(kind, pendingDraft!, signal),
     enabled: pendingDraft !== null,
     placeholderData: keepPreviousData,
     meta: { suppressErrorToast: true },
@@ -153,22 +170,25 @@ export function QuickInvoicePage() {
   };
 
   const format = useFormat();
-  const issue = () => {
+  const save = (issued: boolean) => {
     if (!draft || create.isPending) return;
     create.mutate(
-      { ...draft, issue: true },
+      { ...draft, issue: issued },
       {
-        onSuccess: (invoice) => {
+        onSuccess: (document) => {
           toast({
             variant: 'success',
-            title: t('quick.issued', { number: invoice.header.number ?? '' }),
-            description: format.money(invoice.header.total, invoice.header.currency),
+            title: issued ? text('issued', { number: document.header.number ?? '' }) : t(`entry.${kind}.saved`),
+            description: format.money(document.header.total, document.header.currency),
           });
-          reset();
+          // En el mostrador se sigue con la siguiente factura; cotizaciones y pedidos se siguen desde su lista.
+          if (isInvoice) reset();
+          else void navigate({ to: kind === 'quotes' ? '/sales/quotes' : '/sales/orders' });
         },
       },
     );
   };
+  const issue = () => save(true);
   useShortcut('invoice.search', (event) => {
     event.preventDefault();
     search.current?.focus();
@@ -189,7 +209,7 @@ export function QuickInvoicePage() {
 
   return (
     <>
-      <PageHeader title={t('quick.title')} description={t('quick.description', { branch: branch.name })} />
+      <PageHeader title={text('title')} description={text('description', { branch: branch.name })} />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-4">
           <Card className="space-y-4">
@@ -215,6 +235,11 @@ export function QuickInvoicePage() {
                 )}
               </Field>
               <PaymentFields value={payment} onChange={setPayment} />
+              {kind === 'quotes' ? (
+                <Field label={t('entry.validUntil')} help={t('entry.validUntilHelp')}>
+                  {(c) => <Input {...c} type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />}
+                </Field>
+              ) : null}
             </div>
           </Card>
           <ProductSearch
@@ -227,7 +252,7 @@ export function QuickInvoicePage() {
           />
           <Card className="overflow-x-auto">
             <table className="w-full text-sm">
-              <caption className="sr-only">{t('quick.lines')}</caption>
+              <caption className="sr-only">{text('lines')}</caption>
               <thead className="border-b border-border text-left">
                 <tr>
                   <th scope="col" className="py-2 pr-3 font-medium">{t('quick.product')}</th>
@@ -350,6 +375,11 @@ export function QuickInvoicePage() {
               {t('quick.issue')}
               <Kbd className="ml-2">Ctrl+Enter</Kbd>
             </Button>
+            {isInvoice ? null : (
+              <Button variant="outline" className="w-full" disabled={!draft || create.isPending} onClick={() => save(false)}>
+                {t('entry.saveDraft')}
+              </Button>
+            )}
             <p className="text-xs text-muted-foreground">{t('quick.keysHelp')}</p>
           </Card>
           {create.error ? (
@@ -365,7 +395,7 @@ export function QuickInvoicePage() {
                       { documentId: pendingApproval.documentId, approval: pendingApproval.kind },
                       {
                         onSuccess: () => {
-                          toast({ variant: 'success', title: t('quick.approvalRequested'), description: t('quick.approvalRequestedHelp') });
+                          toast({ variant: 'success', title: t('quick.approvalRequested'), description: text('approvalRequestedHelp') });
                           create.reset();
                           reset();
                         },

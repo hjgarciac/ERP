@@ -28,7 +28,7 @@
     "description": "Funcionan en toda la aplicación salvo mientras escribes en un campo (excepto los marcados con Ctrl/⌘).",
     "footer": "Las secuencias como «G luego H» se escriben una tecla tras otra, en menos de un segundo.",
     "then": "luego",
-    "groups": { "general": "General", "navigation": "Navegación", "table": "Tablas", "invoice": "Factura rápida" },
+    "groups": { "general": "General", "navigation": "Navegación", "table": "Tablas", "invoice": "Documentos de venta" },
     "items": {
       "paletteOpen": "Abrir la paleta de comandos",
       "helpOpen": "Mostrar esta ayuda",
@@ -40,7 +40,7 @@
       "tableNext": "Página siguiente",
       "tablePrevious": "Página anterior",
       "invoiceSearch": "Buscar un producto por código de barras, SKU o nombre",
-      "invoiceIssue": "Emitir la factura",
+      "invoiceIssue": "Emitir el documento",
       "invoiceMore": "Sumar uno a la cantidad de la línea",
       "invoiceLess": "Restar uno a la cantidad de la línea",
       "invoiceRemove": "Quitar la línea"

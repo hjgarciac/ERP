@@ -28,7 +28,7 @@
     "description": "They work across the app except while typing in a field (unless they use Ctrl/⌘).",
     "footer": "Sequences such as “G then H” are typed one key after another, within one second.",
     "then": "then",
-    "groups": { "general": "General", "navigation": "Navigation", "table": "Tables", "invoice": "Quick invoice" },
+    "groups": { "general": "General", "navigation": "Navigation", "table": "Tables", "invoice": "Sales documents" },
     "items": {
       "paletteOpen": "Open the command palette",
       "helpOpen": "Show this help",
@@ -40,7 +40,7 @@
       "tableNext": "Next page",
       "tablePrevious": "Previous page",
       "invoiceSearch": "Find a product by barcode, SKU or name",
-      "invoiceIssue": "Issue the invoice",
+      "invoiceIssue": "Issue the document",
       "invoiceMore": "Add one to the line quantity",
       "invoiceLess": "Subtract one from the line quantity",
       "invoiceRemove": "Remove the line"
