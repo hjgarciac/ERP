@@ -94,7 +94,12 @@
     },
     "notEditable": "This document is no longer a draft: issued documents are not edited, they are corrected with another document.",
     "backToList": "Back to the list",
-    "otherBranch": "This draft belongs to another branch: switch to that branch in the top bar before saving it."
+    "otherBranch": "This draft belongs to another branch: switch to that branch in the top bar before saving it.",
+    "linked": "The lines of this draft come from another document (an order or a quote) and are not changed here: issue it, or delete it and create it again.",
+    "invoices": {
+      "editTitle": "Edit invoice",
+      "saved": "Invoice saved as a draft"
+    }
   },
   "invoices": {
     "title": "Invoices",

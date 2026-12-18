@@ -526,4 +526,64 @@ describe('Edición de borradores', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/sales/quotes/q-1/edit');
   });
+  /** Factura en borrador de 2 de leche; con `fromOrder`, sus líneas vienen de un pedido. */
+  function draftInvoice(fromOrder = false): SalesDocument {
+    const base = calculated({ lines: [{ productId: 'p-1', quantity: '2', discountPercent: '0' }] } as SalesDraft);
+    return {
+      ...base,
+      header: { ...base.header, id: 'f-1', type: 'sales.invoice', partyId: 'pa-1', rowVersion: 4 },
+      lines: base.lines.map((l) => ({ ...l, sourceLineId: fromOrder ? 'ol-1' : null })),
+    };
+  }
+
+  it('edita una factura en borrador y vuelve a la lista de facturas', async () => {
+    let saved: Record<string, unknown> | null = null;
+    mockApi(me, {
+      ...context,
+      'GET /parties/pa-1': party,
+      'GET /sales/invoices/f-1': () => [200, draftInvoice()],
+      'GET /sales/invoices': emptyPage,
+      'POST /sales/invoices/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'PUT /sales/invoices/f-1': ({ body }) => {
+        saved = body as Record<string, unknown>;
+        return [200, draftInvoice()];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/invoices/f-1/edit');
+
+    expect(await screen.findByRole('heading', { name: 'Editar factura' })).toBeVisible();
+    const quantity = await screen.findByLabelText('Cantidad de Leche entera');
+    expect(quantity).toHaveValue('2');
+    await user.click(quantity);
+    await user.keyboard('-');
+    await user.click(await screen.findByRole('button', { name: 'Guardar borrador' }));
+
+    await waitFor(() => expect(saved).toMatchObject({ rowVersion: 4, lines: [{ productId: 'p-1', quantity: '1' }] }));
+    await waitFor(() => expect(toasts()).toContain('Factura guardada en borrador'));
+    expect(await screen.findByRole('heading', { name: 'Facturas' })).toBeVisible();
+  });
+
+  it('una factura en borrador hecha desde un pedido no se edita: sus líneas las fija el pedido', async () => {
+    const linked = draftInvoice(true);
+    mockApi(me, {
+      ...context,
+      'GET /sales/invoices': () => [200, { items: [linked.header], nextCursor: null }],
+      'GET /sales/invoices/f-1': () => [200, linked],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/invoices');
+
+    await user.click(await screen.findByRole('button', { name: 'Ver Borrador' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Emitir' })).toBeVisible();
+    expect(within(dialog).queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument();
+  });
+
+  it('abierta directamente, la edición de un borrador enlazado explica por qué no se puede', async () => {
+    mockApi(me, { ...context, 'GET /sales/invoices/f-1': () => [200, draftInvoice(true)] });
+    renderApp('/sales/invoices/f-1/edit');
+    expect(await screen.findByText(/vienen de otro documento/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Guardar borrador' })).not.toBeInTheDocument();
+  });
 });

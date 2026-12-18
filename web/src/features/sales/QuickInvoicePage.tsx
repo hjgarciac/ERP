@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   calculateDraft,
   fetchSalesDocument,
+  isEditableDraft,
   lookupProducts,
   salesKey,
   useCreateSalesDocument,
@@ -81,6 +82,15 @@ export const NewOrderPage = () => <SalesEntryPage kind="orders" />;
 export const EditQuotePage = () => <EditDraftPage kind="quotes" />;
 /** Pedido en borrador, en la misma pantalla de captura. */
 export const EditOrderPage = () => <EditDraftPage kind="orders" />;
+/** Factura en borrador (por ejemplo, la que espera una aprobación): al emitir se revalidan descuento y crédito. */
+export const EditInvoicePage = () => <EditDraftPage kind="invoices" />;
+
+const listOf = { quotes: '/sales/quotes', orders: '/sales/orders', invoices: '/sales/invoices' } as const;
+const editRouteOf = {
+  quotes: '/app/sales/quotes/$id/edit',
+  orders: '/app/sales/orders/$id/edit',
+  invoices: '/app/sales/invoices/$id/edit',
+} as const;
 
 const plain = (value: number | string) => String(Number(value));
 
@@ -114,9 +124,9 @@ function linesOf(document: SalesDocument): DraftLine[] {
 }
 
 /** Carga el borrador y su cliente; emitido o anulado ya no se edita. */
-function EditDraftPage({ kind }: { kind: 'quotes' | 'orders' }) {
+function EditDraftPage({ kind }: { kind: SalesKind }) {
   const { t } = useTranslation('sales');
-  const { id } = useParams({ from: kind === 'quotes' ? '/app/sales/quotes/$id/edit' : '/app/sales/orders/$id/edit' });
+  const { id } = useParams({ from: editRouteOf[kind] });
   const found = useQuery({
     // Fuera de las claves de ventas: al guardar o emitir se invalidan, y recargar el borrador mientras se edita lo cambiaría
     // bajo la pantalla (emitido, se mostraría «no editable» en vez de volver a la lista).
@@ -131,13 +141,15 @@ function EditDraftPage({ kind }: { kind: 'quotes' | 'orders' }) {
   if (found.isPending) return <Spinner label={t('common:table.loading')} />;
   if (found.isError) return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
   const document = found.data;
-  if (document.header.status !== 'draft' || !document.header.partyId) {
+  if (!isEditableDraft(document) || !document.header.partyId) {
     return (
       <div className="space-y-3">
         <PageHeader title={t(`entry.${kind}.editTitle`)} />
-        <p role="status" className="text-sm text-muted-foreground">{t('entry.notEditable')}</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {t(document.header.status === 'draft' ? 'entry.linked' : 'entry.notEditable')}
+        </p>
         <Button variant="outline" asChild>
-          <Link to={kind === 'quotes' ? '/sales/quotes' : '/sales/orders'}>{t('entry.backToList')}</Link>
+          <Link to={listOf[kind]}>{t('entry.backToList')}</Link>
         </Button>
       </div>
     );
@@ -145,7 +157,7 @@ function EditDraftPage({ kind }: { kind: 'quotes' | 'orders' }) {
   return <EditWithCustomer kind={kind} document={document} partyId={document.header.partyId} />;
 }
 
-function EditWithCustomer({ kind, document, partyId }: { kind: 'quotes' | 'orders'; document: SalesDocument; partyId: string }) {
+function EditWithCustomer({ kind, document, partyId }: { kind: SalesKind; document: SalesDocument; partyId: string }) {
   const { t } = useTranslation('sales');
   const party = useParty(partyId);
   if (party.isPending) return <Spinner label={t('common:table.loading')} />;
@@ -288,8 +300,9 @@ function SalesEntryPage({ kind, existing }: { kind: SalesKind; existing?: Existi
         description: format.money(document.header.total, document.header.currency),
       });
       // En el mostrador se sigue con la siguiente factura; cotizaciones y pedidos se siguen desde su lista.
-      if (isInvoice) reset();
-      else void navigate({ to: kind === 'quotes' ? '/sales/quotes' : '/sales/orders' });
+      // Editando un borrador, se vuelve a su lista.
+      if (isInvoice && !original) reset();
+      else void navigate({ to: listOf[kind] });
     };
     if (original) {
       saveDraft.mutate(
@@ -498,7 +511,7 @@ function SalesEntryPage({ kind, existing }: { kind: SalesKind; existing?: Existi
               {t('quick.issue')}
               <Kbd className="ml-2">Ctrl+Enter</Kbd>
             </Button>
-            {isInvoice ? null : (
+            {isInvoice && !original ? null : (
               <Button variant="outline" className="w-full" disabled={!draft || saving} onClick={() => save(false)}>
                 {t('entry.saveDraft')}
               </Button>
@@ -521,7 +534,7 @@ function SalesEntryPage({ kind, existing }: { kind: SalesKind; existing?: Existi
                           toast({ variant: 'success', title: t('quick.approvalRequested'), description: text('approvalRequestedHelp') });
                           create.reset();
                           saveDraft.reset();
-                          if (original) void navigate({ to: kind === 'quotes' ? '/sales/quotes' : '/sales/orders' });
+                          if (original) void navigate({ to: listOf[kind] });
                           else reset();
                         },
                       },

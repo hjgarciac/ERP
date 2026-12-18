@@ -94,7 +94,12 @@
     },
     "notEditable": "Este documento ya no es un borrador: emitido no se edita, se corrige con otro documento.",
     "backToList": "Volver a la lista",
-    "otherBranch": "Este borrador es de otra sucursal: cambia a esa sucursal en la barra superior antes de guardarlo."
+    "otherBranch": "Este borrador es de otra sucursal: cambia a esa sucursal en la barra superior antes de guardarlo.",
+    "linked": "Las líneas de este borrador vienen de otro documento (un pedido o una cotización) y no se cambian aquí: emítelo o elimínalo y créalo de nuevo.",
+    "invoices": {
+      "editTitle": "Editar factura",
+      "saved": "Factura guardada en borrador"
+    }
   },
   "invoices": {
     "title": "Facturas",

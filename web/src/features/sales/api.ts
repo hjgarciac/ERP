@@ -236,3 +236,10 @@ export function useDecideApproval(kind: ApprovalKind) {
     onSuccess: invalidate,
   });
 }
+
+/**
+ * Si el borrador se puede editar en la pantalla de captura: sin emitir y sin líneas que vengan de otro documento (la factura
+ * de un pedido, el pedido de una cotización). Esas líneas las fija el enlace y la Api no deja reemplazarlas.
+ */
+export const isEditableDraft = (document: SalesDocument) =>
+  document.header.status === 'draft' && document.header.partyId !== null && !document.lines.some((l) => l.sourceLineId !== null);

@@ -4,9 +4,11 @@ import { Eye, Pencil, Plus, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  createPermission,
   documentsKey,
   fetchSalesDocument,
   fetchSalesDocuments,
+  isEditableDraft,
   permissions,
   useCancelOrder,
   useConvertQuote,
@@ -139,6 +141,12 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
   );
 }
 
+const editLink = {
+  quotes: '/sales/quotes/$id/edit',
+  orders: '/sales/orders/$id/edit',
+  invoices: '/sales/invoices/$id/edit',
+} as const;
+
 function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onDone: () => void }) {
   const { t } = useTranslation('sales');
   const format = useFormat();
@@ -195,10 +203,10 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
       <Totals calculation={doc} loading={false} />
       {error ? <ErrorState error={error} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
-        {/* Solo el borrador se edita: emitido es inmutable y se corrige con otro documento. */}
-        {kind !== 'invoices' && header.status === 'draft' && can(kind === 'quotes' ? permissions.quoteCreate : permissions.orderCreate) ? (
+        {/* Solo el borrador se edita (emitido es inmutable y se corrige con otro documento), y no si sus líneas vienen de otro. */}
+        {isEditableDraft(doc) && can(createPermission[kind]) ? (
           <Button variant="outline" asChild>
-            <Link to={kind === 'quotes' ? '/sales/quotes/$id/edit' : '/sales/orders/$id/edit'} params={{ id }}>
+            <Link to={editLink[kind]} params={{ id }}>
               <Pencil aria-hidden />
               {t('detail.edit')}
             </Link>
