@@ -4,6 +4,8 @@ using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Validation;
 using Erp.Documents.Model;
+using Erp.Modules.Identity.Contracts.Users;
+using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Contracts;
 using Erp.Modules.Sales.Domain;
@@ -74,8 +76,8 @@ internal static class SalesEndpoints
         {
             var permission = SalesAccess.ApprovePermission(kind);
             var group = sales.MapGroup("/" + route);
-            group.MapGet("/", (string? status, [AsParameters] PageRequest page, SalesQueries queries, CancellationToken ct) =>
-                    ListApprovalsAsync(kind, status, page, queries, ct))
+            group.MapGet("/", (string? status, [AsParameters] PageRequest page, SalesQueries queries, IPartiesApi parties, IIdentityUsersApi users, CancellationToken ct) =>
+                    ListApprovalsAsync(kind, status, page, queries, parties, users, ct))
                 .RequirePermissionInAnyScope(permission).WithName($"List{name}Approvals");
             group.MapPost("/{id:guid}/approve", (Guid id, DecideApprovalRequest request, SalesDocuments documents, SalesQueries queries, CancellationToken ct) =>
                     DecideAsync(kind, id, true, request, documents, queries, ct))
@@ -270,7 +272,8 @@ internal static class SalesEndpoints
     }
 
     private static async Task<Results<Ok<CursorPage<ApprovalResponse>>, ProblemHttpResult>> ListApprovalsAsync(
-        ApprovalKind kind, string? status, PageRequest page, SalesQueries queries, CancellationToken cancellationToken)
+        ApprovalKind kind, string? status, PageRequest page, SalesQueries queries, IPartiesApi parties, IIdentityUsersApi users,
+        CancellationToken cancellationToken)
     {
         var wanted = SalesNames.ReadStatus(status);
         if (status is not null && wanted is null)
@@ -279,7 +282,27 @@ internal static class SalesEndpoints
         }
 
         var found = await queries.ListApprovalsAsync(kind, wanted, page, cancellationToken);
-        return TypedResults.Ok(found.Map(a => ApprovalResponse.From(a, queries.VersionOf(a))));
+
+        // Quien aprueba decide con el documento, el cliente y quien pide a la vista: tres búsquedas por página, no por fila.
+        var documents = await queries.DocumentsAsync([.. found.Items.Select(a => a.DocumentId).Distinct()], cancellationToken);
+        var requesters = await users.GetDisplayNamesAsync([.. found.Items.Select(a => a.RequestedBy).Distinct()], cancellationToken);
+        var customers = new Dictionary<Guid, string>();
+        foreach (var partyId in documents.Values.Select(d => d.PartyId).OfType<Guid>().Distinct())
+        {
+            if (await parties.FindAsync(partyId, cancellationToken) is { } party)
+            {
+                customers[partyId] = party.DisplayName;
+            }
+        }
+
+        return TypedResults.Ok(found.Map(a => ApprovalResponse.From(
+            a,
+            queries.VersionOf(a),
+            documents.GetValueOrDefault(a.DocumentId) is { } d
+                ? new ApprovalContext(
+                    d.DocumentType, d.NumberText, d.Total, d.CurrencyCode,
+                    d.PartyId is { } p ? customers.GetValueOrDefault(p) : null, requesters.GetValueOrDefault(a.RequestedBy))
+                : null)));
     }
 
     private static async Task<Results<Ok<ApprovalResponse>, ProblemHttpResult>> DecideAsync(

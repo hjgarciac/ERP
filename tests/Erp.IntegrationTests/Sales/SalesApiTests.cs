@@ -186,7 +186,7 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var role = await AccessTestData.CreateRoleAsync(
             _client, "Vendedor con tope", [SalesPermissions.InvoiceRead, SalesPermissions.InvoiceCreate],
             new RoleLimitDto(StandardLimits.MaxDiscountPercent, 10m, null));
-        var sellerUser = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
+        var sellerUser = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId, name: "Vendedora");
         await AccessTestData.AssignAsync(_client, sellerUser.Id, role.Id, "branch", _stock.Structure.BranchA);
         using var seller = _api.ClientFor(sellerUser);
 
@@ -205,7 +205,11 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         (approval.Status, approval.RequestedValue).ShouldBe(("pending", 12.6m));
         (await CodeAsync("POST", $"{Route}/discount-approvals/{approval.Id}/approve", HttpStatusCode.Forbidden, new { }, seller))
             .ShouldBe("auth.permission_denied", "Quien vende no aprueba su propio descuento.");
-        (await GetAsync<CursorPage<ApprovalResponse>>($"{Route}/discount-approvals?status=pending")).Items.Select(a => a.Id).ShouldContain(approval.Id);
+        var listed = (await GetAsync<CursorPage<ApprovalResponse>>($"{Route}/discount-approvals?status=pending")).Items.Single(a => a.Id == approval.Id);
+        listed.Context.ShouldBe(
+            new ApprovalContext("sales.invoice", null, 8740m, "COP", "Cliente 900100", "Vendedora Prueba"),
+            "Quien aprueba ve el documento, el cliente y quien pide sin abrir nada.");
+        approval.Context.ShouldBeNull("Solo la lista lo trae.");
 
         var approved = await OkAsync<ApprovalResponse>("POST", $"{Route}/discount-approvals/{approval.Id}/approve", new { rowVersion = approval.RowVersion });
         (approved.Status, approved.DecidedBy).ShouldBe(("approved", _admin.Subject));

@@ -23,6 +23,8 @@
     <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />
     <!-- Límite de crédito del cliente (provisional hasta P23). -->
     <ProjectReference Include="..\..\Receivables\Erp.Modules.Receivables.Contracts\Erp.Modules.Receivables.Contracts.csproj" />
+    <!-- Nombre de quien pide una aprobación. -->
+    <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />

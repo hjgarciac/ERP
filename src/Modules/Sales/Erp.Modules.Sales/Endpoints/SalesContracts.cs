@@ -200,12 +200,26 @@ public sealed record ApprovalResponse(
     Guid? DecidedBy,
     DateTimeOffset? DecidedAt,
     string? Note,
-    uint RowVersion)
+    uint RowVersion,
+    ApprovalContext? Context = null)
 {
-    internal static ApprovalResponse From(SalesApproval a, uint version) => new(
+    internal static ApprovalResponse From(SalesApproval a, uint version, ApprovalContext? context = null) => new(
         a.Id, a.DocumentId, SalesNames.Write(a.Kind), a.RequestedValue, a.Currency, SalesNames.Write(a.Status), a.RequestedBy, a.RequestedAt,
-        a.DecidedBy, a.DecidedAt, a.Note, version);
+        a.DecidedBy, a.DecidedAt, a.Note, version, context);
 }
+
+/// <summary>Lo que quien aprueba necesita para decidir sin abrir el documento. Solo en la lista de aprobaciones.</summary>
+/// <param name="DocumentType"><c>sales.quote</c>, <c>sales.order</c> o <c>sales.invoice</c>.</param>
+/// <param name="DocumentNumber"><c>null</c> mientras es borrador.</param>
+/// <param name="PartyName"><c>null</c> si el documento no tiene cliente o ya no existe.</param>
+/// <param name="RequestedByName"><c>null</c> si el usuario ya no existe.</param>
+public sealed record ApprovalContext(
+    string DocumentType,
+    string? DocumentNumber,
+    [property: JsonNumberHandling(Json.Decimal)] decimal DocumentTotal,
+    string DocumentCurrency,
+    string? PartyName,
+    string? RequestedByName);
 
 /// <param name="Ordered">En unidad base.</param>
 public sealed record PendingLineResponse(

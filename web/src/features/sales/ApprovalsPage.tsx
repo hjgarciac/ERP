@@ -51,13 +51,39 @@ function ApprovalList({ kind }: { kind: ApprovalKind }) {
   const columns = useMemo<DataTableColumn<Approval>[]>(() => {
     const value = (a: Approval) =>
       kind === 'discount' ? `${format.number(a.requestedValue)} %` : format.money(a.requestedValue, a.currency ?? '');
+    // «Factura PRB-4»; el borrador aún no tiene número.
+    const documentName = (a: Approval) => {
+      if (!a.context) return '—';
+      const type = t(`approvals.documentTypes.${a.context.documentType.replace('sales.', '')}`);
+      return `${type} ${a.context.documentNumber ?? t('approvals.draft')}`;
+    };
     const run = (a: Approval, approve: boolean) =>
       decide.mutate(
         { id: a.id, approve, rowVersion: a.rowVersion },
         { onSuccess: () => toast({ variant: 'success', title: t(approve ? 'approvals.approved' : 'approvals.rejected') }) },
       );
     return [
+      {
+        id: 'document',
+        header: t('approvals.document'),
+        cell: (a) => documentName(a),
+        csv: (a) => documentName(a),
+      },
+      { id: 'customer', header: t('approvals.customer'), cell: (a) => a.context?.partyName ?? '—', csv: (a) => a.context?.partyName ?? '' },
+      {
+        id: 'total',
+        header: t('approvals.total'),
+        align: 'end',
+        cell: (a) => (a.context ? format.money(a.context.documentTotal, a.context.documentCurrency) : '—'),
+        csv: (a) => (a.context ? String(a.context.documentTotal) : ''),
+      },
       { id: 'requestedAt', header: t('approvals.requestedAt'), cell: (a) => format.dateTime(a.requestedAt), csv: (a) => a.requestedAt },
+      {
+        id: 'requestedBy',
+        header: t('approvals.requestedBy'),
+        cell: (a) => a.context?.requestedByName ?? '—',
+        csv: (a) => a.context?.requestedByName ?? '',
+      },
       { id: 'value', header: t('approvals.value'), align: 'end', cell: value, csv: (a) => String(a.requestedValue) },
       { id: 'note', header: t('approvals.note'), cell: (a) => a.note ?? '—', csv: (a) => a.note ?? '' },
       { id: 'status', header: t('list.status'), cell: (a) => <Badge>{t(`approvals.statuses.${a.status}`)}</Badge> },
@@ -67,10 +93,10 @@ function ApprovalList({ kind }: { kind: ApprovalKind }) {
         cell: (a) =>
           a.status === 'pending' ? (
             <div className="flex gap-2">
-              <Button size="sm" disabled={decide.isPending} aria-label={t('approvals.approveOne', { value: value(a) })} onClick={() => run(a, true)}>
+              <Button size="sm" disabled={decide.isPending} aria-label={t('approvals.approveOne', { value: value(a), document: documentName(a) })} onClick={() => run(a, true)}>
                 {t('approvals.approve')}
               </Button>
-              <Button size="sm" variant="outline" disabled={decide.isPending} aria-label={t('approvals.rejectOne', { value: value(a) })} onClick={() => run(a, false)}>
+              <Button size="sm" variant="outline" disabled={decide.isPending} aria-label={t('approvals.rejectOne', { value: value(a), document: documentName(a) })} onClick={() => run(a, false)}>
                 {t('approvals.reject')}
               </Button>
             </div>

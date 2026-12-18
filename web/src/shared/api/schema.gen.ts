@@ -2901,6 +2901,15 @@ export interface components {
             /** Format: int32 */
             ageInDays: number | string;
         };
+        ApprovalContext: {
+            documentType: string;
+            documentNumber: null | string;
+            /** Format: double */
+            documentTotal: number | string;
+            documentCurrency: string;
+            partyName: null | string;
+            requestedByName: null | string;
+        };
         ApprovalResponse: {
             /** Format: uuid */
             id: string;
@@ -2922,6 +2931,7 @@ export interface components {
             note: null | string;
             /** Format: uint32 */
             rowVersion: number | string;
+            context?: null | components["schemas"]["ApprovalContext"];
         };
         AssignRoleRequest: {
             /** Format: uuid */

@@ -143,13 +143,23 @@
       "approved": "Aprobada",
       "rejected": "Rechazada"
     },
+    "document": "Documento",
+    "documentTypes": {
+      "quote": "Cotización",
+      "order": "Pedido",
+      "invoice": "Factura"
+    },
+    "draft": "(borrador)",
+    "customer": "Cliente",
+    "total": "Total del documento",
+    "requestedBy": "Solicitada por",
     "requestedAt": "Solicitada",
     "value": "Valor solicitado",
     "note": "Nota",
     "approve": "Aprobar",
     "reject": "Rechazar",
-    "approveOne": "Aprobar {{value}}",
-    "rejectOne": "Rechazar {{value}}",
+    "approveOne": "Aprobar {{value}} de {{document}}",
+    "rejectOne": "Rechazar {{value}} de {{document}}",
     "approved": "Solicitud aprobada",
     "rejected": "Solicitud rechazada"
   }

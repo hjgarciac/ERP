@@ -143,13 +143,23 @@
       "approved": "Approved",
       "rejected": "Rejected"
     },
+    "document": "Document",
+    "documentTypes": {
+      "quote": "Quote",
+      "order": "Order",
+      "invoice": "Invoice"
+    },
+    "draft": "(draft)",
+    "customer": "Customer",
+    "total": "Document total",
+    "requestedBy": "Requested by",
     "requestedAt": "Requested",
     "value": "Requested value",
     "note": "Note",
     "approve": "Approve",
     "reject": "Reject",
-    "approveOne": "Approve {{value}}",
-    "rejectOne": "Reject {{value}}",
+    "approveOne": "Approve {{value}} for {{document}}",
+    "rejectOne": "Reject {{value}} for {{document}}",
     "approved": "Request approved",
     "rejected": "Request rejected"
   }

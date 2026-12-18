@@ -8431,6 +8431,51 @@
           }
         }
       },
+      "ApprovalContext": {
+        "required": [
+          "documentType",
+          "documentNumber",
+          "documentTotal",
+          "documentCurrency",
+          "partyName",
+          "requestedByName"
+        ],
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string"
+          },
+          "documentNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documentTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "documentCurrency": {
+            "type": "string"
+          },
+          "partyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ApprovalResponse": {
         "required": [
           "id",
@@ -8511,6 +8556,16 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "context": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalContext"
+              }
+            ]
           }
         }
       },

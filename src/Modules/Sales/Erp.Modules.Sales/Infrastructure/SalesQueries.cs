@@ -109,6 +109,14 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
         return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(NewestApprovals, page, ct), cancellationToken);
     }
 
+    /// <summary>Los documentos de esas aprobaciones, en una consulta (encabezado, sin líneas).</summary>
+    public async Task<IReadOnlyDictionary<Guid, Document>> DocumentsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ids.Count == 0
+            ? new Dictionary<Guid, Document>()
+            : await db.ExecuteInTenantTransactionAsync(
+                ct => db.Documents.AsNoTracking().IgnoreAutoIncludes().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, ct),
+                cancellationToken);
+
     public Task<SalesApproval?> FindApprovalAsync(Guid id, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(ct => db.Approvals.FirstOrDefaultAsync(a => a.Id == id, ct), cancellationToken);
 

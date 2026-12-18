@@ -289,7 +289,7 @@ describe('Pedidos', () => {
 });
 
 describe('Aprobaciones de venta', () => {
-  it('aprueba una solicitud de descuento pendiente', async () => {
+  it('muestra de qué documento, cliente y vendedor es cada solicitud, y la aprueba', async () => {
     let decided: unknown = null;
     mockApi(me, {
       'GET /sales/discount-approvals': () => [
@@ -298,6 +298,10 @@ describe('Aprobaciones de venta', () => {
           items: [{
             id: 'a-1', documentId: 'd-9', kind: 'discount', requestedValue: '12.6', currency: null, status: 'pending', requestedBy: 'u-2',
             requestedAt: '2026-12-17T15:00:00Z', decidedBy: null, decidedAt: null, note: 'Cliente frecuente', rowVersion: 3,
+            context: {
+              documentType: 'sales.invoice', documentNumber: null, documentTotal: '3.93', documentCurrency: 'USD',
+              partyName: 'Tienda Uno', requestedByName: 'Vendedora Prueba',
+            },
           }],
           nextCursor: null,
         },
@@ -311,7 +315,12 @@ describe('Aprobaciones de venta', () => {
     const user = userEvent.setup();
     renderApp('/sales/approvals');
 
-    await user.click(await screen.findByRole('button', { name: 'Aprobar 12,6 %' }));
+    const row = (await screen.findByText('Tienda Uno')).closest('tr')!;
+    expect(within(row).getByText('Factura (borrador)')).toBeInTheDocument();
+    expect(within(row).getByText('Vendedora Prueba')).toBeInTheDocument();
+    expect(within(row).getByText(/US\$\s?3,93/)).toBeInTheDocument();
+
+    await user.click(within(row).getByRole('button', { name: 'Aprobar 12,6 % de Factura (borrador)' }));
 
     await waitFor(() => expect(decided).toEqual({ note: null, rowVersion: 3 }));
     await waitFor(() => expect(toasts()).toContain('Solicitud aprobada'));
