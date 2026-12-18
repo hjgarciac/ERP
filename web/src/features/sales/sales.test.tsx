@@ -218,6 +218,30 @@ describe('Factura rápida', () => {
 });
 
 describe('Pedidos', () => {
+  it('la lista de pedidos dice cuánto se ha facturado de cada uno', async () => {
+    const base = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] }).header;
+    const order = (id: string, number: string | null, status: string, invoicing: string | null) => ({ ...base, id, number, status, type: 'sales.order', invoicing });
+    mockApi(me, {
+      ...context,
+      'GET /sales/orders': () => [
+        200,
+        {
+          items: [order('o-1', 'PED-1', 'issued', 'full'), order('o-2', 'PED-2', 'issued', 'partial'), order('o-3', 'PED-3', 'issued', 'none'), order('o-4', null, 'draft', null)],
+          nextCursor: null,
+        },
+      ],
+    });
+    renderApp('/sales/orders');
+
+    await screen.findByText('PED-1');
+    const statusOf = (number: string) => within(screen.getAllByRole('row').find((r) => within(r).queryByText(number))!).getAllByText(/^(Emitido|Borrador|Sin facturar|Facturado.*)$/).map((e) => e.textContent);
+    await waitFor(() => expect(statusOf('PED-1')).toEqual(['Emitido', 'Facturado']));
+    expect(statusOf('PED-2')).toEqual(['Emitido', 'Facturado en parte']);
+    expect(statusOf('PED-3')).toEqual(['Emitido', 'Sin facturar']);
+    // El borrador no lleva estado de facturación.
+    expect(screen.getAllByText(/^(Sin facturar|Facturado.*)$/)).toHaveLength(3);
+  });
+
   it('muestra lo pendiente y factura el resto', async () => {
     let invoiced: unknown = null;
     const order = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '10' }] });

@@ -4594,6 +4594,7 @@ export interface components {
             referenceTotal: null | number | string;
             /** Format: uint32 */
             rowVersion: number | string;
+            invoicing?: null | string;
         };
         SalesLineRequest: {
             /** Format: uuid */

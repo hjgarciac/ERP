@@ -72,6 +72,7 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders", Draft(Line(product, "10"), issue: true));
         order.Header.Status.ShouldBe("issued");
         (await AvailabilityAsync(product)).ShouldBe((20m, 10m), "El pedido confirmado aparta lo pedido.");
+        (await InvoicingAsync(order.Header.Id)).ShouldBe("none");
 
         var orderLine = order.Lines.Single();
         var first = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new
@@ -83,6 +84,7 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var pending = (await GetAsync<IReadOnlyList<PendingLineResponse>>($"{Route}/orders/{order.Header.Id}/pending")).Single();
         (pending.Ordered, pending.Invoiced, pending.Pending).ShouldBe((10m, 4m, 6m));
         (await AvailabilityAsync(product)).ShouldBe((16m, 6m), "Lo facturado sale de lo reservado por el pedido.");
+        (await InvoicingAsync(order.Header.Id)).ShouldBe("partial");
 
         (await CodeAsync("POST", $"{Route}/invoices/from-order", HttpStatusCode.BadRequest, new
         {
@@ -92,6 +94,8 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var rest = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new { orderId = order.Header.Id, issue = true });
         (rest.Lines.Single().Quantity, rest.Header.Total).ShouldBe((6m, 6000m));
         (await GetAsync<SalesDocumentResponse>($"{Route}/orders/{order.Header.Id}")).Pending!.Single().Pending.ShouldBe(0m);
+        (await InvoicingAsync(order.Header.Id)).ShouldBe("full", "La lista dice que el pedido ya está facturado.");
+        (await GetAsync<SalesDocumentResponse>($"{Route}/orders/{order.Header.Id}")).Header.Invoicing.ShouldBe("full");
         (await AvailabilityAsync(product)).ShouldBe((10m, 0m));
         (await CodeAsync("POST", $"{Route}/invoices/from-order", HttpStatusCode.Conflict, new { orderId = order.Header.Id }))
             .ShouldBe("sales.nothing_pending");
@@ -404,6 +408,10 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     {
         from = "USD", to = "COP", rateType = "official", valueDate = _stock.Today.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), valueTime = time, rate,
     });
+
+    /// <summary>El estado de facturación del pedido tal como lo muestra la lista.</summary>
+    private async Task<string?> InvoicingAsync(Guid orderId) =>
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/orders?limit=100")).Items.Single(o => o.Id == orderId).Invoicing;
 
     private async Task<(decimal OnHand, decimal Reserved)> AvailabilityAsync(Product product)
     {

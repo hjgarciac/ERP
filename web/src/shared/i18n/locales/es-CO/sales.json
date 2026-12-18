@@ -112,6 +112,11 @@
     "voided": "Anulado",
     "cancelled": "Cancelado"
   },
+  "invoicing": {
+    "none": "Sin facturar",
+    "partial": "Facturado en parte",
+    "full": "Facturado"
+  },
   "detail": {
     "title": "Documento de venta",
     "validUntil": "vigente hasta {{date}}",

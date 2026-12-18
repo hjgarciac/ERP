@@ -57,12 +57,32 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
     }
 
     /// <summary>Lo que falta facturar de cada línea del pedido, en unidad base.</summary>
-    public async Task<IReadOnlyList<LinePending>> PendingAsync(Guid orderId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LinePending>> PendingAsync(Guid orderId, CancellationToken cancellationToken) =>
+        (await PendingByOrderAsync([orderId], cancellationToken)).GetValueOrDefault(orderId) ?? [];
+
+    /// <summary>Cuánto se ha facturado de cada pedido emitido de la lista (ver <see cref="OrderInvoicing"/>).</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> InvoicingAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
     {
-        var lines = await db.ExecuteInTenantTransactionAsync(
-            ct => db.Set<DocumentLine>().Where(l => l.DocumentId == orderId && l.Kind == DocumentLineKind.Item)
-                .Select(l => l.Id).ToListAsync(ct),
+        var orders = documents.Where(d => d.DocumentType == Contracts.SalesDocumentTypes.Order && !d.IsEditable).Select(d => d.Id).ToList();
+        if (orders.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var pending = await PendingByOrderAsync(orders, cancellationToken);
+        return pending.Select(p => (p.Key, State: OrderInvoicing.Of(p.Value)))
+            .Where(p => p.State is not null).ToDictionary(p => p.Key, p => p.State!);
+    }
+
+    /// <summary>Lo pendiente de varios pedidos con tres consultas, sin importar cuántos sean.</summary>
+    private async Task<Dictionary<Guid, IReadOnlyList<LinePending>>> PendingByOrderAsync(
+        IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken)
+    {
+        var orderLines = await db.ExecuteInTenantTransactionAsync(
+            ct => db.Set<DocumentLine>().AsNoTracking().Where(l => orderIds.Contains(l.DocumentId) && l.Kind == DocumentLineKind.Item)
+                .Select(l => new { l.Id, l.DocumentId, l.LineNumber, l.QuantityBase }).ToListAsync(ct),
             cancellationToken);
+        var lines = orderLines.Select(l => l.Id).ToList();
         var invoiced = await db.ExecuteInTenantTransactionAsync(
             ct => db.Links.Where(l => lines.Contains(l.SourceLineId) && l.Kind == DocumentLinkKinds.Invoice)
                 .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), l => l.DocumentId, d => d.Id, (l, d) => l)
@@ -70,13 +90,12 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
                 .Select(g => new { g.Key, Quantity = g.Sum(l => l.QuantityBase) })
                 .ToDictionaryAsync(g => g.Key, g => g.Quantity, ct),
             cancellationToken);
-        return await db.ExecuteInTenantTransactionAsync(
-            async ct => (IReadOnlyList<LinePending>)
+        return orderLines.GroupBy(l => l.DocumentId).ToDictionary(
+            g => g.Key,
+            g => (IReadOnlyList<LinePending>)
             [
-                .. (await db.Set<DocumentLine>().AsNoTracking().Where(l => lines.Contains(l.Id)).OrderBy(l => l.LineNumber).ToListAsync(ct))
-                    .Select(l => new LinePending(l.Id, l.LineNumber, l.QuantityBase, invoiced.GetValueOrDefault(l.Id))),
-            ],
-            cancellationToken);
+                .. g.OrderBy(l => l.LineNumber).Select(l => new LinePending(l.Id, l.LineNumber, l.QuantityBase, invoiced.GetValueOrDefault(l.Id))),
+            ]);
     }
 
     /// <summary>Solicitudes de aprobación de las sucursales donde el usuario puede aprobar esa clase.</summary>

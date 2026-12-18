@@ -112,6 +112,11 @@
     "voided": "Voided",
     "cancelled": "Cancelled"
   },
+  "invoicing": {
+    "none": "Not invoiced",
+    "partial": "Partly invoiced",
+    "full": "Invoiced"
+  },
   "detail": {
     "title": "Sales document",
     "validUntil": "valid until {{date}}",

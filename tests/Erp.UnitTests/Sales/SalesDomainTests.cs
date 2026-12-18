@@ -1,5 +1,7 @@
+using System.Globalization;
 using Erp.Documents.Model;
 using Erp.Documents.States;
+using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Domain;
 
 namespace Erp.UnitTests.Sales;
@@ -7,6 +9,20 @@ namespace Erp.UnitTests.Sales;
 public sealed class SalesDomainTests
 {
     private static readonly DateOnly Today = new(2026, 12, 17);
+
+    [Theory]
+    [InlineData("0", "0", "none")]
+    [InlineData("4", "0", "partial")]
+    [InlineData("10", "0", "partial")]
+    [InlineData("10", "5", "full")]
+    [InlineData("12", "5", "full")]
+    public void An_order_is_fully_invoiced_only_when_no_line_has_anything_pending(string first, string second, string expected)
+    {
+        LinePending[] lines = [new(Guid.NewGuid(), 1, 10m, decimal.Parse(first, CultureInfo.InvariantCulture)), new(Guid.NewGuid(), 2, 5m, decimal.Parse(second, CultureInfo.InvariantCulture))];
+
+        OrderInvoicing.Of(lines).ShouldBe(expected);
+        OrderInvoicing.Of([]).ShouldBeNull("Sin líneas no hay nada que decir.");
+    }
 
     [Fact]
     public void Installments_are_equal_and_the_last_one_takes_the_rounding_difference()

@@ -94,9 +94,12 @@ internal static class SalesEndpoints
         endpoint.RequirePermissionInAnyScope(permission).RequireIdempotency<TRequest>().WithValidation<TRequest>();
 
     private static async Task<Ok<CursorPage<SalesDocumentSummary>>> ListAsync(
-        string type, string? status, Guid? branchId, Guid? partyId, PageRequest page, SalesQueries queries, CancellationToken cancellationToken) =>
-        TypedResults.Ok((await queries.ListAsync(new SalesDocumentFilter(type, status, branchId, partyId), page, cancellationToken))
-            .Map(x => SalesDocumentSummary.From(x.Document, x.Version)));
+        string type, string? status, Guid? branchId, Guid? partyId, PageRequest page, SalesQueries queries, CancellationToken cancellationToken)
+    {
+        var found = await queries.ListAsync(new SalesDocumentFilter(type, status, branchId, partyId), page, cancellationToken);
+        var invoicing = await queries.InvoicingAsync(found.Items.Select(x => x.Document), cancellationToken);
+        return TypedResults.Ok(found.Map(x => SalesDocumentSummary.From(x.Document, x.Version, invoicing: invoicing.GetValueOrDefault(x.Document.Id))));
+    }
 
     private static async Task<Results<Ok<SalesDocumentResponse>, ProblemHttpResult>> GetAsync(
         string type, Guid id, SalesDocuments documents, SalesQueries queries, ReferenceRates rates, CancellationToken cancellationToken)

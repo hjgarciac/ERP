@@ -55,8 +55,13 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
       {
         id: 'status',
         header: t('list.status'),
-        cell: (d) => <Badge>{t(`status.${d.status}`)}</Badge>,
-        csv: (d) => t(`status.${d.status}`),
+        cell: (d) => (
+          <span className="inline-flex flex-wrap gap-1">
+            <Badge>{t(`status.${d.status}`)}</Badge>
+            <InvoicingBadge invoicing={d.invoicing} />
+          </span>
+        ),
+        csv: (d) => [t(`status.${d.status}`), ...(d.invoicing ? [t(`invoicing.${d.invoicing}`)] : [])].join(' · '),
         filter: { type: 'select', options: statuses[kind].map((s) => ({ value: s, label: t(`status.${s}`) })) },
       },
       {
@@ -158,7 +163,7 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
   return (
     <div className="space-y-4">
       <p className="text-sm">
-        <Badge>{t(`status.${header.status}`)}</Badge> {header.number ?? t('list.draft')}
+        <Badge>{t(`status.${header.status}`)}</Badge> <InvoicingBadge invoicing={header.invoicing} /> {header.number ?? t('list.draft')}
         {doc.validUntil ? ` · ${t('detail.validUntil', { date: format.date(doc.validUntil) })}` : null}
         {` · ${t(`payment.${doc.paymentKind}`)}`}
       </p>
@@ -228,4 +233,17 @@ function CancelOrder({ id, rowVersion, onDone }: { id: string; rowVersion: numbe
       <TextField label={t('detail.cancelReason')} value={reason} onChange={setReason} required maxLength={500} />
     </FormShell>
   );
+}
+
+const invoicingStyle: Record<string, string> = {
+  none: '',
+  partial: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300',
+  full: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+};
+
+/** Cuánto se ha facturado de un pedido emitido; los demás documentos no lo llevan. */
+function InvoicingBadge({ invoicing }: { invoicing: string | null | undefined }) {
+  const { t } = useTranslation('sales');
+  if (!invoicing) return null;
+  return <Badge className={invoicingStyle[invoicing]}>{t(`invoicing.${invoicing}`)}</Badge>;
 }

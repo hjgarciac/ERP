@@ -248,13 +248,14 @@ public sealed record SalesDocumentSummary(
     [property: JsonNumberHandling(Json.Decimal)] decimal PayableTotal,
     [property: JsonNumberHandling(Json.Decimal)] decimal BaseTotal,
     [property: JsonNumberHandling(Json.Decimal)] decimal? ReferenceTotal,
-    uint RowVersion)
+    uint RowVersion,
+    string? Invoicing = null)
 {
-    internal static SalesDocumentSummary From(Document d, uint version, ReferenceEstimate? estimate = null) => new(
+    internal static SalesDocumentSummary From(Document d, uint version, ReferenceEstimate? estimate = null, string? invoicing = null) => new(
         d.Id, d.DocumentType, d.Status, d.CompanyId, d.BranchId, d.PartyId, d.NumberText, d.DocumentDate, d.IssuedAt, d.CurrencyCode,
         d.BaseCurrencyCode, d.ExchangeRate, d.ReferenceCurrencyCode, d.ReferenceRate ?? estimate?.Rate, d.ReferenceRate is not null,
         d.Subtotal, d.DiscountTotal, d.NetTotal, d.TaxTotal, d.WithholdingTotal, d.RoundingAdjustment, d.Total, d.PayableTotal,
-        d.BaseTotal, d.ReferenceTotal ?? estimate?.Total, version);
+        d.BaseTotal, d.ReferenceTotal ?? estimate?.Total, version, invoicing);
 }
 
 public sealed record SalesDocumentResponse(
@@ -281,7 +282,7 @@ public sealed record SalesDocumentResponse(
         var terms = view.Parts.Terms;
         var sources = view.Links.GroupBy(l => l.LineId).ToDictionary(g => g.Key, g => g.First().SourceLineId);
         return new SalesDocumentResponse(
-            SalesDocumentSummary.From(d, view.Version, estimate),
+            SalesDocumentSummary.From(d, view.Version, estimate, OrderInvoicing.Of(view.Pending)),
             d.Notes,
             d.StatusReason,
             SalesNames.Write(terms?.PaymentKind ?? Domain.PaymentKind.Cash),

@@ -15769,6 +15769,12 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "invoicing": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
