@@ -329,6 +329,25 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_quote_list_shows_the_units_of_each_quote()
+    {
+        var first = await ProductAsync("UNIDAD1", price: "1000", stock: 10);
+        var second = await ProductAsync("UNIDAD2", price: "500", stock: 10);
+        var quote = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/quotes", new
+        {
+            branchId = _stock.Structure.BranchA,
+            partyId = _customer,
+            warehouseId = _stock.A.WarehouseId,
+            payment = new { kind = "cash" },
+            lines = new[] { Line(first, "2"), Line(second, "3") },
+        });
+
+        var listed = (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/quotes?limit=100")).Items.Single(q => q.Id == quote.Header.Id);
+        listed.Units.ShouldBe(5m, "2 + 3: la suma de las cantidades de sus líneas.");
+        quote.Header.Units.ShouldBeNull("El detalle no la calcula: ya trae las líneas.");
+    }
+
+    [Fact]
     public async Task A_draft_quote_can_be_edited_until_it_is_issued()
     {
         var first = await ProductAsync("COTIZA1", price: "1000", stock: 10);

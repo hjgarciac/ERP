@@ -4605,6 +4605,8 @@ export interface components {
             /** Format: uint32 */
             rowVersion: number | string;
             invoicing?: null | string;
+            /** Format: double */
+            units?: null | number | string;
         };
         SalesLineRequest: {
             /** Format: uuid */

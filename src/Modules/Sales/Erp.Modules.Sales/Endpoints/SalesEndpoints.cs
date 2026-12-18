@@ -100,7 +100,9 @@ internal static class SalesEndpoints
     {
         var found = await queries.ListAsync(new SalesDocumentFilter(type, status, branchId, partyId), page, cancellationToken);
         var invoicing = await queries.InvoicingAsync(found.Items.Select(x => x.Document), cancellationToken);
-        return TypedResults.Ok(found.Map(x => SalesDocumentSummary.From(x.Document, x.Version, invoicing: invoicing.GetValueOrDefault(x.Document.Id))));
+        var units = await queries.UnitsAsync(found.Items.Select(x => x.Document), cancellationToken);
+        return TypedResults.Ok(found.Map(x => SalesDocumentSummary.From(
+            x.Document, x.Version, invoicing: invoicing.GetValueOrDefault(x.Document.Id), units: units.GetValueOrDefault(x.Document.Id))));
     }
 
     private static async Task<Results<Ok<SalesDocumentResponse>, ProblemHttpResult>> GetAsync(

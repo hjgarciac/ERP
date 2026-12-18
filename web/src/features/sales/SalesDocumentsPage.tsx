@@ -18,6 +18,7 @@ import {
   type SalesSummary,
 } from './api';
 import { Totals } from './QuickInvoicePage';
+import { useWarehouses } from '@/features/inventory/api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { useActiveOrg } from '@/shared/layout/org';
@@ -65,6 +66,13 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         ),
         csv: (d) => [t(`status.${d.status}`), ...(d.invoicing ? [t(`invoicing.${d.invoicing}`)] : [])].join(' · '),
         filter: { type: 'select', options: statuses[kind].map((s) => ({ value: s, label: t(`status.${s}`) })) },
+      },
+      {
+        id: 'units',
+        header: t('list.units'),
+        align: 'end',
+        cell: (d) => (d.units == null ? '—' : format.quantity(d.units)),
+        csv: (d) => (d.units == null ? '' : String(d.units)),
       },
       {
         id: 'total',
@@ -155,6 +163,7 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
   const issue = useIssueSalesDocument(kind);
   const convert = useConvertQuote();
   const invoice = useInvoiceOrder();
+  const warehouses = useWarehouses();
   const [cancelling, setCancelling] = useState(false);
   if (document.isPending) return <Spinner label={t('common:table.loading')} />;
   if (document.isError) return <ErrorState error={document.error} onRetry={() => void document.refetch()} />;
@@ -164,6 +173,11 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
     toast({ variant: 'success', title });
     onDone();
   };
+  // Cada línea guarda su almacén; casi siempre es uno solo. Uno fuera del alcance del usuario se muestra por su id.
+  const warehouseNames = [...new Set(doc.lines.map((l) => l.warehouseId).filter((w): w is string => !!w))].map((wid) => {
+    const w = warehouses.find((x) => x.id === wid);
+    return w ? `${w.code} · ${w.name}` : wid;
+  });
   const pending = doc.pending?.some((p) => Number(p.pending) > 0) ?? false;
   const error = issue.error ?? convert.error ?? invoice.error;
 
@@ -175,6 +189,11 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
         {doc.validUntil ? ` · ${t('detail.validUntil', { date: format.date(doc.validUntil) })}` : null}
         {` · ${t(`payment.${doc.paymentKind}`)}`}
       </p>
+      {warehouseNames.length > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t('detail.warehouse', { count: warehouseNames.length, names: warehouseNames.join(', ') })}
+        </p>
+      ) : null}
       <table className="w-full text-sm">
         <caption className="sr-only">{t('quick.lines')}</caption>
         <thead className="border-b border-border text-left">

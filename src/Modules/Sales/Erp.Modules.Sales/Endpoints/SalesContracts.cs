@@ -236,6 +236,7 @@ public sealed record PendingLineResponse(
 /// <param name="ReferenceRate">Unidades del documento por una de referencia: la fijada o, en un borrador, la vigente.</param>
 /// <param name="ReferenceRateFixed">Si la tasa de referencia ya quedó fijada en el documento.</param>
 /// <param name="ReferenceTotal">El guardado o, mientras la tasa no se fija, el estimado con la vigente.</param>
+/// <param name="Units">Solo en las listas: la suma de las cantidades de las líneas, en la unidad de cada una.</param>
 public sealed record SalesDocumentSummary(
     Guid Id,
     string Type,
@@ -263,13 +264,15 @@ public sealed record SalesDocumentSummary(
     [property: JsonNumberHandling(Json.Decimal)] decimal BaseTotal,
     [property: JsonNumberHandling(Json.Decimal)] decimal? ReferenceTotal,
     uint RowVersion,
-    string? Invoicing = null)
+    string? Invoicing = null,
+    [property: JsonNumberHandling(Json.Decimal)] decimal? Units = null)
 {
-    internal static SalesDocumentSummary From(Document d, uint version, ReferenceEstimate? estimate = null, string? invoicing = null) => new(
+    internal static SalesDocumentSummary From(
+        Document d, uint version, ReferenceEstimate? estimate = null, string? invoicing = null, decimal? units = null) => new(
         d.Id, d.DocumentType, d.Status, d.CompanyId, d.BranchId, d.PartyId, d.NumberText, d.DocumentDate, d.IssuedAt, d.CurrencyCode,
         d.BaseCurrencyCode, d.ExchangeRate, d.ReferenceCurrencyCode, d.ReferenceRate ?? estimate?.Rate, d.ReferenceRate is not null,
         d.Subtotal, d.DiscountTotal, d.NetTotal, d.TaxTotal, d.WithholdingTotal, d.RoundingAdjustment, d.Total, d.PayableTotal,
-        d.BaseTotal, d.ReferenceTotal ?? estimate?.Total, version, invoicing);
+        d.BaseTotal, d.ReferenceTotal ?? estimate?.Total, version, invoicing, units);
 }
 
 public sealed record SalesDocumentResponse(

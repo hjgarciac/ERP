@@ -74,6 +74,25 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
             .Where(p => p.State is not null).ToDictionary(p => p.Key, p => p.State!);
     }
 
+    /// <summary>
+    /// Unidades de cada documento de la lista: la suma de las cantidades de sus líneas de producto, en la unidad de cada línea
+    /// (los componentes de un kit no son líneas, así que no se cuentan dos veces). Una sola consulta para toda la página.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, decimal>> UnitsAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
+    {
+        var ids = documents.Select(d => d.Id).ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, decimal>();
+        }
+
+        return await db.ExecuteInTenantTransactionAsync(
+            ct => db.Set<DocumentLine>().AsNoTracking().Where(l => ids.Contains(l.DocumentId) && l.Kind == DocumentLineKind.Item)
+                .GroupBy(l => l.DocumentId).Select(g => new { g.Key, Units = g.Sum(l => l.Quantity) })
+                .ToDictionaryAsync(g => g.Key, g => g.Units, ct),
+            cancellationToken);
+    }
+
     /// <summary>Lo pendiente de varios pedidos con tres consultas, sin importar cuántos sean.</summary>
     private async Task<Dictionary<Guid, IReadOnlyList<LinePending>>> PendingByOrderAsync(
         IReadOnlyCollection<Guid> orderIds, CancellationToken cancellationToken)

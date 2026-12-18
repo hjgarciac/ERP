@@ -233,6 +233,27 @@ describe('Factura rápida', () => {
   });
 });
 
+describe('Lista de cotizaciones', () => {
+  it('muestra el total de unidades de cada cotización', async () => {
+    const base = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] }).header;
+    mockApi(me, {
+      ...context,
+      'GET /sales/quotes': () => [
+        200,
+        { items: [{ ...base, id: 'q-1', number: 'COT-1', status: 'issued', units: '1250.5' }, { ...base, id: 'q-2', number: 'COT-2', status: 'issued', units: null }], nextCursor: null },
+      ],
+    });
+    renderApp('/sales/quotes');
+
+    expect(await screen.findByRole('columnheader', { name: 'Unidades' })).toBeVisible();
+    await screen.findByText('COT-1');
+    const row = (number: string) => screen.getAllByRole('row').find((r) => within(r).queryByText(number))!;
+    expect(within(row('COT-1')).getByText('1.250,5')).toBeVisible();
+    // Sin el dato, un guion.
+    expect(within(row('COT-2')).getAllByText('—').length).toBeGreaterThan(0);
+  });
+});
+
 describe('Pedidos', () => {
   it('la lista de pedidos dice cuánto se ha facturado de cada uno', async () => {
     const base = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] }).header;
@@ -525,6 +546,23 @@ describe('Edición de borradores', () => {
     await user.click(await screen.findByRole('button', { name: 'Ver Borrador' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/sales/quotes/q-1/edit');
+    expect(within(dialog).getByText('Almacén: A1 · Principal')).toBeVisible();
+  });
+
+  it('el detalle muestra el almacén de las líneas', async () => {
+    const draft = draftQuote();
+    const twoWarehouses = { ...draft, lines: [...draft.lines, { ...draft.lines[0]!, id: 'l-2', warehouseId: 'w-t' }] };
+    mockApi(me, {
+      ...context,
+      'GET /sales/quotes': () => [200, { items: [draft.header], nextCursor: null }],
+      'GET /sales/quotes/q-1': () => [200, twoWarehouses],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quotes');
+
+    await user.click(await screen.findByRole('button', { name: 'Ver Borrador' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Almacenes: A1 · Principal, TR · Tránsito')).toBeVisible();
   });
   /** Factura en borrador de 2 de leche; con `fromOrder`, sus líneas vienen de un pedido. */
   function draftInvoice(fromOrder = false): SalesDocument {
