@@ -146,6 +146,9 @@
     "cancelReason": "Motivo de la cancelación",
     "cancelled": "Pedido cancelado; sus reservas se liberaron",
     "edit": "Editar",
+    "lot": "Lote {{lot}} · vence {{expires}} · {{quantity}}",
+    "lotReserved": "Reservado: lote {{lot}} · vence {{expires}} · {{quantity}}",
+    "noExpiry": "sin fecha",
     "warehouse_one": "Almacén: {{names}}",
     "warehouse_other": "Almacenes: {{names}}"
   },

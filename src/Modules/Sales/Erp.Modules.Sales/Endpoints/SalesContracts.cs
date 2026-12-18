@@ -184,7 +184,14 @@ public sealed record SalesLineResponse(
     string? TaxCategory,
     Guid? WarehouseId,
     Guid? SourceLineId,
-    IReadOnlyList<KitComponentResponse> KitComponents);
+    IReadOnlyList<KitComponentResponse> KitComponents,
+    IReadOnlyList<LineLotResponse> Lots);
+
+/// <summary>Lote que una línea sacó (factura) o apartó (pedido), asignado por vencimiento si la línea no lo traía.</summary>
+/// <param name="ProductId">El de la línea, o el componente si la línea es un kit.</param>
+/// <param name="Quantity">En la unidad base del producto.</param>
+public sealed record LineLotResponse(
+    Guid ProductId, string LotNumber, DateOnly? ExpiresOn, [property: JsonNumberHandling(Json.Decimal)] decimal Quantity, bool Reserved);
 
 public sealed record InstallmentResponse(int Number, DateOnly DueDate, [property: JsonNumberHandling(Json.Decimal)] decimal Amount);
 
@@ -297,6 +304,7 @@ public sealed record SalesDocumentResponse(
     {
         var d = view.Document;
         var terms = view.Parts.Terms;
+        var lots = (view.Lots ?? []).ToLookup(l => l.SourceLineId);
         var sources = view.Links.GroupBy(l => l.LineId).ToDictionary(g => g.Key, g => g.First().SourceLineId);
         return new SalesDocumentResponse(
             SalesDocumentSummary.From(d, view.Version, estimate, OrderInvoicing.Of(view.Pending)),
@@ -318,7 +326,8 @@ public sealed record SalesDocumentResponse(
                         l.Id, l.LineNumber, l.ProductId, l.VariantId, l.Description, l.Quantity, l.Unit, l.QuantityBase, l.UnitPrice,
                         detail?.ReferenceUnitPrice, l.PriceIncludesTax, detail?.IsManualPrice ?? false, l.DiscountPercent, l.DiscountAmount,
                         l.GrossAmount, l.DiscountTotal, l.NetAmount, l.TaxAmount, l.Total, l.TaxCategory, l.WarehouseId, sources.GetValueOrDefault(l.Id) is var s && s != Guid.Empty ? s : null,
-                        [.. view.Parts.Components[l.Id].Select(c => new KitComponentResponse(c.ComponentId, c.Unit, c.QuantityPerKit, c.TaxCategory, c.Share))]);
+                        [.. view.Parts.Components[l.Id].Select(c => new KitComponentResponse(c.ComponentId, c.Unit, c.QuantityPerKit, c.TaxCategory, c.Share))],
+                        [.. lots[l.Id].Select(x => new LineLotResponse(x.ProductId, x.LotNumber, x.ExpiresOn, x.Quantity, x.Reserved))]);
                 }),
             ],
             [.. d.Taxes.Select(t => new SalesTaxResponse(t.TaxCode, t.Rate, t.IsWithholding, t.TaxBase, t.Amount))],

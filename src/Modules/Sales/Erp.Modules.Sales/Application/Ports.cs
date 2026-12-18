@@ -22,7 +22,8 @@ internal sealed record SalesDocumentView(
     IReadOnlyList<Installment> Installments,
     IReadOnlyList<SalesApproval> Approvals,
     IReadOnlyList<DocumentLink> Links,
-    IReadOnlyList<LinePending>? Pending);
+    IReadOnlyList<LinePending>? Pending,
+    IReadOnlyList<Erp.Modules.Inventory.Contracts.SourceLot>? Lots = null);
 
 /// <summary>
 /// Las tablas propias de ventas, en la misma unidad de trabajo que el motor de documentos: los pasos del cálculo y los efectos

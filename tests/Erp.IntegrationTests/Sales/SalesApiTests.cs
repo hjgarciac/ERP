@@ -180,6 +180,8 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders/from-quote", new { quoteId = quote.Header.Id, issue = true });
         order.Header.Status.ShouldBe("issued");
         (await LotsAsync(milk)).ShouldBe("PRONTO 3/3 · TARDE 5/3 · VENCIDO 10/0", "Reserva primero lo que vence antes, sin tocar lo vencido.");
+        LotsOf(order).ShouldBe($"PRONTO {_stock.Today.AddDays(10):yyyy-MM-dd} 3 reservado · TARDE {_stock.Today.AddDays(60):yyyy-MM-dd} 3 reservado", "El detalle del pedido dice qué lotes apartó.");
+        LotsOf(quote).ShouldBeEmpty("La cotización no toca lotes.");
 
         var first = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new
         {
@@ -187,6 +189,8 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         });
         first.Header.Status.ShouldBe("issued");
         (await LotsAsync(milk)).ShouldBe("PRONTO 0/0 · TARDE 4/2 · VENCIDO 10/0", "La factura saca de los lotes que reservó el pedido.");
+        LotsOf(first).ShouldBe($"PRONTO {_stock.Today.AddDays(10):yyyy-MM-dd} 3 · TARDE {_stock.Today.AddDays(60):yyyy-MM-dd} 1", "El detalle de la factura dice de qué lotes salió.");
+        LotsOf(await GetAsync<SalesDocumentResponse>($"{Route}/orders/{order.Header.Id}")).ShouldContain("PRONTO", Case.Sensitive, "Lo ya despachado sigue en el detalle del pedido.");
 
         // Sin pedido solo queda libre lo no reservado de TARDE: 2. Lo vencido no cuenta.
         (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.Conflict, Draft(Line(milk, "3"), issue: true)))
@@ -522,6 +526,12 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     /// <summary>El estado de facturación del pedido tal como lo muestra la lista.</summary>
     private async Task<string?> InvoicingAsync(Guid orderId) =>
         (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/orders?limit=100")).Items.Single(o => o.Id == orderId).Invoicing;
+
+    /// <summary>«LOTE vencimiento cantidad [reservado]» de las líneas del detalle, en orden.</summary>
+    private static string LotsOf(SalesDocumentResponse document) => string.Join(
+        " · ",
+        document.Lines.SelectMany(l => l.Lots).Select(l => FormattableString.Invariant(
+            $"{l.LotNumber} {l.ExpiresOn:yyyy-MM-dd} {l.Quantity:0.##}{(l.Reserved ? " reservado" : string.Empty)}")));
 
     /// <summary>«LOTE existencias/reservado» de cada lote del producto en el almacén A, por número de lote.</summary>
     private Task<string> LotsAsync(Product product) => _stock.ScalarAsync<string>(

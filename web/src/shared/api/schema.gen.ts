@@ -3796,6 +3796,16 @@ export interface components {
             kind: string;
             descriptionKey: string;
         };
+        LineLotResponse: {
+            /** Format: uuid */
+            productId: string;
+            lotNumber: string;
+            /** Format: date */
+            expiresOn: null | string;
+            /** Format: double */
+            quantity: number | string;
+            reserved: boolean;
+        };
         LocalizationPackageResponse: {
             code: string;
             version: string;
@@ -4678,6 +4688,7 @@ export interface components {
             /** Format: uuid */
             sourceLineId: null | string;
             kitComponents: components["schemas"]["KitComponentResponse"][];
+            lots: components["schemas"]["LineLotResponse"][];
         };
         SalesTaxResponse: {
             taxCode: string;

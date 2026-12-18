@@ -307,6 +307,35 @@ describe('Pedidos', () => {
 
     await waitFor(() => expect(invoiced).toEqual({ orderId: 'o-1', lines: null, issue: true }));
   });
+
+  it('muestra los lotes reservados y no deja anular un pedido ya facturado', async () => {
+    const order = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '6' }] });
+    const detail = {
+      ...order,
+      header: { ...order.header, id: 'o-1', type: 'sales.order', status: 'issued', number: 'PED-1', invoicing: 'partial' },
+      lines: order.lines.map((l) => ({
+        ...l,
+        lots: [
+          { productId: 'p-1', lotNumber: 'PRONTO', expiresOn: '2026-12-28', quantity: '3', reserved: true },
+          { productId: 'p-1', lotNumber: 'TARDE', expiresOn: null, quantity: '3', reserved: true },
+        ],
+      })),
+      pending: [{ lineId: 'l-0', lineNumber: 1, ordered: '6', invoiced: '4', pending: '2' }],
+    };
+    mockApi(me, {
+      ...context,
+      'GET /sales/orders': () => [200, { items: [detail.header], nextCursor: null }],
+      'GET /sales/orders/o-1': () => [200, detail],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/orders');
+
+    await user.click(await screen.findByRole('button', { name: 'Ver PED-1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText(/^Reservado: lote PRONTO · vence 28\/12\/2026 · 3$/)).toBeVisible();
+    expect(within(dialog).getByText('Reservado: lote TARDE · vence sin fecha · 3')).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
+  });
 });
 
 describe('Aprobaciones de venta', () => {

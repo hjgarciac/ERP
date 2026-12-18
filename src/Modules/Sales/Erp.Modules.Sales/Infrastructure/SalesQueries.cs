@@ -2,6 +2,7 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Model;
+using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ namespace Erp.Modules.Sales.Infrastructure;
 internal sealed record SalesDocumentFilter(string Type, string? Status, Guid? BranchId, Guid? PartyId);
 
 /// <summary>Listas y detalle, siempre dentro de las sucursales donde el usuario tiene el permiso de lectura del tipo.</summary>
-internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAccessControl access)
+internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAccessControl access, IInventoryApi inventory)
 {
     private static readonly Keyset<Document> Newest = Keyset.For<Document>().Unique(d => d.Id, descending: true);
     private static readonly Keyset<SalesApproval> NewestApprovals = Keyset.For<SalesApproval>().Unique(a => a.Id, descending: true);
@@ -53,7 +54,10 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
             await details.InstallmentsAsync(document.Id, cancellationToken),
             await details.ApprovalsAsync(document.Id, cancellationToken),
             await details.LinksAsync(document.Id, cancellationToken),
-            pending);
+            pending,
+            document.IsEditable || document.DocumentType == Contracts.SalesDocumentTypes.Quote
+                ? null
+                : await inventory.FindLotsAsync(new StockSource(document.DocumentType, document.Id), cancellationToken));
     }
 
     /// <summary>Lo que falta facturar de cada línea del pedido, en unidad base.</summary>

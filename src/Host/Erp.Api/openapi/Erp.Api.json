@@ -12370,6 +12370,43 @@
           }
         }
       },
+      "LineLotResponse": {
+        "required": [
+          "productId",
+          "lotNumber",
+          "expiresOn",
+          "quantity",
+          "reserved"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lotNumber": {
+            "type": "string"
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reserved": {
+            "type": "boolean"
+          }
+        }
+      },
       "LocalizationPackageResponse": {
         "required": [
           "code",
@@ -15962,7 +15999,8 @@
           "taxCategory",
           "warehouseId",
           "sourceLineId",
-          "kitComponents"
+          "kitComponents",
+          "lots"
         ],
         "type": "object",
         "properties": {
@@ -16117,6 +16155,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KitComponentResponse"
+            }
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineLotResponse"
             }
           }
         }

@@ -207,7 +207,18 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
         <tbody>
           {doc.lines.map((line) => (
             <tr key={line.id} className="border-b border-border last:border-0">
-              <td className="py-1 pr-2">{line.description}</td>
+              <td className="py-1 pr-2">
+                {line.description}
+                {(line.lots ?? []).map((lot) => (
+                  <div key={`${lot.productId}-${lot.lotNumber}-${lot.reserved}`} className="text-xs text-muted-foreground">
+                    {t(lot.reserved ? 'detail.lotReserved' : 'detail.lot', {
+                      lot: lot.lotNumber,
+                      quantity: format.quantity(lot.quantity),
+                      expires: lot.expiresOn ? format.date(lot.expiresOn) : t('detail.noExpiry'),
+                    })}
+                  </div>
+                ))}
+              </td>
               <td className="py-1 pr-2 text-right tabular-nums">{format.quantity(line.quantity)}</td>
               {doc.pending ? (
                 <td className="py-1 pr-2 text-right tabular-nums">

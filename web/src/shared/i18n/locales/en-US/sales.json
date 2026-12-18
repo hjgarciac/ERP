@@ -146,6 +146,9 @@
     "cancelReason": "Cancellation reason",
     "cancelled": "Order cancelled; its reservations were released",
     "edit": "Edit",
+    "lot": "Lot {{lot}} · expires {{expires}} · {{quantity}}",
+    "lotReserved": "Reserved: lot {{lot}} · expires {{expires}} · {{quantity}}",
+    "noExpiry": "no date",
     "warehouse_one": "Warehouse: {{names}}",
     "warehouse_other": "Warehouses: {{names}}"
   },
