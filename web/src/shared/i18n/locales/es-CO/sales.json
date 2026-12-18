@@ -80,7 +80,8 @@
       "lines": "Líneas de la cotización",
       "issued": "Cotización {{number}} emitida",
       "saved": "Cotización guardada como borrador",
-      "approvalRequestedHelp": "La cotización quedó en borrador: emítela desde Cotizaciones cuando la aprueben."
+      "approvalRequestedHelp": "La cotización quedó en borrador: emítela desde Cotizaciones cuando la aprueben.",
+      "editTitle": "Editar cotización"
     },
     "orders": {
       "title": "Nuevo pedido",
@@ -88,8 +89,12 @@
       "lines": "Líneas del pedido",
       "issued": "Pedido {{number}} emitido",
       "saved": "Pedido guardado como borrador",
-      "approvalRequestedHelp": "El pedido quedó en borrador: emítelo desde Pedidos cuando lo aprueben."
-    }
+      "approvalRequestedHelp": "El pedido quedó en borrador: emítelo desde Pedidos cuando lo aprueben.",
+      "editTitle": "Editar pedido"
+    },
+    "notEditable": "Este documento ya no es un borrador: emitido no se edita, se corrige con otro documento.",
+    "backToList": "Volver a la lista",
+    "otherBranch": "Este borrador es de otra sucursal: cambia a esa sucursal en la barra superior antes de guardarlo."
   },
   "invoices": {
     "title": "Facturas",
@@ -118,7 +123,11 @@
     "full": "Facturado"
   },
   "detail": {
-    "title": { "quotes": "Cotización", "orders": "Pedido", "invoices": "Factura" },
+    "title": {
+      "quotes": "Cotización",
+      "orders": "Pedido",
+      "invoices": "Factura"
+    },
     "validUntil": "vigente hasta {{date}}",
     "pending": "Pendiente",
     "issue": "Emitir",
@@ -129,7 +138,8 @@
     "invoiced": "Factura emitida",
     "cancel": "Cancelar pedido",
     "cancelReason": "Motivo de la cancelación",
-    "cancelled": "Pedido cancelado; sus reservas se liberaron"
+    "cancelled": "Pedido cancelado; sus reservas se liberaron",
+    "edit": "Editar"
   },
   "approvals": {
     "title": "Aprobaciones de venta",

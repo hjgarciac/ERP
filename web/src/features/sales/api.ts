@@ -111,6 +111,45 @@ export function useCreateSalesDocument(kind: SalesKind) {
   });
 }
 
+export interface SaveDraftVariables {
+  id: string;
+  body: SalesDraft;
+  rowVersion: number | string;
+  issue: boolean;
+  /** La emisión es otra escritura: lleva su propia llave, fija para los reintentos de este guardado. */
+  issueKey: string;
+  /** Al guardar, antes de emitir: si la emisión falla, la pantalla ya tiene la versión nueva para reintentar. */
+  onSaved?: (saved: SalesDocument) => void;
+}
+
+/**
+ * Guarda los cambios de un borrador (reemplaza encabezado y líneas, con control de versión) y, si se pide, lo emite después.
+ * Si la emisión falla, los cambios ya quedaron guardados.
+ */
+export function useSaveSalesDraft(kind: SalesKind) {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
+    meta: { suppressErrorToast: true },
+    mutationFn: async ({ id, body, rowVersion, issue, issueKey, onSaved }: SaveDraftVariables, key: string) => {
+      const { issue: _ignored, ...draft } = body;
+      const saved = await unwrap(
+        api.PUT(invoice(kind), { headers: idempotencyHeaders(key), params: { path: { id } }, body: { ...draft, rowVersion } }),
+      );
+      onSaved?.(saved);
+      if (!issue) return saved;
+      return unwrap(
+        api.POST(`${invoice(kind)}/issue` as `${typeof base}/invoices/{id}/issue`, {
+          headers: idempotencyHeaders(issueKey),
+          params: { path: { id } },
+          body: { rowVersion: saved.header.rowVersion },
+        }),
+      );
+    },
+    onSettled: invalidate,
+  });
+}
+
 export function useIssueSalesDocument(kind: SalesKind) {
   const invalidate = useInvalidateSales();
   return useIdempotentMutation({

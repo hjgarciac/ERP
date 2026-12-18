@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Eye, Plus, Zap } from 'lucide-react';
+import { Eye, Pencil, Plus, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -195,6 +195,15 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
       <Totals calculation={doc} loading={false} />
       {error ? <ErrorState error={error} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
+        {/* Solo el borrador se edita: emitido es inmutable y se corrige con otro documento. */}
+        {kind !== 'invoices' && header.status === 'draft' && can(kind === 'quotes' ? permissions.quoteCreate : permissions.orderCreate) ? (
+          <Button variant="outline" asChild>
+            <Link to={kind === 'quotes' ? '/sales/quotes/$id/edit' : '/sales/orders/$id/edit'} params={{ id }}>
+              <Pencil aria-hidden />
+              {t('detail.edit')}
+            </Link>
+          </Button>
+        ) : null}
         {header.status === 'draft' && can(kind === 'quotes' ? permissions.quoteCreate : kind === 'orders' ? permissions.orderCreate : permissions.invoiceCreate) ? (
           <Button disabled={issue.isPending} onClick={() => issue.mutate({ id, rowVersion: header.rowVersion }, { onSuccess: done(t('detail.issued')) })}>
             {t('detail.issue')}

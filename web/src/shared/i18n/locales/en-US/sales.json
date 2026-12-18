@@ -80,7 +80,8 @@
       "lines": "Quote lines",
       "issued": "Quote {{number}} issued",
       "saved": "Quote saved as a draft",
-      "approvalRequestedHelp": "The quote stays as a draft: issue it from Quotes once approved."
+      "approvalRequestedHelp": "The quote stays as a draft: issue it from Quotes once approved.",
+      "editTitle": "Edit quote"
     },
     "orders": {
       "title": "New order",
@@ -88,8 +89,12 @@
       "lines": "Order lines",
       "issued": "Order {{number}} issued",
       "saved": "Order saved as a draft",
-      "approvalRequestedHelp": "The order stays as a draft: issue it from Orders once approved."
-    }
+      "approvalRequestedHelp": "The order stays as a draft: issue it from Orders once approved.",
+      "editTitle": "Edit order"
+    },
+    "notEditable": "This document is no longer a draft: issued documents are not edited, they are corrected with another document.",
+    "backToList": "Back to the list",
+    "otherBranch": "This draft belongs to another branch: switch to that branch in the top bar before saving it."
   },
   "invoices": {
     "title": "Invoices",
@@ -118,7 +123,11 @@
     "full": "Invoiced"
   },
   "detail": {
-    "title": { "quotes": "Quote", "orders": "Order", "invoices": "Invoice" },
+    "title": {
+      "quotes": "Quote",
+      "orders": "Order",
+      "invoices": "Invoice"
+    },
     "validUntil": "valid until {{date}}",
     "pending": "Pending",
     "issue": "Issue",
@@ -129,7 +138,8 @@
     "invoiced": "Invoice issued",
     "cancel": "Cancel order",
     "cancelReason": "Cancellation reason",
-    "cancelled": "Order cancelled; its reservations were released"
+    "cancelled": "Order cancelled; its reservations were released",
+    "edit": "Edit"
   },
   "approvals": {
     "title": "Sales approvals",

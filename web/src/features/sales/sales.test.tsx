@@ -360,6 +360,7 @@ describe('Cotizaciones y pedidos nuevos', () => {
     await waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]).toEqual(expect.objectContaining({ partyId: 'pa-1', validUntil: '2027-01-31', issue: true }));
     await waitFor(() => expect(toasts()).toContain('Cotización COT-1 emitida'));
+    expect(await screen.findByRole('heading', { name: 'Cotizaciones' })).toBeVisible();
     await waitFor(() => expect(router.state.location.pathname).toBe('/sales/quotes'));
   });
 
@@ -401,5 +402,128 @@ describe('Cotizaciones y pedidos nuevos', () => {
 
     expect(await screen.findByRole('heading', { name: 'Factura rápida' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Guardar borrador' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Edición de borradores', () => {
+  const emptyPage: Handler = () => [200, { items: [], nextCursor: null }];
+  const party: Handler = () => [
+    200,
+    { party: { id: 'pa-1', displayName: 'Tienda Uno', idNumber: '900100' }, roles: [], contacts: [], addresses: [] },
+  ];
+
+  /** Cotización en borrador: 2 de leche con 5 %, a crédito 45 días, 3 % global, vigente al 15 de enero. */
+  function draftQuote(status = 'draft'): SalesDocument {
+    const base = calculated({ lines: [{ productId: 'p-1', quantity: '2.000000', discountPercent: '5.0000' }] } as SalesDraft);
+    return {
+      ...base,
+      header: { ...base.header, id: 'q-1', type: 'sales.quote', status, partyId: 'pa-1', number: status === 'draft' ? null : 'COT-1', rowVersion: 7 },
+      paymentKind: 'credit',
+      creditDays: 45,
+      globalDiscountPercent: '3.0000',
+      validUntil: '2027-01-15',
+    };
+  }
+
+  it('abre la cotización en borrador con todo lo que tenía y guarda los cambios sobre la misma', async () => {
+    let saved: Record<string, unknown> | null = null;
+    mockApi(me, {
+      ...context,
+      'GET /parties/pa-1': party,
+      'GET /sales/quotes/q-1': () => [200, draftQuote()],
+      'GET /sales/quotes': emptyPage,
+      'POST /sales/quotes/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'PUT /sales/quotes/q-1': ({ body }) => {
+        saved = body as Record<string, unknown>;
+        return [200, { ...draftQuote(), header: { ...draftQuote().header, rowVersion: 8 } }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quotes/q-1/edit');
+
+    expect(await screen.findByRole('heading', { name: 'Editar cotización' })).toBeVisible();
+    const quantity = await screen.findByLabelText('Cantidad de Leche entera');
+    expect(quantity).toHaveValue('2');
+    expect(screen.getByLabelText('Descuento en % de Leche entera')).toHaveValue('5');
+    expect(screen.getByLabelText('Descuento global %')).toHaveValue('3');
+    expect(screen.getByLabelText('Forma de pago')).toHaveValue('credit');
+    expect(screen.getByLabelText('Días de crédito')).toHaveValue('45');
+    expect(screen.getByLabelText(/Válida hasta/)).toHaveValue('2027-01-15');
+    await waitFor(() => expect(screen.getByLabelText('Cliente')).toHaveValue('pa-1'));
+
+    await user.click(quantity);
+    await user.keyboard('+');
+    await user.click(await screen.findByRole('button', { name: 'Guardar borrador' }));
+
+    await waitFor(() =>
+      expect(saved).toEqual({
+        branchId: 'b-1',
+        partyId: 'pa-1',
+        warehouseId: 'w-a',
+        payment: { kind: 'credit', creditDays: '45', installmentCount: 0, intervalDays: 0 },
+        lines: [{ productId: 'p-1', quantity: '3', discountPercent: '5', unit: 'unit' }],
+        globalDiscountPercent: '3',
+        validUntil: '2027-01-15',
+        rowVersion: 7,
+      }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Cotizaciones' })).toBeVisible();
+  });
+
+  it('emite desde la edición: guarda primero y emite con la versión que quedó', async () => {
+    const calls: string[] = [];
+    let issuedWith: unknown = null;
+    mockApi(me, {
+      ...context,
+      'GET /parties/pa-1': party,
+      // Tras emitir, el documento ya no es borrador: la pantalla no debe quedarse en «no editable».
+      'GET /sales/quotes/q-1': () => [200, draftQuote(calls.includes('issue') ? 'issued' : 'draft')],
+      'GET /sales/quotes': emptyPage,
+      'POST /sales/quotes/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'PUT /sales/quotes/q-1': () => {
+        calls.push('PUT');
+        return [200, { ...draftQuote(), header: { ...draftQuote().header, rowVersion: 8 } }];
+      },
+      'POST /sales/quotes/q-1/issue': ({ body }) => {
+        calls.push('issue');
+        issuedWith = body;
+        return [200, draftQuote('issued')];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quotes/q-1/edit');
+
+    await screen.findByLabelText('Cantidad de Leche entera');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Emitir/ })).toBeEnabled());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() => expect(calls).toEqual(['PUT', 'issue']));
+    expect(issuedWith).toEqual({ rowVersion: 8 });
+    await waitFor(() => expect(toasts()).toContain('Cotización COT-1 emitida'));
+  });
+
+  it('una cotización emitida no se edita y el detalle solo ofrece Editar en borrador', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /sales/quotes/q-1': () => [200, draftQuote('issued')],
+    });
+    renderApp('/sales/quotes/q-1/edit');
+    expect(await screen.findByText(/ya no es un borrador/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Guardar borrador' })).not.toBeInTheDocument();
+  });
+
+  it('el detalle de una cotización en borrador lleva a editarla', async () => {
+    const draft = draftQuote();
+    mockApi(me, {
+      ...context,
+      'GET /sales/quotes': () => [200, { items: [draft.header], nextCursor: null }],
+      'GET /sales/quotes/q-1': () => [200, draft],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quotes');
+
+    await user.click(await screen.findByRole('button', { name: 'Ver Borrador' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/sales/quotes/q-1/edit');
   });
 });

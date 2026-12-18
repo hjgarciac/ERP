@@ -176,6 +176,18 @@ const newQuoteRoute = createRoute({
   beforeLoad: requireAccess({ permission: salesPermissions.quoteCreate }),
   component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'NewQuotePage'),
 });
+const editQuoteRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/quotes/$id/edit',
+  beforeLoad: requireAccess({ permission: salesPermissions.quoteCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'EditQuotePage'),
+});
+const editOrderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/orders/$id/edit',
+  beforeLoad: requireAccess({ permission: salesPermissions.orderCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'EditOrderPage'),
+});
 const salesApprovalsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/approvals',
@@ -373,6 +385,8 @@ export const routeTree = rootRoute.addChildren([
     quotesRoute,
     newOrderRoute,
     newQuoteRoute,
+    editQuoteRoute,
+    editOrderRoute,
     salesApprovalsRoute,
     partiesRoute,
     partyRoute,

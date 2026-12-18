@@ -329,6 +329,55 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_draft_quote_can_be_edited_until_it_is_issued()
+    {
+        var first = await ProductAsync("COTIZA1", price: "1000", stock: 10);
+        var second = await ProductAsync("COTIZA2", price: "500", stock: 10);
+        var draft = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/quotes", Draft(Line(first, "1")));
+
+        var edited = await OkAsync<SalesDocumentResponse>("PUT", $"{Route}/quotes/{draft.Header.Id}", new
+        {
+            branchId = _stock.Structure.BranchA,
+            partyId = _customer,
+            warehouseId = _stock.A.WarehouseId,
+            payment = new { kind = "credit", creditDays = 45 },
+            lines = new[] { Line(second, "3") },
+            globalDiscountPercent = "10",
+            validUntil = _stock.Today.AddDays(20),
+            rowVersion = draft.Header.RowVersion,
+        });
+
+        (edited.Header.Id, edited.Header.Status, edited.Header.Number).ShouldBe((draft.Header.Id, "draft", null), "Se edita el mismo borrador, sin número.");
+        edited.Lines.Select(l => (l.ProductId, l.Quantity)).ShouldBe([(second.Id, 3m)], "Las líneas se reemplazan.");
+        (edited.PaymentKind, edited.CreditDays, edited.ValidUntil).ShouldBe(("credit", 45, _stock.Today.AddDays(20)));
+        edited.Header.Total.ShouldBe(1350m, "3 × 500 con 10 % global.");
+
+        var stale = new
+        {
+            branchId = _stock.Structure.BranchA,
+            partyId = _customer,
+            warehouseId = _stock.A.WarehouseId,
+            payment = new { kind = "cash" },
+            lines = new[] { Line(first, "1") },
+            rowVersion = draft.Header.RowVersion,
+        };
+        (await CodeAsync("PUT", $"{Route}/quotes/{draft.Header.Id}", HttpStatusCode.Conflict, stale))
+            .ShouldBe("concurrency.conflict", "Con la versión vieja no pisa lo que guardó otro.");
+
+        var issued = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/quotes/{draft.Header.Id}/issue", new { rowVersion = edited.Header.RowVersion });
+        (issued.Header.Status, issued.Header.Total).ShouldBe(("issued", 1350m));
+        (await CodeAsync("PUT", $"{Route}/quotes/{draft.Header.Id}", HttpStatusCode.Conflict, new
+        {
+            branchId = _stock.Structure.BranchA,
+            partyId = _customer,
+            warehouseId = _stock.A.WarehouseId,
+            payment = new { kind = "cash" },
+            lines = new[] { Line(first, "1") },
+            rowVersion = issued.Header.RowVersion,
+        })).ShouldBe("documents.not_editable", "Emitida ya no se edita: se corrige con otro documento.");
+    }
+
+    [Fact]
     public async Task A_seller_of_another_branch_does_not_see_nor_sell_in_this_one()
     {
         var product = await ProductAsync("SUCURSAL", price: "100", stock: 5);

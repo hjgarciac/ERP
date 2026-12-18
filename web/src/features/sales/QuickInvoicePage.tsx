@@ -2,13 +2,15 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { TriangleAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   calculateDraft,
+  fetchSalesDocument,
   lookupProducts,
   salesKey,
   useCreateSalesDocument,
   useRequestApproval,
+  useSaveSalesDraft,
   type ApprovalKind,
   type PaymentKind,
   type ProductHit,
@@ -16,7 +18,7 @@ import {
   type SalesDraft,
   type SalesKind,
 } from './api';
-import { fetchParties } from '@/features/parties/api';
+import { fetchParties, useParty } from '@/features/parties/api';
 import { RATE_DECIMALS } from '@/features/currencies/useCurrencyText';
 import { useWarehouses } from '@/features/inventory/api';
 import { ApiError } from '@/shared/api/problem';
@@ -39,6 +41,14 @@ interface DraftLine {
   product: ProductHit;
   quantity: string;
   discountPercent: string;
+  /** Unidad de la línea de un borrador cargado; las nuevas usan la de venta del producto. */
+  unit?: string;
+}
+
+/** Borrador que se edita: el documento y su cliente ya resuelto para el selector. */
+interface Existing {
+  document: SalesDocument;
+  customer: Choice;
 }
 
 interface Payment {
@@ -67,29 +77,120 @@ export const QuickInvoicePage = () => <SalesEntryPage kind="invoices" />;
 export const NewQuotePage = () => <SalesEntryPage kind="quotes" />;
 /** Pedido nuevo: al emitirlo reserva las existencias. */
 export const NewOrderPage = () => <SalesEntryPage kind="orders" />;
+/** Cotización en borrador, en la misma pantalla de captura. */
+export const EditQuotePage = () => <EditDraftPage kind="quotes" />;
+/** Pedido en borrador, en la misma pantalla de captura. */
+export const EditOrderPage = () => <EditDraftPage kind="orders" />;
+
+const plain = (value: number | string) => String(Number(value));
+
+/** Las líneas de un borrador como líneas de la pantalla: se muestran con su descripción, sin consultar el catálogo. */
+function linesOf(document: SalesDocument): DraftLine[] {
+  return document.lines.flatMap((line) =>
+    line.productId === null
+      ? []
+      : [
+          {
+            key: line.id,
+            product: {
+              productId: line.productId,
+              sku: '',
+              name: line.description,
+              type: '',
+              unit: line.unit,
+              baseUnit: line.unit,
+              unitPrice: line.unitPrice,
+              priceCurrency: document.header.currency,
+              priceIncludesTax: line.priceIncludesTax,
+              available: null,
+              byBarcode: false,
+            },
+            quantity: plain(line.quantity),
+            discountPercent: plain(line.discountPercent),
+            unit: line.unit,
+          },
+        ],
+  );
+}
+
+/** Carga el borrador y su cliente; emitido o anulado ya no se edita. */
+function EditDraftPage({ kind }: { kind: 'quotes' | 'orders' }) {
+  const { t } = useTranslation('sales');
+  const { id } = useParams({ from: kind === 'quotes' ? '/app/sales/quotes/$id/edit' : '/app/sales/orders/$id/edit' });
+  const found = useQuery({
+    // Fuera de las claves de ventas: al guardar o emitir se invalidan, y recargar el borrador mientras se edita lo cambiaría
+    // bajo la pantalla (emitido, se mostraría «no editable» en vez de volver a la lista).
+    queryKey: ['sales-draft-edit', kind, id],
+    queryFn: ({ signal }) => fetchSalesDocument(kind, id, signal),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    // Siempre la versión vigente al abrir: editar sobre una copia vieja chocaría al guardar.
+    gcTime: 0,
+  });
+  usePageTitle(t(`entry.${kind}.editTitle`));
+  if (found.isPending) return <Spinner label={t('common:table.loading')} />;
+  if (found.isError) return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
+  const document = found.data;
+  if (document.header.status !== 'draft' || !document.header.partyId) {
+    return (
+      <div className="space-y-3">
+        <PageHeader title={t(`entry.${kind}.editTitle`)} />
+        <p role="status" className="text-sm text-muted-foreground">{t('entry.notEditable')}</p>
+        <Button variant="outline" asChild>
+          <Link to={kind === 'quotes' ? '/sales/quotes' : '/sales/orders'}>{t('entry.backToList')}</Link>
+        </Button>
+      </div>
+    );
+  }
+  return <EditWithCustomer kind={kind} document={document} partyId={document.header.partyId} />;
+}
+
+function EditWithCustomer({ kind, document, partyId }: { kind: 'quotes' | 'orders'; document: SalesDocument; partyId: string }) {
+  const { t } = useTranslation('sales');
+  const party = useParty(partyId);
+  if (party.isPending) return <Spinner label={t('common:table.loading')} />;
+  // Sin poder leer el tercero se edita igual: el selector muestra su identificador hasta que se cambie.
+  const p = party.data?.party;
+  const customer: Choice = { id: partyId, label: p ? `${p.displayName} · ${p.idNumber}` : partyId };
+  return <SalesEntryPage key={document.header.id} kind={kind} existing={{ document, customer }} />;
+}
 
 /**
  * Captura de documentos de venta hecha para el teclado: F2 busca (lector de código de barras o texto), Enter agrega, + y −
  * cambian la cantidad, Supr quita la línea y Ctrl+Enter emite. Los totales los calcula la Api mientras se escribe.
  */
-function SalesEntryPage({ kind }: { kind: SalesKind }) {
+function SalesEntryPage({ kind, existing }: { kind: SalesKind; existing?: Existing }) {
   const { t } = useTranslation('sales');
   const isInvoice = kind === 'invoices';
   // La factura rápida conserva sus textos; cotizaciones y pedidos tienen los suyos.
   const text = (key: 'title' | 'description' | 'lines' | 'issued' | 'approvalRequestedHelp', args?: Record<string, string>) =>
     t(isInvoice ? `quick.${key}` : `entry.${kind}.${key}`, args ?? {});
-  usePageTitle(text('title'));
+  const title = existing ? t(`entry.${kind}.editTitle`) : text('title');
+  usePageTitle(title);
+  const original = existing?.document;
   const navigate = useNavigate();
   const org = useActiveOrg();
   const branch = org?.branch ?? null;
   const warehouses = useWarehouses().filter((w) => w.branchId === branch?.id && w.type !== 'transit' && w.isActive);
-  const [warehouseId, setWarehouseId] = useState('');
+  const [warehouseId, setWarehouseId] = useState(original?.lines[0]?.warehouseId ?? '');
   const warehouse = warehouses.find((w) => w.id === warehouseId) ?? warehouses[0];
-  const [customer, setCustomer] = useState<Choice | null>(null);
-  const [payment, setPayment] = useState<Payment>({ kind: 'cash', creditDays: '30', installmentCount: '3', intervalDays: '30' });
-  const [globalDiscount, setGlobalDiscount] = useState('0');
-  const [validUntil, setValidUntil] = useState('');
-  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [customer, setCustomer] = useState<Choice | null>(existing?.customer ?? null);
+  const [payment, setPayment] = useState<Payment>(() =>
+    original
+      ? {
+          kind: original.paymentKind as PaymentKind,
+          creditDays: String(original.creditDays || 30),
+          installmentCount: String(original.installmentCount || 3),
+          intervalDays: String(original.intervalDays || 30),
+        }
+      : { kind: 'cash', creditDays: '30', installmentCount: '3', intervalDays: '30' },
+  );
+  const [globalDiscount, setGlobalDiscount] = useState(original ? plain(original.globalDiscountPercent) : '0');
+  const [validUntil, setValidUntil] = useState(original?.validUntil ?? '');
+  const [lines, setLines] = useState<DraftLine[]>(() => (original ? linesOf(original) : []));
+  // La versión del borrador que se edita; avanza con cada guardado.
+  const [rowVersion, setRowVersion] = useState(original?.header.rowVersion ?? 0);
+  const saveDraft = useSaveSalesDraft(kind);
   const search = useRef<HTMLInputElement>(null);
   const quantities = useRef(new Map<string, HTMLInputElement>());
   const create = useCreateSalesDocument(kind);
@@ -109,7 +210,12 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
         installmentCount: payment.kind === 'installments' ? payment.installmentCount || '0' : 0,
         intervalDays: payment.kind === 'installments' ? payment.intervalDays || '0' : 0,
       },
-      lines: lines.map((l) => ({ productId: l.product.productId, quantity: l.quantity, discountPercent: l.discountPercent || '0' })),
+      lines: lines.map((l) => ({
+        productId: l.product.productId,
+        quantity: l.quantity,
+        discountPercent: l.discountPercent || '0',
+        ...(l.unit ? { unit: l.unit } : {}),
+      })),
       globalDiscountPercent: globalDiscount || '0',
       // Sin fecha, la Api toma la vigencia configurada para la sucursal.
       ...(kind === 'quotes' && validUntil ? { validUntil } : {}),
@@ -171,23 +277,35 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
   };
 
   const format = useFormat();
+  const saving = create.isPending || saveDraft.isPending;
+  const saveError = original ? saveDraft.error : create.error;
   const save = (issued: boolean) => {
-    if (!draft || create.isPending) return;
-    create.mutate(
-      { ...draft, issue: issued },
-      {
-        onSuccess: (document) => {
-          toast({
-            variant: 'success',
-            title: issued ? text('issued', { number: document.header.number ?? '' }) : t(`entry.${kind}.saved`),
-            description: format.money(document.header.total, document.header.currency),
-          });
-          // En el mostrador se sigue con la siguiente factura; cotizaciones y pedidos se siguen desde su lista.
-          if (isInvoice) reset();
-          else void navigate({ to: kind === 'quotes' ? '/sales/quotes' : '/sales/orders' });
+    if (!draft || saving) return;
+    const onSuccess = (document: SalesDocument) => {
+      toast({
+        variant: 'success',
+        title: issued ? text('issued', { number: document.header.number ?? '' }) : t(`entry.${kind}.saved`),
+        description: format.money(document.header.total, document.header.currency),
+      });
+      // En el mostrador se sigue con la siguiente factura; cotizaciones y pedidos se siguen desde su lista.
+      if (isInvoice) reset();
+      else void navigate({ to: kind === 'quotes' ? '/sales/quotes' : '/sales/orders' });
+    };
+    if (original) {
+      saveDraft.mutate(
+        {
+          id: original.header.id,
+          body: draft,
+          rowVersion,
+          issue: issued,
+          issueKey: crypto.randomUUID(),
+          onSaved: (d) => setRowVersion(d.header.rowVersion),
         },
-      },
-    );
+        { onSuccess },
+      );
+    } else {
+      create.mutate({ ...draft, issue: issued }, { onSuccess });
+    }
   };
   const issue = () => save(true);
   useShortcut('invoice.search', (event) => {
@@ -202,7 +320,7 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
   // Lista para escanear al abrir la pantalla o cambiar de sucursal.
   const branchId = branch?.id;
   useEffect(() => search.current?.focus(), [branchId]);
-  const pendingApproval = approvalOf(create.error);
+  const pendingApproval = approvalOf(saveError, original?.header.id);
   const shortages = stockShortages(lines);
 
   if (!org) return <Spinner label={t('common:table.loading')} />;
@@ -210,7 +328,10 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
 
   return (
     <>
-      <PageHeader title={text('title')} description={text('description', { branch: branch.name })} />
+      <PageHeader title={title} description={text('description', { branch: branch.name })} />
+      {original && original.header.branchId !== branch.id ? (
+        <p role="alert" className="mb-4 text-sm text-amber-700 dark:text-amber-400">{t('entry.otherBranch')}</p>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-4">
           <Card className="space-y-4">
@@ -278,7 +399,8 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
                   const calculated = calculation?.lines[index];
                   const priced = calculated?.productId === line.product.productId ? calculated : undefined;
                   const shortage = shortages.get(line.product.productId);
-                  const name = `${line.product.sku} · ${line.product.name}`;
+                  // Las líneas cargadas de un borrador no traen el SKU: se muestran con su descripción.
+                  const name = line.product.sku ? `${line.product.sku} · ${line.product.name}` : line.product.name;
                   const onQuantityKey = (event: KeyboardEvent<HTMLInputElement>) => {
                     const input = event.currentTarget;
                     // Ctrl/⌘ + tecla son atajos de la pantalla (Ctrl+Enter emite).
@@ -372,20 +494,20 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
                 {t('quick.shortages', { count: shortages.size })}
               </p>
             ) : null}
-            <Button className="w-full" disabled={!draft || create.isPending} onClick={issue}>
+            <Button className="w-full" disabled={!draft || saving} onClick={issue}>
               {t('quick.issue')}
               <Kbd className="ml-2">Ctrl+Enter</Kbd>
             </Button>
             {isInvoice ? null : (
-              <Button variant="outline" className="w-full" disabled={!draft || create.isPending} onClick={() => save(false)}>
+              <Button variant="outline" className="w-full" disabled={!draft || saving} onClick={() => save(false)}>
                 {t('entry.saveDraft')}
               </Button>
             )}
             <p className="text-xs text-muted-foreground">{t('quick.keysHelp')}</p>
           </Card>
-          {create.error ? (
+          {saveError ? (
             <div className="space-y-2">
-              <ErrorState error={create.error} />
+              <ErrorState error={saveError} />
               {pendingApproval ? (
                 <Button
                   variant="outline"
@@ -398,7 +520,9 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
                         onSuccess: () => {
                           toast({ variant: 'success', title: t('quick.approvalRequested'), description: text('approvalRequestedHelp') });
                           create.reset();
-                          reset();
+                          saveDraft.reset();
+                          if (original) void navigate({ to: kind === 'quotes' ? '/sales/quotes' : '/sales/orders' });
+                          else reset();
                         },
                       },
                     )
@@ -416,11 +540,11 @@ function SalesEntryPage({ kind }: { kind: SalesKind }) {
   );
 }
 
-/** La emisión quedó en borrador esperando una aprobación: el error trae el documento. */
-function approvalOf(error: unknown): { kind: ApprovalKind; documentId: string } | null {
+/** La emisión quedó en borrador esperando una aprobación: el error trae el documento (o es el borrador que se edita). */
+function approvalOf(error: unknown, editing?: string): { kind: ApprovalKind; documentId: string } | null {
   if (!(error instanceof ApiError)) return null;
   const kind = approvalCodes[error.code];
-  const documentId = (error.problem['args'] as Record<string, unknown> | undefined)?.['documentId'];
+  const documentId = (error.problem['args'] as Record<string, unknown> | undefined)?.['documentId'] ?? editing;
   return kind && typeof documentId === 'string' ? { kind, documentId } : null;
 }
 
