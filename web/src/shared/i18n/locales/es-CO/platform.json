@@ -240,6 +240,28 @@
         "validity_days": "Vigencia de las cotizaciones (días)",
         "validity_days_help": "Vigencia por defecto de una cotización nueva, contada desde su fecha."
       }
+    },
+    "inventory": {
+      "costing": {
+        "scope": "Ámbito del costo promedio",
+        "scope_help": "Dónde se promedia el costo. Cambiarlo con movimientos registrados empieza promedios nuevos: hazlo al comenzar o tras un cierre.",
+        "scope_options": {
+          "company": "Toda la empresa",
+          "warehouse": "Cada almacén"
+        }
+      },
+      "adjustments": {
+        "approval_required": "Los ajustes requieren aprobación",
+        "approval_required_help": "Si está activo, un ajuste espera a que lo apruebe alguien con permiso para aprobar ajustes."
+      },
+      "movements": {
+        "max_backdate_days": "Días máximos hacia atrás",
+        "max_backdate_days_help": "Cuántos días antes de hoy puede ir la fecha de un movimiento. 0 = sin límite, salvo el cierre de periodo."
+      },
+      "opening_balances": {
+        "lock_after_first_document": "Bloquear saldos iniciales tras el primer documento",
+        "lock_after_first_document_help": "Cuando la empresa registra su primer documento real (una venta, un ajuste…), los saldos iniciales ya no se editan: lo que falte se corrige con un ajuste."
+      }
     }
   }
 }

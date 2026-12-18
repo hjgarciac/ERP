@@ -317,8 +317,13 @@ describe('vigencias', () => {
 });
 
 describe('Textos de los parámetros', () => {
-  // Las claves y opciones que define Erp.Modules.Sales (SalesParameters): sin texto, la pantalla muestra la clave cruda.
-  const sales: Record<string, string[]> = {
+  // Las claves y opciones que definen SalesParameters e InventoryParameters: sin texto, la pantalla muestra la clave cruda.
+  // Los booleanos no llevan opciones: se leen Sí y No.
+  const keys: Record<string, string[]> = {
+    'inventory.costing.scope': ['company', 'warehouse'],
+    'inventory.adjustments.approval_required': [],
+    'inventory.movements.max_backdate_days': [],
+    'inventory.opening_balances.lock_after_first_document': [],
     'sales.credit.on_exceeded': ['block', 'approval'],
     'sales.bimonetary.rate_fixing': ['issue', 'draft'],
     'sales.bimonetary.reference_currency': [],
@@ -327,8 +332,8 @@ describe('Textos de los parámetros', () => {
     'sales.quotes.validity_days': [],
   };
 
-  it.each(['es-CO', 'en-US'])('los de ventas tienen nombre, ayuda y opciones en %s', (lng) => {
-    for (const [key, options] of Object.entries(sales)) {
+  it.each(['es-CO', 'en-US'])('los de ventas e inventario tienen nombre, ayuda y opciones en %s', (lng) => {
+    for (const [key, options] of Object.entries(keys)) {
       const name = `platform:parameters.${key}`;
       expect(i18n.exists(name, { lng }), name).toBe(true);
       expect(i18n.exists(`${name}_help`, { lng }), `${name}_help`).toBe(true);

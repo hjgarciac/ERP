@@ -240,6 +240,28 @@
         "validity_days": "Quote validity (days)",
         "validity_days_help": "Default validity of a new quote, counted from its date."
       }
+    },
+    "inventory": {
+      "costing": {
+        "scope": "Average cost scope",
+        "scope_help": "Where cost is averaged. Changing it after movements exist starts new averages: do it at the start or after a closing.",
+        "scope_options": {
+          "company": "Whole company",
+          "warehouse": "Each warehouse"
+        }
+      },
+      "adjustments": {
+        "approval_required": "Adjustments require approval",
+        "approval_required_help": "When on, an adjustment waits until someone allowed to approve adjustments approves it."
+      },
+      "movements": {
+        "max_backdate_days": "Maximum backdating days",
+        "max_backdate_days_help": "How many days before today a movement date may be. 0 = no limit, except the period closing."
+      },
+      "opening_balances": {
+        "lock_after_first_document": "Lock opening balances after the first document",
+        "lock_after_first_document_help": "Once the company records its first real document (a sale, an adjustment…), opening balances can no longer be edited: anything missing is fixed with an adjustment."
+      }
     }
   }
 }
