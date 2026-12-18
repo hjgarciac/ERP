@@ -4212,6 +4212,9 @@ export interface components {
             /** Format: uuid */
             categoryId: null | string;
             isActive: boolean;
+            tracksLots: boolean;
+            tracksSerials: boolean;
+            tracksExpiry: boolean;
         };
         ProductLookupResponse: {
             /** Format: uuid */

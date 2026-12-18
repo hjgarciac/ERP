@@ -13,16 +13,19 @@ export function FormDialog({
   description,
   onClose,
   children,
+  wide = false,
 }: {
   open: boolean;
   title: string;
   description: string;
   onClose: () => void;
   children: ReactNode;
+  /** Para formularios con líneas: deja ver varios campos en una fila. */
+  wide?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className={wide ? 'max-h-[90vh] overflow-y-auto sm:max-w-4xl' : 'max-h-[90vh] overflow-y-auto'}>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription className="mt-1 mb-4">{description}</DialogDescription>
         {open ? children : null}

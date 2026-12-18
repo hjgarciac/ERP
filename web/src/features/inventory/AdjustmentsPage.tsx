@@ -27,7 +27,7 @@ import { Badge, PageHeader } from '@/shared/ui/misc';
 import { SearchSelect, type Choice } from '@/shared/ui/search-select';
 import { toast } from '@/shared/ui/toast-store';
 
-type ProductChoice = Choice & { unit?: string };
+type ProductChoice = Choice & { unit?: string; tracksLots?: boolean; tracksExpiry?: boolean };
 
 /** Ajustes con motivo; si la empresa lo pide, esperan a que otra persona los apruebe. */
 export function AdjustmentsPage() {
@@ -120,7 +120,7 @@ export function AdjustmentsPage() {
         searchable={false}
         exportFileName={t('adjustments.exportFileName')}
       />
-      <FormDialog open={creating} title={t('adjustments.new')} description={t('adjustments.newDescription')} onClose={() => setCreating(false)}>
+      <FormDialog open={creating} wide title={t('adjustments.new')} description={t('adjustments.newDescription')} onClose={() => setCreating(false)}>
         <AdjustmentForm onDone={() => setCreating(false)} />
       </FormDialog>
       <FormDialog open={rejecting !== null} title={t('adjustments.reject')} description={t('adjustments.rejectDescription')} onClose={() => setRejecting(null)}>
@@ -135,9 +135,15 @@ interface DraftLine {
   product: ProductChoice | null;
   quantity: string;
   unitCost: string;
+  lotNumber: string;
+  expiresOn: string;
 }
 
-const newLine = (): DraftLine => ({ key: crypto.randomUUID(), product: null, quantity: '', unitCost: '' });
+const newLine = (): DraftLine => ({ key: crypto.randomUUID(), product: null, quantity: '', unitCost: '', lotNumber: '', expiresOn: '' });
+
+/** El lote se pide si el producto lo maneja; el vencimiento, además, solo en una entrada de un producto que lo controla. */
+const asksLot = (line: DraftLine) => line.product?.tracksLots === true;
+const asksExpiry = (line: DraftLine) => asksLot(line) && line.product?.tracksExpiry === true && Number(line.quantity) > 0;
 
 function AdjustmentForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('inventory');
@@ -148,7 +154,9 @@ function AdjustmentForm({ onDone }: { onDone: () => void }) {
   const [reason, setReason] = useState<string>('correction');
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([newLine()]);
-  const ready = warehouseId && lines.every((l) => l.product && Number(l.quantity) !== 0 && l.quantity.trim() !== '');
+  const ready =
+    warehouseId &&
+    lines.every((l) => l.product && Number(l.quantity) !== 0 && l.quantity.trim() !== '' && (!asksLot(l) || l.lotNumber.trim() !== ''));
   const change = (key: string, patch: Partial<DraftLine>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   return (
     <FormShell
@@ -164,8 +172,8 @@ function AdjustmentForm({ onDone }: { onDone: () => void }) {
             lines: lines.map((l) => ({
               productId: l.product!.id,
               locationId: null,
-              lotNumber: null,
-              expiresOn: null,
+              lotNumber: asksLot(l) ? l.lotNumber.trim() : null,
+              expiresOn: asksExpiry(l) && l.expiresOn ? l.expiresOn : null,
               quantity: l.quantity,
               unit: l.product!.unit ?? 'unit',
               unitCost: l.unitCost.trim() ? l.unitCost : null,
@@ -198,7 +206,10 @@ function AdjustmentForm({ onDone }: { onDone: () => void }) {
         </Field>
       </div>
       {lines.map((line, i) => (
-        <div key={line.key} className="grid items-end gap-2 sm:grid-cols-[1fr_7rem_7rem_auto]">
+        <div
+          key={line.key}
+          className="grid items-start gap-3 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+        >
           <SearchSelect
             label={t('transfers.lineProduct', { n: i + 1 })}
             searchLabel={t('stock.searchProduct')}
@@ -228,12 +239,34 @@ function AdjustmentForm({ onDone }: { onDone: () => void }) {
           <Button
             variant="ghost"
             size="icon"
+            className="sm:mt-6"
             aria-label={t('transfers.removeLine')}
             disabled={lines.length === 1}
             onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
           >
             <Trash2 aria-hidden />
           </Button>
+          {asksLot(line) ? (
+            <div className="grid gap-3 sm:col-span-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <TextField
+                label={t('adjustments.lot')}
+                help={t('adjustments.lotHelp')}
+                required
+                maxLength={60}
+                value={line.lotNumber}
+                onChange={(lotNumber) => change(line.key, { lotNumber })}
+              />
+              {asksExpiry(line) ? (
+                <TextField
+                  label={t('adjustments.expiresOn')}
+                  help={t('adjustments.expiresOnHelp')}
+                  type="date"
+                  value={line.expiresOn}
+                  onChange={(expiresOn) => change(line.key, { expiresOn })}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ))}
       <Button variant="outline" size="sm" onClick={() => setLines((all) => [...all, newLine()])}>

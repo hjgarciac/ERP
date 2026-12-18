@@ -14106,7 +14106,10 @@
           "type",
           "baseUnit",
           "categoryId",
-          "isActive"
+          "isActive",
+          "tracksLots",
+          "tracksSerials",
+          "tracksExpiry"
         ],
         "type": "object",
         "properties": {
@@ -14141,6 +14144,15 @@
             "format": "uuid"
           },
           "isActive": {
+            "type": "boolean"
+          },
+          "tracksLots": {
+            "type": "boolean"
+          },
+          "tracksSerials": {
+            "type": "boolean"
+          },
+          "tracksExpiry": {
             "type": "boolean"
           }
         }
