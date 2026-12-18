@@ -6,6 +6,7 @@ using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
 using Erp.Documents;
 using Erp.Documents.Issuing;
+using Erp.Documents.Rendering;
 using Wolverine;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -33,6 +34,9 @@ builder.Services.AddWolverine(options =>
 
     // PDF de los documentos emitidos (ADR-0023): lo genera el worker, fuera de la transacción de emisión.
     options.Discovery.IncludeAssembly(typeof(DocumentIssued).Assembly);
+    // El generador depende de puertos con implementación interna en los módulos (IDocumentCurrencies) y de
+    // IServiceProvider: Wolverine no puede construirlo en el código que genera, así que lo pide al contenedor.
+    options.CodeGeneration.AlwaysUseServiceLocationFor<DocumentPdfGenerator>();
 });
 
 // Trabajo programado: particiones mensuales por adelantado en la base de plataforma y en todos los shards.
