@@ -13118,7 +13118,8 @@
           "name",
           "country",
           "kinds",
-          "hasCheckDigit"
+          "hasCheckDigit",
+          "digitsOnly"
         ],
         "type": "object",
         "properties": {
@@ -13141,6 +13142,9 @@
             }
           },
           "hasCheckDigit": {
+            "type": "boolean"
+          },
+          "digitsOnly": {
             "type": "boolean"
           }
         }

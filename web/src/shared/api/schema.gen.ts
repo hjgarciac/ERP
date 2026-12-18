@@ -3967,6 +3967,7 @@ export interface components {
             country: null | string;
             kinds: string[];
             hasCheckDigit: boolean;
+            digitsOnly: boolean;
         };
         PartyListItemResponse: {
             /** Format: uuid */

@@ -97,6 +97,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Erp.Modules.Sales.Contracts
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Erp.Modules.Sales", "src\Modules\Sales\Erp.Modules.Sales\Erp.Modules.Sales.csproj", "{9E741A1F-706E-4EF2-8559-B8497C6137BD}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Localization", "Localization", "{8670B5A8-0397-5F8B-AD18-045EC32A71D5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Erp.Localization.CO", "src\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj", "{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -479,6 +483,18 @@ Global
 		{9E741A1F-706E-4EF2-8559-B8497C6137BD}.Release|x64.Build.0 = Release|Any CPU
 		{9E741A1F-706E-4EF2-8559-B8497C6137BD}.Release|x86.ActiveCfg = Release|Any CPU
 		{9E741A1F-706E-4EF2-8559-B8497C6137BD}.Release|x86.Build.0 = Release|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Debug|x64.Build.0 = Debug|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Debug|x86.Build.0 = Debug|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Release|x64.ActiveCfg = Release|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Release|x64.Build.0 = Release|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Release|x86.ActiveCfg = Release|Any CPU
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -528,5 +544,6 @@ Global
 		{D2CAED6B-FC59-4178-6320-5EDC21A9F743} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
 		{7E908D85-BADD-4BAF-B9B5-F7878ACD3A13} = {D2CAED6B-FC59-4178-6320-5EDC21A9F743}
 		{9E741A1F-706E-4EF2-8559-B8497C6137BD} = {D2CAED6B-FC59-4178-6320-5EDC21A9F743}
+		{F4ECB6BA-86BE-4064-BC0F-92779E46BF4E} = {8670B5A8-0397-5F8B-AD18-045EC32A71D5}
 	EndGlobalSection
 EndGlobal

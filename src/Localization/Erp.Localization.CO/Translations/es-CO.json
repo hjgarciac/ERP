@@ -1,0 +1,9 @@
+{
+  "parties.id_types.co_cc": "Cédula de ciudadanía",
+  "parties.id_types.co_nit": "NIT",
+  "parties.id_types.co_ce": "Cédula de extranjería",
+  "parties.id_types.co_ti": "Tarjeta de identidad",
+  "parties.id_types.co_rc": "Registro civil",
+  "parties.id_types.co_pep": "Permiso especial de permanencia",
+  "parties.id_types.co_ppt": "Permiso por protección temporal"
+}

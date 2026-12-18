@@ -70,7 +70,7 @@ internal static class PartiesEndpoints
         return TypedResults.Ok(new PartyOptionsResponse(
             await parameters.GetAsync(PartiesParameters.Uniqueness, ParameterScope.Tenant, cancellationToken) == PartiesParameters.PerCompany,
             [.. idTypes.All.Select(t => new PartyIdTypeResponse(
-                t.Type.Code, TextOf(t.Type.NameKey), t.Country, [.. t.Type.Kinds.Select(PartyNames.Of)], t.Type.HasCheckDigit))],
+                t.Type.Code, TextOf(t.Type.NameKey), t.Country, [.. t.Type.Kinds.Select(PartyNames.Of)], t.Type.HasCheckDigit, t.Type.DigitsOnly))],
             PartyRoles.All,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             [.. (await priceLists.ListAsync(cancellationToken)).Select(l => new PriceListResponse(l.Id, l.Name))],
