@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Motor genérico de documentos comerciales (ADR-0022): modelo, estados, cálculo, emisión atómica, vínculos y PDF.
+    Es un building block: no referencia ningún módulo. Lo que necesita de ellos (consecutivos, tasas, reglas, existencias)
+    lo pide por puertos que implementan los módulos dueños.
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Plantillas HTML de los PDF (ADR-0023). -->
+    <PackageReference Include="Fluid.Core" />
+    <!-- Almacenamiento de objetos por la API de S3 (MinIO en local, ADR-0023). -->
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+    <EmbeddedResource Include="Rendering\Templates\*.liquid" LogicalName="Erp.Documents.Rendering.Templates.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Erp.Rules\Erp.Rules.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+    <InternalsVisibleTo Include="Erp.IntegrationTests" />
+  </ItemGroup>
+</Project>

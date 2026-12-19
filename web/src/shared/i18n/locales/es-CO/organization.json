@@ -126,6 +126,14 @@
     "organization": {
       "sample_invoice": "Ejemplo: factura",
       "sample_receipt": "Ejemplo: recibo"
+    },
+    "sales": {
+      "quote": "Cotización",
+      "order": "Pedido",
+      "invoice": "Factura",
+      "credit_note": "Nota crédito",
+      "debit_note": "Nota débito",
+      "return": "Devolución"
     }
   }
 }

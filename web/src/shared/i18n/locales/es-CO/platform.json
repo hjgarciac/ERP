@@ -126,6 +126,7 @@
     "title": "Parámetros",
     "description": "Cómo se comporta cada módulo en toda la organización.",
     "default": "Por defecto: {{value}}.",
+    "empty": "vacío",
     "range": "Entre {{minimum}} y {{maximum}}.",
     "yes": "Sí",
     "no": "No",
@@ -202,6 +203,72 @@
           "tenant": "Comunes a todas las empresas",
           "company": "Cada empresa lleva los suyos"
         }
+      }
+    },
+    "sales": {
+      "bimonetary": {
+        "rate_fixing": "Fijación de la tasa de referencia",
+        "rate_fixing_help": "Cuándo queda fija la tasa de la moneda de referencia en una venta bimonetaria.",
+        "rate_fixing_options": {
+          "issue": "Al emitir",
+          "draft": "Al crear el borrador"
+        },
+        "reference_currency": "Moneda de referencia",
+        "reference_currency_help": "Código ISO de la moneda en que se fijan los precios (por ejemplo USD). Vacío: sin ventas bimonetarias."
+      },
+      "credit": {
+        "on_exceeded": "Venta a crédito sobre el cupo",
+        "on_exceeded_help": "Qué pasa cuando una venta a crédito supera el cupo disponible del cliente.",
+        "on_exceeded_options": {
+          "block": "Bloquear la venta",
+          "approval": "Pedir aprobación"
+        }
+      },
+      "kits": {
+        "price_allocation": "Reparto del precio de los kits",
+        "price_allocation_help": "Cómo se reparte el precio de un kit entre sus componentes para calcular los impuestos.",
+        "price_allocation_options": {
+          "list_price": "Según el precio de lista",
+          "quantity": "Según la cantidad"
+        }
+      },
+      "orders": {
+        "reservation_days": "Días de reserva de un pedido",
+        "reservation_days_help": "Días que un pedido confirmado aparta las existencias; después se liberan solas."
+      },
+      "quotes": {
+        "validity_days": "Vigencia de las cotizaciones (días)",
+        "validity_days_help": "Vigencia por defecto de una cotización nueva, contada desde su fecha."
+      },
+      "returns": {
+        "quarantine_warehouse": "Almacén de cuarentena",
+        "quarantine_warehouse_help": "Identificador del almacén al que van las devoluciones en cuarentena cuando la nota crédito no indica otro. Vacío: hay que indicarlo en cada línea."
+      },
+      "void": {
+        "allowed_fiscal_states": "Estados fiscales que permiten anular",
+        "allowed_fiscal_states_help": "Estados fiscales, separados por coma, en que una factura emitida aún se puede anular con motivo; en los demás solo se corrige con nota crédito. El paquete de país puede reemplazar esta regla."
+      }
+    },
+    "inventory": {
+      "costing": {
+        "scope": "Ámbito del costo promedio",
+        "scope_help": "Dónde se promedia el costo. Cambiarlo con movimientos registrados empieza promedios nuevos: hazlo al comenzar o tras un cierre.",
+        "scope_options": {
+          "company": "Toda la empresa",
+          "warehouse": "Cada almacén"
+        }
+      },
+      "adjustments": {
+        "approval_required": "Los ajustes requieren aprobación",
+        "approval_required_help": "Si está activo, un ajuste espera a que lo apruebe alguien con permiso para aprobar ajustes."
+      },
+      "movements": {
+        "max_backdate_days": "Días máximos hacia atrás",
+        "max_backdate_days_help": "Cuántos días antes de hoy puede ir la fecha de un movimiento. 0 = sin límite, salvo el cierre de periodo."
+      },
+      "opening_balances": {
+        "lock_after_first_document": "Bloquear saldos iniciales tras el primer documento",
+        "lock_after_first_document_help": "Cuando la empresa registra su primer documento real (una venta, un ajuste…), los saldos iniciales ya no se editan: lo que falte se corrige con un ajuste."
       }
     }
   }

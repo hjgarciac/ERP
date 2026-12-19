@@ -1,5 +1,6 @@
 {
   "modules": {
+    "inventory": "Inventory",
     "catalog": "Catalog",
     "identity": "Users and security",
     "platform": "Platform",
@@ -9,8 +10,12 @@
     "parties": "Parties"
   },
   "resources": {
+    "inventory": {
+      "stock": "Stock"
+    },
     "catalog": {
-      "products": "Products"
+      "products": "Products",
+      "prices": "Price lists"
     },
     "identity": {
       "users": "Users",
@@ -54,6 +59,11 @@
     "publish": "Publish"
   },
   "permissions": {
+    "inventory": {
+      "stock": {
+        "read": "View the stock of the warehouses within reach"
+      }
+    },
     "platform": {
       "parameters": {
         "read": "View parameters",
@@ -70,6 +80,10 @@
       "products": {
         "read": "View products",
         "write": "Create and edit products"
+      },
+      "prices": {
+        "read": "View price lists and prices",
+        "write": "Create lists, and register, end and void prices"
       }
     },
     "identity": {

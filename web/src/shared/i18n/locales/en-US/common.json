@@ -28,7 +28,7 @@
     "description": "They work across the app except while typing in a field (unless they use Ctrl/⌘).",
     "footer": "Sequences such as “G then H” are typed one key after another, within one second.",
     "then": "then",
-    "groups": { "general": "General", "navigation": "Navigation", "table": "Tables" },
+    "groups": { "general": "General", "navigation": "Navigation", "table": "Tables", "invoice": "Sales documents" },
     "items": {
       "paletteOpen": "Open the command palette",
       "helpOpen": "Show this help",
@@ -38,7 +38,12 @@
       "navSettings": "Go to Preferences",
       "tableSearch": "Search in the table",
       "tableNext": "Next page",
-      "tablePrevious": "Previous page"
+      "tablePrevious": "Previous page",
+      "invoiceSearch": "Find a product by barcode, SKU or name",
+      "invoiceIssue": "Issue the document",
+      "invoiceMore": "Add one to the line quantity",
+      "invoiceLess": "Subtract one from the line quantity",
+      "invoiceRemove": "Remove the line"
     }
   },
   "org": {
@@ -69,12 +74,17 @@
   },
   "toast": { "region": "Notifications ({hotkey})" },
   "table": {
+    "moreResults": "Showing the first {{count}}: type more to narrow it down.",
     "filters": "Table filters",
     "search": "Search",
     "searchPlaceholder": "Search…  /",
     "all": "All",
     "exportCsv": "Export CSV",
     "exporting": "Exporting…",
+    "exportAllXlsx": "Export all (Excel)",
+    "exportAllCsv": "Export all (CSV)",
+    "exportQueued": "Export in progress",
+    "exportQueuedHelp": "The server generates it with every row; download it from Import and export › My exports.",
     "exported_one": "{{count}} row exported.",
     "exported_other": "{{count}} rows exported.",
     "exportTruncated": "The {{max}}-row limit was reached: refine the filters to export the rest.",

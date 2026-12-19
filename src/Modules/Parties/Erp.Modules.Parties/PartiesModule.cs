@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
@@ -7,6 +8,7 @@ using Erp.Modules.Parties.Application;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Endpoints;
 using Erp.Modules.Parties.Infrastructure;
+using Erp.Modules.Parties.Infrastructure.DataTransfer;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +42,8 @@ public sealed class PartiesModule : IModule
         services.TryAddScoped<IPriceListDirectory, NoPriceLists>();
 
         services.AddParameters(Name, PartiesParameters.Uniqueness);
+        services.AddImport<PartyImport>(Name, PartyImport.Definition);
+        services.AddExport<PartyExport>(Name, PartyExport.Definition);
         AddPartiesPermissions(services);
         services.AddMenuItems(
             Name,

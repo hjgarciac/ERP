@@ -94,6 +94,8 @@ dotnet run --project src/Host/Erp.Api     # http://localhost:5080
 dotnet run --project src/Host/Erp.Worker  # en otra terminal
 ```
 
+Guía para levantar, monitorear y detener todo el entorno: [docs/servicios-locales.md](docs/servicios-locales.md).
+
 - `GET http://localhost:5080/health/live`: el proceso responde.
 - `GET http://localhost:5080/health/ready`: PostgreSQL (plataforma y negocio), Redis, RabbitMQ y Keycloak; 503 si alguno falla.
   También falla si la app se conecta con un rol que ignora RLS (superusuario o `BYPASSRLS`).
@@ -153,6 +155,7 @@ quien habla con Keycloak; los correos se ven en Mailpit (http://localhost:8025).
 | `Currencies:RateFeed:Enabled`, `:IntervalMinutes` | `Currencies__RateFeed__Enabled`, ... | Carga automática de tasas; solo en Erp.Worker, cada 60 min |
 | `Organization:SampleDocumentTypes` | `Organization__SampleDocumentTypes` | Tipos de documento de ejemplo para configurar series; `true` solo en Development |
 | `Parties:SampleTaxAttributes` | `Parties__SampleTaxAttributes` | Atributos fiscales de ejemplo para probar la ficha de terceros; `true` solo en Development |
+| `Catalog:SampleTaxCategories` | `Catalog__SampleTaxCategories` | Categorías fiscales de ejemplo para probar la ficha de producto; `true` solo en Development |
 | `Organization:NumberingAlerts:Enabled`, `:IntervalMinutes` | `Organization__NumberingAlerts__Enabled`, ... | Avisos de series por agotarse o vencer; solo en Erp.Worker, cada 60 min |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | igual | Endpoint OTLP; vacío = no exporta |
 | `OTEL_SERVICE_NAME` | igual | Opcional; por defecto `erp-api` / `erp-worker` |

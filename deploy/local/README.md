@@ -3,6 +3,9 @@
 Entorno de desarrollo local con Docker Compose ([compose.yaml](compose.yaml)). Se maneja con
 `scripts/dev.ps1` (Windows) o `scripts/dev.sh` (Linux/macOS): `up | status | logs [servicio] | down | reset`.
 
+Cómo levantar, monitorear y detener todo el entorno, incluidos `Erp.Api`, `Erp.Worker` y la web:
+[docs/servicios-locales.md](../../docs/servicios-locales.md).
+
 Las variables están en `.env` (copia de [.env.example](.env.example), ignorado por git). Son valores de
 desarrollo, no secretos reales. Todos los puertos se publican solo en `127.0.0.1`.
 
@@ -16,8 +19,11 @@ desarrollo, no secretos reales. Todos los puertos se publican solo en `127.0.0.1
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2` (`start-dev`) | 8080 (gestión 9000 interno) | `/health/ready` |
 | `mailpit` | `axllent/mailpit:v1.35.0` | bandeja web 8025, SMTP 1025 | `mailpit readyz` |
 | `observability` | `grafana/otel-lgtm:0.42.0` | Grafana 3000, OTLP gRPC 4317 / HTTP 4318 | `/tmp/ready` |
+| `minio` | Chainguard `minio` (fijada por digest) | API 9002, consola 9001 | `mc ready local` |
+| `minio-init` | la misma | — | Crea el bucket `erp-documents` y termina (`Exited (0)` es normal) |
+| `gotenberg` | `gotenberg/gotenberg:8.25.1` | 3100 | `/health` |
 
-Volúmenes nombrados: `postgres-data`, `redis-data`, `rabbitmq-data`, `keycloak-data`, `observability-data`.
+Volúmenes nombrados: `postgres-data`, `redis-data`, `rabbitmq-data`, `keycloak-data`, `observability-data`, `minio-data`.
 `down` los conserva; `reset` los borra.
 
 ## PostgreSQL

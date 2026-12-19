@@ -1,5 +1,6 @@
 {
   "modules": {
+    "inventory": "Inventario",
     "catalog": "Catálogo",
     "identity": "Usuarios y seguridad",
     "platform": "Plataforma",
@@ -9,8 +10,12 @@
     "parties": "Terceros"
   },
   "resources": {
+    "inventory": {
+      "stock": "Existencias"
+    },
     "catalog": {
-      "products": "Productos"
+      "products": "Productos",
+      "prices": "Listas de precios"
     },
     "identity": {
       "users": "Usuarios",
@@ -54,6 +59,11 @@
     "publish": "Publicar"
   },
   "permissions": {
+    "inventory": {
+      "stock": {
+        "read": "Consultar las existencias de los almacenes a su alcance"
+      }
+    },
     "platform": {
       "parameters": {
         "read": "Consultar los parámetros",
@@ -70,6 +80,10 @@
       "products": {
         "read": "Consultar productos",
         "write": "Crear y editar productos"
+      },
+      "prices": {
+        "read": "Consultar las listas de precios y los precios",
+        "write": "Crear listas, y registrar, cerrar y anular precios"
       }
     },
     "identity": {

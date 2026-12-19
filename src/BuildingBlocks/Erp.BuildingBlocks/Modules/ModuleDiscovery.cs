@@ -7,10 +7,13 @@ namespace Erp.BuildingBlocks.Modules;
 public static class ModuleDiscovery
 {
     public const string AssemblyPrefix = "Erp.Modules.";
+
+    /// <summary>Paquetes de país (ADR-0008): se registran como un módulo más, sin que el núcleo los referencie.</summary>
+    public const string LocalizationPrefix = "Erp.Localization.";
     public const string ContractsSuffix = ".Contracts";
 
     /// <summary>
-    /// Carga los ensamblados <c>Erp.Modules.*.dll</c> (excepto <c>*.Contracts</c>) de <paramref name="directory"/>
+    /// Carga los ensamblados <c>Erp.Modules.*.dll</c> (excepto <c>*.Contracts</c>) y <c>Erp.Localization.*.dll</c> de <paramref name="directory"/>
     /// e instancia cada tipo concreto que implemente <see cref="IModule"/>, en orden de nombre.
     /// </summary>
     public static IReadOnlyList<IModule> Discover(string directory)
@@ -19,6 +22,7 @@ public static class ModuleDiscovery
 
         return Directory
             .EnumerateFiles(directory, AssemblyPrefix + "*.dll")
+            .Concat(Directory.EnumerateFiles(directory, LocalizationPrefix + "*.dll"))
             .Where(path => !Path.GetFileNameWithoutExtension(path).EndsWith(ContractsSuffix, StringComparison.Ordinal))
             .Select(LoadAssembly)
             .SelectMany(assembly => assembly.GetExportedTypes())

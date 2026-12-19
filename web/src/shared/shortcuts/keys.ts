@@ -19,7 +19,7 @@ export function parseShortcut(notation: string): KeySequence {
     .map((combo) => {
       const parts = combo.toLowerCase().split('+');
       // "+" literal como tecla: "mod++"
-      const key = combo.endsWith('++') ? '+' : (parts[parts.length - 1] ?? '');
+      const key = combo === '+' || combo.endsWith('++') ? '+' : (parts[parts.length - 1] ?? '');
       const modifiers = new Set(parts.slice(0, -1));
       return { key, mod: modifiers.has('mod'), shift: modifiers.has('shift'), alt: modifiers.has('alt') };
     });
@@ -57,6 +57,7 @@ const KEY_LABELS: Record<string, string> = {
   arrowdown: '↓',
   arrowleft: '←',
   arrowright: '→',
+  delete: 'Supr',
 };
 
 /** Teclas para mostrar en pantalla: [["Ctrl","K"]] o [["G"],["H"]] para secuencias. */

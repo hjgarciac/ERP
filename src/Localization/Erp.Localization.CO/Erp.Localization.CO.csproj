@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- IModule expone IEndpointRouteBuilder. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Un paquete de país solo referencia BuildingBlocks y Contracts de los módulos que extiende (ADR-0008). -->
+    <ProjectReference Include="..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\Modules\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Textos que la Api entrega traducidos (AddTranslations). WithCulture: no son ensamblados satélite. -->
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+</Project>

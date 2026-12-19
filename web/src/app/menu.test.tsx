@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { menuKey, type MenuItem, type MenuShortcuts } from '@/shared/layout/menu';
 import { shell } from '@/shared/layout/ui-state';
-import { menuItem, mockApi, problem, renderApp, type Handler } from '@/test/app';
+import { emptyCatalog, menuItem, mockApi, problem, renderApp, type Handler } from '@/test/app';
 
 const me: CurrentIdentity = {
   userId: 'sub-1',
@@ -35,6 +35,7 @@ const withoutCatalog = full.filter((item) => !item.code.startsWith('catalog.'));
 /** Menú y atajos que se comportan como los de la Api. */
 function menuRoutes(state: { items: MenuItem[]; shortcuts?: MenuShortcuts }): Record<string, Handler> {
   return {
+    ...emptyCatalog,
     'GET /me/menu': () => [200, { items: state.items }],
     'GET /me/menu/shortcuts': () => [200, state.shortcuts ?? { favorites: [], recents: [] }],
   };

@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError, errorMessageKey } from './problem';
 import i18n from '@/shared/i18n';
+import { formatNumber } from '@/shared/i18n/format';
 import { toast } from '@/shared/ui/toast-store';
 
 declare module '@tanstack/react-query' {
@@ -18,17 +19,35 @@ export interface QueryClientHooks {
   onForbidden?: (error: ApiError) => void;
 }
 
+/**
+ * Los valores del mensaje con el formato del idioma: la Api manda 12.6 y en es-CO se lee 12,6. Solo los números con decimales;
+ * los enteros (líneas, años, cantidades exactas) se dejan como llegan. Si el error trae `currency`, sus números son montos en esa
+ * moneda y todos llevan separador de miles: «20.000 COP», no «20000 COP».
+ */
+export function localizeArgs(args: Record<string, unknown> | null | undefined): Record<string, unknown> {
+  if (!args) return {};
+  const amounts = typeof args['currency'] === 'string';
+  return Object.fromEntries(
+    Object.entries(args).map(([name, value]) => [
+      name,
+      typeof value === 'number' && (amounts || !Number.isInteger(value))
+        ? formatNumber(i18n.language, value, { maximumFractionDigits: 10 })
+        : value,
+    ]),
+  );
+}
+
 /** Mensaje traducido para un error cualquiera (ProblemDetails `code` → errors:<code>, con respaldo por status). */
 export function translateError(error: unknown): string {
   const { key, fallbackKey } = errorMessageKey(error);
   const args = error instanceof ApiError ? (error.problem['args'] as Record<string, unknown> | null | undefined) : null;
-  return i18n.t(key, { ...args, defaultValue: i18n.t(fallbackKey) });
+  return i18n.t(key, { ...localizeArgs(args), defaultValue: i18n.t(fallbackKey) });
 }
 
 /** Primer error de validación del campo, traducido; undefined si el campo no tiene. */
 export function fieldErrorMessage(error: unknown, field: string): string | undefined {
   const first = error instanceof ApiError ? error.fieldErrors[field]?.[0] : undefined;
-  return first && i18n.t(`errors:${first.code}`, { ...first.args, defaultValue: i18n.t('errors:validation.invalid') });
+  return first && i18n.t(`errors:${first.code}`, { ...localizeArgs(first.args), defaultValue: i18n.t('errors:validation.invalid') });
 }
 
 export function notifyError(error: unknown): void {

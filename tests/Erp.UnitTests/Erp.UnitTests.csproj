@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Erp.Documents\Erp.Documents.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.BuildingBlocks.Hosting\Erp.BuildingBlocks.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
@@ -17,7 +18,10 @@
     <ProjectReference Include="..\..\src\Modules\Rules\Erp.Modules.Rules\Erp.Modules.Rules.csproj" />
     <ProjectReference Include="..\..\src\Modules\Currencies\Erp.Modules.Currencies\Erp.Modules.Currencies.csproj" />
     <ProjectReference Include="..\..\src\Modules\Organization\Erp.Modules.Organization\Erp.Modules.Organization.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inventory\Erp.Modules.Inventory\Erp.Modules.Inventory.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sales\Erp.Modules.Sales\Erp.Modules.Sales.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\Erp.Modules.Parties\Erp.Modules.Parties.csproj" />
+    <ProjectReference Include="..\..\src\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj" />
     <ProjectReference Include="..\..\tools\Erp.Migrator\Erp.Migrator.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -36,6 +36,21 @@ export function usePartyOptions() {
   });
 }
 
+const defined = (values: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(Object.entries(values).filter((e): e is [string, string] => Boolean(e[1])));
+
+/** Los mismos filtros de la tabla, para la exportación completa en el servidor. */
+export const partyExport = {
+  list: 'parties.parties',
+  parameters: (filters: Record<string, string>) =>
+    defined({
+      search: filters['q'],
+      role: filters['roles'],
+      isActive: filters['status'] ? String(filters['status'] === 'active') : undefined,
+      companyId: filters['company'],
+    }),
+};
+
 export const fetchParties = ({ cursor, limit, filters }: DataTableQuery, signal: AbortSignal): Promise<CursorPage<PartyListItem>> =>
   unwrap(
     api.GET('/api/v1/parties', {

@@ -11,7 +11,7 @@ import {
   type TaxAttribute,
   type TaxAttributeDefinition,
 } from './api';
-import { validityOn, type Validity } from './validity';
+import { validityOn, type Validity } from '@/shared/lib/validity';
 import { usePermissions } from '@/shared/auth/me';
 import { todayIn } from '@/shared/i18n/today';
 import { useFormat } from '@/shared/i18n/useFormat';

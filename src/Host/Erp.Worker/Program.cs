@@ -1,8 +1,12 @@
+using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Observability;
 using Erp.BuildingBlocks.Maintenance;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
+using Erp.Documents;
+using Erp.Documents.Issuing;
+using Erp.Documents.Rendering;
 using Wolverine;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -27,10 +31,20 @@ builder.Services.AddWolverine(options =>
     {
         options.Discovery.IncludeAssembly(module.GetType().Assembly);
     }
+
+    // PDF de los documentos emitidos (ADR-0023): lo genera el worker, fuera de la transacción de emisión.
+    options.Discovery.IncludeAssembly(typeof(DocumentIssued).Assembly);
+    // El generador depende de puertos con implementación interna en los módulos (IDocumentCurrencies) y de
+    // IServiceProvider: Wolverine no puede construirlo en el código que genera, así que lo pide al contenedor.
+    options.CodeGeneration.AlwaysUseServiceLocationFor<DocumentPdfGenerator>();
 });
 
 // Trabajo programado: particiones mensuales por adelantado en la base de plataforma y en todos los shards.
 builder.Services.AddErpPartitionMaintenance(HealthCheckExtensions.ReadyTag);
+// Importaciones (validación y carga por lotes reanudables) y exportaciones asíncronas (ADR-0021).
+builder.Services.AddErpDataTransferWorker(builder.Configuration);
+// Plantilla HTML → Gotenberg → almacenamiento S3 (MinIO en local).
+builder.Services.AddErpDocumentsWorker(builder.Configuration);
 
 var host = builder.Build();
 await host.RunAsync();

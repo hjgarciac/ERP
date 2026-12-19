@@ -1,0 +1,137 @@
+{
+  "title": "Import and export",
+  "description": "Bulk loads from the template or your own file, checked before anything is written, and full exports of the lists.",
+  "tabs": {
+    "import": "Import",
+    "imports": "My imports",
+    "exports": "My exports"
+  },
+  "import": {
+    "start": "New import",
+    "what": "What are you importing?",
+    "choose": "Choose an import",
+    "noDefinitions": "You are not allowed to run any import.",
+    "fields": "Columns: {{fields}}.",
+    "template": "Download template",
+    "file": "File",
+    "fileHelp": "Excel (.xlsx) or CSV. If it does not use the template, you will map each field to a column next.",
+    "upload": "Upload file",
+    "uploading": "Uploading…",
+    "another": "Another import"
+  },
+  "status": {
+    "uploaded": "Uploaded",
+    "validation_queued": "Simulation queued",
+    "validating": "Simulating",
+    "validated": "Simulated",
+    "import_queued": "Load queued",
+    "importing": "Loading",
+    "completed": "Completed",
+    "completed_with_errors": "Completed with skipped rows",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "statusHelp": {
+    "uploaded": "Check the columns and options, then simulate the import: the simulation saves nothing.",
+    "validation_queued": "The simulation starts in a few seconds. You can leave this screen: it keeps running in the background.",
+    "validating": "Checking every row with the same rules as the real load, without saving anything.",
+    "validated": "Simulation finished. Review the errors and confirm to load.",
+    "import_queued": "The load starts in a few seconds. You can leave this screen: it keeps running in the background.",
+    "importing": "Loading in batches. If it is interrupted, it resumes from the last saved batch.",
+    "completed": "All rows were loaded.",
+    "completed_with_errors": "The valid rows were loaded; the rest are in the error report.",
+    "failed": "The import failed. Fix the problem and simulate again.",
+    "cancelled": "The import was cancelled and nothing was loaded."
+  },
+  "summary": {
+    "rows": "Rows",
+    "errorRows": "Rows with errors",
+    "applied": "Loaded",
+    "skipped": "Skipped",
+    "done_one": "{{count}} row was loaded.",
+    "done_other": "{{count}} rows were loaded."
+  },
+  "progress": {
+    "validating": "Simulation progress",
+    "importing": "Load progress",
+    "rowsSoFar": "{{rows}} rows checked",
+    "rowsOf": "{{rows}} of {{total}} rows ({{percent}}%)",
+    "background": "It runs on the server: keep working and come back later to \"My imports\"."
+  },
+  "setup": {
+    "title": "Columns and options",
+    "preview": "First rows of the file",
+    "notTemplate": "The file does not use the template: choose the column for each field.",
+    "customMapping": "Map columns manually",
+    "customMappingHelp": "The file uses the template; turn this on only to change which column feeds each field.",
+    "mapping": "File column for each field",
+    "savedMappings": "Saved mappings",
+    "chooseMapping": "Use a saved mapping",
+    "deleteMapping": "Delete the mapping {{name}}",
+    "noColumn": "(no column)",
+    "saveAs": "Save this mapping as",
+    "saveAsHelp": "Optional. Reuse it with other files in the same layout.",
+    "decimalSeparator": "Decimal separator in the file",
+    "decimalSeparatorHelp": "Only for numbers written as text (CSV). No thousands separator.",
+    "point": "Point (1234.5)",
+    "comma": "Comma (1234,5)",
+    "missing": "Required columns missing: {{fields}}.",
+    "validate": "Simulate import",
+    "revalidate": "Simulate again",
+    "simulationHelp": "The simulation applies every rule row by row and rolls everything back at the end: no data changes."
+  },
+  "confirm": {
+    "title": "Confirm the load",
+    "clean_one": "The simulation found no errors: {{count}} row will be loaded.",
+    "clean_other": "The simulation found no errors: {{count}} rows will be loaded.",
+    "skipInvalid_one": "Skip {{count}} row with errors",
+    "skipInvalid_other": "Skip the {{count}} rows with errors",
+    "skipInvalidHelp_one": "{{count}} valid row is loaded; the rest stay in the report to fix and upload again.",
+    "skipInvalidHelp_other": "The {{count}} valid rows are loaded; the rest stay in the report to fix and upload again.",
+    "allOrNothing": "This import loads in full or not at all: fix the errors and upload the file again.",
+    "load_one": "Load {{count}} row",
+    "load_other": "Load {{count}} rows",
+    "cancel": "Cancel import"
+  },
+  "errors": {
+    "title_one": "{{count}} error",
+    "title_other": "{{count}} errors",
+    "caption": "Errors by row and column",
+    "downloadXlsx": "Excel report",
+    "downloadCsv": "CSV report",
+    "truncated": "There are more errors than are stored; fix these and simulate again.",
+    "row": "Row",
+    "column": "Column",
+    "value": "Value",
+    "message": "Error",
+    "file": "File",
+    "phaseImport": "During load"
+  },
+  "imports": {
+    "empty": "You have not run any imports yet.",
+    "createdAt": "Date",
+    "definition": "Import",
+    "file": "File",
+    "status": "Status",
+    "applied": "Loaded",
+    "errors": "With errors",
+    "actions": "Actions",
+    "open": "Open"
+  },
+  "exportStatus": {
+    "queued": "Queued",
+    "running": "Generating",
+    "completed": "Ready",
+    "failed": "Failed"
+  },
+  "exports": {
+    "empty": "You have not requested any exports yet. Use \"Export all\" on a list.",
+    "createdAt": "Date",
+    "list": "List",
+    "format": "Format",
+    "status": "Status",
+    "rows": "Rows",
+    "actions": "Actions",
+    "download": "Download"
+  }
+}

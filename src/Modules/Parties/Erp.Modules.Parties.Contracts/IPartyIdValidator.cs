@@ -20,8 +20,21 @@ public sealed record PartyIdType(string Code)
 
     public bool HasCheckDigit { get; init; }
 
+    /// <summary>El número (y el dígito de verificación, si lo tiene) solo lleva dígitos; los separadores se quitan al guardar.</summary>
+    public bool DigitsOnly { get; init; }
+
     /// <summary>Clave del nombre visible, que quien declara el tipo aporta con <c>AddTranslations</c>.</summary>
     public string NameKey => "parties.id_types." + Code;
+}
+
+/// <summary>Errores que puede devolver un validador de identificaciones; sus códigos son contrato público.</summary>
+public static class PartyIdErrors
+{
+    public static readonly Error NumberInvalid = Error.Validation(
+        "parties.identification.number_invalid", "El número de identificación no es válido.");
+
+    public static readonly Error CheckDigitInvalid = Error.Validation(
+        "parties.identification.check_digit_invalid", "El dígito de verificación no es válido.");
 }
 
 /// <summary>Identificación de un tercero.</summary>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -108,6 +109,24 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         // El mismo número con otro tipo es otra identificación.
         await CreateAsync(Organization("900123456", "Comercial Tres", idType: "other"));
+    }
+
+    [Fact]
+    public async Task A_country_identification_is_validated_by_its_package()
+    {
+        // El paquete de Colombia calcula el dígito de verificación cuando no se escribe...
+        var nit = await CreateAsync(Organization("800.197.268", "Con dígito calculado", idType: "co_nit"));
+        (nit.IdNumber, nit.IdCheckDigit).ShouldBe(("800197268", "4"));
+
+        // ...lo rechaza si no coincide y no admite letras donde el número solo lleva dígitos.
+        (await CodeAsync("POST", PartiesEndpoints.Route, HttpStatusCode.BadRequest, Organization("890900608", "X", digit: "0", idType: "co_nit")))
+            .ShouldBe("parties.identification.check_digit_invalid");
+        (await CodeAsync("POST", PartiesEndpoints.Route, HttpStatusCode.BadRequest, Organization("80A197268", "X", idType: "co_nit")))
+            .ShouldBe("parties.identification.number_invalid");
+
+        // Una cédula de ciudadanía es solo de personas naturales.
+        (await CodeAsync("POST", PartiesEndpoints.Route, HttpStatusCode.BadRequest, Organization("1020304050", "X", idType: "co_cc")))
+            .ShouldBe("parties.identification.type_invalid");
     }
 
     [Fact]
@@ -267,6 +286,36 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_largest_credit_limit_travels_as_text_and_comes_back_without_losing_a_decimal()
+    {
+        const string limit = "999999999999999.9999";
+        _usage.Used = 0.0001m;
+        var route = RouteOf((await CreateAsync(Person("1", "Ana", "Pérez"))).Id);
+        await OkAsync<PartyRoleResponse>("PUT", route + "/roles/customer", Customer(decimal.Parse(limit, CultureInfo.InvariantCulture), "COP"));
+
+        var role = (await GetAsync<JsonElement>(route)).GetProperty("roles")[0];
+
+        // Como número JSON, el navegador lo leería 1000000000000000 y lo guardaría así al editar cualquier otro dato del rol.
+        role.GetProperty("creditLimit").ValueKind.ShouldBe(JsonValueKind.String);
+        role.GetProperty("creditLimit").GetString().ShouldBe(limit);
+        role.GetProperty("creditUsed").GetString().ShouldBe("0.0001");
+        role.GetProperty("creditAvailable").GetString().ShouldBe("999999999999999.9998");
+
+        // Quien no decide el crédito puede devolverlo tal como lo leyó y cambiar lo demás.
+        using var client = await MemberAsync(null, null, PartiesPermissions.Read, PartiesPermissions.Manage);
+        using var same = await AccessTestData.SendAsync(client, "PUT", route + "/roles/customer", new
+        {
+            isActive = true,
+            paymentTermDays = 60,
+            creditLimit = role.GetProperty("creditLimit"),
+            creditCurrency = "COP",
+            rowVersion = role.GetProperty("rowVersion"),
+        });
+        same.StatusCode.ShouldBe(HttpStatusCode.OK, await same.Content.ReadAsStringAsync(Ct));
+        (await GetAsync<PartyDetailResponse>(route)).Roles.Single().CreditLimit.ShouldBe(999_999_999_999_999.9999m);
+    }
+
+    [Fact]
     public async Task A_role_in_a_branch_reaches_the_parties_of_its_company_and_the_common_ones()
     {
         var one = await OrganizationTestData.CreateStructureAsync(fixture.AppServices, _admin.TenantId);
@@ -387,7 +436,12 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         var (spanish, english) = (await InAsync("es-CO"), await InAsync("en-US"));
         (spanish.PerCompany, spanish.Currencies.Single(), spanish.PriceLists.Single().Name).ShouldBe((false, "COP", "Mayorista"));
-        spanish.IdTypes.Select(t => t.Code).ShouldBe(["tax_id", "national_id", "passport", "other"]);
+        spanish.IdTypes.Where(t => t.Country is null).Select(t => t.Code).ShouldBe(["tax_id", "national_id", "passport", "other"]);
+        // Los del paquete de Colombia, que el host descubre por convención.
+        spanish.IdTypes.Single(t => t.Code == "co_cc").ShouldSatisfyAllConditions(
+            t => t.Name.ShouldBe("Cédula de ciudadanía"), t => t.Country.ShouldBe("CO"), t => t.Kinds.ShouldBe(["person"]), t => t.DigitsOnly.ShouldBeTrue());
+        spanish.IdTypes.Where(t => t.DigitsOnly).Select(t => t.Code).ShouldBe(["co_cc", "co_nit", "co_ti", "co_rc"], ignoreOrder: true);
+        english.IdTypes.Single(t => t.Code == "co_cc").Name.ShouldBe("Citizenship card");
         spanish.TaxAttributes.Single(a => a.Key == Regime).Options.Count.ShouldBe(2);
         spanish.IdTypes.Single(t => t.Code == "passport").Name.ShouldBe("Pasaporte");
         english.IdTypes.Single(t => t.Code == "passport").Name.ShouldBe("Passport");

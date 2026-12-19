@@ -4,6 +4,7 @@ import type { Parameter, PlanCatalog, TenantDetail, Usage } from './api';
 import { endOfDay, startOfDay } from './dates';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { mockApi, problem, renderApp, type Handler } from '@/test/app';
+import i18n from '@/shared/i18n';
 
 const me: CurrentIdentity = {
   userId: 'sub-1',
@@ -312,5 +313,35 @@ describe('vigencias', () => {
     expect(startOfDay('2026-03-10')).toBe(new Date(2026, 2, 10).toISOString());
     expect(endOfDay('2026-03-31')).toBe(new Date(2026, 3, 1).toISOString());
     expect([startOfDay(''), endOfDay('')]).toEqual([null, null]);
+  });
+});
+
+describe('Textos de los parámetros', () => {
+  // Las claves y opciones que definen SalesParameters e InventoryParameters: sin texto, la pantalla muestra la clave cruda.
+  // Los booleanos no llevan opciones: se leen Sí y No.
+  const keys: Record<string, string[]> = {
+    'inventory.costing.scope': ['company', 'warehouse'],
+    'inventory.adjustments.approval_required': [],
+    'inventory.movements.max_backdate_days': [],
+    'inventory.opening_balances.lock_after_first_document': [],
+    'sales.credit.on_exceeded': ['block', 'approval'],
+    'sales.bimonetary.rate_fixing': ['issue', 'draft'],
+    'sales.bimonetary.reference_currency': [],
+    'sales.kits.price_allocation': ['list_price', 'quantity'],
+    'sales.orders.reservation_days': [],
+    'sales.quotes.validity_days': [],
+  };
+
+  it.each(['es-CO', 'en-US'])('los de ventas e inventario tienen nombre, ayuda y opciones en %s', (lng) => {
+    for (const [key, options] of Object.entries(keys)) {
+      const name = `platform:parameters.${key}`;
+      expect(i18n.exists(name, { lng }), name).toBe(true);
+      expect(i18n.exists(`${name}_help`, { lng }), `${name}_help`).toBe(true);
+      for (const option of options) {
+        expect(i18n.exists(`${name}_options.${option}`, { lng }), `${name}_options.${option}`).toBe(true);
+      }
+    }
+    // La moneda de referencia vacía se anuncia como «Por defecto: vacío.», no «Por defecto: .».
+    expect(i18n.exists('platform:parametersPage.empty', { lng })).toBe(true);
   });
 });

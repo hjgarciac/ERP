@@ -184,6 +184,28 @@
     "exportFileName": "unidades-de-valor"
   },
   "definitions": {
+    "inventory": {
+      "negative_stock": {
+        "name": "Stock negativo permitido",
+        "attributes": {
+          "company": {
+            "tax_id": "Identificación fiscal de la empresa"
+          },
+          "branch": {
+            "code": "Código de la sucursal"
+          },
+          "warehouse": {
+            "code": "Código del almacén"
+          },
+          "product": {
+            "sku": "SKU del producto"
+          }
+        },
+        "outcome": {
+          "allowed": "Se puede despachar sin existencias"
+        }
+      }
+    },
     "rules": {
       "sample": {
         "name": "Ejemplo: porcentajes",
@@ -213,6 +235,25 @@
         },
         "outcome": {
           "series": "Código de la serie"
+        }
+      }
+    },
+    "documents": {
+      "taxes": {
+        "name": "Impuestos de documentos",
+        "attributes": {
+          "document": { "type": "Tipo de documento", "currency": "Moneda del documento" },
+          "party": { "tax_regime": "Régimen tributario del tercero", "country": "País del tercero" },
+          "company": { "tax_regime": "Régimen tributario de la empresa" },
+          "line": { "tax_category": "Categoría tributaria de la línea", "has_product": "La línea es de un producto" }
+        },
+        "outcome": {
+          "tax": {
+            "code": "Código del impuesto",
+            "rate": "Tarifa (%)",
+            "withholding": "Es retención",
+            "amount_per_unit": "Valor fijo por unidad"
+          }
         }
       }
     }

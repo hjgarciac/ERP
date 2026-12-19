@@ -2,6 +2,8 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
+using Erp.Documents;
+using Erp.Documents.Taxes;
 using Erp.Modules.Rules.Application;
 using Erp.Modules.Rules.Contracts;
 using Erp.Modules.Rules.Endpoints;
@@ -28,6 +30,9 @@ public sealed class RulesModule : IModule
         services.AddSingleton<RuleDefinitionCatalog>();
         services.AddSingleton<IRuleSetCache, RuleSetCache>();
         services.AddScoped<IRuleEvaluator, RuleEvaluator>();
+        // Las reglas de impuestos de los documentos se definen y se evalúan aquí.
+        services.AddErpDocuments();
+        services.AddScoped<IDocumentRuleEvaluator, DocumentRuleEvaluator>();
         services.AddScoped<RuleSetPublisher>();
         services.AddScoped<RuleSetEditor>();
         services.AddScoped<ValueUnitAdministration>();

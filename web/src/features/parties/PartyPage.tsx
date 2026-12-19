@@ -9,7 +9,7 @@ import { PartyForm } from './PartyForm';
 import { PartyRoles } from './PartyRoles';
 import { PartyTaxAttributes } from './PartyTaxAttributes';
 import { partyTabs, toPartyTab } from './tabs';
-import { Row } from './Row';
+import { Row } from '@/shared/ui/row';
 import { usePermissions } from '@/shared/auth/me';
 import { useOrgContext } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';

@@ -2,6 +2,7 @@ using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
+using Erp.Documents.Issuing;
 using Erp.Modules.Organization.Application;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Organization.Endpoints;
@@ -33,6 +34,9 @@ public sealed class OrganizationModule : IModule
         services.AddSingleton<DocumentTypeCatalog>();
         services.AddScoped<NumberingSelector>();
         services.AddScoped<INumberingService, NumberingService>();
+        services.AddScoped<IOrganizationDirectory, OrganizationDirectory>();
+        services.AddScoped<IDocumentNumbering, DocumentNumbering>();
+        services.AddScoped<IBranchCalendar, BranchCalendar>();
         services.AddRuleDefinitions(Name, NumberingRules.Definition);
         AddOrganizationPermissions(services);
 

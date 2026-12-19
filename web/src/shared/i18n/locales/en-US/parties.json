@@ -35,6 +35,7 @@
     "description": "The identification must be unique.",
     "companyHelp": "Each company keeps its own parties. It cannot be changed later.",
     "tradeNameHelp": "Optional. You can also search by it.",
+    "digitsOnlyHelp": "Digits only, without dots or dashes.",
     "activeHelp": "An inactive party cannot be used in new documents."
   },
   "tabs": {

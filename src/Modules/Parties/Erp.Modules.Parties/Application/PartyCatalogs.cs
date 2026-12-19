@@ -54,6 +54,17 @@ internal sealed class PartyIdCatalog
             return result;
         }
 
+        // Lo que el tipo declara se cumple aunque su validador lo olvide: el formulario confía en ello.
+        if (entry.Type.DigitsOnly && !result.Value.Number.All(char.IsAsciiDigit))
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.IdNumberInvalid);
+        }
+
+        if (entry.Type.DigitsOnly && result.Value.CheckDigit is { } computed && !computed.All(char.IsAsciiDigit))
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.CheckDigitInvalid);
+        }
+
         return !PartyText.Fits(result.Value.Number, Party.IdNumberMaxLength) ? Result.Failure<PartyIdentification>(PartyErrors.IdNumberInvalid)
             : !PartyText.Fits(result.Value.CheckDigit, Party.CheckDigitMaxLength) ? Result.Failure<PartyIdentification>(PartyErrors.CheckDigitInvalid)
             : result;

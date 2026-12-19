@@ -35,6 +35,7 @@
     "description": "La identificación no se puede repetir.",
     "companyHelp": "Cada empresa lleva sus propios terceros. No se puede cambiar después.",
     "tradeNameHelp": "Opcional. También sirve para buscarlo.",
+    "digitsOnlyHelp": "Solo números, sin puntos ni guiones.",
     "activeHelp": "Uno inactivo no se puede usar en documentos nuevos."
   },
   "tabs": {

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { permissions, type Party, type PartyDetail, type PartyOptions, type PartyRole, type TaxAttribute } from './api';
-import { validityOn } from './validity';
+import { validityOn } from '@/shared/lib/validity';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { mockApi, problem, renderApp, type Handler } from '@/test/app';
 
@@ -22,8 +22,9 @@ const me: CurrentIdentity = {
 const options: PartyOptions = {
   perCompany: false,
   idTypes: [
-    { code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true },
-    { code: 'passport', name: 'Pasaporte', country: null, kinds: ['person'], hasCheckDigit: false },
+    { code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false },
+    { code: 'passport', name: 'Pasaporte', country: null, kinds: ['person'], hasCheckDigit: false, digitsOnly: false },
+    { code: 'co_cc', name: 'Cédula de ciudadanía', country: 'CO', kinds: ['person'], hasCheckDigit: false, digitsOnly: true },
   ],
   roles: ['customer', 'supplier', 'salesperson'],
   currencies: ['COP'],
@@ -157,6 +158,40 @@ describe('lista de terceros', () => {
     expect(sent[1]).toMatchObject({ kind: 'person', idType: 'passport', idNumber: 'AB12', idCheckDigit: null, legalName: null, companyId: null });
   });
 
+  it('en un tipo de solo números, el número de identificación descarta lo demás', async () => {
+    const sent: Record<string, unknown>[] = [];
+    mockApi(
+      me,
+      routes({
+        'POST /parties': ({ body }) => {
+          sent.push(body as Record<string, unknown>);
+          return [201, party];
+        },
+      }),
+    );
+    renderApp('/parties');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo tercero' }, slow));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.selectOptions(await dialog.findByLabelText('Tipo de persona'), 'Persona natural');
+    // Lo escrito con otro tipo pierde las letras al pasar a uno de solo números.
+    await user.selectOptions(dialog.getByLabelText('Tipo de identificación'), 'Pasaporte');
+    await user.type(dialog.getByLabelText('Número de identificación'), 'AB12');
+    await user.selectOptions(dialog.getByLabelText('Tipo de identificación'), 'Cédula de ciudadanía (CO)');
+    const number = dialog.getByLabelText('Número de identificación');
+    expect(number).toHaveDisplayValue('12');
+    expect(number).toHaveAttribute('inputmode', 'numeric');
+    expect(dialog.getByText('Solo números, sin puntos ni guiones.')).toBeVisible();
+
+    await user.type(number, '.3x4-5');
+    expect(number).toHaveDisplayValue('12345');
+    await user.type(dialog.getByLabelText('Primer nombre'), 'Ana');
+    await user.type(dialog.getByLabelText('Primer apellido'), 'Pérez');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ idType: 'co_cc', idNumber: '12345' }));
+  });
+
   it('pide la empresa si cada una lleva sus terceros', async () => {
     const sent: unknown[] = [];
     const company = (id: string, legalName: string) => ({ id, legalName, baseCurrency: 'COP', isActive: true });
@@ -226,6 +261,32 @@ describe('ficha de un tercero', () => {
     });
     // Tras guardar se lee de nuevo la ficha.
     await waitFor(() => expect(calls.filter((c) => c === 'GET /parties/p-1')).toHaveLength(2));
+  });
+
+  it('al cambiar otro dato del rol, devuelve el límite de crédito con todas sus cifras', async () => {
+    const sent: unknown[] = [];
+    const creditLimit = '999999999999999.9999';
+    mockApi(
+      { ...me, permissions: [permissions.read, permissions.manage] },
+      routes({
+        'GET /parties': () => page(),
+        'GET /parties/p-1': () => [200, { ...detail, roles: [{ ...customer, creditLimit }] }],
+        'PUT /parties/p-1/roles/customer': ({ body }) => {
+          sent.push(body);
+          return [200, customer];
+        },
+      }),
+    );
+    renderApp('/parties/p-1?tab=roles');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar el rol Cliente' }, slow));
+    const dialog = within(screen.getByRole('dialog'));
+    const days = dialog.getByLabelText('Plazo de pago (días)');
+    await user.clear(days);
+    await user.type(days, '60');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ paymentTermDays: '60', creditLimit, creditCurrency: 'COP' }));
   });
 
   it('sin el permiso de crédito, el límite se ve pero no se cambia', async () => {

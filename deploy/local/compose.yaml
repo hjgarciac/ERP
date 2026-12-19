@@ -141,9 +141,60 @@ services:
       retries: 30
       start_period: 30s
 
+  # Almacenamiento de objetos compatible con S3 (PDF de documentos). Consola en http://localhost:9001.
+  # MinIO dejó de publicar imágenes (desde 2025 solo código fuente): se usa la compilación de Chainguard, fijada por digest.
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Falta MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Falta MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-9002}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # Crea el bucket de documentos una vez que MinIO responde; termina y queda detenido.
+  minio-init:
+    image: cgr.dev/chainguard/minio@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      DOCUMENTS_BUCKET: ${DOCUMENTS_BUCKET:-erp-documents}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+        mc mb --ignore-existing "local/$$DOCUMENTS_BUCKET"
+    restart: "no"
+
+  # HTML → PDF (Chromium) para los documentos; lo llama el worker (ADR-0023).
+  gotenberg:
+    image: gotenberg/gotenberg:8.25.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GOTENBERG_PORT:-3100}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
 volumes:
   postgres-data:
   redis-data:
   rabbitmq-data:
   keycloak-data:
   observability-data:
+  minio-data:

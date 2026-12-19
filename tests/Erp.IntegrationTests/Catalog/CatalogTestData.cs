@@ -1,5 +1,7 @@
 using Erp.IntegrationTests.Support;
+using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain.Products;
+using Erp.Modules.Catalog.Domain.Units;
 using Erp.Modules.Catalog.Infrastructure;
 using Erp.SharedKernel.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +12,7 @@ internal static class CatalogTestData
 {
     /// <summary>Producto nuevo sin tenant: el DbContext le asigna el del contexto al agregarlo.</summary>
     public static Product NewProduct(string? sku = null, string name = "Producto de prueba") =>
-        Product.Create(sku ?? $"SKU-{Guid.NewGuid():N}"[..20], name).Value;
+        Product.Create(ProductType.Stockable, StandardUnits.All[0], new ProductData(sku ?? $"SKU-{Guid.NewGuid():N}"[..20], name)).Value;
 
     /// <summary>Producto que ya trae un tenant (simula un objeto de otro tenant que llega al contexto equivocado).</summary>
     public static Product NewProductOfTenant(Guid tenantId)

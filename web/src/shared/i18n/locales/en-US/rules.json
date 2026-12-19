@@ -184,6 +184,28 @@
     "exportFileName": "value-units"
   },
   "definitions": {
+    "inventory": {
+      "negative_stock": {
+        "name": "Negative stock allowed",
+        "attributes": {
+          "company": {
+            "tax_id": "Company tax ID"
+          },
+          "branch": {
+            "code": "Branch code"
+          },
+          "warehouse": {
+            "code": "Warehouse code"
+          },
+          "product": {
+            "sku": "Product SKU"
+          }
+        },
+        "outcome": {
+          "allowed": "Can be issued without stock"
+        }
+      }
+    },
     "rules": {
       "sample": {
         "name": "Sample: percentages",
@@ -213,6 +235,25 @@
         },
         "outcome": {
           "series": "Series code"
+        }
+      }
+    },
+    "documents": {
+      "taxes": {
+        "name": "Document taxes",
+        "attributes": {
+          "document": { "type": "Document type", "currency": "Document currency" },
+          "party": { "tax_regime": "Party's tax regime", "country": "Party's country" },
+          "company": { "tax_regime": "Company's tax regime" },
+          "line": { "tax_category": "Line's tax category", "has_product": "The line is for a product" }
+        },
+        "outcome": {
+          "tax": {
+            "code": "Tax code",
+            "rate": "Rate (%)",
+            "withholding": "Is withholding",
+            "amount_per_unit": "Fixed amount per unit"
+          }
         }
       }
     }

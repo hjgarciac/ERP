@@ -6,7 +6,7 @@
 export interface ShortcutDefinition {
   id: string;
   keys: string;
-  group: 'general' | 'navigation' | 'table';
+  group: 'general' | 'navigation' | 'table' | 'invoice';
   /** Clave en common.json. */
   descriptionKey: string;
   /** Se permite aunque el foco esté en un campo de texto. */
@@ -23,11 +23,17 @@ export const shortcutCatalog = [
   { id: 'table.search', keys: '/', group: 'table', descriptionKey: 'shortcuts.items.tableSearch' },
   { id: 'table.next', keys: ']', group: 'table', descriptionKey: 'shortcuts.items.tableNext' },
   { id: 'table.previous', keys: '[', group: 'table', descriptionKey: 'shortcuts.items.tablePrevious' },
+  { id: 'invoice.search', keys: 'f2', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceSearch', allowInInputs: true },
+  { id: 'invoice.issue', keys: 'mod+enter', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceIssue', allowInInputs: true },
+  // Los dos siguientes los atiende el campo de cantidad de cada línea; aquí solo se documentan.
+  { id: 'invoice.more', keys: '+', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceMore' },
+  { id: 'invoice.less', keys: '-', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceLess' },
+  { id: 'invoice.remove', keys: 'delete', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceRemove' },
 ] as const satisfies readonly ShortcutDefinition[];
 
 export type ShortcutId = (typeof shortcutCatalog)[number]['id'];
 
-export const shortcutGroups = ['general', 'navigation', 'table'] as const;
+export const shortcutGroups = ['general', 'navigation', 'table', 'invoice'] as const;
 
 export function getShortcut(id: ShortcutId): ShortcutDefinition {
   const found = shortcutCatalog.find((s) => s.id === id);

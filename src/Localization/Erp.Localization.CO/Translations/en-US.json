@@ -1,0 +1,9 @@
+{
+  "parties.id_types.co_cc": "Citizenship card",
+  "parties.id_types.co_nit": "NIT (tax ID)",
+  "parties.id_types.co_ce": "Foreigner ID card",
+  "parties.id_types.co_ti": "Identity card (minors)",
+  "parties.id_types.co_rc": "Civil registry",
+  "parties.id_types.co_pep": "Special stay permit",
+  "parties.id_types.co_ppt": "Temporary protection permit"
+}

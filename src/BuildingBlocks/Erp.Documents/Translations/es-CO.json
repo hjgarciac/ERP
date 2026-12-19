@@ -1,0 +1,22 @@
+{
+  "documents.rounding_adjustment": "Ajuste por redondeo",
+  "documents.pdf.decimal_separator": ",",
+  "documents.pdf.group_separator": ".",
+  "documents.pdf.party": "Tercero",
+  "documents.pdf.date": "Fecha",
+  "documents.pdf.currency": "Moneda",
+  "documents.pdf.exchange_rate": "Tasa de cambio",
+  "documents.pdf.reference_rate": "Tasa de referencia",
+  "documents.pdf.description": "Descripción",
+  "documents.pdf.quantity": "Cantidad",
+  "documents.pdf.unit": "Unidad",
+  "documents.pdf.unit_price": "Precio unitario",
+  "documents.pdf.discount": "Descuento",
+  "documents.pdf.tax": "Impuestos",
+  "documents.pdf.total": "Total",
+  "documents.pdf.subtotal": "Subtotal",
+  "documents.pdf.discount_total": "Descuentos",
+  "documents.pdf.net_total": "Base gravable",
+  "documents.pdf.payable_total": "Total a pagar",
+  "documents.pdf.reference_total": "Total en moneda de referencia"
+}
