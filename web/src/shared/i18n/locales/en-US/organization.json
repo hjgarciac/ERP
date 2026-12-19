@@ -126,6 +126,14 @@
     "organization": {
       "sample_invoice": "Sample: invoice",
       "sample_receipt": "Sample: receipt"
+    },
+    "sales": {
+      "quote": "Quote",
+      "order": "Order",
+      "invoice": "Invoice",
+      "credit_note": "Credit note",
+      "debit_note": "Debit note",
+      "return": "Return"
     }
   }
 }

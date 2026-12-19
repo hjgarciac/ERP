@@ -152,6 +152,24 @@ const invoicesRoute = createRoute({
   beforeLoad: requireAccess({ permission: salesPermissions.invoiceRead }),
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'InvoicesPage'),
 });
+const creditNotesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/credit-notes',
+  beforeLoad: requireAccess({ permission: salesPermissions.creditNoteRead }),
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'CreditNotesPage'),
+});
+const debitNotesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/debit-notes',
+  beforeLoad: requireAccess({ permission: salesPermissions.debitNoteRead }),
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'DebitNotesPage'),
+});
+const salesReturnsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/returns',
+  beforeLoad: requireAccess({ permission: salesPermissions.returnRead }),
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'ReturnsPage'),
+});
 const ordersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/orders',
@@ -394,7 +412,11 @@ export const routeTree = rootRoute.addChildren([
     editQuoteRoute,
     editOrderRoute,
     editInvoiceRoute,
+    creditNotesRoute,
+    debitNotesRoute,
+    salesReturnsRoute,
     salesApprovalsRoute,
+
     partiesRoute,
     partyRoute,
     usersRoute,

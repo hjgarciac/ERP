@@ -543,6 +543,7 @@
     "posting_before_document_date": "La fecha contable no puede ser anterior a la fecha del documento.",
     "ext_invalid": "Los campos adicionales deben ser un objeto JSON.",
     "rate_already_fixed": "La tasa del documento ya está fijada.",
+    "tax_rules_mismatch": "Los documentos de origen se calcularon con versiones distintas de las reglas de impuestos: corríjalos por separado.",
     "rate_invalid": "La tasa de cambio debe ser mayor que cero.",
     "reason_required": "Indique el motivo del cambio de estado.",
     "amount_out_of_range": "Un valor del documento supera el máximo admitido.",
@@ -598,6 +599,26 @@
     "nothing_pending": "No queda nada pendiente en el documento de origen.",
     "order": { "invoiced": "El pedido ya tiene facturas emitidas: no se puede anular." },
     "payment_terms_invalid": "Revisa la forma de pago: crédito necesita días y cuotas necesita número e intervalo.",
+    "correction": {
+      "invoice_invalid": "Solo se corrige una factura emitida y no anulada.",
+      "reason_required": "Indica el motivo (máximo 500 caracteres)."
+    },
+    "credit_note": {
+      "disposition_invalid": "Línea {{line}}: indica qué pasa con la mercancía (reingreso, cuarentena, merma o sin mercancía). Un servicio no lleva mercancía.",
+      "exceeds_invoiced": "Línea {{line}}: lo devuelto supera lo facturado. Aún se pueden devolver {{pending}} y pides {{requested}}.",
+      "has_returns": "La nota crédito ya tiene mercancía recibida en {{count}} devolución(es): no se puede anular."
+    },
+    "debit_note": { "line_invalid": "Cargo {{line}}: necesita descripción, cantidad y precio mayores que cero; un ajuste no puede superar lo facturado." },
+    "invoice": {
+      "credit_note_required": "El documento ya se transmitió (estado {{fiscalStatus}}): no se anula, corrígelo con una nota crédito.",
+      "has_corrections": "La factura tiene {{count}} nota(s) emitidas que la corrigen: anúlalas primero.",
+      "has_payments": "El documento tiene {{applied}} {{currency}} en pagos aplicados: desaplícalos primero (quedan como saldo a favor del cliente) y luego anúlalo."
+    },
+    "return": {
+      "not_voidable": "Una devolución recibida no se anula: la mercancía ya entró al almacén. Corrígela con un ajuste de inventario.",
+      "quarantine_warehouse_required": "Línea {{line}}: indica el almacén de cuarentena o configúralo en la sucursal.",
+      "warehouse_invalid": "Línea {{line}}: el almacén de reingreso no es válido."
+    },
     "quote": { "expired": "La cotización venció el {{validUntil}}." },
     "reference_currency_invalid": "La moneda de referencia no está habilitada.",
     "salesperson_invalid": "El vendedor no es un tercero activo con ese rol.",

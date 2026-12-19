@@ -68,6 +68,12 @@ public interface IInventoryApi
 
     /// <summary>De qué lotes salió o qué lotes apartó un documento, por línea: para mostrarlo en su detalle.</summary>
     Task<IReadOnlyList<SourceLot>> FindLotsAsync(StockSource source, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lo que salió con un documento (sus salidas, no sus entradas), por línea, lugar, lote y serie, con el costo unitario con que
+    /// salió: lo que necesita una devolución o una anulación para reingresarlo al costo de salida original y no al actual.
+    /// </summary>
+    Task<IReadOnlyList<IssuedStock>> FindIssuedAsync(StockSource source, CancellationToken cancellationToken);
 }
 
 /// <summary>Cantidad de un lote movida o reservada por una línea de un documento.</summary>
@@ -75,6 +81,16 @@ public interface IInventoryApi
 /// <param name="Quantity">En la unidad base, sin signo.</param>
 /// <param name="Reserved"><c>true</c> si viene de una reserva y no de un movimiento.</param>
 public sealed record SourceLot(Guid? SourceLineId, Guid ProductId, string LotNumber, DateOnly? ExpiresOn, decimal Quantity, bool Reserved);
+
+/// <summary>Lo que salió de un lugar con una línea de un documento.</summary>
+/// <param name="SourceLineId">Línea del documento que lo sacó.</param>
+/// <param name="ProductId">El de la línea, o el componente si la línea es un kit.</param>
+/// <param name="LotNumber"><c>null</c> si el producto no lleva lotes.</param>
+/// <param name="Serial"><c>null</c> si el producto no lleva series; si las lleva, una fila por serie.</param>
+/// <param name="Quantity">En la unidad base, sin signo.</param>
+/// <param name="UnitCost">Por unidad base, en la moneda de la empresa, con que salió (8 decimales).</param>
+public sealed record IssuedStock(
+    Guid? SourceLineId, Guid ProductId, StockPlace Place, string? LotNumber, DateOnly? ExpiresOn, string? Serial, decimal Quantity, decimal UnitCost);
 
 /// <param name="LotNumber"><c>null</c> si el producto no lleva lotes.</param>
 /// <param name="Remaining">Lo que falta por despachar, en la unidad base; 0 si ya no está activa.</param>

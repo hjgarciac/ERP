@@ -239,6 +239,14 @@
       "quotes": {
         "validity_days": "Quote validity (days)",
         "validity_days_help": "Default validity of a new quote, counted from its date."
+      },
+      "returns": {
+        "quarantine_warehouse": "Quarantine warehouse",
+        "quarantine_warehouse_help": "Id of the warehouse that receives quarantined returns when the credit note does not name one. Empty: each line must name it."
+      },
+      "void": {
+        "allowed_fiscal_states": "Fiscal statuses that allow voiding",
+        "allowed_fiscal_states_help": "Comma-separated fiscal statuses in which an issued invoice can still be voided with a reason; otherwise it is corrected with a credit note. The country package may replace this rule."
       }
     },
     "inventory": {

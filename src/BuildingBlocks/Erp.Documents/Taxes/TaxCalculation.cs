@@ -17,7 +17,11 @@ public sealed record TaxLine(int Index, DocumentLine Line, decimal Amount, bool 
 /// <summary>Lo que se pide calcular.</summary>
 /// <param name="PinnedRuleSetId">Versión de reglas que se debe usar; <c>null</c> = la vigente en <paramref name="Date"/>.</param>
 public sealed record TaxRequest(
-    Document Document, DocumentTypeDefinition Type, DateOnly Date, Guid? PinnedRuleSetId, IReadOnlyList<TaxLine> Lines);
+    Document Document, DocumentTypeDefinition Type, DateOnly Date, Guid? PinnedRuleSetId, IReadOnlyList<TaxLine> Lines)
+{
+    /// <summary>La versión fijada es «ninguna»: no se evalúan reglas aunque haya vigentes.</summary>
+    public bool WithoutRules { get; init; }
+}
 
 /// <summary>Impuestos de una línea, exactos (el redondeo es otro paso).</summary>
 /// <param name="Net">Base sin impuestos: el valor, o lo que queda al sacar los incluidos.</param>
@@ -138,6 +142,11 @@ internal sealed class RuleBasedTaxCalculator(
     public async Task<Result<TaxCalculation>> CalculateAsync(TaxRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.WithoutRules)
+        {
+            return Result.Success(new TaxCalculation(null, null, [.. request.Lines.Select(l => new LineTaxes(l.Index, l.Amount, []))]));
+        }
+
         var attributes = new Dictionary<string, RuleValue>(StringComparer.Ordinal)
         {
             [TaxRules.DocumentType] = RuleValue.From(request.Type.Code),

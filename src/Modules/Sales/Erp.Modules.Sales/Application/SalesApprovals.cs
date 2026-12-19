@@ -17,6 +17,9 @@ internal static class SalesAccess
     {
         SalesDocumentTypes.Quote => SalesPermissions.QuoteRead,
         SalesDocumentTypes.Order => SalesPermissions.OrderRead,
+        SalesDocumentTypes.CreditNote => SalesPermissions.CreditNoteRead,
+        SalesDocumentTypes.DebitNote => SalesPermissions.DebitNoteRead,
+        SalesDocumentTypes.Return => SalesPermissions.ReturnRead,
         _ => SalesPermissions.InvoiceRead,
     };
 
@@ -24,7 +27,17 @@ internal static class SalesAccess
     {
         SalesDocumentTypes.Quote => SalesPermissions.QuoteCreate,
         SalesDocumentTypes.Order => SalesPermissions.OrderCreate,
+        SalesDocumentTypes.CreditNote => SalesPermissions.CreditNoteCreate,
+        SalesDocumentTypes.DebitNote => SalesPermissions.DebitNoteCreate,
+        SalesDocumentTypes.Return => SalesPermissions.ReturnCreate,
         _ => SalesPermissions.InvoiceCreate,
+    };
+
+    public static string VoidPermission(string type) => type switch
+    {
+        SalesDocumentTypes.CreditNote => SalesPermissions.CreditNoteVoid,
+        SalesDocumentTypes.DebitNote => SalesPermissions.DebitNoteVoid,
+        _ => SalesPermissions.InvoiceVoid,
     };
 
     public static string ApprovePermission(ApprovalKind kind) =>

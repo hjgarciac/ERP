@@ -59,6 +59,10 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("sales.section", null, "Ventas"),
             ("sales.quick_invoice", "sales.section", "Factura rápida"),
             ("sales.invoices", "sales.section", "Facturas"),
+            ("sales.credit_notes", "sales.section", "Notas crédito"),
+            ("sales.debit_notes", "sales.section", "Notas débito"),
+            ("sales.returns", "sales.section", "Devoluciones de clientes"),
+
             ("sales.orders", "sales.section", "Pedidos"),
             ("sales.quotes", "sales.section", "Cotizaciones"),
             ("sales.approvals", "sales.section", "Aprobaciones de venta"),

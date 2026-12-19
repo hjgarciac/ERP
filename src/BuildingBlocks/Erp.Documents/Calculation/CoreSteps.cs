@@ -58,7 +58,10 @@ internal sealed class TaxStep(ITaxCalculator calculator) : IDocumentCalculationS
             calculation.Type,
             calculation.Options.Date,
             calculation.Options.PinnedTaxRuleSetId,
-            [.. calculation.Lines.Select(l => new TaxLine(l.Index, l.Line, l.AfterDiscount, l.Line.PriceIncludesTax))]);
+            [.. calculation.Lines.Select(l => new TaxLine(l.Index, l.Line, l.AfterDiscount, l.Line.PriceIncludesTax))])
+        {
+            WithoutRules = calculation.Options.WithoutTaxRules,
+        };
         var taxes = await calculator.CalculateAsync(request, cancellationToken);
         if (taxes.IsFailure)
         {

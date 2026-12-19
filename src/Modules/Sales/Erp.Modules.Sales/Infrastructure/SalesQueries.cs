@@ -57,7 +57,12 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
             pending,
             document.IsEditable || document.DocumentType == Contracts.SalesDocumentTypes.Quote
                 ? null
-                : await inventory.FindLotsAsync(new StockSource(document.DocumentType, document.Id), cancellationToken));
+                : await inventory.FindLotsAsync(new StockSource(document.DocumentType, document.Id), cancellationToken),
+            parts.Correction is { } correction
+                ? await db.ExecuteInTenantTransactionAsync(
+                    ct => db.Documents.IgnoreAutoIncludes().Where(d => d.Id == correction.InvoiceId).Select(d => d.NumberText).FirstOrDefaultAsync(ct),
+                    cancellationToken)
+                : null);
     }
 
     /// <summary>Lo que falta facturar de cada línea del pedido, en unidad base.</summary>

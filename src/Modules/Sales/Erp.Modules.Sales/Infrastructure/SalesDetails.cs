@@ -33,6 +33,8 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
                     await db.Terms.Where(t => t.Id == documentId).LoadAsync(ct);
                     await db.LineDetails.Where(d => d.DocumentId == documentId).LoadAsync(ct);
                     await db.LineComponents.Where(c => c.DocumentId == documentId).LoadAsync(ct);
+                    await db.Corrections.Where(c => c.Id == documentId).LoadAsync(ct);
+                    await db.ReturnLines.Where(r => r.DocumentId == documentId).LoadAsync(ct);
                     return 0;
                 },
                 cancellationToken);
@@ -46,7 +48,11 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
         db.Terms.Local.FirstOrDefault(t => t.Id == documentId && db.Entry(t).State != EntityState.Deleted),
         db.LineDetails.Local.Where(d => d.DocumentId == documentId && db.Entry(d).State != EntityState.Deleted).ToDictionary(d => d.Id),
         db.LineComponents.Local.Where(c => c.DocumentId == documentId && db.Entry(c).State != EntityState.Deleted)
-            .OrderBy(c => c.Position).ToLookup(c => c.LineId));
+            .OrderBy(c => c.Position).ToLookup(c => c.LineId))
+    {
+        Correction = db.Corrections.Local.FirstOrDefault(c => c.Id == documentId && db.Entry(c).State != EntityState.Deleted),
+        Returns = db.ReturnLines.Local.Where(r => r.DocumentId == documentId && db.Entry(r).State != EntityState.Deleted).ToDictionary(r => r.Id),
+    };
 
     /// <summary>Quita lo de ventas de una línea (antes de reemplazarla o al borrarla).</summary>
     public void RemoveLine(Guid documentId, Guid lineId)
@@ -58,6 +64,10 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
         }
 
         db.RemoveRange(parts.Components[lineId]);
+        if (parts.Returns.TryGetValue(lineId, out var returned))
+        {
+            db.Remove(returned);
+        }
     }
 
     public void Add(object entity) => db.Add(entity);
@@ -79,6 +89,62 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
     public Task<List<Installment>> InstallmentsAsync(Guid documentId, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
             ct => db.Installments.Where(i => i.DocumentId == documentId).OrderBy(i => i.Number).ToListAsync(ct), cancellationToken);
+
+    public async Task<List<DocumentLink>> LinksWithPendingAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        var pending = db.ChangeTracker.Entries<DocumentLink>()
+            .Where(e => e.State == EntityState.Added && e.Entity.DocumentId == documentId).Select(e => e.Entity).ToList();
+        var stored = await LinksAsync(documentId, cancellationToken);
+        return [.. stored.Concat(pending).DistinctBy(l => l.Id)];
+    }
+
+    public Task<List<DocumentLine>> LinesAsync(IReadOnlyCollection<Guid> lineIds, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.Set<DocumentLine>().AsNoTracking().Include(l => l.Taxes).Where(l => lineIds.Contains(l.Id)).ToListAsync(ct),
+            cancellationToken);
+
+    public Task<List<(Guid InvoiceLineId, decimal QuantityBase, DocumentLine Line)>> CreditedAsync(
+        IReadOnlyCollection<Guid> invoiceLineIds, Guid excludeNoteId, DateTimeOffset? issuedBefore, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            async ct =>
+            {
+                var links = await db.Links.AsNoTracking()
+                    .Where(l => invoiceLineIds.Contains(l.SourceLineId) && l.Kind == DocumentLinkKinds.Return && l.DocumentId != excludeNoteId)
+                    .Join(
+                        db.Documents.Where(d => d.DocumentType == Contracts.SalesDocumentTypes.CreditNote && d.IssuedAt != null &&
+                                                d.VoidedAt == null && (issuedBefore == null || d.IssuedAt < issuedBefore)),
+                        l => l.DocumentId,
+                        d => d.Id,
+                        (l, d) => l)
+                    .ToListAsync(ct);
+                var lineIds = links.Select(l => l.LineId).ToList();
+                var lines = (await db.Set<DocumentLine>().AsNoTracking().Include(l => l.Taxes).Where(l => lineIds.Contains(l.Id)).ToListAsync(ct))
+                    .ToDictionary(l => l.Id);
+                return links.Select(l => (l.SourceLineId, l.QuantityBase, lines[l.LineId])).ToList();
+            },
+            cancellationToken);
+
+    public Task<int> CorrectionsOfAsync(Guid invoiceId, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.Corrections.Where(c => c.InvoiceId == invoiceId)
+                .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), c => c.Id, d => d.Id, (c, d) => c.Id)
+                .CountAsync(ct),
+            cancellationToken);
+
+    public Task<List<ReturnCost>> ReturnedAsync(IReadOnlyCollection<Guid> invoiceLineIds, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.ReturnCosts.AsNoTracking().Where(c => invoiceLineIds.Contains(c.InvoiceLineId))
+                .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), c => c.DocumentId, d => d.Id, (c, d) => c)
+                .ToListAsync(ct),
+            cancellationToken);
+
+    public Task<int> ReceivedOfAsync(Guid creditNoteId, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.Links.Where(l => l.SourceDocumentId == creditNoteId && l.Kind == DocumentLinkKinds.Fulfill)
+                .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), l => l.DocumentId, d => d.Id, (l, d) => d.Id)
+                .Distinct()
+                .CountAsync(ct),
+            cancellationToken);
 
     /// <summary>Guarda lo pendiente con la transacción abierta del DbContext (la de la emisión).</summary>
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

@@ -239,6 +239,14 @@
       "quotes": {
         "validity_days": "Vigencia de las cotizaciones (días)",
         "validity_days_help": "Vigencia por defecto de una cotización nueva, contada desde su fecha."
+      },
+      "returns": {
+        "quarantine_warehouse": "Almacén de cuarentena",
+        "quarantine_warehouse_help": "Identificador del almacén al que van las devoluciones en cuarentena cuando la nota crédito no indica otro. Vacío: hay que indicarlo en cada línea."
+      },
+      "void": {
+        "allowed_fiscal_states": "Estados fiscales que permiten anular",
+        "allowed_fiscal_states_help": "Estados fiscales, separados por coma, en que una factura emitida aún se puede anular con motivo; en los demás solo se corrige con nota crédito. El paquete de país puede reemplazar esta regla."
       }
     },
     "inventory": {

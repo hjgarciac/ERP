@@ -116,6 +116,44 @@ internal sealed class StockReader(ITenantConnectionFactory connections, ITenantC
         return found;
     }
 
+    /// <summary>
+    /// Salidas del documento (cantidad negativa) agrupadas por línea, lugar, lote, serie y costo. Usa el índice por origen. El costo
+    /// es el con que se registró la salida: un recálculo posterior del promedio no lo cambia aquí (ver <c>cost_revaluation</c>).
+    /// </summary>
+    public async Task<IReadOnlyList<IssuedStock>> FindIssuedAsync(StockSource source, CancellationToken cancellationToken)
+    {
+        await using var transaction = await connections.BeginTransactionAsync(cancellationToken);
+        await using var reader = await transaction.Connection.ExecuteReaderAsync(new CommandDefinition(
+            """
+            SELECT m.source_line_id, m.product_id, m.warehouse_id, m.location_id, l.number, l.expires_on, s.number,
+                   sum(-m.qty_base), coalesce(m.unit_cost, 0)
+              FROM inventory.stock_movement AS m
+              LEFT JOIN inventory.lot AS l ON l.tenant_id = m.tenant_id AND l.product_id = m.product_id AND l.id = m.lot_id
+              LEFT JOIN inventory.serial AS s ON s.tenant_id = m.tenant_id AND s.product_id = m.product_id AND s.id = m.serial_id
+             WHERE m.tenant_id = @Tenant AND m.source_type = @Type AND m.source_id = @Id AND m.qty_base < 0
+             GROUP BY m.source_line_id, m.product_id, m.warehouse_id, m.location_id, l.number, l.expires_on, s.number, m.unit_cost
+             ORDER BY m.source_line_id, m.product_id, l.expires_on NULLS LAST, l.number, s.number
+            """,
+            new { Tenant = tenant.TenantId, source.Type, Id = source.DocumentId },
+            transaction.Transaction,
+            cancellationToken: cancellationToken));
+        var found = new List<IssuedStock>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            found.Add(new IssuedStock(
+                await reader.IsDBNullAsync(0, cancellationToken) ? null : reader.GetGuid(0),
+                reader.GetGuid(1),
+                new StockPlace(reader.GetGuid(2), await reader.IsDBNullAsync(3, cancellationToken) ? null : reader.GetGuid(3)),
+                await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetString(4),
+                await reader.IsDBNullAsync(5, cancellationToken) ? null : await reader.GetFieldValueAsync<DateOnly>(5, cancellationToken),
+                await reader.IsDBNullAsync(6, cancellationToken) ? null : reader.GetString(6),
+                reader.GetDecimal(7),
+                reader.GetDecimal(8)));
+        }
+
+        return found;
+    }
+
     /// <summary>Usa <c>ix_stock_balance_key</c>: solo lee las filas de esos productos.</summary>
     internal const string AvailabilitySql =
         """

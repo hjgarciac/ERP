@@ -132,7 +132,10 @@
     "title": {
       "quotes": "Cotización",
       "orders": "Pedido",
-      "invoices": "Factura"
+      "invoices": "Factura",
+      "credit-notes": "Nota crédito",
+      "debit-notes": "Nota débito",
+      "returns": "Devolución"
     },
     "validUntil": "vigente hasta {{date}}",
     "pending": "Pendiente",
@@ -183,5 +186,101 @@
     "rejectOne": "Rechazar {{value}} de {{document}}",
     "approved": "Solicitud aprobada",
     "rejected": "Solicitud rechazada"
+  },
+  "credit-notes": {
+    "title": "Notas crédito",
+    "description": "Devoluciones y rebajas sobre facturas emitidas, con los impuestos y descuentos de la factura original."
+  },
+  "debit-notes": {
+    "title": "Notas débito",
+    "description": "Ajustes de precio y otros cargos sobre facturas emitidas."
+  },
+  "returns": {
+    "title": "Devoluciones de clientes",
+    "description": "Mercancía devuelta recibida en el almacén contra una nota crédito, al costo con que salió."
+  },
+  "corrections": {
+    "issue": "Emitir",
+    "correctsInvoice": "Corrige la factura {{number}}",
+    "returnOf": "Devolución de la factura {{number}}",
+    "titles": {
+      "cancel": "Cancelar pedido",
+      "credit": "Nota crédito",
+      "debit": "Nota débito",
+      "return": "Recibir devolución",
+      "void": "Anular"
+    },
+    "descriptions": {
+      "cancel": "Suelta lo que el pedido tenía reservado.",
+      "credit": "Devuelve o rebaja líneas de la factura, con sus mismos precios, descuentos e impuestos. Se emite al guardar.",
+      "debit": "Cobra más sobre la factura: un valor adicional en sus líneas u otros cargos. Se emite al guardar.",
+      "return": "Recibe en el almacén lo que dice la nota crédito.",
+      "void": "Deja el documento sin efecto. Escribe el motivo."
+    },
+    "reason": "Motivo",
+    "reasonIs": "Motivo: {{reason}}",
+    "returnable": "Por devolver",
+    "warehouse": "Almacén",
+    "warehouseOf": "Almacén de {{name}}",
+    "sameWarehouse": "El mismo de donde salió",
+    "branchQuarantine": "El de cuarentena de la sucursal",
+    "disposition": {
+      "label": "Mercancía",
+      "of": "Qué pasa con la mercancía de {{name}}",
+      "restock": "Vuelve a existencias",
+      "quarantine": "A cuarentena",
+      "scrap": "Merma",
+      "none": "Sin mercancía"
+    },
+    "creditNote": {
+      "new": "Nota crédito",
+      "created": "Nota crédito {{number}} emitida",
+      "nothing": "Ya se devolvió todo lo facturado: no queda nada para una nota crédito.",
+      "all": "Devolver todo lo pendiente",
+      "lines": "Líneas a devolver",
+      "quantity": "Cantidad",
+      "quantityOf": "Cantidad a devolver de {{name}}",
+      "help": "Los impuestos y descuentos se calculan con las mismas reglas de la factura. Las cantidades no pueden pasar de lo que falta por devolver."
+    },
+    "debitNote": {
+      "new": "Nota débito",
+      "created": "Nota débito {{number}} emitida",
+      "adjustments": "Ajustes de precio",
+      "extraPrice": "Valor adicional por unidad",
+      "quantityOf": "Cantidad a ajustar de {{name}}",
+      "extraPriceOf": "Valor adicional por unidad de {{name}}",
+      "charges": "Otros cargos",
+      "chargeDescription": "Descripción del cargo {{number}}",
+      "chargePlaceholder": "Flete, intereses, …",
+      "chargeQuantity": "Cantidad del cargo {{number}}",
+      "chargePrice": "Valor unitario del cargo {{number}}",
+      "removeCharge": "Quitar el cargo {{number}}",
+      "chargeDescriptionLabel": "Descripción",
+      "chargePriceLabel": "Valor unitario",
+      "chargeTaxLabel": "Impuesto",
+      "chargeTax": "Impuesto del cargo {{number}}",
+      "noTax": "Sin impuesto",
+      "addCharge": "Agregar cargo",
+      "help": "Deja vacío el valor adicional de las líneas que no se ajustan. Se calcula con las reglas de impuestos vigentes."
+    },
+    "return": {
+      "new": "Recibir devolución",
+      "created": "Devolución {{number}} recibida",
+      "nothing": "Ya se recibió todo lo que esta nota crédito espera.",
+      "lines": "Líneas a recibir",
+      "pending": "Por recibir",
+      "submit": "Recibir",
+      "quantity": "Cantidad recibida",
+      "quantityOf": "Cantidad recibida de {{name}}",
+      "help": "Reingresa al costo con que salió en la factura. Lo marcado como merma queda registrado pero no vuelve a existencias."
+    },
+    "void": {
+      "action": "Anular",
+      "reason": "Motivo de la anulación",
+      "help": "La anulación no se puede deshacer.",
+      "helpInvoice": "La mercancía vuelve al almacén al costo con que salió. No se puede anular si ya se transmitió, si tiene pagos aplicados o notas que la corrijan: en esos casos, usa una nota crédito.",
+      "done": "Documento anulado",
+      "reasonIs": "Anulado: {{reason}}"
+    }
   }
 }

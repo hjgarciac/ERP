@@ -76,7 +76,14 @@ public sealed class LineWork
 /// <param name="ReferenceRounding">Redondeo de la moneda de referencia, si la hay.</param>
 /// <param name="PinnedTaxRuleSetId">Versión de las reglas que se debe usar (la que guardó el documento); <c>null</c> = la vigente.</param>
 public sealed record CalculationOptions(
-    DateOnly Date, RoundingPolicy Rounding, RoundingPolicy BaseRounding, RoundingPolicy? ReferenceRounding, Guid? PinnedTaxRuleSetId);
+    DateOnly Date, RoundingPolicy Rounding, RoundingPolicy BaseRounding, RoundingPolicy? ReferenceRounding, Guid? PinnedTaxRuleSetId)
+{
+    /// <summary>
+    /// Sin impuestos aunque haya reglas vigentes: la versión fijada es «ninguna» (un emitido que se calculó sin reglas publicadas,
+    /// o una nota de un documento que no las tenía).
+    /// </summary>
+    public bool WithoutTaxRules { get; init; }
+}
 
 /// <summary>Estado compartido por los pasos del cálculo de un documento.</summary>
 public sealed class DocumentCalculation

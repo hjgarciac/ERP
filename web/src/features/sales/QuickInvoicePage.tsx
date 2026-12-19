@@ -17,7 +17,7 @@ import {
   type ProductHit,
   type SalesDocument,
   type SalesDraft,
-  type SalesKind,
+  type EntryKind,
 } from './api';
 import { fetchParties, useParty } from '@/features/parties/api';
 import { RATE_DECIMALS } from '@/features/currencies/useCurrencyText';
@@ -124,7 +124,7 @@ function linesOf(document: SalesDocument): DraftLine[] {
 }
 
 /** Carga el borrador y su cliente; emitido o anulado ya no se edita. */
-function EditDraftPage({ kind }: { kind: SalesKind }) {
+function EditDraftPage({ kind }: { kind: EntryKind }) {
   const { t } = useTranslation('sales');
   const { id } = useParams({ from: editRouteOf[kind] });
   const found = useQuery({
@@ -157,7 +157,7 @@ function EditDraftPage({ kind }: { kind: SalesKind }) {
   return <EditWithCustomer kind={kind} document={document} partyId={document.header.partyId} />;
 }
 
-function EditWithCustomer({ kind, document, partyId }: { kind: SalesKind; document: SalesDocument; partyId: string }) {
+function EditWithCustomer({ kind, document, partyId }: { kind: EntryKind; document: SalesDocument; partyId: string }) {
   const { t } = useTranslation('sales');
   const party = useParty(partyId);
   if (party.isPending) return <Spinner label={t('common:table.loading')} />;
@@ -171,7 +171,7 @@ function EditWithCustomer({ kind, document, partyId }: { kind: SalesKind; docume
  * Captura de documentos de venta hecha para el teclado: F2 busca (lector de código de barras o texto), Enter agrega, + y −
  * cambian la cantidad, Supr quita la línea y Ctrl+Enter emite. Los totales los calcula la Api mientras se escribe.
  */
-function SalesEntryPage({ kind, existing }: { kind: SalesKind; existing?: Existing }) {
+function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existing }) {
   const { t } = useTranslation('sales');
   const isInvoice = kind === 'invoices';
   // La factura rápida conserva sus textos; cotizaciones y pedidos tienen los suyos.

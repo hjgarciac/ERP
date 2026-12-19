@@ -185,7 +185,9 @@ public sealed record SalesLineResponse(
     Guid? WarehouseId,
     Guid? SourceLineId,
     IReadOnlyList<KitComponentResponse> KitComponents,
-    IReadOnlyList<LineLotResponse> Lots);
+    IReadOnlyList<LineLotResponse> Lots,
+    string? Disposition = null,
+    Guid? ReturnWarehouseId = null);
 
 /// <summary>Lote que una línea sacó (factura) o apartó (pedido), asignado por vencimiento si la línea no lo traía.</summary>
 /// <param name="ProductId">El de la línea, o el componente si la línea es un kit.</param>
@@ -298,7 +300,8 @@ public sealed record SalesDocumentResponse(
     IReadOnlyList<SalesTaxResponse> Taxes,
     IReadOnlyList<InstallmentResponse> Installments,
     IReadOnlyList<ApprovalResponse> Approvals,
-    IReadOnlyList<PendingLineResponse>? Pending)
+    IReadOnlyList<PendingLineResponse>? Pending,
+    CorrectionResponse? Correction = null)
 {
     internal static SalesDocumentResponse From(SalesDocumentView view, ReferenceEstimate? estimate, Func<SalesApproval, uint> versionOf)
     {
@@ -322,18 +325,22 @@ public sealed record SalesDocumentResponse(
                 .. d.Lines.Where(l => l.Kind == DocumentLineKind.Item).OrderBy(l => l.LineNumber).Select(l =>
                 {
                     var detail = view.Parts.Details.GetValueOrDefault(l.Id);
+                    var returned = view.Parts.Returns.GetValueOrDefault(l.Id);
                     return new SalesLineResponse(
                         l.Id, l.LineNumber, l.ProductId, l.VariantId, l.Description, l.Quantity, l.Unit, l.QuantityBase, l.UnitPrice,
                         detail?.ReferenceUnitPrice, l.PriceIncludesTax, detail?.IsManualPrice ?? false, l.DiscountPercent, l.DiscountAmount,
                         l.GrossAmount, l.DiscountTotal, l.NetAmount, l.TaxAmount, l.Total, l.TaxCategory, l.WarehouseId, sources.GetValueOrDefault(l.Id) is var s && s != Guid.Empty ? s : null,
                         [.. view.Parts.Components[l.Id].Select(c => new KitComponentResponse(c.ComponentId, c.Unit, c.QuantityPerKit, c.TaxCategory, c.Share))],
-                        [.. lots[l.Id].Select(x => new LineLotResponse(x.ProductId, x.LotNumber, x.ExpiresOn, x.Quantity, x.Reserved))]);
+                        [.. lots[l.Id].Select(x => new LineLotResponse(x.ProductId, x.LotNumber, x.ExpiresOn, x.Quantity, x.Reserved))],
+                        returned is null ? null : ReturnNames.Write(returned.Disposition),
+                        returned?.WarehouseId);
                 }),
             ],
             [.. d.Taxes.Select(t => new SalesTaxResponse(t.TaxCode, t.Rate, t.IsWithholding, t.TaxBase, t.Amount))],
             [.. view.Installments.Select(i => new InstallmentResponse(i.Number, i.DueDate, i.Amount))],
             [.. view.Approvals.OrderBy(a => a.RequestedAt).Select(a => ApprovalResponse.From(a, versionOf(a)))],
-            view.Pending?.Select(PendingLineResponse.From).ToList());
+            view.Pending?.Select(PendingLineResponse.From).ToList(),
+            view.Parts.Correction is { } correction ? new CorrectionResponse(correction.InvoiceId, correction.Reason, view.CorrectedNumber) : null);
     }
 }
 
@@ -453,4 +460,128 @@ internal sealed class RequestApprovalRequestValidator : AbstractValidator<Reques
 internal sealed class DecideApprovalRequestValidator : AbstractValidator<DecideApprovalRequest>
 {
     public DecideApprovalRequestValidator() => RuleFor(r => r.Note).MaximumLength(SalesApproval.NoteMaxLength);
+}
+
+/// <summary>Nota crédito sobre una factura emitida.</summary>
+/// <param name="Lines"><c>null</c> = devolución total: todo lo que aún se puede devolver, con <paramref name="Disposition"/>.</param>
+/// <param name="Disposition">Para la devolución total: <c>restock</c>, <c>quarantine</c>, <c>scrap</c> o <c>none</c>.</param>
+public sealed record CreditNoteRequest(
+    Guid InvoiceId, string Reason, IReadOnlyList<CreditNoteLineRequest>? Lines, string? Disposition = null, bool Issue = false);
+
+/// <param name="Quantity">En la unidad de la línea de la factura.</param>
+/// <param name="Disposition">
+/// Qué pasa con la mercancía: <c>restock</c> (vuelve a existencias), <c>quarantine</c> (a un almacén de cuarentena),
+/// <c>scrap</c> (merma: no reingresa) o <c>none</c> (no hay mercancía: descuento o servicio).
+/// </param>
+public sealed record CreditNoteLineRequest(
+    Guid InvoiceLineId, [property: JsonNumberHandling(Json.Decimal)] decimal Quantity, string Disposition, Guid? WarehouseId = null);
+
+/// <summary>Nota débito sobre una factura emitida: ajustes de precio de sus líneas u otros cargos.</summary>
+public sealed record DebitNoteRequest(Guid InvoiceId, string Reason, IReadOnlyList<DebitNoteLineRequest> Lines, bool Issue = false);
+
+public sealed record DebitNoteLineRequest(
+    Guid? InvoiceLineId,
+    string? Description,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Quantity,
+    [property: JsonNumberHandling(Json.Decimal)] decimal UnitPrice,
+    string? TaxCategory = null);
+
+/// <summary>Recepción en el almacén de lo devuelto contra una nota crédito.</summary>
+/// <param name="Lines"><c>null</c> = todo lo pendiente de recibir.</param>
+public sealed record ReturnRequest(Guid CreditNoteId, IReadOnlyList<ReturnLineRequest>? Lines, bool Issue = false);
+
+public sealed record ReturnLineRequest(Guid CreditNoteLineId, [property: JsonNumberHandling(Json.Decimal)] decimal Quantity);
+
+public sealed record VoidSalesDocumentRequest(string Reason, uint? RowVersion);
+
+/// <summary>Factura que corrige una nota, y por qué.</summary>
+/// <param name="InvoiceNumber">Número de la factura corregida, para mostrarlo; <c>null</c> si ya no se puede leer.</param>
+public sealed record CorrectionResponse(Guid InvoiceId, string Reason, string? InvoiceNumber = null);
+
+/// <summary>Cuánto tiene una línea, cuánto ya se devolvió (o recibió) y cuánto queda. En unidad base.</summary>
+public sealed record LinkedLineResponse(
+    Guid LineId,
+    int LineNumber,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Quantity,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Linked,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Pending)
+{
+    internal static LinkedLineResponse From(LinePending p) => new(p.SourceLineId, p.LineNumber, p.Ordered, p.Linked, p.Pending);
+}
+
+internal static class ReturnNames
+{
+    public static readonly IReadOnlyList<string> Dispositions = ["restock", "quarantine", "scrap", "none"];
+
+    public static ReturnDisposition? Read(string? disposition) => disposition switch
+    {
+        "restock" => ReturnDisposition.Restock,
+        "quarantine" => ReturnDisposition.Quarantine,
+        "scrap" => ReturnDisposition.Scrap,
+        "none" => ReturnDisposition.NoGoods,
+        _ => null,
+    };
+
+    public static string Write(ReturnDisposition disposition) => disposition switch
+    {
+        ReturnDisposition.Restock => "restock",
+        ReturnDisposition.Quarantine => "quarantine",
+        ReturnDisposition.Scrap => "scrap",
+        _ => "none",
+    };
+}
+
+internal sealed class CreditNoteRequestValidator : AbstractValidator<CreditNoteRequest>
+{
+    public CreditNoteRequestValidator()
+    {
+        RuleFor(r => r.InvoiceId).NotEmpty();
+        RuleFor(r => r.Reason).NotEmpty().MaximumLength(CorrectionReference.ReasonMaxLength);
+        RuleFor(r => r.Lines).Must(l => l is null || l.Count is > 0 and <= SalesDocumentRequestValidator.MaxLines);
+        RuleFor(r => r.Disposition).Must(d => ReturnNames.Read(d) is not null).When(r => r.Lines is null)
+            .WithMessage("Indique qué pasa con la mercancía: restock, quarantine, scrap o none.");
+        RuleForEach(r => r.Lines).ChildRules(line =>
+        {
+            line.RuleFor(l => l.InvoiceLineId).NotEmpty();
+            line.RuleFor(l => l.Quantity).GreaterThan(0m);
+            line.RuleFor(l => l.Disposition).Must(d => ReturnNames.Read(d) is not null)
+                .WithMessage("Indique qué pasa con la mercancía: restock, quarantine, scrap o none.");
+        });
+    }
+}
+
+internal sealed class DebitNoteRequestValidator : AbstractValidator<DebitNoteRequest>
+{
+    public DebitNoteRequestValidator()
+    {
+        RuleFor(r => r.InvoiceId).NotEmpty();
+        RuleFor(r => r.Reason).NotEmpty().MaximumLength(CorrectionReference.ReasonMaxLength);
+        RuleFor(r => r.Lines).NotEmpty().Must(l => l is null || l.Count <= SalesDocumentRequestValidator.MaxLines);
+        RuleForEach(r => r.Lines).ChildRules(line =>
+        {
+            line.RuleFor(l => l.Quantity).GreaterThan(0m);
+            line.RuleFor(l => l.UnitPrice).GreaterThan(0m);
+            line.RuleFor(l => l.Description).NotEmpty().When(l => l.InvoiceLineId is null);
+            line.RuleFor(l => l.Description).MaximumLength(DocumentLine.DescriptionMaxLength);
+        });
+    }
+}
+
+internal sealed class ReturnRequestValidator : AbstractValidator<ReturnRequest>
+{
+    public ReturnRequestValidator()
+    {
+        RuleFor(r => r.CreditNoteId).NotEmpty();
+        RuleFor(r => r.Lines).Must(l => l is null || l.Count is > 0 and <= SalesDocumentRequestValidator.MaxLines);
+        RuleForEach(r => r.Lines).ChildRules(line =>
+        {
+            line.RuleFor(l => l.CreditNoteLineId).NotEmpty();
+            line.RuleFor(l => l.Quantity).GreaterThan(0m);
+        });
+    }
+}
+
+internal sealed class VoidSalesDocumentRequestValidator : AbstractValidator<VoidSalesDocumentRequest>
+{
+    public VoidSalesDocumentRequestValidator() => RuleFor(r => r.Reason).NotEmpty().MaximumLength(Document.ReasonMaxLength);
 }

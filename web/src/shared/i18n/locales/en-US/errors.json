@@ -543,6 +543,7 @@
     "posting_before_document_date": "The posting date cannot be earlier than the document date.",
     "ext_invalid": "Additional fields must be a JSON object.",
     "rate_already_fixed": "The document's exchange rate is already fixed.",
+    "tax_rules_mismatch": "The source documents were calculated with different tax rule versions: correct them separately.",
     "rate_invalid": "The exchange rate must be greater than zero.",
     "reason_required": "Enter the reason for the status change.",
     "amount_out_of_range": "An amount in the document exceeds the allowed maximum.",
@@ -598,6 +599,26 @@
     "nothing_pending": "Nothing is pending on the source document.",
     "order": { "invoiced": "The order already has issued invoices: it cannot be cancelled." },
     "payment_terms_invalid": "Check the payment terms: credit needs days and installments need a count and an interval.",
+    "correction": {
+      "invoice_invalid": "Only an issued, non-voided invoice can be corrected.",
+      "reason_required": "Enter the reason (up to 500 characters)."
+    },
+    "credit_note": {
+      "disposition_invalid": "Line {{line}}: choose what happens to the goods (restock, quarantine, scrap or no goods). A service has no goods.",
+      "exceeds_invoiced": "Line {{line}}: the returned quantity exceeds the invoiced one. {{pending}} can still be returned and you asked for {{requested}}.",
+      "has_returns": "The credit note already has goods received in {{count}} return(s): it cannot be voided."
+    },
+    "debit_note": { "line_invalid": "Charge {{line}}: it needs a description, quantity and price above zero; an adjustment cannot exceed the invoiced quantity." },
+    "invoice": {
+      "credit_note_required": "The document was already transmitted (status {{fiscalStatus}}): it cannot be voided, correct it with a credit note.",
+      "has_corrections": "The invoice has {{count}} issued note(s) correcting it: void them first.",
+      "has_payments": "The document has {{applied}} {{currency}} in applied payments: unapply them first (they stay as customer credit) and then void it."
+    },
+    "return": {
+      "not_voidable": "A received return cannot be voided: the goods are already in the warehouse. Correct it with an inventory adjustment.",
+      "quarantine_warehouse_required": "Line {{line}}: choose the quarantine warehouse or set it for the branch.",
+      "warehouse_invalid": "Line {{line}}: the restock warehouse is not valid."
+    },
     "quote": { "expired": "The quote expired on {{validUntil}}." },
     "reference_currency_invalid": "The reference currency is not enabled.",
     "salesperson_invalid": "The salesperson is not an active party with that role.",

@@ -6,6 +6,7 @@ using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
 using Erp.Documents.Calculation;
 using Erp.Documents.Issuing;
+using Erp.Documents.Model;
 using Erp.Documents.States;
 using Erp.Documents.Taxes;
 using Erp.Modules.Organization.Contracts;
@@ -30,9 +31,6 @@ public sealed class SalesModule : IModule
 
     private const string Section = "sales.section";
 
-    public static readonly Error InvoiceNotVoidable = Error.Conflict(
-        "sales.invoice.not_voidable", "Una factura emitida no se anula: se corrige con una nota crédito.");
-
     public string Name => ModuleName;
 
     public void RegisterServices(IServiceCollection services, IConfiguration configuration)
@@ -46,14 +44,23 @@ public sealed class SalesModule : IModule
             .AddTransition(
                 DocumentTrack.Lifecycle,
                 new DocumentTransition(SalesStates.Cancel, [DocumentStates.Issued], SalesStates.Cancelled) { RequiresReason = true }));
-        services.AddDocumentType(Name, SalesDocumentTypes.Invoice, type => type
+        // Anular una factura o nota (con motivo) lo decide SalesVoidGuard: estado fiscal, pagos aplicados y notas que la corrigen.
+        services.AddDocumentType(Name, SalesDocumentTypes.Invoice, type => type.RequireParty());
+        services.AddDocumentType(Name, SalesDocumentTypes.CreditNote, type => type
             .RequireParty()
-            .ChangeTransition(DocumentTrack.Lifecycle, DocumentStates.Void, t => t with { Guards = [.. t.Guards, _ => Result.Failure(InvoiceNotVoidable)] }));
+            .TaxRulesFromSource(DocumentLinkKinds.Return));
+        services.AddDocumentType(Name, SalesDocumentTypes.DebitNote, type => type.RequireParty());
+        services.AddDocumentType(Name, SalesDocumentTypes.Return, type => type
+            .RequireParty()
+            .TaxRulesFromSource(DocumentLinkKinds.Fulfill));
         services.AddDocumentTypes(
             Name,
             new NumberedType(SalesDocumentTypes.Quote),
             new NumberedType(SalesDocumentTypes.Order),
-            new NumberedType(SalesDocumentTypes.Invoice));
+            new NumberedType(SalesDocumentTypes.Invoice),
+            new NumberedType(SalesDocumentTypes.CreditNote),
+            new NumberedType(SalesDocumentTypes.DebitNote),
+            new NumberedType(SalesDocumentTypes.Return));
 
         services.AddScoped<SalesDetails>();
         services.AddScoped<ISalesStore>(sp => sp.GetRequiredService<SalesDetails>());
@@ -63,12 +70,16 @@ public sealed class SalesModule : IModule
         services.AddScoped<SalesApprovals>();
         services.AddScoped<SalesStockLines>();
         services.AddScoped<SalesDocuments>();
+        services.AddScoped<SalesCorrections>();
         services.AddScoped<SalesQueries>();
         services.AddScoped<ProductLookup>();
         services.TryAddScoped<ICustomerCreditApi, PartiesCustomerCredit>();
+        services.TryAddScoped<IInvoicePaymentsApi, NoInvoicePayments>();
+        services.TryAddScoped<IDocumentVoidPolicy, ConfigurableVoidPolicy>();
 
         services.AddScoped<IDocumentCalculationStep, ReferencePriceStep>();
         services.AddScoped<IDocumentCalculationStep, GlobalDiscountStep>();
+        services.AddScoped<IDocumentCalculationStep, CreditResidualStep>();
         services.AddScoped<ITaxLineSplitter, KitTaxSplitter>();
 
         // En este orden: primero lo que solo revisa, después lo que escribe.
@@ -77,7 +88,10 @@ public sealed class SalesModule : IModule
         services.AddScoped<IDocumentEffect, InstallmentsEffect>();
         services.AddScoped<IDocumentEffect, OrderReservationEffect>();
         services.AddScoped<IDocumentEffect, InvoiceStockEffect>();
+        services.AddScoped<IDocumentEffect, ReturnStockEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReleaseOrderReservationsEffect>();
+        services.AddScoped<IDocumentTransitionEffect, ReverseInvoiceStockEffect>();
+        services.AddScoped<IDocumentTransitionGuard, SalesVoidGuard>();
 
         services.AddParameters(Name, SalesParameters.All);
         services.AddApprovableResources(
@@ -93,6 +107,15 @@ public sealed class SalesModule : IModule
             Permission(SalesPermissions.OrderCancel, DefaultRoles.Seller),
             Permission(SalesPermissions.InvoiceRead, DefaultRoles.Seller, DefaultRoles.Accountant),
             Permission(SalesPermissions.InvoiceCreate, DefaultRoles.Seller),
+            Permission(SalesPermissions.InvoiceVoid, DefaultRoles.Accountant),
+            Permission(SalesPermissions.CreditNoteRead, DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
+            Permission(SalesPermissions.CreditNoteCreate, DefaultRoles.Accountant),
+            Permission(SalesPermissions.CreditNoteVoid, DefaultRoles.Accountant),
+            Permission(SalesPermissions.DebitNoteRead, DefaultRoles.Seller, DefaultRoles.Accountant),
+            Permission(SalesPermissions.DebitNoteCreate, DefaultRoles.Accountant),
+            Permission(SalesPermissions.DebitNoteVoid, DefaultRoles.Accountant),
+            Permission(SalesPermissions.ReturnRead, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
+            Permission(SalesPermissions.ReturnCreate, DefaultRoles.WarehouseKeeper),
 
             // Especiales: ningún rol los trae; el administrador los asigna (con su límite) a quien deba tenerlos.
             Permission(SalesPermissions.PriceOverride),
@@ -110,7 +133,20 @@ public sealed class SalesModule : IModule
             {
                 Parent = Section, Route = "/sales/invoices", Permission = SalesPermissions.InvoiceRead,
             },
+            new MenuItemDefinition("sales.credit_notes", 22, "file-minus")
+            {
+                Parent = Section, Route = "/sales/credit-notes", Permission = SalesPermissions.CreditNoteRead,
+            },
+            new MenuItemDefinition("sales.debit_notes", 24, "file-plus")
+            {
+                Parent = Section, Route = "/sales/debit-notes", Permission = SalesPermissions.DebitNoteRead,
+            },
+            new MenuItemDefinition("sales.returns", 26, "package-open")
+            {
+                Parent = Section, Route = "/sales/returns", Permission = SalesPermissions.ReturnRead,
+            },
             new MenuItemDefinition("sales.orders", 30, "clipboard-list")
+
             {
                 Parent = Section, Route = "/sales/orders", Permission = SalesPermissions.OrderRead,
             },

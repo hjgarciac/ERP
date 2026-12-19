@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Eye, Pencil, Plus, Zap } from 'lucide-react';
+import { Ban, Eye, FileMinus, FilePlus, PackageOpen, Pencil, Plus, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,9 +14,12 @@ import {
   useConvertQuote,
   useInvoiceOrder,
   useIssueSalesDocument,
+  voidPermission,
+  type SalesDocument,
   type SalesKind,
   type SalesSummary,
 } from './api';
+import { CreditNoteForm, DebitNoteForm, ReturnForm, VoidForm } from './CorrectionForms';
 import { Totals } from './QuickInvoicePage';
 import { useWarehouses } from '@/features/inventory/api';
 import { usePermissions } from '@/shared/auth/me';
@@ -35,11 +38,17 @@ const statuses: Record<SalesKind, string[]> = {
   quotes: ['draft', 'issued', 'voided'],
   orders: ['draft', 'issued', 'cancelled'],
   invoices: ['draft', 'issued', 'voided'],
+  'credit-notes': ['draft', 'issued', 'voided'],
+  'debit-notes': ['draft', 'issued', 'voided'],
+  returns: ['draft', 'issued'],
 };
 
 export const QuotesPage = () => <SalesDocumentsPage kind="quotes" />;
 export const OrdersPage = () => <SalesDocumentsPage kind="orders" />;
 export const InvoicesPage = () => <SalesDocumentsPage kind="invoices" />;
+export const CreditNotesPage = () => <SalesDocumentsPage kind="credit-notes" />;
+export const DebitNotesPage = () => <SalesDocumentsPage kind="debit-notes" />;
+export const ReturnsPage = () => <SalesDocumentsPage kind="returns" />;
 
 /** Documentos de venta de la sucursal activa, con su detalle y lo que se puede hacer con cada uno. */
 function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
@@ -49,6 +58,11 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
   const can = usePermissions();
   const branchId = useActiveOrg()?.branch?.id;
   const [open, setOpen] = useState<string | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+  const show = (id: string | null) => {
+    setAction(null);
+    setOpen(id);
+  };
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchSalesDocuments(kind, branchId, query, signal), [kind, branchId]);
 
   const columns = useMemo<DataTableColumn<SalesSummary>[]>(
@@ -92,7 +106,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         id: 'actions',
         header: t('list.actions'),
         cell: (d) => (
-          <Button variant="ghost" size="sm" aria-label={t('list.open', { number: d.number ?? t('list.draft') })} onClick={() => setOpen(d.id)}>
+          <Button variant="ghost" size="sm" aria-label={t('list.open', { number: d.number ?? t('list.draft') })} onClick={() => show(d.id)}>
             <Eye aria-hidden />
             {t('list.see')}
           </Button>
@@ -142,20 +156,52 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         searchable={false}
         exportFileName={t(`${kind}.title`)}
       />
-      <FormDialog open={open !== null} title={t(`detail.title.${kind}`)} description={t(`${kind}.description`)} onClose={() => setOpen(null)}>
-        {open ? <DocumentDetail kind={kind} id={open} onDone={() => setOpen(null)} /> : null}
+      <FormDialog
+        open={open !== null}
+        title={action ? t(`corrections.titles.${action}`) : t(`detail.title.${kind}`)}
+        description={action ? t(`corrections.descriptions.${action}`) : t(`${kind}.description`)}
+        onClose={() => show(null)}
+        wide={kind === 'invoices' || kind === 'credit-notes' || action === 'credit' || action === 'debit'}
+      >
+        {open ? <DocumentDetail kind={kind} id={open} action={action} onAction={setAction} onDone={() => show(null)} /> : null}
       </FormDialog>
     </>
   );
 }
 
-const editLink = {
+const editLink: Partial<Record<SalesKind, '/sales/quotes/$id/edit' | '/sales/orders/$id/edit' | '/sales/invoices/$id/edit'>> = {
   quotes: '/sales/quotes/$id/edit',
   orders: '/sales/orders/$id/edit',
   invoices: '/sales/invoices/$id/edit',
-} as const;
+};
 
-function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onDone: () => void }) {
+/** Lo que el detalle muestra en lugar del documento: un formulario que actúa sobre él. */
+type Action = 'cancel' | 'credit' | 'debit' | 'return' | 'void';
+
+/** Al crear una nota o devolución desde el detalle: el aviso dice qué número quedó. */
+const createdTitle: Record<'credit' | 'debit' | 'return', string> = {
+  credit: 'corrections.creditNote.created',
+  debit: 'corrections.debitNote.created',
+  return: 'corrections.return.created',
+};
+
+/** Si la nota crédito lleva mercancía que el almacén debe recibir (no solo servicios o ajustes sin mercancía). */
+const expectsGoods = (document: SalesDocument) => document.lines.some((l) => l.disposition && l.disposition !== 'none');
+
+function DocumentDetail({
+  kind,
+  id,
+  action,
+  onAction: setAction,
+  onDone,
+}: {
+  kind: SalesKind;
+  id: string;
+  /** Formulario abierto sobre el documento; el diálogo lo usa de título. */
+  action: Action | null;
+  onAction: (action: Action) => void;
+  onDone: () => void;
+}) {
   const { t } = useTranslation('sales');
   const format = useFormat();
   const can = usePermissions();
@@ -164,7 +210,6 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
   const convert = useConvertQuote();
   const invoice = useInvoiceOrder();
   const warehouses = useWarehouses();
-  const [cancelling, setCancelling] = useState(false);
   if (document.isPending) return <Spinner label={t('common:table.loading')} />;
   if (document.isError) return <ErrorState error={document.error} onRetry={() => void document.refetch()} />;
   const doc = document.data;
@@ -180,15 +225,31 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
   });
   const pending = doc.pending?.some((p) => Number(p.pending) > 0) ?? false;
   const error = issue.error ?? convert.error ?? invoice.error;
+  const created = (which: 'credit' | 'debit' | 'return') => (document: SalesDocument) =>
+    done(t(createdTitle[which], { number: document.header.number ?? t('list.draft') }))();
+  const issued = header.status === 'issued';
+  const voidBy = voidPermission[kind];
+  const editTo = editLink[kind];
 
-  if (cancelling) return <CancelOrder id={id} rowVersion={header.rowVersion} onDone={done(t('detail.cancelled'))} />;
+  if (action === 'cancel') return <CancelOrder id={id} rowVersion={header.rowVersion} onDone={done(t('detail.cancelled'))} />;
+  if (action === 'credit') return <CreditNoteForm invoice={doc} onDone={created('credit')} />;
+  if (action === 'debit') return <DebitNoteForm invoice={doc} onDone={created('debit')} />;
+  if (action === 'return') return <ReturnForm note={doc} onDone={created('return')} />;
+  if (action === 'void') return <VoidForm kind={kind} id={id} rowVersion={header.rowVersion} onDone={done(t('corrections.void.done'))} />;
   return (
     <div className="space-y-4">
       <p className="text-sm">
         <Badge>{t(`status.${header.status}`)}</Badge> <InvoicingBadge invoicing={header.invoicing} /> {header.number ?? t('list.draft')}
         {doc.validUntil ? ` · ${t('detail.validUntil', { date: format.date(doc.validUntil) })}` : null}
-        {` · ${t(`payment.${doc.paymentKind}`)}`}
+        {kind === 'returns' ? null : ` · ${t(`payment.${doc.paymentKind}`)}`}
       </p>
+      {doc.correction?.invoiceNumber ? (
+        <p className="text-sm">{t(kind === 'returns' ? 'corrections.returnOf' : 'corrections.correctsInvoice', { number: doc.correction.invoiceNumber })}</p>
+      ) : null}
+      {doc.correction ? <p className="text-sm">{t('corrections.reasonIs', { reason: doc.correction.reason })}</p> : null}
+      {header.status === 'voided' && doc.statusReason ? (
+        <p className="text-sm text-muted-foreground">{t('corrections.void.reasonIs', { reason: doc.statusReason })}</p>
+      ) : null}
       {warehouseNames.length > 0 ? (
         <p className="text-sm text-muted-foreground">
           {t('detail.warehouse', { count: warehouseNames.length, names: warehouseNames.join(', ') })}
@@ -201,6 +262,7 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
             <th scope="col" className="py-1 pr-2 font-medium">{t('quick.product')}</th>
             <th scope="col" className="py-1 pr-2 text-right font-medium">{t('quick.quantity')}</th>
             {doc.pending ? <th scope="col" className="py-1 pr-2 text-right font-medium">{t('detail.pending')}</th> : null}
+            {kind === 'credit-notes' ? <th scope="col" className="py-1 pr-2 font-medium">{t('corrections.disposition.label')}</th> : null}
             <th scope="col" className="py-1 text-right font-medium">{t('quick.lineTotal')}</th>
           </tr>
         </thead>
@@ -225,6 +287,9 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
                   {format.quantity(doc.pending.find((p) => p.lineId === line.id)?.pending ?? 0)}
                 </td>
               ) : null}
+              {kind === 'credit-notes' ? (
+                <td className="py-1 pr-2">{line.disposition ? t(`corrections.disposition.${line.disposition}`) : '—'}</td>
+              ) : null}
               <td className="py-1 text-right tabular-nums">{format.money(line.total, header.currency)}</td>
             </tr>
           ))}
@@ -234,15 +299,15 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
       {error ? <ErrorState error={error} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
         {/* Solo el borrador se edita (emitido es inmutable y se corrige con otro documento), y no si sus líneas vienen de otro. */}
-        {isEditableDraft(doc) && can(createPermission[kind]) ? (
+        {editTo && isEditableDraft(doc) && can(createPermission[kind]) ? (
           <Button variant="outline" asChild>
-            <Link to={editLink[kind]} params={{ id }}>
+            <Link to={editTo} params={{ id }}>
               <Pencil aria-hidden />
               {t('detail.edit')}
             </Link>
           </Button>
         ) : null}
-        {header.status === 'draft' && can(kind === 'quotes' ? permissions.quoteCreate : kind === 'orders' ? permissions.orderCreate : permissions.invoiceCreate) ? (
+        {header.status === 'draft' && can(createPermission[kind]) ? (
           <Button disabled={issue.isPending} onClick={() => issue.mutate({ id, rowVersion: header.rowVersion }, { onSuccess: done(t('detail.issued')) })}>
             {t('detail.issue')}
           </Button>
@@ -258,10 +323,36 @@ function DocumentDetail({ kind, id, onDone }: { kind: SalesKind; id: string; onD
           </Button>
         ) : null}
         {kind === 'orders' && header.status === 'issued' && (header.invoicing ?? 'none') === 'none' && can(permissions.orderCancel) ? (
-          <Button variant="outline" onClick={() => setCancelling(true)}>
+          <Button variant="outline" onClick={() => setAction('cancel')}>
             {t('detail.cancel')}
           </Button>
         ) : null}
+        {/* Correcciones de una factura emitida: devolver (nota crédito) o cobrar más (nota débito). */}
+        {kind === 'invoices' && issued && can(permissions.creditNoteCreate) ? (
+          <Button variant="outline" onClick={() => setAction('credit')}>
+            <FileMinus aria-hidden />
+            {t('corrections.creditNote.new')}
+          </Button>
+        ) : null}
+        {kind === 'invoices' && issued && can(permissions.debitNoteCreate) ? (
+          <Button variant="outline" onClick={() => setAction('debit')}>
+            <FilePlus aria-hidden />
+            {t('corrections.debitNote.new')}
+          </Button>
+        ) : null}
+        {kind === 'credit-notes' && issued && expectsGoods(doc) && can(permissions.returnCreate) ? (
+          <Button variant="outline" onClick={() => setAction('return')}>
+            <PackageOpen aria-hidden />
+            {t('corrections.return.new')}
+          </Button>
+        ) : null}
+        {issued && voidBy && can(voidBy) ? (
+          <Button variant="outline" onClick={() => setAction('void')}>
+            <Ban aria-hidden />
+            {t('corrections.void.action')}
+          </Button>
+        ) : null}
+
       </div>
     </div>
   );

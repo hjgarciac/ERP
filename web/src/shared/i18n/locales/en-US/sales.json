@@ -132,7 +132,10 @@
     "title": {
       "quotes": "Quote",
       "orders": "Order",
-      "invoices": "Invoice"
+      "invoices": "Invoice",
+      "credit-notes": "Credit note",
+      "debit-notes": "Debit note",
+      "returns": "Return"
     },
     "validUntil": "valid until {{date}}",
     "pending": "Pending",
@@ -183,5 +186,101 @@
     "rejectOne": "Reject {{value}} for {{document}}",
     "approved": "Request approved",
     "rejected": "Request rejected"
+  },
+  "credit-notes": {
+    "title": "Credit notes",
+    "description": "Returns and reductions on issued invoices, with the original invoice taxes and discounts."
+  },
+  "debit-notes": {
+    "title": "Debit notes",
+    "description": "Price adjustments and other charges on issued invoices."
+  },
+  "returns": {
+    "title": "Customer returns",
+    "description": "Returned goods received in the warehouse against a credit note, at their original cost."
+  },
+  "corrections": {
+    "issue": "Issue",
+    "correctsInvoice": "Corrects invoice {{number}}",
+    "returnOf": "Return of invoice {{number}}",
+    "titles": {
+      "cancel": "Cancel order",
+      "credit": "Credit note",
+      "debit": "Debit note",
+      "return": "Receive return",
+      "void": "Void"
+    },
+    "descriptions": {
+      "cancel": "Releases what the order had reserved.",
+      "credit": "Returns or discounts invoice lines, with the same prices, discounts and taxes. It is issued on save.",
+      "debit": "Charges more on the invoice: an extra amount on its lines or other charges. It is issued on save.",
+      "return": "Receives into the warehouse what the credit note says.",
+      "void": "Leaves the document without effect. Write the reason."
+    },
+    "reason": "Reason",
+    "reasonIs": "Reason: {{reason}}",
+    "returnable": "Returnable",
+    "warehouse": "Warehouse",
+    "warehouseOf": "Warehouse for {{name}}",
+    "sameWarehouse": "The one it shipped from",
+    "branchQuarantine": "The branch quarantine warehouse",
+    "disposition": {
+      "label": "Goods",
+      "of": "What happens to the goods of {{name}}",
+      "restock": "Back to stock",
+      "quarantine": "To quarantine",
+      "scrap": "Scrap",
+      "none": "No goods"
+    },
+    "creditNote": {
+      "new": "Credit note",
+      "created": "Credit note {{number}} issued",
+      "nothing": "Everything invoiced was already returned: nothing is left for a credit note.",
+      "all": "Return everything pending",
+      "lines": "Lines to return",
+      "quantity": "Quantity",
+      "quantityOf": "Quantity to return of {{name}}",
+      "help": "Taxes and discounts use the same rules as the invoice. Quantities cannot exceed what is left to return."
+    },
+    "debitNote": {
+      "new": "Debit note",
+      "created": "Debit note {{number}} issued",
+      "adjustments": "Price adjustments",
+      "extraPrice": "Extra amount per unit",
+      "quantityOf": "Quantity to adjust of {{name}}",
+      "extraPriceOf": "Extra amount per unit of {{name}}",
+      "charges": "Other charges",
+      "chargeDescription": "Description of charge {{number}}",
+      "chargePlaceholder": "Freight, interest, …",
+      "chargeQuantity": "Quantity of charge {{number}}",
+      "chargePrice": "Unit amount of charge {{number}}",
+      "removeCharge": "Remove charge {{number}}",
+      "chargeDescriptionLabel": "Description",
+      "chargePriceLabel": "Unit amount",
+      "chargeTaxLabel": "Tax",
+      "chargeTax": "Tax of charge {{number}}",
+      "noTax": "No tax",
+      "addCharge": "Add charge",
+      "help": "Leave the extra amount empty on lines that are not adjusted. Calculated with the current tax rules."
+    },
+    "return": {
+      "new": "Receive return",
+      "created": "Return {{number}} received",
+      "nothing": "Everything this credit note expects was already received.",
+      "lines": "Lines to receive",
+      "pending": "To receive",
+      "submit": "Receive",
+      "quantity": "Quantity received",
+      "quantityOf": "Quantity received of {{name}}",
+      "help": "Goods come back at the cost they shipped at. Scrap is recorded but does not return to stock."
+    },
+    "void": {
+      "action": "Void",
+      "reason": "Reason for voiding",
+      "help": "Voiding cannot be undone.",
+      "helpInvoice": "Goods return to the warehouse at the cost they shipped at. It cannot be voided once transmitted, with applied payments or with notes correcting it: use a credit note instead.",
+      "done": "Document voided",
+      "reasonIs": "Voided: {{reason}}"
+    }
   }
 }

@@ -22,7 +22,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
 
     /// <summary>Tablas propias que pertenecen a un documento (columna <c>document_id</c>).</summary>
     public static readonly IReadOnlyList<string> DocumentPartTables =
-        ["sales_terms", "installment", "line_detail", "line_component", "order_reservation", "approval"];
+        ["sales_terms", "installment", "line_detail", "line_component", "order_reservation", "approval", "correction_reference", "return_line", "return_cost"];
 
     static string IModuleSchema.SchemaName => SchemaName;
 
@@ -44,6 +44,12 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
 
     public DbSet<SalesApproval> Approvals => Set<SalesApproval>();
 
+    public DbSet<CorrectionReference> Corrections => Set<CorrectionReference>();
+
+    public DbSet<ReturnLine> ReturnLines => Set<ReturnLine>();
+
+    public DbSet<ReturnCost> ReturnCosts => Set<ReturnCost>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyDocumentModel();
@@ -53,6 +59,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
         Configure(modelBuilder.Entity<SalesLineComponent>());
         Configure(modelBuilder.Entity<OrderReservation>());
         Configure(modelBuilder.Entity<SalesApproval>());
+        Configure(modelBuilder.Entity<CorrectionReference>());
+        Configure(modelBuilder.Entity<ReturnLine>());
+        Configure(modelBuilder.Entity<ReturnCost>());
     }
 
     private static void Configure(EntityTypeBuilder<SalesTerms> builder)
@@ -141,6 +150,58 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
         builder.BelongsToDocument(a => a.DocumentId);
         builder.HasIndex(a => new { a.TenantId, a.DocumentId }, "ix_approval_document");
         builder.HasIndex(a => new { a.TenantId, a.Id }, "ix_approval_pending").HasFilter("status = 1");
+    }
+
+    private static void Configure(EntityTypeBuilder<CorrectionReference> builder)
+    {
+        builder.ToTable("correction_reference");
+        builder.HasTenantKey();
+        builder.Ignore(c => c.DocumentId);
+        builder.Property(c => c.Id).HasColumnName("document_id");
+        builder.Property(c => c.Reason).HasMaxLength(CorrectionReference.ReasonMaxLength);
+        builder.BelongsToDocument(c => c.Id);
+        builder.HasOne<Document>().WithMany()
+            .HasForeignKey(c => new { c.TenantId, c.InvoiceId }).HasPrincipalKey(d => new { d.TenantId, d.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(c => new { c.TenantId, c.InvoiceId }, "ix_correction_reference_invoice");
+        builder.ExcludeFromAudit(SalesColumns.NotAudited);
+    }
+
+    private static void Configure(EntityTypeBuilder<ReturnLine> builder)
+    {
+        builder.ToTable("return_line", table => table.HasCheckConstraint(
+            "ck_return_line_disposition", "disposition IN (1, 2, 3, 4) AND (disposition IN (1, 2)) = (warehouse_id IS NOT NULL)"));
+        builder.HasTenantKey();
+        builder.Ignore(r => r.LineId);
+        builder.Ignore(r => r.ExpectsGoods);
+        builder.Ignore(r => r.Restocks);
+        builder.Property(r => r.Id).HasColumnName("line_id");
+        builder.Property(r => r.Disposition).HasConversion<short>();
+        builder.BelongsToDocument(r => r.DocumentId);
+        builder.HasOne<DocumentLine>().WithOne()
+            .HasForeignKey<ReturnLine>(r => new { r.TenantId, r.Id }).HasPrincipalKey<DocumentLine>(l => new { l.TenantId, l.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.ExcludeFromAudit(SalesColumns.NotAudited);
+    }
+
+    private static void Configure(EntityTypeBuilder<ReturnCost> builder)
+    {
+        builder.ToTable("return_cost", table =>
+        {
+            table.HasCheckConstraint("ck_return_cost_values", "quantity > 0 AND unit_cost >= 0 AND disposition IN (1, 2, 3)");
+            table.HasCheckConstraint("ck_return_cost_warehouse", "(disposition = 3) = (warehouse_id IS NULL)");
+        });
+        builder.HasTenantKey();
+        builder.Property(c => c.Disposition).HasConversion<short>();
+        builder.Property(c => c.LotNumber).HasMaxLength(DocumentLine.LotNumberMaxLength);
+        builder.Property(c => c.Serial).HasMaxLength(60);
+        builder.Property(c => c.Quantity).HasPrecision(19, 6);
+        builder.Property(c => c.UnitCost).HasPrecision(24, 8);
+        builder.Property(c => c.Value).HasPrecision(19, 4);
+        builder.BelongsToDocument(c => c.DocumentId);
+        builder.HasIndex(c => new { c.TenantId, c.InvoiceLineId }, "ix_return_cost_invoice_line");
+        builder.HasIndex(c => new { c.TenantId, c.DocumentId }, "ix_return_cost_document");
+        builder.ExcludeFromAudit(SalesColumns.NotAudited);
     }
 }
 

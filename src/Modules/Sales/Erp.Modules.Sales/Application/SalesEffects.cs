@@ -62,7 +62,7 @@ internal sealed class DiscountCheckEffect(ISalesStore details, SalesApprovals ap
 internal sealed class CreditCheckEffect(SalesApprovals approvals, ISalesStore details, IParameters parameters) : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
-        type.Code is SalesDocumentTypes.Order or SalesDocumentTypes.Invoice && document.PartyId is not null;
+        type.Code is SalesDocumentTypes.Order or SalesDocumentTypes.Invoice or SalesDocumentTypes.DebitNote && document.PartyId is not null;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
@@ -96,7 +96,7 @@ internal sealed class CreditCheckEffect(SalesApprovals approvals, ISalesStore de
 internal sealed class InstallmentsEffect(ISalesStore details, IDocumentCurrencies currencies, IBranchCalendar calendar) : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
-        type.Code is SalesDocumentTypes.Order or SalesDocumentTypes.Invoice;
+        type.Code is SalesDocumentTypes.Order or SalesDocumentTypes.Invoice or SalesDocumentTypes.DebitNote;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {

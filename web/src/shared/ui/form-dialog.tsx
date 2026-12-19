@@ -39,11 +39,14 @@ export function FormShell({
   disabled,
   onSubmit,
   children,
+  submitLabel,
 }: {
   error: unknown;
   disabled: boolean;
   onSubmit: () => void;
   children: ReactNode;
+  /** Por defecto «Guardar»; un formulario que emite o anula lo dice. */
+  submitLabel?: string;
 }) {
   const { t } = useTranslation();
   const submit = (event: FormEvent) => {
@@ -59,7 +62,7 @@ export function FormShell({
           <Button variant="outline">{t('actions.cancel')}</Button>
         </DialogClose>
         <Button type="submit" disabled={disabled}>
-          {t('actions.save')}
+          {submitLabel ?? t('actions.save')}
         </Button>
       </div>
     </form>

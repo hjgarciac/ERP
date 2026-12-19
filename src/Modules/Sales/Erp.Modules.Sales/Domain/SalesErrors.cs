@@ -94,4 +94,57 @@ public static class SalesErrors
         "sales.lines_locked", "Las líneas de un documento que viene de otro no se reemplazan: cree uno nuevo desde el origen.");
 
     public static readonly Error NoteTooLong = Error.Validation("sales.note_too_long", "La nota admite máximo 500 caracteres.");
+
+    public static readonly Error CorrectionReasonRequired = Error.Validation(
+        "sales.correction.reason_required", "Indique el motivo de la nota o de la anulación (máximo 500 caracteres).");
+
+    /// <summary>La factura que se corrige no existe, no es una factura, no está emitida o ya se anuló.</summary>
+    public static readonly Error CorrectedInvoiceInvalid = Error.Validation(
+        "sales.correction.invoice_invalid", "Solo se corrige una factura emitida y no anulada.");
+
+    /// <summary>Con <c>line</c>, <c>pending</c> (lo que aún se puede devolver, en unidad base) y <c>requested</c>.</summary>
+    public static readonly Error ReturnExceedsInvoiced = Error.Conflict(
+        "sales.credit_note.exceeds_invoiced", "Lo devuelto en total no puede superar lo facturado en la línea.");
+
+    /// <summary>Con <c>line</c>.</summary>
+    public static readonly Error ReturnDispositionInvalid = Error.Validation(
+        "sales.credit_note.disposition_invalid", "Indique qué pasa con la mercancía: reingreso, cuarentena, merma o sin mercancía.");
+
+    /// <summary>Con <c>line</c>: solo lleva almacén lo que vuelve a existencias, y debe ser de la empresa, activo y no de tránsito.</summary>
+    public static readonly Error ReturnWarehouseInvalid = Error.Validation(
+        "sales.return.warehouse_invalid", "El almacén de reingreso no es válido para esta línea.");
+
+    /// <summary>Con <c>line</c>: ni la línea ni el parámetro <c>sales.returns.quarantine_warehouse</c> dicen a dónde va.</summary>
+    public static readonly Error QuarantineWarehouseRequired = Error.Validation(
+        "sales.return.quarantine_warehouse_required", "Indique el almacén de cuarentena (o configúrelo en la sucursal).");
+
+    /// <summary>Con <c>line</c>.</summary>
+    public static readonly Error DebitNoteLineInvalid = Error.Validation(
+        "sales.debit_note.line_invalid",
+        "Cada cargo necesita descripción, cantidad y precio mayores que cero; si ajusta una línea de la factura, no puede superar lo facturado.");
+
+    /// <summary>
+    /// El estado fiscal (transmitido o validado, según la política del país) ya no admite anulación. Con <c>fiscalStatus</c>.
+    /// La pantalla ofrece crear la nota crédito total.
+    /// </summary>
+    public static readonly Error CreditNoteRequired = Error.Conflict(
+        "sales.invoice.credit_note_required", "El documento ya se transmitió al organismo fiscal: no se anula, se corrige con una nota crédito.");
+
+    /// <summary>
+    /// Con <c>applied</c>, <c>currency</c> y <c>payments</c> (los recibos). La pantalla guía a desaplicarlos primero: quedan como
+    /// saldo a favor del cliente y después se puede anular.
+    /// </summary>
+    public static readonly Error InvoiceHasPayments = Error.Conflict(
+        "sales.invoice.has_payments", "El documento tiene pagos aplicados: desaplíquelos primero (quedan como saldo a favor) y luego anúlelo.");
+
+    /// <summary>Con <c>count</c>: notas crédito o débito emitidas que la corrigen.</summary>
+    public static readonly Error InvoiceHasCorrections = Error.Conflict(
+        "sales.invoice.has_corrections", "La factura tiene notas emitidas que la corrigen: anule primero esas notas.");
+
+    /// <summary>Con <c>count</c>: devoluciones recibidas contra la nota.</summary>
+    public static readonly Error CreditNoteHasReturns = Error.Conflict(
+        "sales.credit_note.has_returns", "La nota crédito ya tiene mercancía recibida: no se puede anular.");
+
+    public static readonly Error ReturnNotVoidable = Error.Conflict(
+        "sales.return.not_voidable", "Una devolución recibida no se anula: la mercancía ya entró al almacén. Corríjala con un ajuste.");
 }

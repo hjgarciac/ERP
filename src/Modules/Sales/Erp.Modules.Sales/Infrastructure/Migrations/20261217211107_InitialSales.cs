@@ -10,6 +10,10 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
     /// <inheritdoc />
     public partial class InitialSales : Migration
     {
+        // Las de esta migración: las que se agregan después llevan su RLS y su trigger en la suya.
+        private static readonly string[] PartTables =
+            ["sales_terms", "installment", "line_detail", "line_component", "order_reservation", "approval"];
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -619,7 +623,7 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
             migrationBuilder.AddDocumentGuards(schema: "sales");
 
             // Las propias de ventas también son parte del documento: RLS y el mismo trigger que sus líneas.
-            foreach (var table in SalesDbContext.DocumentPartTables)
+            foreach (var table in PartTables)
             {
                 migrationBuilder.EnableTenantRowLevelSecurity("sales", table);
                 migrationBuilder.Sql(
@@ -633,7 +637,7 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            foreach (var table in SalesDbContext.DocumentPartTables)
+            foreach (var table in PartTables)
             {
                 migrationBuilder.Sql($"""DROP TRIGGER IF EXISTS {table}_immutable ON "sales".{table};""");
             }

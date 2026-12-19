@@ -33,6 +33,14 @@ internal static class SalesEndpoints
         ("invoices", SalesDocumentTypes.Invoice, "Invoice"),
     ];
 
+    /// <summary>Se crean desde la factura o la nota que corrigen (no con líneas libres), y se leen, emiten y eliminan igual.</summary>
+    private static readonly (string Route, string Type, string Name)[] Corrections =
+    [
+        ("credit-notes", SalesDocumentTypes.CreditNote, "CreditNote"),
+        ("debit-notes", SalesDocumentTypes.DebitNote, "DebitNote"),
+        ("returns", SalesDocumentTypes.Return, "Return"),
+    ];
+
     public static IEndpointRouteBuilder MapSalesEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var sales = endpoints.MapGroup(RoutePrefix).WithTags("Sales");
@@ -67,6 +75,8 @@ internal static class SalesEndpoints
                 .Writes<RequestApprovalRequest>(create).WithName($"Request{name}Approval");
         }
 
+        MapCorrections(sales);
+
         sales.MapPost("/orders/from-quote", ConvertQuoteAsync).Writes<ConvertQuoteRequest>(SalesPermissions.OrderCreate).WithName("CreateOrderFromQuote");
         sales.MapPost("/orders/{id:guid}/cancel", CancelOrderAsync).Writes<CancelOrderRequest>(SalesPermissions.OrderCancel).WithName("CancelOrder");
         sales.MapGet("/orders/{id:guid}/pending", GetPendingAsync).RequirePermissionInAnyScope(SalesPermissions.OrderRead).WithName("GetOrderPending");
@@ -90,6 +100,128 @@ internal static class SalesEndpoints
         sales.MapGet("/products/lookup", LookupAsync).RequirePermissionInAnyScope(SalesPermissions.InvoiceCreate).WithName("LookupSalesProducts");
         return endpoints;
     }
+
+    /// <summary>Notas crédito y débito, devoluciones y anulaciones (sección 10 del plan).</summary>
+    private static void MapCorrections(RouteGroupBuilder sales)
+    {
+        foreach (var (route, type, name) in Corrections)
+        {
+            var (read, create) = (SalesAccess.ReadPermission(type), SalesAccess.CreatePermission(type));
+            var group = sales.MapGroup("/" + route);
+            group.MapGet("/", (string? status, Guid? branchId, Guid? partyId, [AsParameters] PageRequest page, SalesQueries queries, CancellationToken ct) =>
+                    ListAsync(type, status, branchId, partyId, page, queries, ct))
+                .RequirePermissionInAnyScope(read).WithName($"List{name}s");
+            group.MapGet("/{id:guid}", (Guid id, SalesDocuments documents, SalesQueries queries, ReferenceRates rates, CancellationToken ct) =>
+                    GetAsync(type, id, documents, queries, rates, ct))
+                .RequirePermissionInAnyScope(read).WithName($"Get{name}");
+            group.MapPost("/{id:guid}/issue", (Guid id, IssueSalesDocumentRequest request, SalesDocuments documents, SalesQueries queries, ReferenceRates rates, IAccessControl access, CancellationToken ct) =>
+                    IssueAsync(type, id, request, documents, queries, rates, access, ct))
+                .Writes<IssueSalesDocumentRequest>(create).WithName($"Issue{name}");
+            group.MapDelete("/{id:guid}", (Guid id, SalesDocuments documents, IAccessControl access, CancellationToken ct) =>
+                    DeleteAsync(type, id, documents, access, ct))
+                .RequirePermissionInAnyScope(create).RequireIdempotency<NoBody>().WithName($"Delete{name}");
+            group.MapPost("/{id:guid}/approvals", (Guid id, RequestApprovalRequest request, SalesDocuments documents, SalesQueries queries, IAccessControl access, CancellationToken ct) =>
+                    RequestApprovalAsync(type, id, request, documents, queries, access, ct))
+                .Writes<RequestApprovalRequest>(create).WithName($"Request{name}Approval");
+        }
+
+        foreach (var (route, type, name) in new[]
+                 {
+                     ("invoices", SalesDocumentTypes.Invoice, "Invoice"),
+                     ("credit-notes", SalesDocumentTypes.CreditNote, "CreditNote"),
+                     ("debit-notes", SalesDocumentTypes.DebitNote, "DebitNote"),
+                 })
+        {
+            sales.MapPost($"/{route}/{{id:guid}}/void", (Guid id, VoidSalesDocumentRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries, ReferenceRates rates, IAccessControl access, CancellationToken ct) =>
+                    VoidAsync(type, id, request, documents, corrections, queries, rates, access, ct))
+                .Writes<VoidSalesDocumentRequest>(SalesAccess.VoidPermission(type)).WithName($"Void{name}");
+        }
+
+        sales.MapPost("/credit-notes/from-invoice", CreateCreditNoteAsync).Writes<CreditNoteRequest>(SalesPermissions.CreditNoteCreate).WithName("CreateCreditNote");
+        sales.MapPost("/debit-notes/from-invoice", CreateDebitNoteAsync).Writes<DebitNoteRequest>(SalesPermissions.DebitNoteCreate).WithName("CreateDebitNote");
+        sales.MapPost("/returns/from-credit-note", CreateReturnAsync).Writes<ReturnRequest>(SalesPermissions.ReturnCreate).WithName("CreateReturn");
+        sales.MapGet("/invoices/{id:guid}/returnable", (Guid id, SalesDocuments documents, SalesCorrections corrections, IAccessControl access, CancellationToken ct) =>
+                LinkedAsync(id, SalesDocumentTypes.Invoice, SalesPermissions.InvoiceRead, DocumentLinkKinds.Return, documents, corrections, access, ct))
+            .RequirePermissionInAnyScope(SalesPermissions.InvoiceRead).WithName("GetInvoiceReturnable");
+        sales.MapGet("/credit-notes/{id:guid}/receivable", (Guid id, SalesDocuments documents, SalesCorrections corrections, IAccessControl access, CancellationToken ct) =>
+                LinkedAsync(id, SalesDocumentTypes.CreditNote, SalesPermissions.CreditNoteRead, DocumentLinkKinds.Fulfill, documents, corrections, access, ct))
+            .RequirePermissionInAnyScope(SalesPermissions.CreditNoteRead).WithName("GetCreditNoteReceivable");
+    }
+
+    private static async Task<Results<Created<SalesDocumentResponse>, ProblemHttpResult>> CreateCreditNoteAsync(
+        CreditNoteRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries, ReferenceRates rates,
+        IAccessControl access, CancellationToken cancellationToken)
+    {
+        var source = await FindSourceAsync(request.InvoiceId, SalesDocumentTypes.Invoice, SalesPermissions.CreditNoteCreate, documents, access, cancellationToken);
+        if (source.IsFailure)
+        {
+            return source.Error.ToTypedProblem();
+        }
+
+        var lines = request.Lines?.Select(l => new CreditNoteLineInput(l.InvoiceLineId, l.Quantity, ReturnNames.Read(l.Disposition)!.Value, l.WarehouseId)).ToList();
+        var created = await corrections.CreateCreditNoteAsync(
+            request.InvoiceId, request.Reason, lines, ReturnNames.Read(request.Disposition), request.Issue, cancellationToken);
+        return await CreatedAsync("credit-notes", created, queries, rates, cancellationToken);
+    }
+
+    private static async Task<Results<Created<SalesDocumentResponse>, ProblemHttpResult>> CreateDebitNoteAsync(
+        DebitNoteRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries, ReferenceRates rates,
+        IAccessControl access, CancellationToken cancellationToken)
+    {
+        var source = await FindSourceAsync(request.InvoiceId, SalesDocumentTypes.Invoice, SalesPermissions.DebitNoteCreate, documents, access, cancellationToken);
+        if (source.IsFailure)
+        {
+            return source.Error.ToTypedProblem();
+        }
+
+        var lines = request.Lines.Select(l => new DebitNoteLineInput(l.InvoiceLineId, l.Description, l.Quantity, l.UnitPrice, l.TaxCategory)).ToList();
+        var created = await corrections.CreateDebitNoteAsync(request.InvoiceId, request.Reason, lines, request.Issue, cancellationToken);
+        return await CreatedAsync("debit-notes", created, queries, rates, cancellationToken);
+    }
+
+    private static async Task<Results<Created<SalesDocumentResponse>, ProblemHttpResult>> CreateReturnAsync(
+        ReturnRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries, ReferenceRates rates,
+        IAccessControl access, CancellationToken cancellationToken)
+    {
+        var source = await FindSourceAsync(request.CreditNoteId, SalesDocumentTypes.CreditNote, SalesPermissions.ReturnCreate, documents, access, cancellationToken);
+        if (source.IsFailure)
+        {
+            return source.Error.ToTypedProblem();
+        }
+
+        var lines = request.Lines?.Select(l => new ReturnLineInput(l.CreditNoteLineId, l.Quantity)).ToList();
+        var created = await corrections.CreateReturnAsync(request.CreditNoteId, lines, request.Issue, cancellationToken);
+        return await CreatedAsync("returns", created, queries, rates, cancellationToken);
+    }
+
+    private static async Task<Results<Ok<SalesDocumentResponse>, ProblemHttpResult>> VoidAsync(
+        string type, Guid id, VoidSalesDocumentRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries,
+        ReferenceRates rates, IAccessControl access, CancellationToken cancellationToken)
+    {
+        var source = await FindSourceAsync(id, type, SalesAccess.VoidPermission(type), documents, access, cancellationToken);
+        if (source.IsFailure)
+        {
+            return source.Error.ToTypedProblem();
+        }
+
+        return await RespondAsync(await corrections.VoidAsync(id, request.Reason, request.RowVersion, cancellationToken), queries, rates, cancellationToken);
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<LinkedLineResponse>>, ProblemHttpResult>> LinkedAsync(
+        Guid id, string type, string permission, string linkKind, SalesDocuments documents, SalesCorrections corrections, IAccessControl access,
+        CancellationToken cancellationToken)
+    {
+        var source = await FindSourceAsync(id, type, permission, documents, access, cancellationToken);
+        return source.IsSuccess
+            ? TypedResults.Ok<IReadOnlyList<LinkedLineResponse>>([.. (await corrections.PendingAsync(id, linkKind, cancellationToken)).Select(LinkedLineResponse.From)])
+            : source.Error.ToTypedProblem();
+    }
+
+    private static async Task<Results<Created<SalesDocumentResponse>, ProblemHttpResult>> CreatedAsync(
+        string route, Result<Document> created, SalesQueries queries, ReferenceRates rates, CancellationToken cancellationToken) =>
+        created.IsSuccess
+            ? TypedResults.Created($"{RoutePrefix}/{route}/{created.Value.Id}", await RespondAsync(created.Value, queries, rates, cancellationToken))
+            : created.Error.ToTypedProblem();
 
     private static RouteHandlerBuilder Writes<TRequest>(this RouteHandlerBuilder endpoint, string permission)
         where TRequest : class =>

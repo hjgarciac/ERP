@@ -94,6 +94,7 @@ public sealed class DocumentTypeDefinition
         RateType = builder.DefaultRateType;
         IsNumbered = builder.Numbered;
         FiscalTransitionOnIssue = builder.FiscalOnIssue;
+        TaxRulesFromLinkKind = builder.TaxRulesSource;
     }
 
     /// <summary><c>modulo.tipo</c>; el mismo con que se numera (P13).</summary>
@@ -116,6 +117,12 @@ public sealed class DocumentTypeDefinition
 
     /// <summary>Transición fiscal que se aplica sola al emitir (p. ej. pasar a «pendiente de transmitir»).</summary>
     public string? FiscalTransitionOnIssue { get; }
+
+    /// <summary>
+    /// Clase de vínculo cuyos orígenes fijan la versión de las reglas de impuestos (p. ej. una nota crédito con la de su factura);
+    /// <c>null</c> = la vigente en la fecha del documento.
+    /// </summary>
+    public string? TaxRulesFromLinkKind { get; }
 
     public DocumentStateMachine Track(DocumentTrack track) => track == DocumentTrack.Fiscal ? Fiscal : Lifecycle;
 }
@@ -165,6 +172,8 @@ public sealed partial class DocumentTypeBuilder
     internal bool Numbered { get; private set; } = true;
 
     internal string? FiscalOnIssue { get; private set; }
+
+    internal string? TaxRulesSource { get; private set; }
 
     public DocumentTypeBuilder RequireParty()
     {
@@ -225,6 +234,18 @@ public sealed partial class DocumentTypeBuilder
         }
 
         list[found] = change(list[found]);
+        return this;
+    }
+
+    /// <summary>
+    /// El documento se calcula con la misma versión de reglas de impuestos de los documentos de los que viene por vínculos de esa
+    /// clase, no con la vigente: así una devolución prorratea con las reglas de la venta original. Todos sus orígenes deben
+    /// tener la misma versión; si el origen no tenía reglas, el documento tampoco lleva impuestos.
+    /// </summary>
+    public DocumentTypeBuilder TaxRulesFromSource(string linkKind)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(linkKind);
+        TaxRulesSource = linkKind;
         return this;
     }
 

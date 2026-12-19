@@ -17,8 +17,8 @@ transacción de emisión.
    * Lo propio de ventas va en tablas *parte* del documento: condiciones, cuotas, detalle de línea, componentes de kit,
      reservas del pedido y aprobaciones.
    * El trigger `document_part_guard()` las congela al emitir, igual que las líneas.
-   * El pedido añade el estado `cancelled` (anulado a efectos del motor), con motivo obligatorio. La factura no se anula:
-     se corrige con otro documento.
+   * El pedido añade el estado `cancelled` (anulado a efectos del motor), con motivo obligatorio. La anulación de la
+     factura y las notas que la corrigen se definen en ADR-0025.
 2. **Relaciones entre documentos con los vínculos del motor**:
    * cotización → pedido usa `Convert`; pedido → factura usa `Invoice`, total o parcial.
    * El pendiente se calcula siempre desde los vínculos (`GetPendingAsync`), nunca con un campo acumulado.

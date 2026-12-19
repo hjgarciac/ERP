@@ -13,9 +13,21 @@ export type SalesDraft = Schemas['SalesDocumentRequest'];
 export type ProductHit = Schemas['ProductLookupResponse'];
 export type Approval = Schemas['ApprovalResponse'];
 export type PendingLine = Schemas['PendingLineResponse'];
+export type LinkedLine = Schemas['LinkedLineResponse'];
+export type CreditNoteLine = Schemas['CreditNoteLineRequest'];
+export type DebitNoteLine = Schemas['DebitNoteLineRequest'];
+export type ReturnLine = Schemas['ReturnLineRequest'];
 
 /** Segmento de la ruta de cada tipo de documento. */
-export type SalesKind = 'quotes' | 'orders' | 'invoices';
+export type SalesKind = EntryKind | CorrectionKind;
+/** Documentos que se capturan con líneas libres en la pantalla de venta. */
+export type EntryKind = 'quotes' | 'orders' | 'invoices';
+
+/** Documentos que corrigen una factura: se crean desde ella (o desde la nota crédito), no con líneas libres. */
+export type CorrectionKind = 'credit-notes' | 'debit-notes' | 'returns';
+/** Lo que pasa con la mercancía de cada línea de una nota crédito. */
+export type Disposition = 'restock' | 'quarantine' | 'scrap' | 'none';
+export const dispositions: Disposition[] = ['restock', 'quarantine', 'scrap', 'none'];
 export type ApprovalKind = 'discount' | 'credit';
 export type PaymentKind = 'cash' | 'credit' | 'installments';
 
@@ -27,6 +39,15 @@ export const permissions = {
   orderCancel: 'sales.order.cancel',
   invoiceRead: 'sales.invoice.read',
   invoiceCreate: 'sales.invoice.create',
+  invoiceVoid: 'sales.invoice.void',
+  creditNoteRead: 'sales.credit_note.read',
+  creditNoteCreate: 'sales.credit_note.create',
+  creditNoteVoid: 'sales.credit_note.void',
+  debitNoteRead: 'sales.debit_note.read',
+  debitNoteCreate: 'sales.debit_note.create',
+  debitNoteVoid: 'sales.debit_note.void',
+  returnRead: 'sales.return.read',
+  returnCreate: 'sales.return.create',
   priceOverride: 'sales.price.override',
   discountApprove: 'sales.discount.approve',
   creditApprove: 'sales.credit.approve',
@@ -36,12 +57,25 @@ export const readPermission: Record<SalesKind, string> = {
   quotes: permissions.quoteRead,
   orders: permissions.orderRead,
   invoices: permissions.invoiceRead,
+  'credit-notes': permissions.creditNoteRead,
+  'debit-notes': permissions.debitNoteRead,
+  returns: permissions.returnRead,
 };
 
 export const createPermission: Record<SalesKind, string> = {
   quotes: permissions.quoteCreate,
   orders: permissions.orderCreate,
   invoices: permissions.invoiceCreate,
+  'credit-notes': permissions.creditNoteCreate,
+  'debit-notes': permissions.debitNoteCreate,
+  returns: permissions.returnCreate,
+};
+
+/** Quién anula cada tipo emitido; las cotizaciones, los pedidos (se cancelan) y las devoluciones no se anulan. */
+export const voidPermission: Partial<Record<SalesKind, string>> = {
+  invoices: permissions.invoiceVoid,
+  'credit-notes': permissions.creditNoteVoid,
+  'debit-notes': permissions.debitNoteVoid,
 };
 
 export const salesKey = ['sales'] as const;
@@ -231,6 +265,78 @@ export function useDecideApproval(kind: ApprovalKind) {
           headers: idempotencyHeaders(key),
           params: { path: { id } },
           body: { note: null, rowVersion },
+        }),
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+// ---------- Notas, devoluciones y anulación ----------
+
+/** Lo que aún se puede devolver de cada línea de una factura, en unidad base. */
+export const fetchReturnable = (invoiceId: string, signal: AbortSignal): Promise<LinkedLine[]> =>
+  unwrap(api.GET(`${base}/invoices/{id}/returnable`, { signal, params: { path: { id: invoiceId } } }));
+
+/** Lo que aún falta recibir en el almacén de cada línea de una nota crédito, en unidad base. */
+export const fetchReceivable = (creditNoteId: string, signal: AbortSignal): Promise<LinkedLine[]> =>
+  unwrap(api.GET(`${base}/credit-notes/{id}/receivable`, { signal, params: { path: { id: creditNoteId } } }));
+
+export interface CreditNoteVariables {
+  invoiceId: string;
+  reason: string;
+  lines: CreditNoteLine[];
+}
+
+/** Nota crédito emitida sobre las líneas indicadas de la factura. */
+export function useCreateCreditNote() {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ invoiceId, reason, lines }: CreditNoteVariables, key: string) =>
+      unwrap(api.POST(`${base}/credit-notes/from-invoice`, { headers: idempotencyHeaders(key), body: { invoiceId, reason, lines, issue: true } })),
+    onSuccess: invalidate,
+  });
+}
+
+export interface DebitNoteVariables {
+  invoiceId: string;
+  reason: string;
+  lines: DebitNoteLine[];
+}
+
+/** Nota débito emitida: ajustes de precio de líneas de la factura u otros cargos. */
+export function useCreateDebitNote() {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ invoiceId, reason, lines }: DebitNoteVariables, key: string) =>
+      unwrap(api.POST(`${base}/debit-notes/from-invoice`, { headers: idempotencyHeaders(key), body: { invoiceId, reason, lines, issue: true } })),
+    onSuccess: invalidate,
+  });
+}
+
+/** Recibe en el almacén lo devuelto contra una nota crédito (reingresa al costo con que salió). */
+export function useCreateReturn() {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ creditNoteId, lines }: { creditNoteId: string; lines: ReturnLine[] }, key: string) =>
+      unwrap(api.POST(`${base}/returns/from-credit-note`, { headers: idempotencyHeaders(key), body: { creditNoteId, lines, issue: true } })),
+    onSuccess: invalidate,
+  });
+}
+
+/** Anula con motivo una factura o nota emitida; la Api dice si el estado fiscal, los pagos o las notas lo impiden. */
+export function useVoidSalesDocument(kind: SalesKind) {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ id, reason, rowVersion }: { id: string; reason: string; rowVersion: number | string }, key: string) =>
+      unwrap(
+        api.POST(`${invoice(kind)}/void` as `${typeof base}/invoices/{id}/void`, {
+          headers: idempotencyHeaders(key),
+          params: { path: { id } },
+          body: { reason, rowVersion },
         }),
       ),
     onSuccess: invalidate,

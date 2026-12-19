@@ -149,7 +149,7 @@ internal sealed class SalesDocuments(
     /// Emite lo que se acaba de crear en la misma petición. Si falta una aprobación, el borrador queda para pedirla sobre él; si
     /// falla por otra causa (existencias, numeración...), se borra: corregir y reintentar no debe ir acumulando borradores.
     /// </summary>
-    private async Task<Result<Document>> IssueNewAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<Result<Document>> IssueNewAsync(Guid id, CancellationToken cancellationToken)
     {
         var issued = await IssueAsync(id, null, cancellationToken);
         if (issued.IsSuccess || NeedsApproval(issued.Error))
@@ -319,7 +319,7 @@ internal sealed class SalesDocuments(
     public async Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         await engine.FindAsync(id, cancellationToken) is { } document && SalesTypes.Owns(document.DocumentType) ? document : null;
 
-    private static decimal BaseOf(DocumentLine line, decimal quantity) =>
+    public static decimal BaseOf(DocumentLine line, decimal quantity) =>
         decimal.Round(quantity * line.QuantityBase / line.Quantity, 6, MidpointRounding.AwayFromZero);
 
     private async Task<Result<Document>> BuildDraftAsync(SalesDraftInput input, CancellationToken cancellationToken)
@@ -478,20 +478,7 @@ internal sealed class SalesDocuments(
             var quantityBase = wanted[line.Id] is { } quantity ? BaseOf(line, quantity) : pending[line.Id].Pending;
             var quantityInUnit = wanted[line.Id] ??
                                  decimal.Round(quantityBase * line.Quantity / line.QuantityBase, 6, MidpointRounding.AwayFromZero);
-            var data = new DocumentLineData(line.Description, quantityInUnit, line.Unit, quantityBase, line.UnitPrice)
-            {
-                ProductId = line.ProductId,
-                VariantId = line.VariantId,
-                PriceIncludesTax = line.PriceIncludesTax,
-                DiscountPercent = line.DiscountPercent,
-                DiscountAmount = decimal.Round(line.DiscountAmount * quantityInUnit / line.Quantity, 4, MidpointRounding.ToZero),
-                TaxCategory = line.TaxCategory,
-                WarehouseId = line.WarehouseId,
-                LocationId = line.LocationId,
-                LotNumber = line.LotNumber,
-                Ext = line.Ext,
-            };
-            var added = target.AddLine(data);
+            var added = target.AddLine(SalesLineCopy.Of(line, quantityInUnit, quantityBase));
             if (added.IsFailure)
             {
                 return Forget(Result.Failure<Document>(added.Error));
@@ -589,6 +576,33 @@ internal sealed class SalesDocuments(
     }
 
     private sealed record DraftHeader(DocumentHeader Header, SalesTermsData Terms, Guid CompanyId, DateOnly Date, Guid? WarehouseId);
+}
+
+/// <summary>Una línea de un documento emitido copiada en otro que viene de él.</summary>
+internal static class SalesLineCopy
+{
+    /// <summary>
+    /// Los mismos producto, precio, descuento por porcentaje, categoría fiscal, almacén y lote; el descuento fijo se prorratea
+    /// por la cantidad (sin pasarse: se trunca).
+    /// </summary>
+    public static DocumentLineData Of(DocumentLine line, decimal quantityInUnit, decimal quantityBase) =>
+        new(line.Description, quantityInUnit, line.Unit, quantityBase, line.UnitPrice)
+        {
+            ProductId = line.ProductId,
+            VariantId = line.VariantId,
+            PriceIncludesTax = line.PriceIncludesTax,
+            DiscountPercent = line.DiscountPercent,
+            DiscountAmount = decimal.Round(line.DiscountAmount * quantityInUnit / line.Quantity, 4, MidpointRounding.ToZero),
+            TaxCategory = line.TaxCategory,
+            WarehouseId = line.WarehouseId,
+            LocationId = line.LocationId,
+            LotNumber = line.LotNumber,
+            Ext = line.Ext,
+        };
+
+    /// <summary>La cantidad base en la unidad de la línea, a 6 decimales.</summary>
+    public static decimal InUnit(DocumentLine line, decimal quantityBase) =>
+        decimal.Round(quantityBase * line.Quantity / line.QuantityBase, 6, MidpointRounding.AwayFromZero);
 }
 
 /// <summary>Estados y acciones propios de ventas.</summary>

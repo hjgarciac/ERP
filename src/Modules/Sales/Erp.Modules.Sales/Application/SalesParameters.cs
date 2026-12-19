@@ -43,6 +43,30 @@ internal static class SalesParameters
     public static readonly Parameter<string> KitAllocation =
         ParameterDefinition.Choice("sales.kits.price_allocation", ByListPrice, ParameterLevel.Company, ByListPrice, ByQuantity);
 
+    /// <summary>
+    /// Almacén al que entra por defecto la mercancía devuelta en cuarentena (id); vacío = cada nota lo indica por línea. No se
+    /// vende de él hasta que alguien la revise y la transfiera.
+    /// </summary>
+    public static readonly Parameter<string> QuarantineWarehouse = ParameterDefinition.Text(
+        "sales.returns.quarantine_warehouse", string.Empty, ParameterLevel.Branch, value => value.Length == 0 || Guid.TryParse(value, out _));
+
+    /// <summary>
+    /// Política genérica de anulación (la reemplaza el paquete de país): estados fiscales, separados por coma, en los que un
+    /// documento emitido aún se anula con motivo. En cualquier otro (transmitido, validado...) solo admite nota crédito.
+    /// </summary>
+    public static readonly Parameter<string> VoidableFiscalStates = ParameterDefinition.Text(
+        "sales.void.allowed_fiscal_states", Erp.Documents.States.DocumentStates.FiscalNone, ParameterLevel.Company, IsStateList);
+
     public static readonly ParameterDefinition[] All =
-        [CreditOnExceeded, ReferenceCurrency, RateFixing, ReservationDays, QuoteValidityDays, KitAllocation];
+        [CreditOnExceeded, ReferenceCurrency, RateFixing, ReservationDays, QuoteValidityDays, KitAllocation, QuarantineWarehouse, VoidableFiscalStates];
+
+    /// <summary>Los estados de <see cref="VoidableFiscalStates"/>.</summary>
+    public static IReadOnlySet<string> StatesOf(string list) =>
+        list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal);
+
+    private static bool IsStateList(string value) =>
+        value.Length <= 300 && StatesOf(value).All(IsStateCode);
+
+    private static bool IsStateCode(string state) =>
+        state.Length <= 30 && state[0] is >= 'a' and <= 'z' && state.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
 }

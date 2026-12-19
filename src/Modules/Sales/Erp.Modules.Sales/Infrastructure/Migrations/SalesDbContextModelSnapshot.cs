@@ -765,6 +765,56 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                     b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento: el rastro está en el encabezado, que sí se audita, y al emitirse ya no cambia.");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.CorrectionReference", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_correction_reference");
+
+                    b.HasIndex(new[] { "TenantId", "InvoiceId" }, "ix_correction_reference_invoice")
+                        .HasDatabaseName("ix_correction_reference_invoice");
+
+                    b.ToTable("correction_reference", "sales");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de venta: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
+                });
+
             modelBuilder.Entity("Erp.Modules.Sales.Domain.Installment", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -892,6 +942,158 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                         .HasDatabaseName("ix_order_reservation_reservation");
 
                     b.ToTable("order_reservation", "sales");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de venta: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.ReturnCost", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<short>("Disposition")
+                        .HasColumnType("smallint")
+                        .HasColumnName("disposition");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Guid>("InvoiceLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_line_id");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id");
+
+                    b.Property<string>("LotNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("lot_number");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Serial")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("serial");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(24, 8)
+                        .HasColumnType("numeric(24,8)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("value");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_return_cost");
+
+                    b.HasIndex(new[] { "TenantId", "DocumentId" }, "ix_return_cost_document")
+                        .HasDatabaseName("ix_return_cost_document");
+
+                    b.HasIndex(new[] { "TenantId", "InvoiceLineId" }, "ix_return_cost_invoice_line")
+                        .HasDatabaseName("ix_return_cost_invoice_line");
+
+                    b.ToTable("return_cost", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_return_cost_values", "quantity > 0 AND unit_cost >= 0 AND disposition IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("ck_return_cost_warehouse", "(disposition = 3) = (warehouse_id IS NULL)");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de venta: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.ReturnLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("line_id")
+                        .HasColumnOrder(1);
+
+                    b.Property<short>("Disposition")
+                        .HasColumnType("smallint")
+                        .HasColumnName("disposition");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_return_line");
+
+                    b.HasIndex("TenantId", "DocumentId")
+                        .HasDatabaseName("ix_return_line_tenant_id_document_id");
+
+                    b.ToTable("return_line", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_return_line_disposition", "disposition IN (1, 2, 3, 4) AND (disposition IN (1, 2)) = (warehouse_id IS NOT NULL)");
+                        });
 
                     b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de venta: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
                 });
@@ -1280,6 +1482,23 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                         .HasConstraintName("fk_document_tax_document_tenant_id_document_id");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.CorrectionReference", b =>
+                {
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_correction_reference_document_tenant_id_document_id");
+
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_correction_reference_document_tenant_id_invoice_id");
+                });
+
             modelBuilder.Entity("Erp.Modules.Sales.Domain.Installment", b =>
                 {
                     b.HasOne("Erp.Documents.Model.Document", null)
@@ -1298,6 +1517,33 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_reservation_document_tenant_id_document_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.ReturnCost", b =>
+                {
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_return_cost_document_tenant_id_document_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.ReturnLine", b =>
+                {
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_return_line_document_tenant_id_document_id");
+
+                    b.HasOne("Erp.Documents.Model.DocumentLine", null)
+                        .WithOne()
+                        .HasForeignKey("Erp.Modules.Sales.Domain.ReturnLine", "TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_return_line_document_line_tenant_id_line_id");
                 });
 
             modelBuilder.Entity("Erp.Modules.Sales.Domain.SalesApproval", b =>

@@ -82,6 +82,10 @@ public static class DocumentErrors
     public static readonly Error LinkQuantityInvalid = Error.Validation(
         "documents.link.quantity_invalid", "La cantidad vinculada debe ser mayor que cero.");
 
+    /// <summary>El tipo toma las reglas de impuestos de sus orígenes y estos se calcularon con versiones distintas.</summary>
+    public static readonly Error TaxRulesMismatch = Error.Conflict(
+        "documents.tax_rules_mismatch", "Los documentos de origen se calcularon con versiones distintas de las reglas de impuestos.");
+
     /// <summary>El cálculo dio un importe fuera de los límites de almacenamiento.</summary>
     public static readonly Error AmountOutOfRange = Error.Validation(
         "documents.amount_out_of_range", "Un importe del documento es demasiado grande.");

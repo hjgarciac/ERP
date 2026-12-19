@@ -21,6 +21,28 @@ public static class SalesPermissions
     /// <summary>Crear y emitir facturas, directas o desde un pedido.</summary>
     public const string InvoiceCreate = "sales.invoice.create";
 
+    /// <summary>Anular facturas emitidas no transmitidas, sin pagos ni notas (con motivo).</summary>
+    public const string InvoiceVoid = "sales.invoice.void";
+
+    public const string CreditNoteRead = "sales.credit_note.read";
+
+    /// <summary>Crear y emitir notas crédito sobre facturas (devoluciones totales o parciales).</summary>
+    public const string CreditNoteCreate = "sales.credit_note.create";
+
+    public const string CreditNoteVoid = "sales.credit_note.void";
+
+    public const string DebitNoteRead = "sales.debit_note.read";
+
+    /// <summary>Crear y emitir notas débito (ajustes de precio u otros cargos).</summary>
+    public const string DebitNoteCreate = "sales.debit_note.create";
+
+    public const string DebitNoteVoid = "sales.debit_note.void";
+
+    public const string ReturnRead = "sales.return.read";
+
+    /// <summary>Recibir en el almacén la mercancía de una nota crédito.</summary>
+    public const string ReturnCreate = "sales.return.create";
+
     /// <summary>Digitar un precio distinto al de la lista.</summary>
     public const string PriceOverride = "sales.price.override";
 

@@ -138,7 +138,7 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure<DocumentCalculationResult>(DocumentErrors.BranchNotFound);
         }
 
-        var calculated = await CalculateAsync(document, type.Value, document.DocumentDate ?? now.Date, null, cancellationToken);
+        var calculated = await CalculateAsync(document, type.Value, document.DocumentDate ?? now.Date, cancellationToken);
         if (calculated.IsFailure)
         {
             return calculated;
@@ -163,7 +163,7 @@ public sealed class DocumentEngine<TContext>(
 
         var date = document.DocumentDate ?? (await calendar.NowAsync(document.BranchId, cancellationToken))?.Date;
         return date is { } on
-            ? await CalculateAsync(document, type.Value, on, document.IsEditable ? null : document.TaxRuleSetId, cancellationToken)
+            ? await CalculateAsync(document, type.Value, on, cancellationToken)
             : Result.Failure<DocumentCalculationResult>(DocumentErrors.BranchNotFound);
     }
 
@@ -349,8 +349,9 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure<IssuePlan>(rates.Error);
         }
 
-        // La emisión recalcula con las reglas vigentes en su fecha (no con las del borrador) y guarda la versión usada.
-        var calculated = await CalculateAsync(document, type, date, null, cancellationToken);
+        // La emisión recalcula con las reglas vigentes en su fecha (no con las del borrador), o con las de su origen si el tipo
+        // lo pide, y guarda la versión usada.
+        var calculated = await CalculateAsync(document, type, date, cancellationToken);
         if (calculated.IsFailure)
         {
             return Result.Failure<IssuePlan>(calculated.Error);
@@ -527,8 +528,14 @@ public sealed class DocumentEngine<TContext>(
     }
 
     private async Task<Result<DocumentCalculationResult>> CalculateAsync(
-        Document document, DocumentTypeDefinition type, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken)
+        Document document, DocumentTypeDefinition type, DateOnly date, CancellationToken cancellationToken)
     {
+        var pin = await TaxRulesPinAsync(document, type, cancellationToken);
+        if (pin.IsFailure)
+        {
+            return Result.Failure<DocumentCalculationResult>(pin.Error);
+        }
+
         var currency = await currencies.FindAsync(document.CurrencyCode, cancellationToken);
         var baseCurrency = await currencies.FindAsync(document.BaseCurrencyCode, cancellationToken);
         var reference = document.ReferenceCurrencyCode is { } code ? await currencies.FindAsync(code, cancellationToken) : null;
@@ -543,8 +550,56 @@ public sealed class DocumentEngine<TContext>(
             RoundingPolicy.For(currency.Currency, scope, currency.CashIncrement),
             RoundingPolicy.For(baseCurrency.Currency, scope),
             reference is null ? null : RoundingPolicy.For(reference.Currency, scope),
-            pinnedRuleSetId);
+            pin.Value.RuleSetId)
+        {
+            WithoutTaxRules = pin.Value.WithoutRules,
+        };
         return await calculator.CalculateAsync(document, type, options, cancellationToken);
+    }
+
+    /// <summary>
+    /// Qué versión de las reglas de impuestos usa el cálculo. Un emitido, la que guardó (o ninguna, si se calculó sin reglas
+    /// publicadas): recalcularlo da lo mismo aunque después se publiquen otras. Un borrador, la vigente; salvo que su tipo la
+    /// tome de sus orígenes (<see cref="DocumentTypeDefinition.TaxRulesFromLinkKind"/>), que deben tener todos la misma.
+    /// </summary>
+    private async Task<Result<TaxRulesPin>> TaxRulesPinAsync(Document document, DocumentTypeDefinition type, CancellationToken cancellationToken)
+    {
+        if (!document.IsEditable)
+        {
+            return Result.Success(new TaxRulesPin(document.TaxRuleSetId, document.TaxRuleSetId is null));
+        }
+
+        if (type.TaxRulesFromLinkKind is not { } kind)
+        {
+            return Result.Success(new TaxRulesPin(null, false));
+        }
+
+        // Los vínculos de un borrador que aún no se guarda están solo en memoria.
+        var pending = db.ChangeTracker.Entries<DocumentLink>()
+            .Where(e => e.State == EntityState.Added && e.Entity.DocumentId == document.Id && e.Entity.Kind == kind)
+            .Select(e => e.Entity.SourceDocumentId)
+            .ToList();
+        var versions = await db.ExecuteInTenantTransactionAsync(
+            async ct =>
+            {
+                var stored = await db.Set<DocumentLink>().AsNoTracking()
+                    .Where(l => l.DocumentId == document.Id && l.Kind == kind)
+                    .Select(l => l.SourceDocumentId)
+                    .ToListAsync(ct);
+                var sources = stored.Concat(pending).Distinct().ToArray();
+                return await db.Set<Document>().AsNoTracking()
+                    .Where(d => sources.Contains(d.Id))
+                    .Select(d => d.TaxRuleSetId)
+                    .Distinct()
+                    .ToListAsync(ct);
+            },
+            cancellationToken);
+        return versions switch
+        {
+            [] => Result.Success(new TaxRulesPin(null, false)),
+            [var only] => Result.Success(new TaxRulesPin(only, only is null)),
+            _ => Result.Failure<TaxRulesPin>(DocumentErrors.TaxRulesMismatch),
+        };
     }
 
     private async Task<Result> CheckGuardsAsync(DocumentTransitionRequest request, CancellationToken cancellationToken)
@@ -600,6 +655,10 @@ public sealed class DocumentEngine<TContext>(
         DocumentErrors.TransitionNotAllowed.With("transition", transition).With("status", status);
 
     private static string TrackName(DocumentTrack track) => track == DocumentTrack.Fiscal ? "fiscal" : "lifecycle";
+
+    /// <param name="RuleSetId">Versión fijada; <c>null</c> = la vigente, salvo que <paramref name="WithoutRules"/>.</param>
+    /// <param name="WithoutRules">La versión fijada es «ninguna»: sin impuestos.</param>
+    private sealed record TaxRulesPin(Guid? RuleSetId, bool WithoutRules);
 
     private sealed record IssuePlan(DocumentTransition Transition, NumberingChoice? Numbering, DateOnly Date, IReadOnlyList<IPreparedEffect> Effects);
 }

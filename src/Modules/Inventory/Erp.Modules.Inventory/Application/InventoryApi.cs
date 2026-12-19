@@ -81,6 +81,12 @@ internal sealed class InventoryApi(
         return reader.FindLotsAsync(source, cancellationToken);
     }
 
+    public Task<IReadOnlyList<IssuedStock>> FindIssuedAsync(StockSource source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return reader.FindIssuedAsync(source, cancellationToken);
+    }
+
     public Task<IReadOnlyList<StockAvailability>> GetAvailabilityAsync(
         IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
     {
