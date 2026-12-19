@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Ban, Eye, FileMinus, FilePlus, PackageOpen, Pencil, Plus, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createPermission,
+  customerChoices,
+  customerLabel,
   documentsKey,
   fetchSalesDocument,
   fetchSalesDocuments,
@@ -17,6 +19,8 @@ import {
   voidPermission,
   type SalesDocument,
   type SalesKind,
+  toSalesListSearch,
+  type SalesListSearch,
   type SalesSummary,
 } from './api';
 import { CreditNoteForm, DebitNoteForm, ReturnForm, VoidForm } from './CorrectionForms';
@@ -63,24 +67,69 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
     setAction(null);
     setOpen(id);
   };
+  // Los filtros viven en la dirección: sobreviven a recargar y se pueden compartir.
+  // Sin "strict" llega la dirección tal cual: se valida igual que en la ruta.
+  const search: SalesListSearch = toSalesListSearch(useSearch({ strict: false }));
+  const navigate = useNavigate();
+  const saveFilters = useCallback(
+    (filters: Record<string, string>) => void navigate({ to: '.', search: filters, replace: true }),
+    [navigate],
+  );
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchSalesDocuments(kind, branchId, query, signal), [kind, branchId]);
 
   const columns = useMemo<DataTableColumn<SalesSummary>[]>(
     () => [
-      { id: 'number', header: t('list.number'), cell: (d) => d.number ?? t('list.draft'), csv: (d) => d.number ?? '' },
-      { id: 'date', header: t('list.date'), cell: (d) => (d.documentDate ? format.date(d.documentDate) : '—'), csv: (d) => d.documentDate ?? '' },
+      {
+        id: 'number',
+        header: t('list.number'),
+        cell: (d) => d.number ?? t('list.draft'),
+        csv: (d) => d.number ?? '',
+        filter: { type: 'text', placeholder: t('list.numberPlaceholder') },
+      },
+      {
+        id: 'date',
+        header: t('list.date'),
+        cell: (d) => (d.documentDate ? format.date(d.documentDate) : '—'),
+        csv: (d) => d.documentDate ?? '',
+        filter: { type: 'dateRange' },
+      },
+      {
+        id: 'customer',
+        header: t('list.customer'),
+        cell: (d) =>
+          d.customerName ? (
+            <span className="block max-w-56">
+              <span className="block truncate">{d.customerName}</span>
+              {d.customerIdNumber ? <span className="block text-xs text-muted-foreground">{d.customerIdNumber}</span> : null}
+            </span>
+          ) : (
+            '—'
+          ),
+        csv: (d) => (d.customerName ? customerLabel(d.customerName, d.customerIdNumber) : ''),
+        filter: { type: 'choice', source: customerChoices },
+      },
       {
         id: 'status',
         header: t('list.status'),
         cell: (d) => (
           <span className="inline-flex flex-wrap gap-1">
-            <Badge>{t(`status.${d.status}`)}</Badge>
+            <StatusBadge status={d.status} />
             <InvoicingBadge invoicing={d.invoicing} />
           </span>
         ),
         csv: (d) => [t(`status.${d.status}`), ...(d.invoicing ? [t(`invoicing.${d.invoicing}`)] : [])].join(' · '),
         filter: { type: 'select', options: statuses[kind].map((s) => ({ value: s, label: t(`status.${s}`) })) },
       },
+      ...(kind === 'invoices'
+        ? [
+            {
+              id: 'due',
+              header: t('list.dueDate'),
+              cell: (d: SalesSummary) => (d.dueDate ? format.date(d.dueDate) : '—'),
+              csv: (d: SalesSummary) => d.dueDate ?? '',
+            },
+          ]
+        : []),
       {
         id: 'units',
         header: t('list.units'),
@@ -155,6 +204,9 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         getRowId={(d) => d.id}
         searchable={false}
         exportFileName={t(`${kind}.title`)}
+        initialFilters={search}
+        onFiltersChange={saveFilters}
+        onRowClick={(d) => show(d.id)}
       />
       <FormDialog
         open={open !== null}
@@ -239,10 +291,16 @@ function DocumentDetail({
   return (
     <div className="space-y-4">
       <p className="text-sm">
-        <Badge>{t(`status.${header.status}`)}</Badge> <InvoicingBadge invoicing={header.invoicing} /> {header.number ?? t('list.draft')}
+        <StatusBadge status={header.status} /> <InvoicingBadge invoicing={header.invoicing} /> {header.number ?? t('list.draft')}
         {doc.validUntil ? ` · ${t('detail.validUntil', { date: format.date(doc.validUntil) })}` : null}
         {kind === 'returns' ? null : ` · ${t(`payment.${doc.paymentKind}`)}`}
+        {header.dueDate ? ` · ${t('detail.dueDate', { date: format.date(header.dueDate) })}` : null}
       </p>
+      {header.customerName ? (
+        <p className="text-sm">
+          <span className="text-muted-foreground">{t('detail.customer')}</span> {customerLabel(header.customerName, header.customerIdNumber)}
+        </p>
+      ) : null}
       {doc.correction?.invoiceNumber ? (
         <p className="text-sm">{t(kind === 'returns' ? 'corrections.returnOf' : 'corrections.correctsInvoice', { number: doc.correction.invoiceNumber })}</p>
       ) : null}
@@ -371,6 +429,19 @@ function CancelOrder({ id, rowVersion, onDone }: { id: string; rowVersion: numbe
       <TextField label={t('detail.cancelReason')} value={reason} onChange={setReason} required maxLength={500} />
     </FormShell>
   );
+}
+
+/** El color acompaña al texto del estado (nunca lo reemplaza): borrador gris, emitido azul, anulado o cancelado rojo. */
+const statusStyle: Record<string, string> = {
+  draft: 'border-dashed text-muted-foreground',
+  issued: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300',
+  voided: 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-300',
+  cancelled: 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-300',
+};
+
+function StatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation('sales');
+  return <Badge className={statusStyle[status]}>{t(`status.${status}`)}</Badge>;
 }
 
 const invoicingStyle: Record<string, string> = {

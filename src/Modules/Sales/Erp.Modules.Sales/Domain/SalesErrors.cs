@@ -7,6 +7,10 @@ public static class SalesErrors
 {
     public static readonly Error NotFound = Error.NotFound("sales.document.not_found", "El documento de venta no existe.");
 
+    /// <summary>En las listas: la fecha desde es posterior a la fecha hasta.</summary>
+    public static readonly Error DateRangeInvalid = Error.Validation(
+        "sales.list.date_range_invalid", "La fecha desde no puede ser posterior a la fecha hasta.");
+
     public static readonly Error TypeInvalid = Error.Validation("sales.document.type_invalid", "Indique cotización, pedido o factura.");
 
     public static readonly Error BranchNotFound = Error.Validation("sales.branch_not_found", "La sucursal no existe o está inactiva.");

@@ -26,7 +26,26 @@ export interface CursorPage<T> {
 
 export type ColumnFilter =
   | { type: 'text'; placeholder?: string }
-  | { type: 'select'; options: { value: string; label: string }[] };
+  | { type: 'select'; options: { value: string; label: string }[] }
+  /** Dos fechas, desde y hasta (incluidas), con atajos; van en los filtros como `<id>From` y `<id>To` (AAAA-MM-DD). */
+  | { type: 'dateRange' }
+  /** Uno de un maestro grande, buscándolo por lo escrito; en los filtros va su id. */
+  | { type: 'choice'; source: ChoiceSource };
+
+/** Algo que se puede elegir en un filtro: su id y cómo se muestra. */
+export interface TableChoice {
+  id: string;
+  label: string;
+}
+
+/** De dónde salen las opciones de un filtro "choice". */
+export interface ChoiceSource {
+  queryKey: readonly unknown[];
+  /** Las que coinciden con lo escrito (en el filtro "q"). */
+  fetchPage: (query: DataTableQuery, signal: AbortSignal) => Promise<CursorPage<TableChoice>>;
+  /** Cómo se muestra el elegido cuando solo se tiene su id. */
+  labelOf: (id: string, signal: AbortSignal) => Promise<string>;
+}
 
 export interface DataTableColumn<T> {
   id: string;

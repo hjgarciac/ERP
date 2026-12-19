@@ -106,7 +106,10 @@
     "description": "Sales invoices, direct or from orders."
   },
   "list": {
+    "customer": "Customer",
+    "dueDate": "Due",
     "number": "Number",
+    "numberPlaceholder": "PRB-7, 7…",
     "draft": "Draft",
     "date": "Date",
     "status": "Status",
@@ -129,6 +132,8 @@
     "full": "Invoiced"
   },
   "detail": {
+    "customer": "Customer:",
+    "dueDate": "due {{date}}",
     "title": {
       "quotes": "Quote",
       "orders": "Order",

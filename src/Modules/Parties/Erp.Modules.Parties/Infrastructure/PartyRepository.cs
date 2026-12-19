@@ -13,6 +13,9 @@ internal sealed class PartyRepository(PartiesDbContext db) : IPartyRepository
     public Task<Party?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(ct => db.Parties.FirstOrDefaultAsync(p => p.Id == id, ct), cancellationToken);
 
+    public async Task<IReadOnlyList<Party>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ids.Count == 0 ? [] : await ToListAsync(db.Parties.AsNoTracking().Where(p => ids.Contains(p.Id)), cancellationToken);
+
     public Task<IReadOnlyList<PartyRole>> ListRolesAsync(Guid partyId, CancellationToken cancellationToken) =>
         ToListAsync(db.Roles.Where(r => r.PartyId == partyId).OrderBy(r => r.Role), cancellationToken);
 

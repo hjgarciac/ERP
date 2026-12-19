@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema.gen';
 import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
-import type { CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
+import type { ChoiceSource, CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
+import { fetchParties } from '@/features/parties/api';
 
 type Schemas = components['schemas'];
 
@@ -89,6 +90,44 @@ const invoices = (kind: SalesKind) => `${base}/${kind}` as `${typeof base}/invoi
 const invoice = (kind: SalesKind) => `${base}/${kind}/{id}` as `${typeof base}/invoices/{id}`;
 const approvals = (kind: ApprovalKind) => `${base}/${kind}-approvals` as `${typeof base}/discount-approvals`;
 
+/** Cómo se muestra un cliente en una lista o un filtro: nombre e identificación. */
+export const customerLabel = (name: string, idNumber: string | null | undefined) => (idNumber ? `${name} · ${idNumber}` : name);
+
+/** Clientes para filtrar las listas: también los inactivos, porque sus documentos siguen ahí. */
+export const customerChoices: ChoiceSource = {
+  // Bajo "parties": se refresca cuando cambia un tercero.
+  queryKey: ['parties', 'sales-customers'],
+  fetchPage: async (query, signal) => {
+    const found = await fetchParties({ ...query, filters: { ...query.filters, roles: 'customer' } }, signal);
+    return { ...found, items: found.items.map((p) => ({ id: p.id, label: customerLabel(p.displayName, p.idNumber) })) };
+  },
+  labelOf: async (id, signal) => {
+    const { party } = await unwrap(api.GET('/api/v1/parties/{partyId}', { signal, params: { path: { partyId: id } } }));
+    return customerLabel(party.displayName, party.idNumber);
+  },
+};
+
+/** Filtros de las listas de ventas que se guardan en la dirección de la página. */
+export type SalesListSearch = Partial<Record<'number' | 'status' | 'dateFrom' | 'dateTo' | 'customer', string>>;
+
+const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Lo que llega en la dirección, sin lo que no es un filtro válido (una fecha mal escrita se descarta). */
+export function toSalesListSearch(search: Record<string, unknown>): SalesListSearch {
+  const text = (key: string) => (typeof search[key] === 'string' && search[key].trim() !== '' ? search[key].trim() : undefined);
+  const day = (key: string) => (isoDay.test(text(key) ?? '') ? text(key) : undefined);
+  const customer = text('customer');
+  const found = {
+    number: text('number'),
+    status: text('status'),
+    dateFrom: day('dateFrom'),
+    dateTo: day('dateTo'),
+    customer: customer && uuid.test(customer) ? customer : undefined,
+  };
+  return Object.fromEntries(Object.entries(found).filter(([, v]) => v !== undefined));
+}
+
 export const fetchSalesDocuments = (
   kind: SalesKind,
   branchId: string | undefined,
@@ -104,6 +143,10 @@ export const fetchSalesDocuments = (
           ...(cursor ? { Cursor: cursor } : {}),
           ...(branchId ? { branchId } : {}),
           ...(filters['status'] ? { status: filters['status'] } : {}),
+          ...(filters['number'] ? { number: filters['number'] } : {}),
+          ...(filters['dateFrom'] ? { from: filters['dateFrom'] } : {}),
+          ...(filters['dateTo'] ? { to: filters['dateTo'] } : {}),
+          ...(filters['customer'] ? { partyId: filters['customer'] } : {}),
         },
       },
     }),

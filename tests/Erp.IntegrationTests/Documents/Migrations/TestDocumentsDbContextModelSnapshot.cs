@@ -358,6 +358,10 @@ namespace Erp.IntegrationTests.Documents.Migrations
                     b.HasIndex(new[] { "TenantId", "DocumentType", "CompanyId", "DocumentDate" }, "ix_document_type_date")
                         .HasDatabaseName("ix_document_type_date");
 
+                    b.HasIndex(new[] { "TenantId", "DocumentType", "Number" }, "ix_document_type_number")
+                        .HasDatabaseName("ix_document_type_number")
+                        .HasFilter("number IS NOT NULL");
+
                     b.ToTable("document", "doc_test", t =>
                         {
                             t.HasCheckConstraint("ck_document_ext", "jsonb_typeof(ext) = 'object'");

@@ -254,6 +254,85 @@ describe('Lista de cotizaciones', () => {
   });
 });
 
+describe('Lista de facturas: cliente, vencimiento y estado', () => {
+  it('muestra de quién es y cuándo vence cada factura, abre el detalle con un clic en la fila y filtra por cliente', async () => {
+    const user = userEvent.setup();
+    const base = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] }).header;
+    const credit = { ...base, id: 'f-1', number: 'FV-1', status: 'issued', partyId: 'pa-1', customerName: 'Tienda Uno', customerIdNumber: '900100', dueDate: '2027-01-17' };
+    const voided = { ...base, id: 'f-2', number: 'FV-2', status: 'voided', partyId: null, customerName: null, customerIdNumber: null, dueDate: null };
+    const calls = mockApi(me, {
+      ...context,
+      'GET /parties/pa-1': () => [200, { party: { id: 'pa-1', displayName: 'Tienda Uno', idNumber: '900100' }, roles: [], contacts: [], addresses: [] }],
+      'GET /sales/invoices': ({ url }) => [200, { items: url.searchParams.get('partyId') === 'pa-1' ? [credit] : [credit, voided], nextCursor: null }],
+      'GET /sales/invoices/f-1': () => [200, { ...calculated({ branchId: 'b-1', partyId: 'pa-1', payment: { kind: 'credit' }, lines: [{ productId: 'p-1', quantity: '1' }] }), header: credit }],
+    });
+    renderApp('/sales/invoices');
+
+    await screen.findByText('FV-1');
+    const row = (number: string) => screen.getAllByRole('row').find((r) => within(r).queryByText(number))!;
+    expect(within(row('FV-1')).getByText('Tienda Uno')).toBeVisible();
+    expect(within(row('FV-1')).getByText('900100')).toBeVisible();
+    expect(within(row('FV-1')).getByText('17/01/2027')).toBeVisible();
+    expect(within(row('FV-1')).getByText('Emitido')).toHaveClass('text-sky-800');
+    expect(within(row('FV-2')).getByText('Anulado')).toHaveClass('text-red-800');
+
+    await user.click(within(row('FV-1')).getByText('Tienda Uno'));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Tienda Uno · 900100')).toBeVisible();
+    expect(within(dialog).getByText(/vence el 17\/01\/2027/)).toBeVisible();
+    await user.keyboard('{Escape}');
+
+    await user.type(screen.getByRole('combobox', { name: 'Cliente' }), 'tienda');
+    await user.click(await screen.findByRole('option', { name: 'Tienda Uno · 900100' }));
+    await waitFor(() => expect(calls.at(-1)).toMatch(/partyId=pa-1/));
+    await waitFor(() => expect(screen.queryByText('FV-2')).not.toBeInTheDocument());
+  });
+
+  it('abre con el cliente de la dirección y muestra su nombre', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /parties/01a27195-6ea8-7194-b864-c59a7eb1c3cd': () => [
+        200,
+        { party: { id: '01a27195-6ea8-7194-b864-c59a7eb1c3cd', displayName: 'Tienda Uno', idNumber: '900100' }, roles: [], contacts: [], addresses: [] },
+      ],
+      'GET /sales/invoices': () => [200, { items: [], nextCursor: null }],
+    });
+    renderApp('/sales/invoices?customer=01a27195-6ea8-7194-b864-c59a7eb1c3cd');
+
+    expect(await screen.findByText('Tienda Uno · 900100')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Quitar el filtro de Cliente' })).toBeVisible();
+  });
+});
+
+describe('Lista de facturas', () => {
+  it('busca por número y fechas, abre con los filtros de la dirección y los guarda en ella', async () => {
+    const user = userEvent.setup();
+    const base = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] }).header;
+    const calls = mockApi(me, {
+      ...context,
+      'GET /sales/invoices': ({ url }) => [
+        200,
+        { items: url.searchParams.get('number') === 'prb7' ? [{ ...base, id: 'i-7', number: 'PRB-7', status: 'issued' }] : [], nextCursor: null },
+      ],
+    });
+    const router = renderApp('/sales/invoices?dateFrom=2026-12-01&dateTo=no-es-fecha');
+
+    expect(await screen.findByLabelText('Fecha desde')).toHaveValue('2026-12-01');
+    expect(screen.getByLabelText('Fecha hasta')).toHaveValue('');
+    await waitFor(() => expect(calls).toContainEqual(expect.stringMatching(/^GET \/sales\/invoices\?.*from=2026-12-01/)));
+    expect(calls.join(' ')).not.toContain('to=');
+
+    await user.type(screen.getByLabelText('Número'), 'prb7');
+    expect(await screen.findByText('PRB-7')).toBeVisible();
+    expect(calls.at(-1)).toMatch(/number=prb7/);
+    await waitFor(() => expect(router.state.location.search).toEqual({ number: 'prb7', dateFrom: '2026-12-01' }));
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(await screen.findByText('Aún no hay registros.')).toBeVisible();
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
+});
+
 describe('Pedidos', () => {
   it('la lista de pedidos dice cuánto se ha facturado de cada uno', async () => {
     const base = calculated({ branchId: 'b-1', partyId: null, payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] }).header;

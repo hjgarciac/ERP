@@ -5009,6 +5009,10 @@ export interface components {
             invoicing?: null | string;
             /** Format: double */
             units?: null | number | string;
+            customerName?: null | string;
+            customerIdNumber?: null | string;
+            /** Format: date */
+            dueDate?: null | string;
         };
         SalesLineRequest: {
             /** Format: uuid */
@@ -9684,6 +9688,9 @@ export interface operations {
                 status?: string;
                 branchId?: string;
                 partyId?: string;
+                number?: string;
+                from?: string;
+                to?: string;
                 Cursor?: string;
                 Limit?: number | string;
             };
@@ -9878,6 +9885,9 @@ export interface operations {
                 status?: string;
                 branchId?: string;
                 partyId?: string;
+                number?: string;
+                from?: string;
+                to?: string;
                 Cursor?: string;
                 Limit?: number | string;
             };
@@ -10072,6 +10082,9 @@ export interface operations {
                 status?: string;
                 branchId?: string;
                 partyId?: string;
+                number?: string;
+                from?: string;
+                to?: string;
                 Cursor?: string;
                 Limit?: number | string;
             };
@@ -10266,6 +10279,9 @@ export interface operations {
                 status?: string;
                 branchId?: string;
                 partyId?: string;
+                number?: string;
+                from?: string;
+                to?: string;
                 Cursor?: string;
                 Limit?: number | string;
             };
@@ -10386,6 +10402,9 @@ export interface operations {
                 status?: string;
                 branchId?: string;
                 partyId?: string;
+                number?: string;
+                from?: string;
+                to?: string;
                 Cursor?: string;
                 Limit?: number | string;
             };
@@ -10506,6 +10525,9 @@ export interface operations {
                 status?: string;
                 branchId?: string;
                 partyId?: string;
+                number?: string;
+                from?: string;
+                to?: string;
                 Cursor?: string;
                 Limit?: number | string;
             };

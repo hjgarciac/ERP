@@ -8,6 +8,8 @@ internal interface IPartyRepository
 {
     Task<Party?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Party>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PartyRole>> ListRolesAsync(Guid partyId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PartyContact>> ListContactsAsync(Guid partyId, CancellationToken cancellationToken);

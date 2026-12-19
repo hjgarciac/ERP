@@ -1,8 +1,10 @@
+using System.Text.RegularExpressions;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Model;
 using Erp.Modules.Inventory.Contracts;
+using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +13,15 @@ namespace Erp.Modules.Sales.Infrastructure;
 
 /// <summary>Filtro de la lista de documentos.</summary>
 /// <param name="Status"><c>draft</c>, <c>issued</c>, <c>cancelled</c>...; <c>null</c> = todos.</param>
-internal sealed record SalesDocumentFilter(string Type, string? Status, Guid? BranchId, Guid? PartyId);
+/// <param name="Number">Ver <see cref="DocumentNumberSearch"/>; <c>null</c> = cualquiera.</param>
+/// <param name="From">Fecha del documento desde (incluida); los borradores sin fecha quedan fuera.</param>
+/// <param name="To">Fecha del documento hasta (incluida).</param>
+internal sealed record SalesDocumentFilter(
+    string Type, string? Status, Guid? BranchId, Guid? PartyId,
+    DocumentNumberSearch? Number = null, DateOnly? From = null, DateOnly? To = null);
 
 /// <summary>Listas y detalle, siempre dentro de las sucursales donde el usuario tiene el permiso de lectura del tipo.</summary>
-internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAccessControl access, IInventoryApi inventory)
+internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAccessControl access, IInventoryApi inventory, IPartiesApi parties)
 {
     private static readonly Keyset<Document> Newest = Keyset.For<Document>().Unique(d => d.Id, descending: true);
     private static readonly Keyset<SalesApproval> NewestApprovals = Keyset.For<SalesApproval>().Unique(a => a.Id, descending: true);
@@ -29,6 +36,17 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
         query = filter.Status is null ? query : query.Where(d => d.Status == filter.Status);
         query = filter.BranchId is null ? query : query.Where(d => d.BranchId == filter.BranchId);
         query = filter.PartyId is null ? query : query.Where(d => d.PartyId == filter.PartyId);
+        query = filter.From is null ? query : query.Where(d => d.DocumentDate >= filter.From);
+        query = filter.To is null ? query : query.Where(d => d.DocumentDate <= filter.To);
+        if (filter.Number is { } number)
+        {
+            var numbers = number.Numbers;
+            query = numbers.Count == 0 ? query : query.Where(d => d.Number != null && numbers.Contains(d.Number.Value));
+            query = number.Pattern is not { } pattern
+                ? query
+                : query.Where(d => d.NumberText != null && Regex.IsMatch(d.NumberText, pattern, RegexOptions.IgnoreCase));
+        }
+
         var found = await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(Newest, page, ct), cancellationToken);
         return found.Map(d => (d, db.GetVersion(d)));
     }
@@ -62,6 +80,9 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
                 ? await db.ExecuteInTenantTransactionAsync(
                     ct => db.Documents.IgnoreAutoIncludes().Where(d => d.Id == correction.InvoiceId).Select(d => d.NumberText).FirstOrDefaultAsync(ct),
                     cancellationToken)
+                : null,
+            document.PartyId is { } partyId
+                ? (await parties.GetNamesAsync([partyId], cancellationToken)).GetValueOrDefault(partyId)
                 : null);
     }
 
@@ -87,6 +108,31 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
     /// Unidades de cada documento de la lista: la suma de las cantidades de sus líneas de producto, en la unidad de cada línea
     /// (los componentes de un kit no son líneas, así que no se cuentan dos veces). Una sola consulta para toda la página.
     /// </summary>
+    /// <summary>El nombre de los clientes de una página de documentos, en una sola consulta.</summary>
+    public async Task<IReadOnlyDictionary<Guid, PartyName>> CustomersAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
+    {
+        var ids = documents.Select(d => d.PartyId).OfType<Guid>().Distinct().ToList();
+        return ids.Count == 0 ? new Dictionary<Guid, PartyName>() : await parties.GetNamesAsync(ids, cancellationToken);
+    }
+
+    /// <summary>El vencimiento (la última cuota) de los documentos de una página vendidos a crédito o en cuotas.</summary>
+    public async Task<IReadOnlyDictionary<Guid, DateOnly>> DueDatesAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
+    {
+        var ids = documents.Where(d => !d.IsEditable).Select(d => d.Id).ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, DateOnly>();
+        }
+
+        // De contado también queda una cuota (vence el mismo día): no es un vencimiento que mostrar.
+        return await db.ExecuteInTenantTransactionAsync(
+            ct => db.Installments.AsNoTracking()
+                .Where(i => ids.Contains(i.DocumentId) && db.Terms.Any(t => t.Id == i.DocumentId && t.PaymentKind != PaymentKind.Cash))
+                .GroupBy(i => i.DocumentId).Select(g => new { g.Key, Due = g.Max(i => i.DueDate) })
+                .ToDictionaryAsync(g => g.Key, g => g.Due, ct),
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, decimal>> UnitsAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
     {
         var ids = documents.Select(d => d.Id).ToList();

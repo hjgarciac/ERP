@@ -256,6 +256,25 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Other_modules_get_the_names_of_several_parties_in_one_call_and_only_from_their_tenant()
+    {
+        var ana = await CreateAsync(Person("1020300", "Ana", "Pérez"));
+        var shop = await CreateAsync(Organization("900", "Comercial Uno"));
+        var ids = new[] { ana.Id, shop.Id, Guid.CreateVersion7() };
+
+        var names = await ApiAsync((api, ct) => api.GetNamesAsync(ids, ct));
+
+        names.Keys.ShouldBe([ana.Id, shop.Id], ignoreOrder: true, "El que no existe no viene.");
+        (names[ana.Id].DisplayName, names[ana.Id].Identification.Number).ShouldBe(("Ana Pérez", "1020300"));
+        names[shop.Id].DisplayName.ShouldBe("Comercial Uno");
+        (await ApiAsync((api, ct) => api.GetNamesAsync([], ct))).ShouldBeEmpty();
+
+        var other = await fixture.CreateTenantAsync(plan: "sme");
+        (await _api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
+            other, (services, ct) => services.GetRequiredService<IPartiesApi>().GetNamesAsync(ids, ct), Ct)).ShouldBeEmpty("Otro tenant no los ve.");
+    }
+
+    [Fact]
     public async Task The_available_credit_is_the_limit_minus_what_the_customer_owes()
     {
         var party = await CreateAsync(Person("1", "Ana", "Pérez"));

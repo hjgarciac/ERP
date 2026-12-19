@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -390,6 +391,59 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_invoice_list_shows_whose_each_invoice_is_and_when_it_falls_due_and_filters_by_customer()
+    {
+        var product = await ProductAsync("CLIENTE", price: "1000", stock: 10);
+        var other = await CustomerAsync("800777", creditLimit: null);
+        var cash = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1"), issue: true));
+        var credit = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(
+            Line(product, "1"), issue: true, customer: other, payment: new { kind = "installments", creditDays = 0, installmentCount = 3, intervalDays = 30 }));
+
+        var listed = (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices?limit=100")).Items.ToDictionary(i => i.Id);
+
+        (listed[credit.Header.Id].CustomerName, listed[credit.Header.Id].CustomerIdNumber).ShouldBe(("Cliente 800777", "800777"));
+        listed[credit.Header.Id].DueDate.ShouldBe(credit.Installments.Max(i => i.DueDate), "La última cuota.");
+        listed[cash.Header.Id].DueDate.ShouldBeNull("De contado no vence.");
+        listed[cash.Header.Id].CustomerName.ShouldNotBeNull();
+        (credit.Header.CustomerName, credit.Header.DueDate).ShouldBe(("Cliente 800777", listed[credit.Header.Id].DueDate), "El detalle también.");
+
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices?partyId={other}")).Items.Select(i => i.Id).ShouldBe([credit.Header.Id]);
+    }
+
+    [Fact]
+    public async Task The_invoice_list_finds_by_number_however_it_is_typed_and_by_date_range()
+    {
+        var product = await ProductAsync("BUSCAR", price: "1000", stock: 10);
+        var first = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1"), issue: true));
+        var second = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "2"), issue: true));
+        var draft = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1")));
+        var (number, date) = (second.Header.Number!, second.Header.DocumentDate!.Value);
+        var prefix = number.TrimEnd("0123456789".ToCharArray());
+        prefix.ShouldNotBeEmpty("La serie de la prueba lleva prefijo.");
+        var consecutive = number[prefix.Length..];
+
+        async Task<Guid[]> FoundAsync(string query) =>
+            (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices?limit=100&{query}")).Items.Select(i => i.Id).ToArray();
+
+        (await FoundAsync($"number={Uri.EscapeDataString(number)}")).ShouldBe([second.Header.Id], "Tal como se ve.");
+        (await FoundAsync($"number={Uri.EscapeDataString(number.ToLowerInvariant().Replace("-", " "))}")).ShouldBe(
+            [second.Header.Id], "Sin distinguir mayúsculas ni separadores.");
+        (await FoundAsync($"number={consecutive}")).ShouldBe([second.Header.Id], "Solo el consecutivo.");
+        (await FoundAsync($"number={Uri.EscapeDataString(prefix)}")).ShouldBe(
+            [second.Header.Id, first.Header.Id], ignoreOrder: true, "Solo el prefijo: toda la serie, sin el borrador.");
+        (await FoundAsync("number=ZZZ999")).ShouldBeEmpty();
+
+        var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var next = date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var previous = date.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        (await FoundAsync($"from={day}&to={day}")).ShouldBe([second.Header.Id, first.Header.Id], ignoreOrder: true, "Los borradores no tienen fecha que filtrar.");
+        (await FoundAsync($"from={next}")).ShouldBeEmpty();
+        (await FoundAsync($"to={previous}")).ShouldBeEmpty();
+        (await FoundAsync("")).ShouldContain(draft.Header.Id, "Sin filtros siguen todos.");
+        (await CodeAsync("GET", $"{Route}/invoices?from={next}&to={day}", HttpStatusCode.BadRequest, null)).ShouldBe("sales.list.date_range_invalid");
+    }
+
+    [Fact]
     public async Task A_draft_quote_can_be_edited_until_it_is_issued()
     {
         var first = await ProductAsync("COTIZA1", price: "1000", stock: 10);
@@ -464,6 +518,8 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/orders", intruder)).Items.ShouldBeEmpty();
         (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices", intruder)).Items.ShouldBeEmpty();
+        (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/orders?number={Uri.EscapeDataString(order.Header.Number!)}", intruder)).Items
+            .ShouldBeEmpty("Buscar por número no salta el aislamiento.");
         foreach (var (method, route, body) in new (string, string, object?)[]
         {
             ("GET", $"{Route}/orders/{order.Header.Id}", null),

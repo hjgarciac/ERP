@@ -8,7 +8,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as catalogPermissions } from '@/features/catalog/api';
 import { toProductTab } from '@/features/catalog/tabs';
 import { permissions as inventoryPermissions } from '@/features/inventory/api';
-import { permissions as salesPermissions } from '@/features/sales/api';
+import { permissions as salesPermissions, toSalesListSearch } from '@/features/sales/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
@@ -150,36 +150,42 @@ const invoicesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/invoices',
   beforeLoad: requireAccess({ permission: salesPermissions.invoiceRead }),
+  validateSearch: toSalesListSearch,
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'InvoicesPage'),
 });
 const creditNotesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/credit-notes',
   beforeLoad: requireAccess({ permission: salesPermissions.creditNoteRead }),
+  validateSearch: toSalesListSearch,
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'CreditNotesPage'),
 });
 const debitNotesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/debit-notes',
   beforeLoad: requireAccess({ permission: salesPermissions.debitNoteRead }),
+  validateSearch: toSalesListSearch,
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'DebitNotesPage'),
 });
 const salesReturnsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/returns',
   beforeLoad: requireAccess({ permission: salesPermissions.returnRead }),
+  validateSearch: toSalesListSearch,
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'ReturnsPage'),
 });
 const ordersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/orders',
   beforeLoad: requireAccess({ permission: salesPermissions.orderRead }),
+  validateSearch: toSalesListSearch,
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'OrdersPage'),
 });
 const quotesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/quotes',
   beforeLoad: requireAccess({ permission: salesPermissions.quoteRead }),
+  validateSearch: toSalesListSearch,
   component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'QuotesPage'),
 });
 const newOrderRoute = createRoute({

@@ -598,6 +598,7 @@
     "note_too_long": "La nota es demasiado larga.",
     "nothing_pending": "No queda nada pendiente en el documento de origen.",
     "order": { "invoiced": "El pedido ya tiene facturas emitidas: no se puede anular." },
+    "list": { "date_range_invalid": "La fecha desde no puede ser posterior a la fecha hasta." },
     "payment_terms_invalid": "Revisa la forma de pago: crédito necesita días y cuotas necesita número e intervalo.",
     "correction": {
       "invoice_invalid": "Solo se corrige una factura emitida y no anulada.",

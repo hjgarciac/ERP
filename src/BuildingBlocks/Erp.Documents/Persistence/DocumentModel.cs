@@ -84,6 +84,8 @@ public static class DocumentModel
 
         builder.HasIndex(d => new { d.TenantId, d.SeriesId, d.Number }, "ix_document_number").IsUnique().HasFilter("number IS NOT NULL");
         builder.HasIndex(d => new { d.TenantId, d.DocumentType, d.CompanyId, d.DocumentDate }, "ix_document_type_date");
+        // Buscar por número en las listas: el consecutivo, sin la serie que el usuario no suele escribir.
+        builder.HasIndex(d => new { d.TenantId, d.DocumentType, d.Number }, "ix_document_type_number").HasFilter("number IS NOT NULL");
         builder.HasIndex(d => new { d.TenantId, d.PartyId, d.DocumentDate }, "ix_document_party").HasFilter("party_id IS NOT NULL");
         builder.HasIndex(d => new { d.TenantId, d.ExchangeRateId }, "ix_document_rate").HasFilter("exchange_rate_id IS NOT NULL");
         builder.HasIndex(d => new { d.TenantId, d.Id }, "ix_document_pdf_pending").HasFilter("issued_at IS NOT NULL AND pdf_object_key IS NULL");

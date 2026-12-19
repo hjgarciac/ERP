@@ -246,6 +246,9 @@ public sealed record PendingLineResponse(
 /// <param name="ReferenceRateFixed">Si la tasa de referencia ya quedó fijada en el documento.</param>
 /// <param name="ReferenceTotal">El guardado o, mientras la tasa no se fija, el estimado con la vigente.</param>
 /// <param name="Units">Solo en las listas: la suma de las cantidades de las líneas, en la unidad de cada una.</param>
+/// <param name="CustomerName">Nombre actual del cliente (no el que tenía al emitir); <c>null</c> sin cliente o si ya no existe.</param>
+/// <param name="CustomerIdNumber">Número de identificación del cliente, sin dígito de verificación.</param>
+/// <param name="DueDate">A crédito o en cuotas: el vencimiento de la última cuota; <c>null</c> de contado o sin cuotas.</param>
 public sealed record SalesDocumentSummary(
     Guid Id,
     string Type,
@@ -274,14 +277,19 @@ public sealed record SalesDocumentSummary(
     [property: JsonNumberHandling(Json.Decimal)] decimal? ReferenceTotal,
     uint RowVersion,
     string? Invoicing = null,
-    [property: JsonNumberHandling(Json.Decimal)] decimal? Units = null)
+    [property: JsonNumberHandling(Json.Decimal)] decimal? Units = null,
+    string? CustomerName = null,
+    string? CustomerIdNumber = null,
+    DateOnly? DueDate = null)
 {
     internal static SalesDocumentSummary From(
-        Document d, uint version, ReferenceEstimate? estimate = null, string? invoicing = null, decimal? units = null) => new(
+        Document d, uint version, ReferenceEstimate? estimate = null, string? invoicing = null, decimal? units = null,
+        Erp.Modules.Parties.Contracts.PartyName? customer = null, DateOnly? dueDate = null) => new(
         d.Id, d.DocumentType, d.Status, d.CompanyId, d.BranchId, d.PartyId, d.NumberText, d.DocumentDate, d.IssuedAt, d.CurrencyCode,
         d.BaseCurrencyCode, d.ExchangeRate, d.ReferenceCurrencyCode, d.ReferenceRate ?? estimate?.Rate, d.ReferenceRate is not null,
         d.Subtotal, d.DiscountTotal, d.NetTotal, d.TaxTotal, d.WithholdingTotal, d.RoundingAdjustment, d.Total, d.PayableTotal,
-        d.BaseTotal, d.ReferenceTotal ?? estimate?.Total, version, invoicing, units);
+        d.BaseTotal, d.ReferenceTotal ?? estimate?.Total, version, invoicing, units, customer?.DisplayName, customer?.Identification.Number,
+        dueDate);
 }
 
 public sealed record SalesDocumentResponse(
@@ -310,7 +318,11 @@ public sealed record SalesDocumentResponse(
         var lots = (view.Lots ?? []).ToLookup(l => l.SourceLineId);
         var sources = view.Links.GroupBy(l => l.LineId).ToDictionary(g => g.Key, g => g.First().SourceLineId);
         return new SalesDocumentResponse(
-            SalesDocumentSummary.From(d, view.Version, estimate, OrderInvoicing.Of(view.Pending)),
+            SalesDocumentSummary.From(
+                d, view.Version, estimate, OrderInvoicing.Of(view.Pending), customer: view.Customer,
+                dueDate: terms is null || terms.PaymentKind == Domain.PaymentKind.Cash || view.Installments.Count == 0
+                    ? null
+                    : view.Installments.Max(i => i.DueDate)),
             d.Notes,
             d.StatusReason,
             SalesNames.Write(terms?.PaymentKind ?? Domain.PaymentKind.Cash),

@@ -48,8 +48,9 @@ internal static class SalesEndpoints
         {
             var (read, create) = (SalesAccess.ReadPermission(type), SalesAccess.CreatePermission(type));
             var group = sales.MapGroup("/" + route);
-            group.MapGet("/", (string? status, Guid? branchId, Guid? partyId, [AsParameters] PageRequest page, SalesQueries queries, CancellationToken ct) =>
-                    ListAsync(type, status, branchId, partyId, page, queries, ct))
+            group.MapGet("/", (string? status, Guid? branchId, Guid? partyId, string? number, DateOnly? from, DateOnly? to,
+                    [AsParameters] PageRequest page, SalesQueries queries, CancellationToken ct) =>
+                    ListAsync(type, new ListFilter(status, branchId, partyId, number, from, to), page, queries, ct))
                 .RequirePermissionInAnyScope(read).WithName($"List{name}s");
             group.MapGet("/{id:guid}", (Guid id, SalesDocuments documents, SalesQueries queries, ReferenceRates rates, CancellationToken ct) =>
                     GetAsync(type, id, documents, queries, rates, ct))
@@ -108,8 +109,9 @@ internal static class SalesEndpoints
         {
             var (read, create) = (SalesAccess.ReadPermission(type), SalesAccess.CreatePermission(type));
             var group = sales.MapGroup("/" + route);
-            group.MapGet("/", (string? status, Guid? branchId, Guid? partyId, [AsParameters] PageRequest page, SalesQueries queries, CancellationToken ct) =>
-                    ListAsync(type, status, branchId, partyId, page, queries, ct))
+            group.MapGet("/", (string? status, Guid? branchId, Guid? partyId, string? number, DateOnly? from, DateOnly? to,
+                    [AsParameters] PageRequest page, SalesQueries queries, CancellationToken ct) =>
+                    ListAsync(type, new ListFilter(status, branchId, partyId, number, from, to), page, queries, ct))
                 .RequirePermissionInAnyScope(read).WithName($"List{name}s");
             group.MapGet("/{id:guid}", (Guid id, SalesDocuments documents, SalesQueries queries, ReferenceRates rates, CancellationToken ct) =>
                     GetAsync(type, id, documents, queries, rates, ct))
@@ -227,14 +229,33 @@ internal static class SalesEndpoints
         where TRequest : class =>
         endpoint.RequirePermissionInAnyScope(permission).RequireIdempotency<TRequest>().WithValidation<TRequest>();
 
-    private static async Task<Ok<CursorPage<SalesDocumentSummary>>> ListAsync(
-        string type, string? status, Guid? branchId, Guid? partyId, PageRequest page, SalesQueries queries, CancellationToken cancellationToken)
+    /// <summary>Lo que la lista recibe en la consulta, además de la página.</summary>
+    private sealed record ListFilter(string? Status, Guid? BranchId, Guid? PartyId, string? Number, DateOnly? From, DateOnly? To);
+
+    private static async Task<Results<Ok<CursorPage<SalesDocumentSummary>>, ProblemHttpResult>> ListAsync(
+        string type, ListFilter filter, PageRequest page, SalesQueries queries, CancellationToken cancellationToken)
     {
-        var found = await queries.ListAsync(new SalesDocumentFilter(type, status, branchId, partyId), page, cancellationToken);
+        if (filter.From > filter.To)
+        {
+            return SalesErrors.DateRangeInvalid.ToTypedProblem();
+        }
+
+        var found = await queries.ListAsync(
+            new SalesDocumentFilter(
+                type, filter.Status, filter.BranchId, filter.PartyId, DocumentNumberSearch.Parse(filter.Number), filter.From, filter.To),
+            page,
+            cancellationToken);
         var invoicing = await queries.InvoicingAsync(found.Items.Select(x => x.Document), cancellationToken);
         var units = await queries.UnitsAsync(found.Items.Select(x => x.Document), cancellationToken);
+        var customers = await queries.CustomersAsync(found.Items.Select(x => x.Document), cancellationToken);
+        var dueDates = await queries.DueDatesAsync(found.Items.Select(x => x.Document), cancellationToken);
         return TypedResults.Ok(found.Map(x => SalesDocumentSummary.From(
-            x.Document, x.Version, invoicing: invoicing.GetValueOrDefault(x.Document.Id), units: units.GetValueOrDefault(x.Document.Id))));
+            x.Document,
+            x.Version,
+            invoicing: invoicing.GetValueOrDefault(x.Document.Id),
+            units: units.GetValueOrDefault(x.Document.Id),
+            customer: x.Document.PartyId is { } party ? customers.GetValueOrDefault(party) : null,
+            dueDate: dueDates.TryGetValue(x.Document.Id, out var due) ? due : null)));
     }
 
     private static async Task<Results<Ok<SalesDocumentResponse>, ProblemHttpResult>> GetAsync(
@@ -420,14 +441,8 @@ internal static class SalesEndpoints
         // Quien aprueba decide con el documento, el cliente y quien pide a la vista: tres búsquedas por página, no por fila.
         var documents = await queries.DocumentsAsync([.. found.Items.Select(a => a.DocumentId).Distinct()], cancellationToken);
         var requesters = await users.GetDisplayNamesAsync([.. found.Items.Select(a => a.RequestedBy).Distinct()], cancellationToken);
-        var customers = new Dictionary<Guid, string>();
-        foreach (var partyId in documents.Values.Select(d => d.PartyId).OfType<Guid>().Distinct())
-        {
-            if (await parties.FindAsync(partyId, cancellationToken) is { } party)
-            {
-                customers[partyId] = party.DisplayName;
-            }
-        }
+        var customers = (await parties.GetNamesAsync([.. documents.Values.Select(d => d.PartyId).OfType<Guid>().Distinct()], cancellationToken))
+            .ToDictionary(p => p.Key, p => p.Value.DisplayName);
 
         return TypedResults.Ok(found.Map(a => ApprovalResponse.From(
             a,

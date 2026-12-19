@@ -106,7 +106,10 @@
     "description": "Facturas de venta directas o desde pedidos."
   },
   "list": {
+    "customer": "Cliente",
+    "dueDate": "Vence",
     "number": "Número",
+    "numberPlaceholder": "PRB-7, 7…",
     "draft": "Borrador",
     "date": "Fecha",
     "status": "Estado",
@@ -129,6 +132,8 @@
     "full": "Facturado"
   },
   "detail": {
+    "customer": "Cliente:",
+    "dueDate": "vence el {{date}}",
     "title": {
       "quotes": "Cotización",
       "orders": "Pedido",

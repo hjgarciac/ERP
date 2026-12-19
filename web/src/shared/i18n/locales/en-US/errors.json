@@ -598,6 +598,7 @@
     "note_too_long": "The note is too long.",
     "nothing_pending": "Nothing is pending on the source document.",
     "order": { "invoiced": "The order already has issued invoices: it cannot be cancelled." },
+    "list": { "date_range_invalid": "The from date cannot be after the to date." },
     "payment_terms_invalid": "Check the payment terms: credit needs days and installments need a count and an interval.",
     "correction": {
       "invoice_invalid": "Only an issued, non-voided invoice can be corrected.",

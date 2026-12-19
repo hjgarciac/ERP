@@ -6,6 +6,12 @@ public interface IPartiesApi
     /// <summary><c>null</c> si no existe.</summary>
     Task<PartySummary?> FindAsync(Guid partyId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Nombre e identificación de varios terceros en una sola consulta: para listas que muestran de quién es cada fila. Los que no
+    /// existen no vienen.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, PartyName>> GetNamesAsync(IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken);
+
     /// <summary>Los atributos fiscales que regían en esa fecha, uno por clave como mucho.</summary>
     /// <param name="partyId">Tercero.</param>
     /// <param name="date">Fecha del documento, en la zona horaria de la sucursal.</param>
@@ -30,6 +36,9 @@ public sealed record PartySummary(
     string DisplayName,
     bool IsActive,
     IReadOnlyList<string> Roles);
+
+/// <summary>Cómo se muestra un tercero en una lista: su nombre y su identificación.</summary>
+public sealed record PartyName(Guid Id, string DisplayName, PartyIdentification Identification);
 
 /// <summary>Atributo fiscal de un tercero durante unas fechas.</summary>
 /// <param name="Id">Identifica el valor exacto: el documento lo guarda. Un valor nunca cambia; se cierra y se registra otro.</param>

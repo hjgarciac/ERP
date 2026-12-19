@@ -11,6 +11,11 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
                 party.Id, party.CompanyId, party.Kind, party.Identification, party.DisplayName, party.IsActive,
                 [.. (await repository.ListRolesAsync(partyId, cancellationToken)).Where(r => r.IsActive).Select(r => r.Role)]);
 
+    public async Task<IReadOnlyDictionary<Guid, PartyName>> GetNamesAsync(
+        IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken) =>
+        (await repository.FindManyAsync([.. partyIds.Distinct()], cancellationToken))
+            .ToDictionary(p => p.Id, p => new PartyName(p.Id, p.DisplayName, p.Identification));
+
     public async Task<IReadOnlyList<PartyTaxAttributeValue>> GetTaxAttributesAsync(
         Guid partyId, DateOnly date, CancellationToken cancellationToken) =>
     [
