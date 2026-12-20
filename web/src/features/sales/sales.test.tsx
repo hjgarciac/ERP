@@ -132,6 +132,57 @@ describe('Factura rápida', () => {
     expect(screen.getByRole('button', { name: /Emitir/ })).toBeDisabled();
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(calls.filter((c) => c.startsWith('POST /sales'))).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Crear cliente' })).not.toBeInTheDocument();
+  });
+
+  it('crea el cliente que no existe con lo buscado, le da el rol y lo deja elegido; si el rol falla reintenta solo el rol', async () => {
+    const created: unknown[] = [];
+    const roles: unknown[] = [];
+    mockApi(
+      { ...me, permissions: [...me.permissions, 'parties.parties.manage'] },
+      {
+        ...context,
+        'GET /parties': ({ url }) => (url.searchParams.get('search') ? [200, { items: [], nextCursor: null }] : context['GET /parties']!({ body: null, url, key: null })),
+        'GET /parties/options': () => [
+          200,
+          {
+            perCompany: false,
+            idTypes: [{ code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false }],
+            roles: ['customer'], currencies: ['COP'], priceLists: [], taxAttributes: [],
+          },
+        ],
+        'POST /parties': ({ body }) => {
+          created.push(body);
+          return [201, {
+            id: 'pa-9', companyId: null, kind: 'organization', idType: 'tax_id', idNumber: '900200', idCheckDigit: null, firstName: null, middleName: null,
+            lastName: null, secondLastName: null, legalName: 'Tienda Nueva', tradeName: null, displayName: 'Tienda Nueva', isActive: true, rowVersion: 1,
+          }];
+        },
+        'PUT /parties/pa-9/roles/customer': ({ body }) => {
+          roles.push(body);
+          return roles.length === 1 ? problem(422, 'parties.role.invalid') : [200, {}];
+        },
+      },
+    );
+    const user = userEvent.setup();
+    renderApp('/sales/quick-invoice');
+
+    await user.type(await screen.findByLabelText('Buscar cliente por nombre o documento'), 'Tienda Nueva');
+    expect(await screen.findByText('No hay clientes con «Tienda Nueva».')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Crear cliente' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByLabelText('Razón social')).toHaveValue('Tienda Nueva');
+    await user.type(dialog.getByLabelText('Número de identificación'), '900200');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await user.click(await dialog.findByRole('button', { name: 'Reintentar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Cliente')).toHaveValue('pa-9');
+    expect(screen.getByRole('option', { name: 'Tienda Nueva · 900200' })).toBeInTheDocument();
+    expect(created).toEqual([expect.objectContaining({ kind: 'organization', idNumber: '900200', legalName: 'Tienda Nueva' })]);
+    expect(roles).toHaveLength(2);
+    expect(roles[1]).toMatchObject({ isActive: true, paymentTermDays: null, creditLimit: null, rowVersion: null });
   });
 
   it('suma todas las pulsaciones de + aunque lleguen antes de volver a pintar', async () => {

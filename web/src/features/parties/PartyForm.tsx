@@ -13,6 +13,8 @@ import { toast } from '@/shared/ui/toast-store';
 interface Props {
   existing: Party | null;
   onDone: (party: Party) => void;
+  /** Para uno nuevo: lo que ya se escribió al buscarlo (su identificación o su nombre). */
+  prefill?: { idNumber?: string; name?: string };
 }
 
 const kinds = ['organization', 'person'] as const;
@@ -25,7 +27,7 @@ export function PartyForm(props: Props) {
   return <Fields {...props} options={options.data} />;
 }
 
-function Fields({ existing, onDone, options }: Props & { options: PartyOptions }) {
+function Fields({ existing, onDone, prefill, options }: Props & { options: PartyOptions }) {
   const { t } = useTranslation('parties');
   const companies = useOrgContext().data?.companies.filter((c) => c.isActive) ?? [];
   const activeCompany = useActiveOrg()?.company.id ?? '';
@@ -34,13 +36,13 @@ function Fields({ existing, onDone, options }: Props & { options: PartyOptions }
     companyId: '',
     kind: existing?.kind ?? kinds[0],
     idType: existing?.idType ?? '',
-    idNumber: existing?.idNumber ?? '',
+    idNumber: existing?.idNumber ?? prefill?.idNumber ?? '',
     idCheckDigit: existing?.idCheckDigit ?? '',
     firstName: existing?.firstName ?? '',
     middleName: existing?.middleName ?? '',
     lastName: existing?.lastName ?? '',
     secondLastName: existing?.secondLastName ?? '',
-    legalName: existing?.legalName ?? '',
+    legalName: existing?.legalName ?? prefill?.name ?? '',
     tradeName: existing?.tradeName ?? '',
     isActive: existing?.isActive ?? true,
   });

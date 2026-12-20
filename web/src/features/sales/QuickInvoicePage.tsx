@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   calculateDraft,
+  customerChoice,
   fetchSalesDocument,
   isEditableDraft,
   lookupProducts,
@@ -19,10 +20,12 @@ import {
   type SalesDraft,
   type EntryKind,
 } from './api';
-import { fetchParties, useParty } from '@/features/parties/api';
+import { NewCustomerDialog } from './NewCustomerDialog';
+import { fetchParties, permissions as partyPermissions, useParty } from '@/features/parties/api';
 import { RATE_DECIMALS } from '@/features/currencies/useCurrencyText';
 import { useWarehouses } from '@/features/inventory/api';
 import { ApiError } from '@/shared/api/problem';
+import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { useActiveOrg } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
@@ -66,7 +69,7 @@ const approvalCodes: Record<string, ApprovalKind> = {
 
 const fetchCustomers = async (query: DataTableQuery, signal: AbortSignal) => {
   const found = await fetchParties({ ...query, filters: { ...query.filters, roles: 'customer', status: 'active' } }, signal);
-  return { ...found, items: found.items.map((p): Choice => ({ id: p.id, label: `${p.displayName} · ${p.idNumber}` })) };
+  return { ...found, items: found.items.map(customerChoice) };
 };
 
 const toNumber = (value: string) => (value.trim() === '' ? 0 : Number(value.replace(',', '.')));
@@ -163,7 +166,7 @@ function EditWithCustomer({ kind, document, partyId }: { kind: EntryKind; docume
   if (party.isPending) return <Spinner label={t('common:table.loading')} />;
   // Sin poder leer el tercero se edita igual: el selector muestra su identificador hasta que se cambie.
   const p = party.data?.party;
-  const customer: Choice = { id: partyId, label: p ? `${p.displayName} · ${p.idNumber}` : partyId };
+  const customer: Choice = p ? customerChoice(p) : { id: partyId, label: partyId };
   return <SalesEntryPage key={document.header.id} kind={kind} existing={{ document, customer }} />;
 }
 
@@ -187,6 +190,10 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
   const [warehouseId, setWarehouseId] = useState(original?.lines[0]?.warehouseId ?? '');
   const warehouse = warehouses.find((w) => w.id === warehouseId) ?? warehouses[0];
   const [customer, setCustomer] = useState<Choice | null>(existing?.customer ?? null);
+  const queryClient = useQueryClient();
+  const canCreateCustomer = usePermissions()(partyPermissions.manage);
+  // Lo buscado al pedir el alta; null con el diálogo cerrado.
+  const [newCustomer, setNewCustomer] = useState<string | null>(null);
   const [payment, setPayment] = useState<Payment>(() =>
     original
       ? {
@@ -356,6 +363,21 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
               fetchPage={fetchCustomers}
               value={customer}
               onChange={setCustomer}
+              create={
+                canCreateCustomer
+                  ? { label: t('quick.newCustomer'), notFound: (text) => t('quick.customerNotFound', { text }), onCreate: setNewCustomer }
+                  : undefined
+              }
+            />
+            <NewCustomerDialog
+              open={newCustomer !== null}
+              search={newCustomer ?? ''}
+              onClose={() => setNewCustomer(null)}
+              onCreated={(created) => {
+                setCustomer(created);
+                setNewCustomer(null);
+                void queryClient.invalidateQueries({ queryKey: [...salesKey, 'customers'] });
+              }}
             />
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label={t('quick.warehouse')}>

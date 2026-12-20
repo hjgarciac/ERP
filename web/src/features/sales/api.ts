@@ -392,3 +392,9 @@ export function useVoidSalesDocument(kind: SalesKind) {
  */
 export const isEditableDraft = (document: SalesDocument) =>
   document.header.status === 'draft' && document.header.partyId !== null && !document.lines.some((l) => l.sourceLineId !== null);
+
+/** Cómo se ve un cliente en el selector de los documentos: nombre e identificación. */
+export const customerChoice = (party: { id: string; displayName: string; idNumber: string }) => ({
+  id: party.id,
+  label: `${party.displayName} · ${party.idNumber}`,
+});
