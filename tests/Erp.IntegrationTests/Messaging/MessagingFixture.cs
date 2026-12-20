@@ -82,7 +82,7 @@ public sealed class MessagingFixture(PostgresFixture postgres, RedisFixture redi
             ["Messaging:RetryCooldowns:0"] = "00:00:00.050",
             ["Messaging:ScheduledRetries:0"] = "00:00:00.200",
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Localization.CO.ColombiaModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Localization.CO.ColombiaModule()]);
         builder.Services.AddSingleton(postgres.DataProtection);
         builder.Services.AddSingleton<EventLog>();
         var cache = await redis.GetConnectionStringAsync();

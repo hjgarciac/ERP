@@ -65,7 +65,9 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
         var context = await GetAsync<OrganizationContextResponse>(OrganizationEndpoints.Route + "/context");
         context.Branches.Single().ShouldBe(new ContextBranchResponse(branch.Id, company.Id, "BOG", "Sucursal BOG", "America/Caracas", true));
         var options = await GetAsync<OrganizationOptionsResponse>(OrganizationEndpoints.Route + "/options");
-        (options.Currencies.Single(), options.DocumentTypes.Count, options.LocalizationPackages.Count).ShouldBe(("COP", 7, 0), "Las dos de la prueba más cotización, pedido, nota crédito, nota débito y devolución de ventas.");
+        (options.Currencies.Single(), options.DocumentTypes.Count, options.LocalizationPackages.Count).ShouldBe(
+            ("COP", 13, 0),
+            "Las dos de la prueba, cotización, pedido, nota crédito, nota débito y devolución de ventas, y los seis de compras.");
     }
 
     [Fact]

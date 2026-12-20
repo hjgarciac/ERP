@@ -205,6 +205,14 @@
         }
       }
     },
+    "purchasing": {
+      "match": {
+        "quantity_tolerance_percent": "Invoice quantity tolerance (%)",
+        "quantity_tolerance_percent_help": "How much the supplier may invoice above what was received without blocking the invoice. 0: exact.",
+        "price_tolerance_percent": "Invoice price tolerance (%)",
+        "price_tolerance_percent_help": "How much the invoiced price may exceed the order price without blocking the invoice. Undercharging never blocks."
+      }
+    },
     "sales": {
       "bimonetary": {
         "rate_fixing": "Reference rate fixing",

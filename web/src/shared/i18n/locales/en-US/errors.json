@@ -563,6 +563,49 @@
       "quantity_invalid": "The linked quantity must be greater than zero."
     }
   },
+  "purchasing": {
+    "document": { "not_found": "The purchasing document does not exist or is out of your scope." },
+    "approval": {
+      "not_found": "The approval request does not exist.",
+      "not_needed": "The order does not need approval.",
+      "not_pending": "The request was already decided."
+    },
+    "order": {
+      "approval_required": "The order for {{amount}} {{currency}} requires approval ({{rules}}). Request it before issuing.",
+      "received": "The order already has receipts: it cannot be cancelled; close it instead."
+    },
+    "invoice": {
+      "direct_goods": "Line {{line}} is a stocked product: invoice it against its receipt.",
+      "match_failed": "Line {{line}}: the invoice is outside tolerance (expected {{expected}}, invoiced {{actual}}; variance {{variance}} %, tolerance {{tolerance}} %).",
+      "supplier_number_duplicated": "There is already an invoice from this supplier numbered {{number}}.",
+      "supplier_number_required": "Enter the supplier's invoice number."
+    },
+    "line": {
+      "exceeds_pending": "Line {{line}} asks for {{requested}} but only {{pending}} is pending.",
+      "price_required": "Enter the price agreed with the supplier.",
+      "product_invalid": "The line's product does not exist or is inactive.",
+      "warehouse_invalid": "The line's warehouse is not valid for this branch.",
+      "warehouse_required": "Choose the warehouse the line goes into."
+    },
+    "list": { "date_range_invalid": "The start date cannot be after the end date." },
+    "receipt": {
+      "expiry_required": "Enter the lot's expiry date (line {{line}}).",
+      "lot_required": "Enter the product's lot (line {{line}}).",
+      "serials_invalid": "Expected {{expected}} serials and got {{received}}.",
+      "tracking_not_allowed": "The product does not track lots or serials (line {{line}})."
+    },
+    "return": { "serials_invalid": "The serials of line {{line}} do not match what was received." },
+    "scan": { "not_in_order": "Code {{code}} does not match any pending line of the order." },
+    "branch_not_found": "The branch does not exist or is inactive.",
+    "lines_locked": "The document comes from another one: its lines cannot be changed.",
+    "note_too_long": "The note is too long.",
+    "nothing_pending": "Nothing is pending in the source document.",
+    "reason_required": "Enter the reason.",
+    "source_invalid": "The source document must be issued, not voided, and of the expected type.",
+    "source_line_invalid": "Line {{line}} does not belong to the source document.",
+    "sources_mixed": "Receipts must share supplier, branch and currency.",
+    "supplier_invalid": "The party is not an active supplier."
+  },
   "sales": {
     "document": {
       "not_found": "The sales document does not exist or is out of your reach.",

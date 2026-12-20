@@ -1,0 +1,7 @@
+{
+  "menu.purchasing.section": "Compras",
+  "menu.purchasing.pending_receipts": "Pendientes por recibir",
+  "menu.purchasing.pending_receipts.keywords": "recibir,recepción,orden de compra,mercancía,proveedor,pendiente",
+  "menu.purchasing.quick_receipt": "Recepción rápida",
+  "menu.purchasing.quick_receipt.keywords": "recibir,código de barras,lector,escanear,entrada,bodega"
+}

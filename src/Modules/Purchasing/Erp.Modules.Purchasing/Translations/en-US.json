@@ -1,0 +1,7 @@
+{
+  "menu.purchasing.section": "Purchasing",
+  "menu.purchasing.pending_receipts": "Pending receipts",
+  "menu.purchasing.pending_receipts.keywords": "receive,receipt,purchase order,goods,supplier,pending",
+  "menu.purchasing.quick_receipt": "Quick receipt",
+  "menu.purchasing.quick_receipt.keywords": "receive,barcode,scanner,scan,goods in,warehouse"
+}

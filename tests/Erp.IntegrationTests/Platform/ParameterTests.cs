@@ -82,6 +82,8 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
             ("inventory", "inventory.opening_balances.lock_after_first_document", null),
             ("parties", PartiesParameters.Uniqueness.Key, null),
             ("platform", PlatformParameters.UsageAlertPercentage.Key, null),
+            ("purchasing", "purchasing.match.price_tolerance_percent", null),
+            ("purchasing", "purchasing.match.quantity_tolerance_percent", null),
             ("purchasing", PurchasingTestModule.ApprovalRequired.Key, null),
             ("purchasing", MaxLines, "tenant"),
             ("sales", "sales.bimonetary.rate_fixing", null),

@@ -8,6 +8,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as catalogPermissions } from '@/features/catalog/api';
 import { toProductTab } from '@/features/catalog/tabs';
 import { permissions as inventoryPermissions } from '@/features/inventory/api';
+import { permissions as purchasingPermissions } from '@/features/purchasing/api';
 import { permissions as salesPermissions, toSalesListSearch } from '@/features/sales/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
@@ -139,6 +140,20 @@ const periodsRoute = createRoute({
   path: '/inventory/periods',
   beforeLoad: requireAccess({ permission: inventoryPermissions.periodClose }),
   component: lazyRouteComponent(() => import('@/features/inventory/PeriodsPage'), 'PeriodsPage'),
+});
+const pendingReceiptsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/pending-receipts',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.receiptCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PendingReceiptsPage'), 'PendingReceiptsPage'),
+});
+const quickReceiptRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/quick-receipt',
+  validateSearch: (search: Record<string, unknown>): { order?: string } =>
+    typeof search['order'] === 'string' ? { order: search['order'] } : {},
+  beforeLoad: requireAccess({ permission: purchasingPermissions.receiptCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/QuickReceiptPage'), 'QuickReceiptPage'),
 });
 const quickInvoiceRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -410,6 +425,8 @@ export const routeTree = rootRoute.addChildren([
     transfersRoute,
     periodsRoute,
     quickInvoiceRoute,
+    pendingReceiptsRoute,
+    quickReceiptRoute,
     invoicesRoute,
     ordersRoute,
     quotesRoute,

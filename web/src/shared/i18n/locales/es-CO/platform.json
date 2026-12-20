@@ -205,6 +205,14 @@
         }
       }
     },
+    "purchasing": {
+      "match": {
+        "quantity_tolerance_percent": "Tolerancia de cantidad en la factura (%)",
+        "quantity_tolerance_percent_help": "Cuánto puede facturar el proveedor por encima de lo recibido sin bloquear la factura. 0: exacto.",
+        "price_tolerance_percent": "Tolerancia de precio en la factura (%)",
+        "price_tolerance_percent_help": "Cuánto puede subir el precio facturado sobre el de la orden sin bloquear la factura. Cobrar de menos nunca bloquea."
+      }
+    },
     "sales": {
       "bimonetary": {
         "rate_fixing": "Fijación de la tasa de referencia",
