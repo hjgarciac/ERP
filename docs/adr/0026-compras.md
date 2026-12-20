@@ -7,7 +7,7 @@ El módulo de compras necesita:
 * solicitud de compra opcional y orden de compra con aprobación por reglas (monto, categoría) y segregación de funciones;
 * recepción total o parcial contra la orden, con lotes, series y vencimientos, que da entrada al inventario y recalcula el
   costo promedio;
-* factura de proveedor contra recepción (conciliación de 3 vías con tolerancias configurables) o directa para servicios;
+* factura de proveedor contra recepción (conciliación de 3 vías con tolerancias configurables) o directa (compra sin orden ni recepción, de servicios o de mercancía);
 * devolución a proveedor y nota crédito de proveedor.
 
 Debe respetar la base común de documentos (ADR-0022), el motor de reglas (ADR-0014, P11), el inventario y su costo
@@ -48,12 +48,18 @@ promedio (ADR-0019, ADR-0020) y la segregación de funciones (ADR-0011, P08). El
    * Solo bloquea cobrar de más (precio o cantidad por encima de la tolerancia): facturar menos es válido. La emisión falla
      con `purchasing.invoice.match_failed`, con línea, valor esperado, facturado, variación y tolerancia.
    * El número de la factura del proveedor es obligatorio y único por proveedor.
-   * La factura directa (sin recepción) solo admite líneas de servicio.
+   * La factura directa (compra directa, sin orden ni recepción) admite servicios y mercancía: al emitirla, sus líneas
+     inventariables entran al inventario como una recepción (`MovementKind.PurchaseReceipt`, con lote, vencimiento y series)
+     y no se concilian. Las líneas que vienen de una recepción no vuelven a entrar.
 7. **Devolución y nota crédito**: la devolución saca del inventario (`MovementKind.PurchaseReturn`) contra la recepción, con
    lote y series; la nota crédito se emite contra la factura y no puede superar lo facturado ni su precio.
 8. **Pantallas**: «Pendientes por recibir» (órdenes emitidas de la sucursal con su avance) y «Recepción rápida»: cada
    lectura del código de barras llama a `GET /orders/{id}/scan` y suma la cantidad del empaque leído (unidad o caja) a su
    línea; si el producto maneja lotes o series, el foco pasa a ese campo. Ctrl+Enter emite con `Idempotency-Key`.
+   Además: «Órdenes de compra» (lista, nueva orden y emisión; si requiere aprobación, la orden queda en borrador y se
+   solicita desde ahí), «Facturas de proveedor» (lista, «Facturar recepciones» y «Compra directa») y «Aprobaciones de
+   compra». Los productos se buscan con `GET /purchasing/products/lookup` (código de barras exacto con su unidad, o SKU y
+   nombre).
 
 ## Consecuencias
 * Positivas:
@@ -63,7 +69,8 @@ promedio (ADR-0019, ADR-0020) y la segregación de funciones (ADR-0011, P08). El
 * Negativas:
   * Un solo nivel de aprobación; las cadenas de aprobadores quedan para después.
   * La categoría en las reglas se expresa con su id, no con su código.
-  * Las demás pantallas (órdenes, facturas, devoluciones, notas, aprobaciones) solo existen por Api en el MVP.
+  * Devoluciones y notas crédito solo existen por Api en el MVP; la devolución de mercancía de una compra directa
+    (sin recepción) aún no se admite.
 
 ## Confirmación
 * Pruebas de integración en `tests/Erp.IntegrationTests/Purchasing`:

@@ -60,7 +60,7 @@ internal sealed class OrderApprovalEffect(OrderApprovals approvals, IPurchasingS
 /// </summary>
 public interface IReceiptCostAdjuster
 {
-    /// <param name="receipt">Recepción ya calculada, con la tasa fijada; aún sin número.</param>
+    /// <param name="receipt">Recepción (o factura de compra directa) ya calculada, con la tasa fijada; aún sin número.</param>
     /// <param name="lines">Líneas que entran al inventario, con su costo de compra.</param>
     /// <param name="cancellationToken">Cancelación.</param>
     /// <returns>Costo adicional por unidad base de cada línea (las que no vengan suman 0). Nunca negativo.</returns>
@@ -76,17 +76,24 @@ public sealed record ReceiptCostLine(Guid LineId, Guid ProductId, decimal Quanti
 /// <summary>
 /// La recepción da entrada al inventario de lo que lleva existencias (<see cref="MovementKind.PurchaseReceipt"/>), con su lote,
 /// vencimiento y series, al costo de compra más los ajustes (<see cref="IReceiptCostAdjuster"/>). Inventario recalcula el
-/// costo promedio. Lo que entró queda en <c>receipt_cost</c>.
+/// costo promedio. Lo que entró queda en <c>receipt_cost</c>. La factura de compra directa hace lo mismo con sus líneas que
+/// no vienen de una recepción (las que vienen ya entraron con ella).
 /// </summary>
 internal sealed class ReceiptStockEffect(
     IPurchasingStore store, ICatalogProductsApi catalog, IInventoryApi inventory, IEnumerable<IReceiptCostAdjuster> adjusters) : IDocumentEffect
 {
-    public bool AppliesTo(Document document, DocumentTypeDefinition type) => type.Code == PurchasingDocumentTypes.Receipt;
+    public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
+        type.Code is PurchasingDocumentTypes.Receipt or PurchasingDocumentTypes.Invoice;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
         var parts = await store.GetAsync(document.Id, cancellationToken);
-        var items = document.Lines.Where(l => l.Kind == DocumentLineKind.Item && l.ProductId is not null && l.WarehouseId is not null).ToList();
+        var fromReceipts = document.DocumentType == PurchasingDocumentTypes.Invoice
+            ? (await store.LinksAsync(document.Id, cancellationToken)).Select(l => l.LineId).ToHashSet()
+            : [];
+        var items = document.Lines
+            .Where(l => l.Kind == DocumentLineKind.Item && l.ProductId is not null && l.WarehouseId is not null && !fromReceipts.Contains(l.Id))
+            .ToList();
         var products = await catalog.FindManyAsync([.. items.Select(l => l.VariantId ?? l.ProductId!.Value)], cancellationToken);
         var costLines = items
             .Where(l => products.GetValueOrDefault(l.VariantId ?? l.ProductId!.Value)?.Type == ProductType.Stockable)
@@ -164,11 +171,11 @@ internal sealed class ReceiptStockEffect(
 
 /// <summary>
 /// Conciliación de 3 vías al emitir una factura: cada línea que viene de una recepción se compara con el precio de la orden y
-/// con lo recibido sin facturar, dentro de las tolerancias de la empresa; fuera de ellas no se emite. Una factura sin
-/// recepción solo lleva servicios. El número del proveedor no se repite entre sus documentos emitidos del mismo tipo.
+/// con lo recibido sin facturar, dentro de las tolerancias de la empresa; fuera de ellas no se emite. Las líneas sin
+/// recepción (servicios o compra directa) no se concilian. El número del proveedor no se repite entre sus documentos emitidos del mismo tipo.
 /// </summary>
 internal sealed class InvoiceMatchEffect(
-    IPurchasingStore store, ICatalogProductsApi catalog, IParameters parameters) : IDocumentEffect
+    IPurchasingStore store, IParameters parameters) : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
         type.Code is PurchasingDocumentTypes.Invoice or PurchasingDocumentTypes.CreditNote;
@@ -191,18 +198,9 @@ internal sealed class InvoiceMatchEffect(
             return Result.Success<IPreparedEffect>(NothingToApply.Instance);
         }
 
+        // Las líneas directas (servicios o compra directa) no se concilian: no hay recepción ni orden contra qué comparar.
         var links = (await store.LinksAsync(document.Id, cancellationToken)).Where(l => l.Kind == DocumentLinkKinds.Invoice).ToDictionary(l => l.LineId);
         var items = document.Lines.Where(l => l.Kind == DocumentLineKind.Item).ToList();
-        var direct = items.Where(l => !links.ContainsKey(l.Id)).ToList();
-        if (direct.Count > 0)
-        {
-            var products = await catalog.FindManyAsync([.. direct.Select(l => l.VariantId ?? l.ProductId).OfType<Guid>()], cancellationToken);
-            if (direct.FirstOrDefault(l => l.ProductId is not null && products.GetValueOrDefault(l.VariantId ?? l.ProductId.Value)?.Type != ProductType.Service) is { } goods)
-            {
-                return Result.Failure<IPreparedEffect>(PurchasingErrors.DirectInvoiceGoods.With("line", goods.LineNumber));
-            }
-        }
-
         if (links.Count == 0)
         {
             return Result.Success<IPreparedEffect>(NothingToApply.Instance);

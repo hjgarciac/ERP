@@ -118,7 +118,7 @@ internal sealed class PurchasingQueries(
             };
         }
 
-        var costs = document.DocumentType == PurchasingDocumentTypes.Receipt
+        var costs = document.DocumentType is PurchasingDocumentTypes.Receipt or PurchasingDocumentTypes.Invoice
             ? await db.ExecuteInTenantTransactionAsync(ct => db.ReceiptCosts.AsNoTracking().Where(c => c.DocumentId == document.Id).ToListAsync(ct), cancellationToken)
             : [];
         var matches = document.DocumentType == PurchasingDocumentTypes.Invoice

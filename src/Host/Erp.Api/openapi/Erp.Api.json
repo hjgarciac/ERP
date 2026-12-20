@@ -5371,6 +5371,39 @@
         }
       }
     },
+    "/api/v1/purchasing/products/lookup": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "LookupPurchaseProducts",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseProductResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchasing/orders/pending-receipts": {
       "get": {
         "tags": [
@@ -18450,6 +18483,28 @@
               "null",
               "string"
             ]
+          },
+          "lotNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "serials": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -18681,6 +18736,54 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "PurchaseProductResponse": {
+        "required": [
+          "productId",
+          "sku",
+          "name",
+          "type",
+          "unit",
+          "baseUnit",
+          "tracksLots",
+          "tracksExpiry",
+          "tracksSerials",
+          "byBarcode"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "baseUnit": {
+            "type": "string"
+          },
+          "tracksLots": {
+            "type": "boolean"
+          },
+          "tracksExpiry": {
+            "type": "boolean"
+          },
+          "tracksSerials": {
+            "type": "boolean"
+          },
+          "byBarcode": {
+            "type": "boolean"
           }
         }
       },

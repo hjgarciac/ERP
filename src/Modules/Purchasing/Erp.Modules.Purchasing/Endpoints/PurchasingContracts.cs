@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Erp.Documents.Model;
+using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Purchasing.Application;
 using Erp.Modules.Purchasing.Domain;
 using Erp.Modules.Purchasing.Infrastructure;
@@ -35,6 +36,9 @@ internal static class PurchasingNames
 
 /// <param name="UnitPrice">Precio pactado por unidad de la línea; obligatorio salvo en solicitudes.</param>
 /// <param name="WarehouseId">Almacén al que entra; <c>null</c> = el del documento. Obligatorio para lo que lleva existencias.</param>
+/// <param name="LotNumber">Solo en la compra directa (factura sin recepción) de un producto con lotes.</param>
+/// <param name="ExpiresOn">Solo en la compra directa de un producto con vencimiento.</param>
+/// <param name="Serials">Solo en la compra directa de un producto con series: una por unidad base.</param>
 public sealed record PurchaseLineRequest(
     Guid ProductId,
     [property: JsonNumberHandling(Json.Decimal)] decimal Quantity,
@@ -42,12 +46,16 @@ public sealed record PurchaseLineRequest(
     [property: JsonNumberHandling(Json.Decimal)] decimal? UnitPrice = null,
     [property: JsonNumberHandling(Json.Decimal)] decimal DiscountPercent = 0m,
     Guid? WarehouseId = null,
-    string? Description = null)
+    string? Description = null,
+    string? LotNumber = null,
+    DateOnly? ExpiresOn = null,
+    IReadOnlyList<string>? Serials = null)
 {
-    internal PurchaseLineInput ToInput() => new(ProductId, Quantity, Unit, UnitPrice, DiscountPercent, WarehouseId, Description);
+    internal PurchaseLineInput ToInput() =>
+        new(ProductId, Quantity, Unit, UnitPrice, DiscountPercent, WarehouseId, Description, LotNumber, ExpiresOn, Serials);
 }
 
-/// <summary>Borrador de solicitud, orden o factura directa de servicios (el tipo lo da la ruta).</summary>
+/// <summary>Borrador de solicitud, orden o factura directa: servicios o compra directa (el tipo lo da la ruta).</summary>
 /// <param name="SupplierId">Obligatorio salvo en solicitudes.</param>
 /// <param name="SupplierNumber">Solo facturas: el número de la factura del proveedor (obligatorio).</param>
 /// <param name="Issue">Emitir de una vez.</param>
@@ -365,6 +373,26 @@ public sealed record ReceiptScanResponse(
     bool TracksExpiry,
     bool TracksSerials);
 
+/// <summary>Producto que se puede comprar, para capturar una orden o una compra directa.</summary>
+/// <param name="Type"><c>stockable</c> (entra al inventario) o <c>service</c>.</param>
+/// <param name="Unit">La del código de barras leído o la unidad base.</param>
+public sealed record PurchaseProductResponse(
+    Guid ProductId,
+    string Sku,
+    string Name,
+    string Type,
+    string Unit,
+    string BaseUnit,
+    bool TracksLots,
+    bool TracksExpiry,
+    bool TracksSerials,
+    bool ByBarcode)
+{
+    internal static PurchaseProductResponse From(ProductDto product, string unit, bool byBarcode) => new(
+        product.Id, product.Sku, product.Name, product.Type.ToString().ToLowerInvariant(), unit, product.BaseUnit,
+        product.TracksLots, product.TracksExpiry, product.TracksSerials, byBarcode);
+}
+
 internal sealed class PurchaseLineRequestValidator : AbstractValidator<PurchaseLineRequest>
 {
     public PurchaseLineRequestValidator()
@@ -375,6 +403,9 @@ internal sealed class PurchaseLineRequestValidator : AbstractValidator<PurchaseL
         RuleFor(l => l.DiscountPercent).InclusiveBetween(0m, 100m);
         RuleFor(l => l.Unit).MaximumLength(DocumentLine.UnitMaxLength);
         RuleFor(l => l.Description).MaximumLength(DocumentLine.DescriptionMaxLength);
+        RuleFor(l => l.LotNumber).MaximumLength(DocumentLine.LotNumberMaxLength);
+        RuleFor(l => l.Serials).Must(s => s is null || s.Count <= 10_000);
+        RuleForEach(l => l.Serials).NotEmpty().MaximumLength(ReceiptLine.SerialMaxLength);
     }
 }
 

@@ -155,6 +155,42 @@ const quickReceiptRoute = createRoute({
   beforeLoad: requireAccess({ permission: purchasingPermissions.receiptCreate }),
   component: lazyRouteComponent(() => import('@/features/purchasing/QuickReceiptPage'), 'QuickReceiptPage'),
 });
+const purchaseOrdersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/orders',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderRead }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseDocumentsPage'), 'OrdersPage'),
+});
+const newPurchaseOrderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/orders/new',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'NewOrderPage'),
+});
+const purchaseInvoicesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceRead }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseDocumentsPage'), 'InvoicesPage'),
+});
+const directPurchaseRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices/new',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'DirectPurchasePage'),
+});
+const invoiceReceiptsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices/from-receipts',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/InvoiceFromReceiptsPage'), 'InvoiceFromReceiptsPage'),
+});
+const purchaseApprovalsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/approvals',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderApprove }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseApprovalsPage'), 'PurchaseApprovalsPage'),
+});
 const quickInvoiceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/quick-invoice',
@@ -427,6 +463,12 @@ export const routeTree = rootRoute.addChildren([
     quickInvoiceRoute,
     pendingReceiptsRoute,
     quickReceiptRoute,
+    purchaseOrdersRoute,
+    newPurchaseOrderRoute,
+    purchaseInvoicesRoute,
+    directPurchaseRoute,
+    invoiceReceiptsRoute,
+    purchaseApprovalsRoute,
     invoicesRoute,
     ordersRoute,
     quotesRoute,

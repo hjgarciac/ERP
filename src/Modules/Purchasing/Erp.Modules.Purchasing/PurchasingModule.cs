@@ -108,6 +108,18 @@ public sealed class PurchasingModule : IModule
             new MenuItemDefinition("purchasing.quick_receipt", 12, "scan-line")
             {
                 Parent = Section, Route = "/purchasing/quick-receipt", Permission = PurchasingPermissions.ReceiptCreate,
+            },
+            new MenuItemDefinition("purchasing.orders", 20, "clipboard-list")
+            {
+                Parent = Section, Route = "/purchasing/orders", Permission = PurchasingPermissions.OrderRead,
+            },
+            new MenuItemDefinition("purchasing.invoices", 30, "file-text")
+            {
+                Parent = Section, Route = "/purchasing/invoices", Permission = PurchasingPermissions.InvoiceRead,
+            },
+            new MenuItemDefinition("purchasing.approvals", 40, "check-circle")
+            {
+                Parent = Section, Route = "/purchasing/approvals", Permission = PurchasingPermissions.OrderApprove,
             });
     }
 

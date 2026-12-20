@@ -8,7 +8,7 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Purchasing.Application;
 
-/// <summary>Borrador que pide el usuario (crear o reemplazar): solicitud, orden o factura directa de servicios.</summary>
+/// <summary>Borrador que pide el usuario (crear o reemplazar): solicitud, orden o factura directa (servicios o compra directa).</summary>
 /// <param name="Type">Uno de <see cref="PurchasingDocumentTypes"/> que se crean con líneas libres.</param>
 /// <param name="SupplierId">Obligatorio en órdenes y facturas; opcional en solicitudes.</param>
 /// <param name="Currency"><c>null</c> = la de la empresa.</param>
@@ -379,17 +379,29 @@ internal sealed class PurchasingDocuments(
             return built;
         }
 
+        // El rastro de las líneas que se quitan se va con ellas (compra directa).
+        var tracked = (await store.GetAsync(document.Id, cancellationToken)).ReceiptLines;
         foreach (var old in document.Lines.Where(l => l.Kind == DocumentLineKind.Item).ToList())
         {
+            if (tracked.TryGetValue(old.Id, out var part))
+            {
+                store.Remove(part);
+            }
+
             document.RemoveLine(old.Id);
         }
 
         foreach (var line in built.Value)
         {
-            var added = document.AddLine(line);
+            var added = document.AddLine(line.Data);
             if (added.IsFailure)
             {
                 return added;
+            }
+
+            if (line.ExpiresOn is not null || line.Serials.Count > 0)
+            {
+                store.Add(ReceiptLine.Create(document.Id, added.Value.Id, line.ExpiresOn, line.Serials));
             }
         }
 

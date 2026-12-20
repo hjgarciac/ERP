@@ -1937,6 +1937,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchasing/products/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LookupPurchaseProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchasing/orders/pending-receipts": {
         parameters: {
             query?: never;
@@ -5428,6 +5444,10 @@ export interface components {
             /** Format: uuid */
             warehouseId?: null | string;
             description?: null | string;
+            lotNumber?: null | string;
+            /** Format: date */
+            expiresOn?: null | string;
+            serials?: null | string[];
         };
         PurchaseLineResponse: {
             /** Format: uuid */
@@ -5479,6 +5499,19 @@ export interface components {
             done: number | string;
             /** Format: double */
             pending: number | string;
+        };
+        PurchaseProductResponse: {
+            /** Format: uuid */
+            productId: string;
+            sku: string;
+            name: string;
+            type: string;
+            unit: string;
+            baseUnit: string;
+            tracksLots: boolean;
+            tracksExpiry: boolean;
+            tracksSerials: boolean;
+            byBarcode: boolean;
         };
         PurchaseReceiptLineRequest: {
             /** Format: uuid */
@@ -10217,6 +10250,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MenuSettingsResponse"];
+                };
+            };
+        };
+    };
+    LookupPurchaseProducts: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseProductResponse"][];
                 };
             };
         };

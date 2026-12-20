@@ -11,15 +11,32 @@ export type PurchaseDocument = Schemas['PurchaseDocumentResponse'];
 export type ReceivableLine = Schemas['SourcePendingResponse'];
 export type ScannedLine = Schemas['ReceiptScanResponse'];
 export type ReceiptLine = Schemas['PurchaseReceiptLineRequest'];
+export type PurchaseDraft = Schemas['PurchaseDocumentRequest'];
+export type PurchaseLineInput = Schemas['PurchaseLineRequest'];
+export type PurchaseProduct = Schemas['PurchaseProductResponse'];
+export type PurchaseApproval = Schemas['PurchaseApprovalResponse'];
+export type InvoiceLineInput = Schemas['PurchaseInvoiceLineRequest'];
+
+/** Segmento de la ruta de los documentos que se listan en pantalla. */
+export type PurchaseKind = 'orders' | 'invoices' | 'receipts';
+/** Los que se capturan con líneas libres: la orden y la compra directa (factura sin recepción). */
+export type EntryKind = 'orders' | 'invoices';
 
 export const permissions = {
   orderRead: 'purchasing.order.read',
+  orderCreate: 'purchasing.order.create',
+  orderApprove: 'purchasing.order.approve',
+  receiptRead: 'purchasing.receipt.read',
   receiptCreate: 'purchasing.receipt.create',
+  invoiceRead: 'purchasing.invoice.read',
+  invoiceCreate: 'purchasing.invoice.create',
 } as const;
 
 export const purchasingKey = ['purchasing'] as const;
 export const pendingReceiptsKey = (branchId: string | undefined) => [...purchasingKey, 'pending-receipts', branchId ?? ''] as const;
 export const receivableKey = (orderId: string) => [...purchasingKey, 'receivable', orderId] as const;
+export const documentsKey = (kind: PurchaseKind) => [...purchasingKey, kind] as const;
+export const approvalsKey = [...purchasingKey, 'approvals'] as const;
 
 const base = '/api/v1/purchasing';
 
@@ -56,6 +73,121 @@ export function useReceiveOrder() {
     meta: { suppressErrorToast: true },
     mutationFn: ({ orderId, lines }: ReceiveVariables, key: string): Promise<PurchaseDocument> =>
       unwrap(api.POST(`${base}/receipts/from-order`, { headers: idempotencyHeaders(key), body: { orderId, lines, issue: true } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}
+
+// ---------- Órdenes, facturas y recepciones ----------
+
+// Las tres listas comparten forma: se tipan con la de órdenes y se cambia el segmento.
+const documents = (kind: PurchaseKind) => `${base}/${kind}` as `${typeof base}/orders`;
+const document = (kind: PurchaseKind) => `${base}/${kind}/{id}` as `${typeof base}/orders/{id}`;
+
+export const fetchPurchaseDocuments = (
+  kind: PurchaseKind,
+  branchId: string | undefined,
+  { cursor, limit, filters }: Pick<DataTableQuery, 'cursor' | 'limit' | 'filters'>,
+  signal: AbortSignal,
+): Promise<CursorPage<PurchaseSummary>> =>
+  unwrap(
+    api.GET(documents(kind), {
+      signal,
+      params: {
+        query: {
+          Limit: limit,
+          ...(cursor ? { Cursor: cursor } : {}),
+          ...(branchId ? { branchId } : {}),
+          ...(filters['status'] ? { status: filters['status'] } : {}),
+          ...(filters['supplierId'] ? { supplierId: filters['supplierId'] } : {}),
+        },
+      },
+    }),
+  );
+
+/** Productos que se compran: por código de barras exacto (con su unidad) o por SKU y nombre. */
+export const lookupPurchaseProducts = (q: string, signal: AbortSignal): Promise<PurchaseProduct[]> =>
+  unwrap(api.GET(`${base}/products/lookup`, { signal, params: { query: { q } } }));
+
+/** Crea la orden o la compra directa; con `issue` la emite en la misma petición. */
+export function useCreatePurchaseDocument(kind: EntryKind) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: (body: PurchaseDraft, key: string): Promise<PurchaseDocument> =>
+      unwrap(api.POST(documents(kind), { headers: idempotencyHeaders(key), body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}
+
+/** Emite un borrador (por ejemplo, la orden ya aprobada). */
+export function useIssuePurchaseDocument(kind: EntryKind) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ id, rowVersion }: { id: string; rowVersion: number | string }, key: string): Promise<PurchaseDocument> =>
+      unwrap(
+        api.POST(`${document(kind)}/issue` as `${typeof base}/orders/{id}/issue`, {
+          headers: idempotencyHeaders(key),
+          params: { path: { id } },
+          body: { rowVersion },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}
+
+/** Pide la aprobación de una orden en borrador; la decide otra persona. */
+export function useRequestPurchaseApproval() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ orderId, note }: { orderId: string; note: string | null }, key: string): Promise<PurchaseApproval> =>
+      unwrap(api.POST(`${base}/orders/{id}/approvals`, { headers: idempotencyHeaders(key), params: { path: { id: orderId } }, body: { note } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}
+
+export const fetchPurchaseApprovals = (status: string, { cursor, limit }: Pick<DataTableQuery, 'cursor' | 'limit'>, signal: AbortSignal) =>
+  unwrap(
+    api.GET(`${base}/approvals`, {
+      signal,
+      params: { query: { Limit: limit, ...(cursor ? { Cursor: cursor } : {}), ...(status ? { status } : {}) } },
+    }),
+  ) as Promise<CursorPage<PurchaseApproval>>;
+
+export function useDecidePurchaseApproval() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    mutationFn: ({ id, approve, rowVersion }: { id: string; approve: boolean; rowVersion: number | string }, key: string): Promise<PurchaseApproval> =>
+      unwrap(
+        api.POST(`${base}/approvals/{id}/${approve ? 'approve' : 'reject'}` as `${typeof base}/approvals/{id}/approve`, {
+          headers: idempotencyHeaders(key),
+          params: { path: { id } },
+          body: { note: null, rowVersion },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}
+
+/** Lo recibido sin facturar ni devolver de cada línea de la recepción, en la unidad de la línea. */
+export const fetchInvoiceable = (receiptId: string, signal: AbortSignal): Promise<ReceivableLine[]> =>
+  unwrap(api.GET(`${base}/receipts/{id}/invoiceable`, { signal, params: { path: { id: receiptId } } }));
+
+export interface InvoiceReceiptsVariables {
+  receiptIds: string[];
+  supplierNumber: string;
+  supplierDate: string | null;
+  lines: InvoiceLineInput[];
+}
+
+/** Factura del proveedor contra sus recepciones (conciliación de 3 vías al emitir). */
+export function useInvoiceReceipts() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: (body: InvoiceReceiptsVariables, key: string): Promise<PurchaseDocument> =>
+      unwrap(api.POST(`${base}/invoices/from-receipts`, { headers: idempotencyHeaders(key), body: { ...body, issue: true } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
   });
 }

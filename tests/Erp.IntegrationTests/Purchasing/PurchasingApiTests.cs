@@ -169,22 +169,48 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_direct_supplier_invoice_only_takes_services()
+    public async Task A_direct_purchase_brings_the_goods_in_with_their_lot_and_cost_and_takes_services_too()
     {
         var service = await _stock.CreateProductAsync("FLETE", type: Erp.Modules.Catalog.Contracts.Products.ProductType.Service);
-        var goods = await _stock.CreateProductAsync("BIEN");
-
-        var invoice = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/invoices", new
+        var cheese = await _stock.CreateProductAsync("QUESODIRECTO", lots: true, expiry: true);
+        object Purchase(string number, object cheeseLine) => new
         {
-            branchId = _stock.Structure.BranchA, supplierId = _supplier, supplierNumber = "S-1", lines = new[] { Line(service, "1", "50000") }, issue = true,
-        });
-        (invoice.Header.Status, invoice.Lines.Single().Net).ShouldBe(("issued", 50000m));
+            branchId = _stock.Structure.BranchA, supplierId = _supplier, supplierNumber = number, warehouseId = _stock.A.WarehouseId,
+            lines = new[] { cheeseLine, Line(service, "1", "50000") }, issue = true,
+        };
 
-        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.BadRequest, new
+        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.BadRequest,
+                Purchase("D-1", new { productId = cheese.Id, quantity = "10", unitPrice = "8000" })))
+            .ShouldBe("purchasing.receipt.lot_required", "Lo que entra al inventario llega con su rastro, como en la recepción.");
+        (await _stock.BalanceAsync(cheese)).OnHand.ShouldBe(0m);
+
+        var invoice = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/invoices", Purchase("D-1", new
         {
-            branchId = _stock.Structure.BranchA, supplierId = _supplier, supplierNumber = "S-2", warehouseId = _stock.A.WarehouseId,
-            lines = new[] { Line(goods, "1", "100") },
-        })).ShouldBe("purchasing.invoice.direct_goods", "La mercancía se factura contra su recepción.");
+            productId = cheese.Id, quantity = "10", unitPrice = "8000", discountPercent = "5", lotNumber = "Q-9", expiresOn = "2027-02-28",
+        }));
+        invoice.Header.Status.ShouldBe("issued");
+        var goods = invoice.Lines.Single(l => l.ProductId == cheese.Id);
+        (goods.LotNumber, goods.ExpiresOn, goods.Cost).ShouldBe(("Q-9", new DateOnly(2027, 2, 28), new ReceiptCostResponse(7600m, 0m, 7600m, 76000m)));
+        invoice.Lines.Single(l => l.ProductId == service.Id).Cost.ShouldBeNull("El servicio no lleva existencias.");
+
+        (await _stock.BalanceAsync(cheese)).OnHand.ShouldBe(10m, "La factura de compra directa da entrada al inventario.");
+        (await _stock.CostAsync(cheese)).ShouldBe((10m, 76000m, 7600m), "Al neto de la línea: 8.000 menos 5 %.");
+        (await _stock.ScalarAsync<string>(
+                "SELECT l.number || ' ' || to_char(l.expires_on, 'YYYY-MM-DD') FROM inventory.lot l WHERE l.product_id = @Id", new { cheese.Id }))
+            .ShouldBe("Q-9 2027-02-28");
+    }
+
+    [Fact]
+    public async Task Invoicing_a_receipt_does_not_bring_the_goods_in_again()
+    {
+        var product = await _stock.CreateProductAsync("UNAVEZ");
+        var order = await OrderAsync(Line(product, "6", "1000"));
+        var receipt = await ReceiveAsync(order, (order.Lines.Single().Id, "6"));
+
+        await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/invoices/from-receipts", Invoice(receipt, "U-1", receipt.Lines.Single().Id, "6", null));
+
+        (await _stock.BalanceAsync(product)).OnHand.ShouldBe(6m, "Entró con la recepción; la factura solo la concilia.");
+        (await _stock.CostAsync(product)).ShouldBe((6m, 6000m, 1000m));
     }
 
     [Fact]
@@ -237,6 +263,9 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         var order = await OrderAsync(Line(milk, "24", "3000"));
         var line = order.Lines.Single();
 
+        // La captura (orden o compra directa) encuentra el producto por su código de barras, con la unidad del código.
+        (await GetAsync<IReadOnlyList<PurchaseProductResponse>>($"{Route}/products/lookup?q=7709999000011"))
+            .ShouldHaveSingleItem().ShouldBe(new PurchaseProductResponse(milk.Id, "LECHECOMPRA", milk.Name, "stockable", "box", "unit", true, true, false, true));
         var scan = await GetAsync<ReceiptScanResponse>($"{Route}/orders/{order.Header.Id}/scan?code=7709999000011");
         (scan.OrderLineId, scan.QuantityPerScan, scan.Pending, scan.TracksLots, scan.TracksExpiry).ShouldBe((line.Id, 12m, 24m, true, true),
             "Cada lectura de la caja suma 12 unidades.");
@@ -301,7 +330,7 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         var id = Guid.NewGuid();
         var reads = new List<string>
         {
-            $"{Route}/orders/pending-receipts", $"{Route}/orders/{id}/receivable", $"{Route}/orders/{id}/scan?code=1",
+            $"{Route}/orders/pending-receipts", $"{Route}/orders/{id}/receivable", $"{Route}/orders/{id}/scan?code=1", $"{Route}/products/lookup?q=x",
             $"{Route}/receipts/{id}/invoiceable", $"{Route}/receipts/{id}/returnable", $"{Route}/approvals",
         };
         var writes = new List<(string Method, string Route)>

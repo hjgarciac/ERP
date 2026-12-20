@@ -575,7 +575,6 @@
       "received": "The order already has receipts: it cannot be cancelled; close it instead."
     },
     "invoice": {
-      "direct_goods": "Line {{line}} is a stocked product: invoice it against its receipt.",
       "match_failed": "Line {{line}}: the invoice is outside tolerance (expected {{expected}}, invoiced {{actual}}; variance {{variance}} %, tolerance {{tolerance}} %).",
       "supplier_number_duplicated": "There is already an invoice from this supplier numbered {{number}}.",
       "supplier_number_required": "Enter the supplier's invoice number."

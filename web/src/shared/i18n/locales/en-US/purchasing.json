@@ -43,5 +43,121 @@
     "submit_other": "Receive {{count}} lines",
     "receiving": "Receiving…",
     "received": "Receipt {{number}} issued: the goods are now in stock."
+  },
+  "entry": {
+    "orders": {
+      "title": "New purchase order",
+      "description": "Order to the supplier from {{branch}}. Issuing it may require approval.",
+      "issue": "Issue order",
+      "issued": "Order {{number}} issued.",
+      "saved": "Order saved as draft."
+    },
+    "invoices": {
+      "title": "Direct purchase",
+      "description": "Supplier invoice without order or receipt at {{branch}}: stocked items enter inventory when it is issued.",
+      "issue": "Issue and receive",
+      "issued": "Invoice {{number}} issued: the goods are now in stock.",
+      "saved": "Invoice saved as draft."
+    },
+    "supplier": "Supplier",
+    "supplierSearch": "Search supplier by name or ID",
+    "noSupplier": "No supplier",
+    "warehouse": "Receiving warehouse",
+    "supplierNumber": "Supplier's invoice no.",
+    "supplierDate": "Invoice date",
+    "notes": "Notes",
+    "search": "Product: barcode, SKU or name",
+    "searchPlaceholder": "Scan or type and press Enter",
+    "results": "Products found",
+    "notFound": "No products match “{{text}}”.",
+    "service": "Service",
+    "lines": "Lines",
+    "noLines": "Add products with the search.",
+    "product": "Product",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "discount": "Disc. %",
+    "tracking": "Lot / expiry / serials",
+    "net": "Net",
+    "remove": "Remove",
+    "quantityOf": "Quantity of {{product}}",
+    "unitPriceOf": "Unit price of {{product}}",
+    "discountOf": "Discount of {{product}}",
+    "lotOf": "Lot of {{product}}",
+    "expiresOnOf": "Expiry of {{product}}",
+    "serialsOf": "Serials of {{product}}",
+    "removeOne": "Remove {{product}}",
+    "subtotal": "Subtotal before taxes",
+    "taxesOnSave": "Taxes are calculated on save.",
+    "saveDraft": "Save draft",
+    "approvalHelp": "The order stayed as a draft because it requires approval. Request it so someone else can approve it.",
+    "requestApproval": "Request approval",
+    "approvalRequested": "Approval requested."
+  },
+  "list": {
+    "orders": {
+      "title": "Purchase orders",
+      "description": "Branch orders: drafts to issue or approve, and issued ones.",
+      "new": "New order",
+      "issued": "Order {{number}} issued."
+    },
+    "invoices": {
+      "title": "Supplier invoices",
+      "description": "Branch purchases: against receipts or direct.",
+      "new": "Direct purchase",
+      "fromReceipts": "Invoice receipts",
+      "issued": "Invoice {{number}} issued."
+    },
+    "number": "Number",
+    "supplier": "Supplier",
+    "date": "Date",
+    "status": "Status",
+    "total": "Total",
+    "actions": "Actions",
+    "draft": "Draft",
+    "issue": "Issue",
+    "issueOne": "Issue the draft for {{supplier}}",
+    "statuses": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "closed": "Closed",
+      "cancelled": "Cancelled",
+      "voided": "Voided"
+    }
+  },
+  "fromReceipts": {
+    "title": "Invoice receipts",
+    "description": "Supplier invoice against what was received; it is matched with the order on issue.",
+    "receipts": "Uninvoiced receipts",
+    "none": "The supplier has no issued receipts at this branch.",
+    "lines": "Lines to invoice",
+    "pending": "To invoice",
+    "quantity": "Invoice",
+    "unitPrice": "Invoiced price",
+    "orderPrice": "The order's",
+    "quantityOf": "Quantity to invoice of {{product}}",
+    "unitPriceOf": "Invoiced price of {{product}}",
+    "submit": "Issue invoice",
+    "issued": "Invoice {{number}} issued."
+  },
+  "approvals": {
+    "title": "Purchase approvals",
+    "description": "Orders waiting for approval; whoever created one cannot approve it.",
+    "order": "Order",
+    "amount": "Amount",
+    "rules": "Rules",
+    "requestedBy": "Requested by",
+    "requestedAt": "Requested",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveOne": "Approve {{amount}} from {{supplier}}",
+    "rejectOne": "Reject {{amount}} from {{supplier}}",
+    "approved": "Order approved: it can be issued now.",
+    "rejected": "Request rejected.",
+    "statuses": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    }
   }
 }

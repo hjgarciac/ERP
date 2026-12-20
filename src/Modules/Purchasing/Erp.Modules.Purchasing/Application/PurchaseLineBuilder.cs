@@ -11,6 +11,7 @@ namespace Erp.Modules.Purchasing.Application;
 /// <param name="Unit"><c>null</c> = la unidad base del producto.</param>
 /// <param name="UnitPrice">Obligatorio en órdenes y facturas; en una solicitud, estimado (0 si no viene).</param>
 /// <param name="WarehouseId"><c>null</c> = el almacén del encabezado.</param>
+/// <param name="LotNumber">Lote, vencimiento y series: solo en la compra directa (factura), según cómo controla el producto sus existencias.</param>
 public sealed record PurchaseLineInput(
     Guid ProductId,
     decimal Quantity,
@@ -18,40 +19,47 @@ public sealed record PurchaseLineInput(
     decimal? UnitPrice = null,
     decimal DiscountPercent = 0m,
     Guid? WarehouseId = null,
-    string? Description = null);
+    string? Description = null,
+    string? LotNumber = null,
+    DateOnly? ExpiresOn = null,
+    IReadOnlyList<string>? Serials = null);
+
+/// <summary>Una línea lista para el documento, con el vencimiento y las series de lo que entra (compra directa).</summary>
+public sealed record BuiltPurchaseLine(DocumentLineData Data, DateOnly? ExpiresOn, IReadOnlyList<string> Serials);
 
 /// <summary>
 /// Convierte lo que pide el usuario en líneas del documento: producto activo que se compra (no un kit ni un padre con
-/// variantes), cantidad en unidad base, precio pactado y almacén de la empresa para lo que lleva existencias.
+/// variantes), cantidad en unidad base, precio pactado y almacén de la empresa para lo que lleva existencias. En la factura
+/// (compra directa) también el lote, el vencimiento y las series de lo que entra al inventario al emitirla.
 /// </summary>
 internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganizationDirectory organization)
 {
-    public async Task<Result<IReadOnlyList<DocumentLineData>>> BuildAsync(
+    public async Task<Result<IReadOnlyList<BuiltPurchaseLine>>> BuildAsync(
         string type, Guid companyId, Guid? defaultWarehouseId, IReadOnlyList<PurchaseLineInput> inputs, CancellationToken cancellationToken)
     {
         var products = await catalog.FindManyAsync([.. inputs.Select(i => i.ProductId)], cancellationToken);
         var warehouses = await organization.FindWarehousesAsync(
             [.. inputs.Select(i => i.WarehouseId ?? defaultWarehouseId).OfType<Guid>()], cancellationToken);
-        var lines = new List<DocumentLineData>(inputs.Count);
+        var lines = new List<BuiltPurchaseLine>(inputs.Count);
         for (var i = 0; i < inputs.Count; i++)
         {
             var line = await BuildAsync(type, companyId, defaultWarehouseId, inputs[i], products, warehouses, cancellationToken);
             if (line.IsFailure)
             {
-                return Result.Failure<IReadOnlyList<DocumentLineData>>(line.Error.With("line", i + 1));
+                return Result.Failure<IReadOnlyList<BuiltPurchaseLine>>(line.Error.With("line", i + 1));
             }
 
             lines.Add(line.Value);
         }
 
-        return Result.Success<IReadOnlyList<DocumentLineData>>(lines);
+        return Result.Success<IReadOnlyList<BuiltPurchaseLine>>(lines);
     }
 
     /// <summary>El almacén sirve si es de la empresa, está activo y no es de tránsito.</summary>
     public static bool Accepts(WarehouseDto? warehouse, Guid companyId) =>
         warehouse is { IsActive: true, IsTransit: false } && warehouse.CompanyId == companyId;
 
-    private async Task<Result<DocumentLineData>> BuildAsync(
+    private async Task<Result<BuiltPurchaseLine>> BuildAsync(
         string type,
         Guid companyId,
         Guid? defaultWarehouseId,
@@ -62,29 +70,24 @@ internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganiza
     {
         if (!products.TryGetValue(input.ProductId, out var product) || !product.IsActive || product.HasVariants || product.Type == ProductType.Kit)
         {
-            return Result.Failure<DocumentLineData>(PurchasingErrors.ProductInvalid);
-        }
-
-        if (type == PurchasingDocumentTypes.Invoice && product.Type != ProductType.Service)
-        {
-            return Result.Failure<DocumentLineData>(PurchasingErrors.DirectInvoiceGoods);
+            return Result.Failure<BuiltPurchaseLine>(PurchasingErrors.ProductInvalid);
         }
 
         if (input.Quantity <= 0)
         {
-            return Result.Failure<DocumentLineData>(DocumentErrors.QuantityInvalid);
+            return Result.Failure<BuiltPurchaseLine>(DocumentErrors.QuantityInvalid);
         }
 
         var unit = string.IsNullOrWhiteSpace(input.Unit) ? product.BaseUnit : input.Unit;
         var quantityBase = await catalog.ToBaseQuantityAsync(product.Id, input.Quantity, unit, cancellationToken);
         if (quantityBase.IsFailure)
         {
-            return Result.Failure<DocumentLineData>(quantityBase.Error);
+            return Result.Failure<BuiltPurchaseLine>(quantityBase.Error);
         }
 
         if (input.UnitPrice is null && type != PurchasingDocumentTypes.Requisition)
         {
-            return Result.Failure<DocumentLineData>(PurchasingErrors.PriceRequired);
+            return Result.Failure<BuiltPurchaseLine>(PurchasingErrors.PriceRequired);
         }
 
         Guid? warehouseId = null;
@@ -93,16 +96,27 @@ internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganiza
             warehouseId = input.WarehouseId ?? defaultWarehouseId;
             if (warehouseId is null)
             {
-                return Result.Failure<DocumentLineData>(PurchasingErrors.WarehouseRequired);
+                return Result.Failure<BuiltPurchaseLine>(PurchasingErrors.WarehouseRequired);
             }
 
             if (!Accepts(warehouses.GetValueOrDefault(warehouseId.Value), companyId))
             {
-                return Result.Failure<DocumentLineData>(PurchasingErrors.WarehouseInvalid);
+                return Result.Failure<BuiltPurchaseLine>(PurchasingErrors.WarehouseInvalid);
             }
         }
 
-        return Result.Success(new DocumentLineData(
+        // Lo que entra al inventario con la factura (compra directa) llega con su rastro; en los demás documentos no se indica.
+        var stockable = product.Type == ProductType.Stockable && type == PurchasingDocumentTypes.Invoice;
+        var lot = string.IsNullOrWhiteSpace(input.LotNumber) ? null : input.LotNumber.Trim();
+        var tracking = ReceiptTracking.Validate(
+            stockable && product.TracksLots, stockable && product.TracksExpiry, stockable && product.TracksSerials,
+            quantityBase.Value, lot, input.ExpiresOn, input.Serials);
+        if (tracking.IsFailure)
+        {
+            return Result.Failure<BuiltPurchaseLine>(tracking.Error);
+        }
+
+        var data = new DocumentLineData(
             string.IsNullOrWhiteSpace(input.Description) ? product.Name : input.Description.Trim(),
             input.Quantity,
             unit,
@@ -114,7 +128,9 @@ internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganiza
             DiscountPercent = input.DiscountPercent,
             TaxCategory = product.TaxCategory,
             WarehouseId = warehouseId,
-        });
+            LotNumber = lot,
+        };
+        return Result.Success(new BuiltPurchaseLine(data, input.ExpiresOn, tracking.Value));
     }
 }
 

@@ -81,10 +81,6 @@ public static class PurchasingErrors
     public static readonly Error TrackingNotAllowed = Error.Validation(
         "purchasing.receipt.tracking_not_allowed", "El producto no lleva lotes, vencimiento o series.");
 
-    /// <summary>Con <c>line</c>: una factura directa solo lleva servicios; la mercancía se factura contra su recepción.</summary>
-    public static readonly Error DirectInvoiceGoods = Error.Validation(
-        "purchasing.invoice.direct_goods", "Una factura directa solo puede llevar servicios: la mercancía se factura contra su recepción.");
-
     public static readonly Error SupplierNumberRequired = Error.Validation(
         "purchasing.invoice.supplier_number_required", "Indique el número del documento del proveedor (máximo 60 caracteres).");
 

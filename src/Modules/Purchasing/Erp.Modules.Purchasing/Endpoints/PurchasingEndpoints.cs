@@ -27,6 +27,9 @@ internal static class PurchasingEndpoints
 {
     public const string RoutePrefix = "/api/v1/purchasing";
 
+    /// <summary>Productos que devuelve la búsqueda de la captura.</summary>
+    public const int LookupLimit = 20;
+
     private static readonly (string Route, string Type, string Name)[] Kinds =
     [
         ("requisitions", PurchasingDocumentTypes.Requisition, "PurchaseRequisition"),
@@ -40,6 +43,9 @@ internal static class PurchasingEndpoints
     public static IEndpointRouteBuilder MapPurchasingEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var purchasing = endpoints.MapGroup(RoutePrefix).WithTags("Purchasing");
+
+        purchasing.MapGet("/products/lookup", LookupProductsAsync)
+            .RequirePermissionInAnyScope(PurchasingPermissions.OrderRead).WithName("LookupPurchaseProducts");
 
         // Antes que /orders/{id}: la ruta fija.
         purchasing.MapGet("/orders/pending-receipts", PendingReceiptsAsync)
@@ -295,6 +301,32 @@ internal static class PurchasingEndpoints
     /// Recepción rápida: el código leído (de barras, SKU con código) dice qué línea de la orden se está recibiendo y cuánto suma
     /// cada lectura en la unidad de esa línea. Si el producto está en varias líneas, la primera con algo pendiente.
     /// </summary>
+    /// <summary>
+    /// Productos que se compran (activos, sin kits ni padres con variantes): primero el código de barras exacto, con su unidad
+    /// (lo que da el lector); si no, por SKU o nombre. No son datos de una sucursal: basta el permiso en algún alcance.
+    /// </summary>
+    private static async Task<Results<Ok<IReadOnlyList<PurchaseProductResponse>>, ProblemHttpResult>> LookupProductsAsync(
+        string q, ICatalogProductsApi catalog, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Length > 100)
+        {
+            return CommonErrors.InvalidRequest.ToTypedProblem();
+        }
+
+        var code = q.Trim();
+        if (await catalog.FindByBarcodeAsync(code, cancellationToken) is { } match &&
+            await catalog.FindAsync(match.ProductId, cancellationToken) is { } scanned && Purchasable(scanned))
+        {
+            return TypedResults.Ok<IReadOnlyList<PurchaseProductResponse>>([PurchaseProductResponse.From(scanned, match.Unit, byBarcode: true)]);
+        }
+
+        var found = await catalog.SearchAsync(code, LookupLimit, cancellationToken);
+        return TypedResults.Ok<IReadOnlyList<PurchaseProductResponse>>(
+            [.. found.Where(Purchasable).Select(p => PurchaseProductResponse.From(p, p.BaseUnit, byBarcode: false))]);
+
+        static bool Purchasable(ProductDto p) => p is { IsActive: true, HasVariants: false } && p.Type != ProductType.Kit;
+    }
+
     private static async Task<Results<Ok<ReceiptScanResponse>, ProblemHttpResult>> ScanAsync(
         Guid id, string code, PurchasingDocuments documents, PurchaseFlows flows, ICatalogProductsApi catalog, IAccessControl access,
         CancellationToken cancellationToken)

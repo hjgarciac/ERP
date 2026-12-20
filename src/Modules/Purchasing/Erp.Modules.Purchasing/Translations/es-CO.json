@@ -3,5 +3,11 @@
   "menu.purchasing.pending_receipts": "Pendientes por recibir",
   "menu.purchasing.pending_receipts.keywords": "recibir,recepción,orden de compra,mercancía,proveedor,pendiente",
   "menu.purchasing.quick_receipt": "Recepción rápida",
-  "menu.purchasing.quick_receipt.keywords": "recibir,código de barras,lector,escanear,entrada,bodega"
+  "menu.purchasing.quick_receipt.keywords": "recibir,código de barras,lector,escanear,entrada,bodega",
+  "menu.purchasing.orders": "Órdenes de compra",
+  "menu.purchasing.orders.keywords": "orden de compra,pedido a proveedor,comprar,aprobación",
+  "menu.purchasing.invoices": "Facturas de proveedor",
+  "menu.purchasing.invoices.keywords": "compra directa,factura de compra,ingresar compra,proveedor,conciliación",
+  "menu.purchasing.approvals": "Aprobaciones de compra",
+  "menu.purchasing.approvals.keywords": "aprobar,autorizar,orden de compra,monto"
 }

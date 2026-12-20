@@ -575,7 +575,6 @@
       "received": "La orden ya tiene recepciones: no se puede cancelar; ciérrala."
     },
     "invoice": {
-      "direct_goods": "La línea {{line}} es de un producto inventariable: factúralo contra su recepción.",
       "match_failed": "Línea {{line}}: la factura se sale de la tolerancia (esperado {{expected}}, facturado {{actual}}; diferencia {{variance}} %, tolerancia {{tolerance}} %).",
       "supplier_number_duplicated": "Ya hay una factura de este proveedor con el número {{number}}.",
       "supplier_number_required": "Indica el número de la factura del proveedor."
