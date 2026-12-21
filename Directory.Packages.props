@@ -4,7 +4,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup Label="Hosting">
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Data">
     <!-- PostgreSQL License. Proveedor EF Core decidido en ADR-0002/0003. -->
@@ -45,7 +45,7 @@
          genera su cliente a partir de él (web: npm run gen:api). -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <!-- MIT (Microsoft). Genera el documento OpenAPI al compilar, sin levantar la Api; PrivateAssets=all. -->
-    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Observability">
     <!-- Apache-2.0. OpenTelemetry (CLAUDE.md): trazas, métricas y logs exportados por OTLP. -->
