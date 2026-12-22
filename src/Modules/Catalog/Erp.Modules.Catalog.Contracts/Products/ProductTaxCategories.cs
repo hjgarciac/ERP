@@ -3,6 +3,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.Modules.Catalog.Contracts.Products;
 
+/// <summary>Para qué clasifica al producto una categoría fiscal.</summary>
+public enum ProductTaxCategoryKind
+{
+    /// <summary>Impuestos que se suman.</summary>
+    Tax = 1,
+
+    /// <summary>Concepto con que se le practican retenciones.</summary>
+    Withholding = 2,
+}
+
 /// <summary>Categoría fiscal que un paquete de localización define para los productos; sus reglas de impuestos la usan por su clave.</summary>
 public sealed partial record ProductTaxCategoryDefinition
 {
@@ -10,20 +20,23 @@ public sealed partial record ProductTaxCategoryDefinition
 
     /// <summary>Define la categoría; su clave no cambia nunca.</summary>
     /// <param name="key"><c>grupo.nombre</c> en minúsculas; estable: lo guardan los productos.</param>
-    public ProductTaxCategoryDefinition(string key)
+    /// <param name="kind">Para qué sirve.</param>
+    public ProductTaxCategoryDefinition(string key, ProductTaxCategoryKind kind = ProductTaxCategoryKind.Tax)
     {
         if (key is not { Length: <= KeyMaxLength } || !KeyPattern().IsMatch(key))
         {
             throw new ArgumentException($"Categoría fiscal '{key}' inválida: debe ser grupo.nombre en minúsculas (a-z, 0-9, _).", nameof(key));
         }
 
-        Key = key;
+        (Key, Kind) = (key, kind);
     }
 
     public string Key { get; }
 
+    public ProductTaxCategoryKind Kind { get; }
+
     /// <summary>Clave del nombre visible, que el paquete aporta con <c>AddTranslations</c>.</summary>
-    public string NameKey => "catalog.tax_categories." + Key;
+    public string NameKey => (Kind == ProductTaxCategoryKind.Tax ? "catalog.tax_categories." : "catalog.withholding_categories.") + Key;
 
     [GeneratedRegex(@"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();

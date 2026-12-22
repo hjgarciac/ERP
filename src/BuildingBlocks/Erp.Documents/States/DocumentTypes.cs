@@ -242,7 +242,8 @@ public sealed partial class DocumentTypeBuilder
     /// <summary>
     /// El documento se calcula con la misma versión de reglas de impuestos de los documentos de los que viene por vínculos de esa
     /// clase, no con la vigente: así una devolución prorratea con las reglas de la venta original. Todos sus orígenes deben
-    /// tener la misma versión; si el origen no tenía reglas, el documento tampoco lleva impuestos.
+    /// tener la misma versión; si el origen no tenía reglas, el documento tampoco lleva impuestos. También usa la fecha de los
+    /// orígenes y sus importes para las bases mínimas de retención.
     /// </summary>
     public DocumentTypeBuilder TaxRulesFromSource(string linkKind)
     {

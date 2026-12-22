@@ -7,13 +7,13 @@ namespace Erp.Modules.Catalog.Application;
 /// <summary>Categorías fiscales de todos los paquetes de localización instalados.</summary>
 internal sealed class ProductTaxCategoryCatalog
 {
-    private readonly Dictionary<string, ProductTaxCategoryDefinition> _byKey = new(StringComparer.Ordinal);
+    private readonly Dictionary<(ProductTaxCategoryKind Kind, string Key), ProductTaxCategoryDefinition> _byKey = [];
 
     public ProductTaxCategoryCatalog(IEnumerable<ProductTaxCategoryDefinition> definitions, TranslationCatalog translations)
     {
         foreach (var definition in definitions)
         {
-            if (!_byKey.TryAdd(definition.Key, definition))
+            if (!_byKey.TryAdd((definition.Kind, definition.Key), definition))
             {
                 throw new InvalidOperationException($"La categoría fiscal '{definition.Key}' está declarada más de una vez.");
             }
@@ -25,11 +25,12 @@ internal sealed class ProductTaxCategoryCatalog
         }
     }
 
-    public IReadOnlyCollection<ProductTaxCategoryDefinition> All => _byKey.Values;
+    public IEnumerable<ProductTaxCategoryDefinition> Of(ProductTaxCategoryKind kind) => _byKey.Values.Where(c => c.Kind == kind);
 
     /// <summary>Las que declaran en sus semillas los paquetes instalados.</summary>
     public static IEnumerable<ProductTaxCategoryDefinition> FromPackages(LocalizationRegistry registry) =>
-        registry.Packages.SelectMany(p => p.Data.ProductTaxCategories).Select(c => new ProductTaxCategoryDefinition(c.Code));
+        registry.Packages.SelectMany(p => p.Data.ProductTaxCategories.Select(c => new ProductTaxCategoryDefinition(c.Code))
+            .Concat(p.Data.ProductWithholdingCategories.Select(c => new ProductTaxCategoryDefinition(c.Code, ProductTaxCategoryKind.Withholding))));
 
-    public bool Contains(string key) => _byKey.ContainsKey(key);
+    public bool Contains(ProductTaxCategoryKind kind, string key) => _byKey.ContainsKey((kind, key));
 }

@@ -206,6 +206,7 @@ public sealed record PurchaseLineResponse(
     [property: JsonNumberHandling(Json.Decimal)] decimal TaxTotal,
     [property: JsonNumberHandling(Json.Decimal)] decimal Total,
     string? TaxCategory,
+    string? WithholdingCategory,
     Guid? WarehouseId,
     Guid? LocationId,
     string? LotNumber,
@@ -347,7 +348,7 @@ public sealed record PurchaseDocumentResponse(
                     var tracked = view.Parts.ReceiptLines.GetValueOrDefault(l.Id);
                     return new PurchaseLineResponse(
                         l.Id, l.LineNumber, l.ProductId, l.VariantId, l.Description, l.Quantity, l.Unit, l.QuantityBase, l.UnitPrice,
-                        l.DiscountPercent, l.NetAmount, l.TaxAmount, l.Total, l.TaxCategory, l.WarehouseId, l.LocationId, l.LotNumber,
+                        l.DiscountPercent, l.NetAmount, l.TaxAmount, l.Total, l.TaxCategory, l.WithholdingCategory, l.WarehouseId, l.LocationId, l.LotNumber,
                         tracked?.ExpiresOn, tracked?.Serials ?? [], sources.TryGetValue(l.Id, out var source) ? source : null,
                         costs.TryGetValue(l.Id, out var c) ? new ReceiptCostResponse(c.PurchaseUnitCost, c.AdditionalUnitCost, c.UnitCost, c.Value) : null,
                         matches.TryGetValue(l.Id, out var m)

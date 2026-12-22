@@ -47,6 +47,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.IsWeighable).HasDefaultValue(false).ValueGeneratedNever();
         builder.Property(p => p.IsActive).HasDefaultValue(true).ValueGeneratedNever();
         builder.Property(p => p.TaxCategory).HasMaxLength(ProductTaxCategoryDefinition.KeyMaxLength);
+        builder.Property(p => p.WithholdingCategory).HasMaxLength(ProductTaxCategoryDefinition.KeyMaxLength);
         builder.Property(p => p.VariantKey).HasMaxLength(VariantOptions.KeyMaxLength);
         builder.Property(p => p.Attributes).HasColumnType("jsonb").HasDefaultValueSql("'[]'").ValueGeneratedNever()
             .HasConversion(

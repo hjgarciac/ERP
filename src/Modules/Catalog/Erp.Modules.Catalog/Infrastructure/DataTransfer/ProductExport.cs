@@ -13,7 +13,7 @@ internal sealed class ProductExport(CatalogQueries queries) : IExportSource
         CatalogPermissions.ProductsRead,
         [
             new("sku"), new("name"), new("type"), new("base_unit"), new("tracks_lots"), new("tracks_serials"), new("tracks_expiry"),
-            new("is_weighable"), new("costing_method"), new("tax_category"), new("is_active"),
+            new("is_weighable"), new("costing_method"), new("tax_category"), new("withholding_category"), new("is_active"),
         ])
     {
         Parameters = ["search", "categoryId", "type", "isActive"],
@@ -30,7 +30,8 @@ internal sealed class ProductExport(CatalogQueries queries) : IExportSource
             yield return
             [
                 product.Sku, product.Name, ProductNames.Of(product.Type), product.BaseUnit, product.TracksLots, product.TracksSerials,
-                product.TracksExpiry, product.IsWeighable, ProductNames.Of(product.CostingMethod), product.TaxCategory, product.IsActive,
+                product.TracksExpiry, product.IsWeighable, ProductNames.Of(product.CostingMethod), product.TaxCategory, product.WithholdingCategory,
+                product.IsActive,
             ];
         }
     }

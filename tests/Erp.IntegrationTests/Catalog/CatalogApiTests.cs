@@ -43,7 +43,9 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
         {
             // Lo que aportarán Inventario y los paquetes de país.
             services.AddSingleton<IProductStock>(_stock);
-            services.AddProductTaxCategories(new ProductTaxCategoryDefinition("sample.general"));
+            services.AddProductTaxCategories(
+                new ProductTaxCategoryDefinition("sample.general"),
+                new ProductTaxCategoryDefinition("sample.general", ProductTaxCategoryKind.Withholding));
         });
         _admin = await CreateAdministratorAsync();
         _client = _api.ClientFor(_admin);
@@ -413,13 +415,27 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
         (await CodeAsync("POST", Products, HttpStatusCode.BadRequest, New("A", "A", categoryId: Guid.NewGuid())))
             .ShouldBe("catalog.product.category_not_found");
         (await CodeAsync("POST", Products, HttpStatusCode.BadRequest, New("A", "A", "ghost"))).ShouldBe("validation.failed");
-        (await GetAsync<TaxCategoriesResponse>(CatalogEndpoints.RoutePrefix + "/tax-categories")).Items.Single().Name.ShouldBe("General (ejemplo)");
+        var categories = await GetAsync<TaxCategoriesResponse>(CatalogEndpoints.RoutePrefix + "/tax-categories");
+        (categories.Items.Single().Name, categories.WithholdingItems.Single().Name).ShouldBe(("General (ejemplo)", "Compras generales (ejemplo)"));
 
         var created = await CreateProductAsync("A", "A", taxCategory: "sample.general");
         created.TaxCategory.ShouldBe("sample.general");
         (await CodeAsync("POST", Products, HttpStatusCode.Conflict, New("A", "Otro"))).ShouldBe("catalog.product.sku_taken");
         await OkAsync<ProductResponse>("PUT", $"{Products}/{created.Id}", Update("A", "B", created.RowVersion));
         (await CodeAsync("PUT", $"{Products}/{created.Id}", HttpStatusCode.Conflict, Update("A", "C", created.RowVersion))).ShouldBe(Stale);
+    }
+
+    [Fact]
+    public async Task The_withholding_category_must_exist_and_reaches_the_variants_and_the_other_modules()
+    {
+        object Body(string? withholdingCategory) => new { type = "stockable", baseUnit = "unit", sku = "R", name = "R", withholdingCategory };
+        (await CodeAsync("POST", Products, HttpStatusCode.BadRequest, Body("ghost.x"))).ShouldBe("catalog.product.withholding_category_unknown");
+
+        var created = await OkAsync<ProductResponse>("POST", Products, Body("sample.general"), HttpStatusCode.Created);
+        (created.TaxCategory, created.WithholdingCategory).ShouldBe((null, "sample.general"));
+        var variant = await CreateVariantAsync(created.Id, "R-M", ("Talla", "M"));
+
+        (await ApiAsync((api, ct) => api.FindManyAsync([created.Id, variant.Id], ct))).Values.ShouldAllBe(p => p.WithholdingCategory == "sample.general");
     }
 
     [Fact]

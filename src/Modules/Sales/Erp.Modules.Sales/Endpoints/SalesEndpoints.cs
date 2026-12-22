@@ -176,7 +176,8 @@ internal static class SalesEndpoints
             return source.Error.ToTypedProblem();
         }
 
-        var lines = request.Lines.Select(l => new DebitNoteLineInput(l.InvoiceLineId, l.Description, l.Quantity, l.UnitPrice, l.TaxCategory)).ToList();
+        var lines = request.Lines.Select(l => new DebitNoteLineInput(
+            l.InvoiceLineId, l.Description, l.Quantity, l.UnitPrice, l.TaxCategory, l.WithholdingCategory)).ToList();
         var created = await corrections.CreateDebitNoteAsync(request.InvoiceId, request.Reason, lines, request.Issue, cancellationToken);
         return await CreatedAsync("debit-notes", created, queries, rates, cancellationToken);
     }

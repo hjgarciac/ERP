@@ -58,6 +58,7 @@ public static class FiscalSnapshots
                     l.NetAmount,
                     l.Total,
                     l.TaxCategory,
+                    l.WithholdingCategory,
                     [.. l.Taxes.Select(t => new FiscalTax(t.TaxCode, t.Rate, t.TaxBase, t.Amount, t.IsWithholding))])),
             ],
             [.. document.Taxes.Select(t => new FiscalTax(t.TaxCode, t.Rate, t.TaxBase, t.Amount, t.IsWithholding))],

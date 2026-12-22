@@ -27,6 +27,9 @@ public static class ProductErrors
     public static readonly Error CategoryNotFound = Error.Validation(
         "catalog.product.category_not_found", "La categoría no existe o está inactiva.");
 
+    public static readonly Error WithholdingCategoryUnknown = Error.Validation(
+        "catalog.product.withholding_category_unknown", "Ningún paquete de localización define ese concepto de retención.");
+
     public static readonly Error TaxCategoryUnknown = Error.Validation(
         "catalog.product.tax_category_unknown", "Ningún paquete de localización define esa categoría fiscal.");
 

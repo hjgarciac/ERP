@@ -39,7 +39,7 @@ internal sealed record BuiltLine(
     DocumentLineData Data, Guid? PriceId, Guid? PriceListId, decimal? ReferenceUnitPrice, bool IsManualPrice, IReadOnlyList<KitPart> Kit);
 
 /// <param name="QuantityPerKit">Por unidad base del kit, en la unidad base del componente.</param>
-internal sealed record KitPart(Guid ComponentId, string Unit, decimal QuantityPerKit, string? TaxCategory, decimal Share);
+internal sealed record KitPart(Guid ComponentId, string Unit, decimal QuantityPerKit, string? TaxCategory, string? WithholdingCategory, decimal Share);
 
 /// <summary>
 /// Convierte lo que pide el usuario en líneas del documento: producto activo y vendible, cantidad en unidad base, precio de la
@@ -169,6 +169,7 @@ internal sealed class SalesLineBuilder(
             DiscountPercent = input.DiscountPercent,
             DiscountAmount = input.DiscountAmount,
             TaxCategory = product.TaxCategory,
+            WithholdingCategory = product.WithholdingCategory,
             WarehouseId = warehouseId,
             LocationId = input.LocationId,
             LotNumber = input.LotNumber,
@@ -215,7 +216,8 @@ internal sealed class SalesLineBuilder(
         var shares = KitAllocation.Shares(weights);
         return Result.Success<IReadOnlyList<KitPart>>(
         [
-            .. components.Select((c, i) => new KitPart(c.ComponentId, found[c.ComponentId].BaseUnit, c.BaseQuantity, found[c.ComponentId].TaxCategory, shares[i])),
+            .. components.Select((c, i) => (Part: c, Product: found[c.ComponentId], Share: shares[i])).Select(x => new KitPart(
+                x.Part.ComponentId, x.Product.BaseUnit, x.Part.BaseQuantity, x.Product.TaxCategory, x.Product.WithholdingCategory, x.Share)),
         ]);
     }
 }

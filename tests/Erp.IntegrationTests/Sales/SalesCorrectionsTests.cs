@@ -22,6 +22,7 @@ using Erp.Modules.Sales;
 using Erp.Modules.Sales.Contracts;
 using Erp.Modules.Sales.Endpoints;
 using Erp.Rules;
+using Erp.Rules.Conditions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using static Erp.IntegrationTests.Inventory.InventoryScenario;
@@ -142,6 +143,25 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
             lines = new[] { new { invoiceLineId = invoice.Lines.Single().Id, quantity = "2", unitPrice = "50" } },
         });
         (debit.Header.NetTotal, debit.Header.TaxTotal).ShouldBe((100m, 20m), "La nota débito es un cobro nuevo: reglas vigentes.");
+    }
+
+    [Fact]
+    public async Task Partial_credit_notes_give_back_the_withholding_of_the_invoice_even_below_its_minimum_base()
+    {
+        var product = await ProductAsync("RETENCION", price: "1000", stock: 10);
+        await PublishTaxAsync(10m, withheld: (2.5m, 3000m));
+        var invoice = await InvoiceAsync(Line(product, "3"));
+        invoice.Header.WithholdingTotal.ShouldBe(75m);
+        await PublishTaxAsync(10m, withheld: (4m, 9000m));
+
+        var notes = new List<SalesDocumentResponse>();
+        for (var i = 0; i < 3; i++)
+        {
+            notes.Add(await CreditNoteAsync(invoice, (invoice.Lines.Single().Id, "1", "restock")));
+        }
+
+        notes.Select(n => n.Header.WithholdingTotal).ShouldAllBe(w => w == 25m, "Cada nota sola no llega a la base, pero la factura sí llegó.");
+        (await InvoiceAsync(Line(product, "2"))).Header.WithholdingTotal.ShouldBe(0m, "Una venta nueva sí se compara con la base vigente.");
     }
 
     [Fact]
@@ -497,7 +517,9 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         _stock.ScalarAsync<Guid?>("SELECT tax_rule_set_id FROM sales.document WHERE id = @Id", new { Id = documentId });
 
     /// <summary>Publica una versión nueva de las reglas de impuestos con una tarifa general.</summary>
-    private async Task<Guid> PublishTaxAsync(decimal rate)
+    /// <param name="rate">Tarifa del impuesto.</param>
+    /// <param name="withheld">Retención con su tarifa y su base mínima.</param>
+    private async Task<Guid> PublishTaxAsync(decimal rate, (decimal Rate, decimal Minimum)? withheld = null)
     {
         // Servicios propios con un publicador de prueba, como en DocumentScenario: el del fixture no tiene mensajería.
         var configuration = ErpServices.Configuration(new Dictionary<string, string?>
@@ -514,11 +536,28 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
             var draft = await sets.FindCurrentAsync(TaxRules.RuleSetCode, ct) is { } current
                 ? current.NewDraft().Value
                 : RuleSet.Create(TaxRules.RuleSetCode, "Impuestos de prueba", TaxRules.Definition).Value;
-            // TODO-LEGAL: código y tarifa inventados para la prueba.
-            var rule = new Rule(
-                "general", 10, RuleCombination.Cumulative, new DateOnly(2026, 1, 1), null, null,
-                new Dictionary<string, RuleValue> { [TaxRules.TaxCode] = RuleValue.From("TAX_A"), [TaxRules.TaxRate] = RuleValue.From(rate) });
-            draft.SaveRule(draft.Rules.SingleOrDefault()?.Id, rule, null, TaxRules.Definition, ValueUnitTable.Create([]).Value).IsSuccess.ShouldBeTrue();
+            // TODO-LEGAL: códigos, tarifas y bases inventados para la prueba.
+            Save("general", null, "TAX_A", rate, withholding: false);
+            if (withheld is { } held)
+            {
+                var reached = new ComparisonCondition(
+                    TaxRules.WithholdingBaseAmount, RuleOperator.GreaterThanOrEqual, [new LiteralOperand(RuleValue.From(held.Minimum))]);
+                Save("held", reached, "HELD", held.Rate, withholding: true);
+            }
+
+            void Save(string code, RuleCondition? condition, string tax, decimal percent, bool withholding)
+            {
+                var rule = new Rule(
+                    code, 10, RuleCombination.Cumulative, new DateOnly(2026, 1, 1), null, condition,
+                    new Dictionary<string, RuleValue>
+                    {
+                        [TaxRules.TaxCode] = RuleValue.From(tax), [TaxRules.TaxRate] = RuleValue.From(percent),
+                        [TaxRules.Withholding] = RuleValue.From(withholding),
+                    });
+                draft.SaveRule(draft.Rules.SingleOrDefault(r => r.Code == code)?.Id, rule, null, TaxRules.Definition, ValueUnitTable.Create([]).Value)
+                    .IsSuccess.ShouldBeTrue();
+            }
+
             sets.Add(draft);
             await sets.SaveChangesAsync(ct);
             var published = await services.GetRequiredService<RuleSetPublisher>().PublishAsync(draft.Id, "Prueba", sets.GetRowVersion(draft), ct);

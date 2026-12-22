@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Erp.Documents.Taxes;
 using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Parties.Contracts;
@@ -20,19 +19,26 @@ internal sealed class PackageTaxAttributes(LocalizationRegistry registry, IParti
         }
 
         var inputs = (registry.Find(active.Code)?.DataAt(active.Version).FiscalAttributes ?? []).Where(a => a.TaxInput is not null).ToList();
-        if (inputs.Find(a => a.Scope == FiscalAttributeScope.Company) is { } own)
+        foreach (var own in inputs.Where(a => a.Scope == FiscalAttributeScope.Company))
         {
-            using var fields = JsonDocument.Parse(company.Fiscal.Ext);
-            if (fields.RootElement.TryGetProperty(own.Code, out var value) && value.GetString() is { } text)
+            if (company.Fiscal.AttributeOn(own.Code, request.Date) is { } value)
             {
-                attributes[own.TaxInput!] = RuleValue.From(text);
+                attributes[own.TaxInput!] = RuleValue.From(value);
             }
         }
 
-        if (inputs.Find(a => a.Scope == FiscalAttributeScope.Party) is { } theirs && request.Document.PartyId is { } partyId &&
-            (await parties.GetTaxAttributesAsync(partyId, request.Date, cancellationToken)).FirstOrDefault(a => a.Key == theirs.Code) is { } found)
+        var theirs = inputs.Where(a => a.Scope == FiscalAttributeScope.Party).ToDictionary(a => a.Code, a => a.TaxInput!, StringComparer.Ordinal);
+        if (theirs.Count == 0 || request.Document.PartyId is not { } partyId)
         {
-            attributes[theirs.TaxInput!] = RuleValue.From(found.Value);
+            return;
+        }
+
+        foreach (var found in await parties.GetTaxAttributesAsync(partyId, request.Date, cancellationToken))
+        {
+            if (theirs.TryGetValue(found.Key, out var input))
+            {
+                attributes[input] = RuleValue.From(found.Value);
+            }
         }
     }
 }

@@ -99,6 +99,30 @@ public sealed class LocalizationExtensionsTests
         installed.Validate(Data(valid, "aa_id", "x"), "1.1.0").Error.Code.ShouldBe(PartyIdErrors.NumberInvalid.Code);
     }
 
+    [Fact]
+    public void A_company_attribute_can_change_on_a_date()
+    {
+        const string Changes = """[{ "value": "y", "from": "2026-07-01" }, { "value": "x", "to": "2026-06-30" }]""";
+        var package = Parse(
+            Manifest(), ("Seeds/1.0.0/fiscal-attributes.json", """[{ "code": "aa.regime", "scope": "company", "options": ["x", "y"] }]"""));
+        var installed = new InstalledPackages(new LocalizationRegistry([package], []), []).All.ShouldHaveSingleItem();
+        static CompanyFiscalData Data(string value) => new(null, null, null, $$"""{ "aa.regime": {{value}} }""");
+
+        installed.Validate(Data(Changes), "1.0.0").IsSuccess.ShouldBeTrue();
+        Data(Changes).AttributeOn("aa.regime", new DateOnly(2026, 6, 30)).ShouldBe("x");
+        Data(Changes).AttributeOn("aa.regime", new DateOnly(2026, 7, 1)).ShouldBe("y");
+        Data("\"x\"").AttributeOn("aa.regime", DateOnly.MinValue).ShouldBe("x", "Un texto vale siempre.");
+        Data("""[{ "value": "x", "from": "2026-07-01" }]""").AttributeOn("aa.regime", new DateOnly(2026, 6, 30)).ShouldBeNull();
+        foreach (var wrong in new[]
+        {
+            "[]", """[{ "value": "z" }]""", """[{ "value": "x" }, { "value": "y", "from": "2026-07-01" }]""", """[{ "value": "x", "from": "01/07/2026" }]""",
+            """[{ "value": "x", "from": "2026-07-01", "to": "2026-06-30" }]""", """[{ "value": "x", "until": "2026-07-01" }]""", "[\"x\"]",
+        })
+        {
+            installed.Validate(Data(wrong), "1.0.0").Error.Code.ShouldBe(OrganizationErrors.FiscalAttributeInvalid.Code, wrong);
+        }
+    }
+
     private sealed class AlwaysVoid : IAnnulmentPolicy
     {
         public Task<AnnulmentDecision> DecideAsync(AnnulmentRequest request, CancellationToken cancellationToken) =>

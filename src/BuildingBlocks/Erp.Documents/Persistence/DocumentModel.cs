@@ -108,6 +108,7 @@ public static class DocumentModel
         builder.Property(l => l.DiscountPercent).HasPrecision(9, 6);
         builder.Property(l => l.DiscountAmount).IsMoney();
         builder.Property(l => l.TaxCategory).HasMaxLength(DocumentLine.TaxCategoryMaxLength);
+        builder.Property(l => l.WithholdingCategory).HasMaxLength(DocumentLine.TaxCategoryMaxLength);
         builder.Property(l => l.LotNumber).HasMaxLength(DocumentLine.LotNumberMaxLength);
         builder.Property(l => l.GrossAmount).IsMoney();
         builder.Property(l => l.DiscountTotal).IsMoney();
