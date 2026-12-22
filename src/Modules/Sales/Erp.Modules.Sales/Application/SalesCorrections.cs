@@ -294,7 +294,7 @@ internal sealed class SalesCorrections(
     private async Task<Result<Document>> InvoiceAsync(Guid invoiceId, CancellationToken cancellationToken)
     {
         var invoice = await documents.FindAsync(invoiceId, cancellationToken);
-        return invoice is { DocumentType: SalesDocumentTypes.Invoice, IsEditable: false, IsVoided: false }
+        return invoice is { IsEditable: false, IsVoided: false } && SalesDocumentTypes.IsBill(invoice.DocumentType)
             ? Result.Success(invoice)
             : Result.Failure<Document>(SalesErrors.CorrectedInvoiceInvalid);
     }

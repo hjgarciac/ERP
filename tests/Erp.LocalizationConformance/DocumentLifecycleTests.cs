@@ -20,7 +20,10 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
 {
     /// <summary>Tipos que siempre dejan asiento.</summary>
     private static readonly string[] Accounted =
-        ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.invoice", "purchasing.credit_note"];
+        [
+            "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note",
+            "purchasing.invoice", "purchasing.support_document", "purchasing.credit_note",
+        ];
 
     public static TheoryData<string, string> Documents
     {

@@ -106,7 +106,7 @@ internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganiza
         }
 
         // Lo que entra al inventario con la factura (compra directa) llega con su rastro; en los demás documentos no se indica.
-        var stockable = product.Type == ProductType.Stockable && type == PurchasingDocumentTypes.Invoice;
+        var stockable = product.Type == ProductType.Stockable && PurchasingDocumentTypes.IsBill(type);
         var lot = string.IsNullOrWhiteSpace(input.LotNumber) ? null : input.LotNumber.Trim();
         var tracking = ReceiptTracking.Validate(
             stockable && product.TracksLots, stockable && product.TracksExpiry, stockable && product.TracksSerials,

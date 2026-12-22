@@ -11,14 +11,14 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Purchasing.Application;
 
 /// <summary>
-/// Al emitir una factura de proveedor queda en cuentas por pagar, con vencimiento a los días de pago del proveedor contados desde
+/// Al emitir una factura de proveedor (o un documento soporte) queda en cuentas por pagar, con vencimiento a los días de pago del proveedor contados desde
 /// la fecha de su factura; una nota crédito queda como saldo a favor que se aplica sola a la factura que corrige.
 /// </summary>
 internal sealed class PayableItemEffect(IPurchasingStore store, IPartiesApi parties, IBranchCalendar calendar, IReceivablesLedger ledger)
     : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
-        type.Code is PurchasingDocumentTypes.Invoice or PurchasingDocumentTypes.CreditNote;
+        PurchasingDocumentTypes.IsBill(type.Code) || type.Code == PurchasingDocumentTypes.CreditNote;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
@@ -74,7 +74,7 @@ internal sealed class PayableItemEffect(IPurchasingStore store, IPartiesApi part
 internal sealed class CancelPayableItemEffect(IReceivablesLedger ledger) : IDocumentTransitionEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type, DocumentTrack track, DocumentTransition transition) =>
-        type.Code is PurchasingDocumentTypes.Invoice or PurchasingDocumentTypes.CreditNote
+        (PurchasingDocumentTypes.IsBill(type.Code) || type.Code == PurchasingDocumentTypes.CreditNote)
         && track == DocumentTrack.Lifecycle
         && type.Lifecycle.FindState(transition.To)?.IsVoided == true;
 

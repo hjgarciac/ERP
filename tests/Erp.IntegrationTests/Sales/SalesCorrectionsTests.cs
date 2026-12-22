@@ -61,7 +61,7 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         await AccessTestData.SynchronizeAsync(_api.Services);
         foreach (var (type, code) in new[]
                  {
-                     (SalesDocumentTypes.Invoice, "FAC"), (SalesDocumentTypes.CreditNote, "NC"), (SalesDocumentTypes.DebitNote, "ND"),
+                     (SalesDocumentTypes.Invoice, "FAC"), (SalesDocumentTypes.PosTicket, "POS"), (SalesDocumentTypes.CreditNote, "NC"), (SalesDocumentTypes.DebitNote, "ND"),
                      (SalesDocumentTypes.Return, "DEV"),
                  })
         {
@@ -206,6 +206,28 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         (await ReceivableAsync(note)).ShouldBe((2m, 2m, 0m));
         (await CodeAsync("POST", $"{Route}/returns/from-credit-note", HttpStatusCode.Conflict, new { creditNoteId = note.Header.Id }))
             .ShouldBe("sales.nothing_pending");
+    }
+
+    [Fact]
+    public async Task A_pos_ticket_sells_like_an_invoice_with_its_own_number_and_is_corrected_the_same_way()
+    {
+        var product = await ProductAsync("TIQUETE", price: "1000", stock: 10);
+
+        var ticket = await SaleAsync("pos-tickets", Line(product, "4"));
+        (ticket.Header.Status, ticket.Header.Number, ticket.Header.Total).ShouldBe(("issued", "POS-1", 4000m));
+        (await OnHandAsync(product, _stock.A)).ShouldBe(6m, "Entrega la mercancía al emitirse.");
+        (await _stock.ScalarAsync<decimal>("SELECT amount FROM receivables.open_item WHERE source_id = @Id", new { ticket.Header.Id })).ShouldBe(4000m);
+        (await CodeAsync("GET", $"{Route}/invoices/{ticket.Header.Id}", HttpStatusCode.NotFound, null)).ShouldBe("sales.document.not_found", "No es una factura.");
+
+        var note = await CreditNoteAsync(ticket, (ticket.Lines.Single().Id, "1", "restock"));
+        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/returns/from-credit-note", new { creditNoteId = note.Header.Id, issue = true });
+        (await OnHandAsync(product, _stock.A)).ShouldBe(7m, "La devolución encuentra lo que salió con el tiquete.");
+        (await CodeAsync("POST", $"{Route}/pos-tickets/{ticket.Header.Id}/void", HttpStatusCode.Conflict, new { reason = "Error" }))
+            .ShouldBe("sales.invoice.has_corrections");
+
+        var other = await SaleAsync("pos-tickets", Line(product, "2"));
+        (await OkAsync<SalesDocumentResponse>("POST", $"{Route}/pos-tickets/{other.Header.Id}/void", new { reason = "Error" })).Header.Status.ShouldBe("voided");
+        (await OnHandAsync(product, _stock.A)).ShouldBe(7m);
     }
 
     [Fact]
@@ -393,11 +415,11 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         using var member = _api.ClientFor(await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId));
         using var anonymous = _api.CreateClient();
         var id = Guid.NewGuid();
-        var reads = new List<string> { $"{Route}/invoices/{id}/returnable", $"{Route}/credit-notes/{id}/receivable" };
+        var reads = new List<string> { $"{Route}/invoices/{id}/returnable", $"{Route}/pos-tickets/{id}/returnable", $"{Route}/credit-notes/{id}/receivable" };
         var writes = new List<(string Method, string Route)>
         {
             ("POST", $"{Route}/credit-notes/from-invoice"), ("POST", $"{Route}/debit-notes/from-invoice"), ("POST", $"{Route}/returns/from-credit-note"),
-            ("POST", $"{Route}/invoices/{id}/void"), ("POST", $"{Route}/credit-notes/{id}/void"), ("POST", $"{Route}/debit-notes/{id}/void"),
+            ("POST", $"{Route}/invoices/{id}/void"), ("POST", $"{Route}/pos-tickets/{id}/void"), ("POST", $"{Route}/credit-notes/{id}/void"), ("POST", $"{Route}/debit-notes/{id}/void"),
         };
         foreach (var kind in new[] { "credit-notes", "debit-notes", "returns" })
         {
@@ -440,10 +462,12 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         var product = await ProductAsync("AJENA", price: "1000", stock: 10);
         var invoice = await InvoiceAsync(Line(product, "2"));
         var note = await CreditNoteAsync(invoice, (invoice.Lines.Single().Id, "1", "restock"));
+        var ticket = await SaleAsync("pos-tickets", Line(product, "1"));
         using var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
             fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true));
 
         (await GetAsync<Erp.BuildingBlocks.Pagination.CursorPage<SalesDocumentSummary>>($"{Route}/credit-notes", intruder)).Items.ShouldBeEmpty();
+        (await GetAsync<Erp.BuildingBlocks.Pagination.CursorPage<SalesDocumentSummary>>($"{Route}/pos-tickets", intruder)).Items.ShouldBeEmpty();
         foreach (var (method, route, body) in new (string, string, object?)[]
         {
             ("GET", $"{Route}/credit-notes/{note.Header.Id}", null),
@@ -453,6 +477,10 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
             ("POST", $"{Route}/debit-notes/from-invoice", new { invoiceId = invoice.Header.Id, reason = "x", lines = new[] { new { description = "x", quantity = "1", unitPrice = "1" } } }),
             ("POST", $"{Route}/returns/from-credit-note", new { creditNoteId = note.Header.Id }),
             ("POST", $"{Route}/invoices/{invoice.Header.Id}/void", new { reason = "x" }),
+            ("GET", $"{Route}/pos-tickets/{ticket.Header.Id}", null),
+            ("GET", $"{Route}/pos-tickets/{ticket.Header.Id}/returnable", null),
+            ("POST", $"{Route}/pos-tickets/{ticket.Header.Id}/void", new { reason = "x" }),
+            ("POST", $"{Route}/credit-notes/from-invoice", new { invoiceId = ticket.Header.Id, reason = "x", disposition = "restock" }),
             ("POST", $"{Route}/credit-notes/{note.Header.Id}/void", new { reason = "x" }),
         })
         {
@@ -462,8 +490,10 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         (await GetAsync<SalesDocumentResponse>($"{Route}/invoices/{invoice.Header.Id}")).Header.Status.ShouldBe("issued");
     }
 
-    private async Task<SalesDocumentResponse> InvoiceAsync(params object[] lines) =>
-        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", new
+    private Task<SalesDocumentResponse> InvoiceAsync(params object[] lines) => SaleAsync("invoices", lines);
+
+    private async Task<SalesDocumentResponse> SaleAsync(string kind, params object[] lines) =>
+        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/{kind}", new
         {
             branchId = _stock.Structure.BranchA,
             partyId = _customer,

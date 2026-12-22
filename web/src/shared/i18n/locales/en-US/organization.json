@@ -131,9 +131,19 @@
       "quote": "Quote",
       "order": "Order",
       "invoice": "Invoice",
+      "pos_ticket": "Point-of-sale ticket",
       "credit_note": "Credit note",
       "debit_note": "Debit note",
       "return": "Return"
+    },
+    "purchasing": {
+      "requisition": "Purchase requisition",
+      "order": "Purchase order",
+      "receipt": "Receipt",
+      "invoice": "Supplier invoice",
+      "support_document": "Support document",
+      "return": "Return to supplier",
+      "credit_note": "Supplier credit note"
     }
   }
 }

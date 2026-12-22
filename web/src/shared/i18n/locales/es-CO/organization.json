@@ -131,9 +131,19 @@
       "quote": "Cotización",
       "order": "Pedido",
       "invoice": "Factura",
+      "pos_ticket": "Documento de punto de venta",
       "credit_note": "Nota crédito",
       "debit_note": "Nota débito",
       "return": "Devolución"
+    },
+    "purchasing": {
+      "requisition": "Solicitud de compra",
+      "order": "Orden de compra",
+      "receipt": "Recepción",
+      "invoice": "Factura de proveedor",
+      "support_document": "Documento soporte",
+      "return": "Devolución a proveedor",
+      "credit_note": "Nota crédito de proveedor"
     }
   }
 }

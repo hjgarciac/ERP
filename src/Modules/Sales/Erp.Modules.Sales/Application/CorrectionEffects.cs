@@ -54,7 +54,7 @@ internal sealed class SalesVoidGuard(ILocalizationExtensions localization, IInvo
         ArgumentNullException.ThrowIfNull(request);
         var (document, type) = (request.Document, request.Type);
         if (request.Track != DocumentTrack.Lifecycle || request.Transition.Code != DocumentStates.Void ||
-            type.Code is not (SalesDocumentTypes.Invoice or SalesDocumentTypes.CreditNote or SalesDocumentTypes.DebitNote or SalesDocumentTypes.Return))
+            type.Code is not (SalesDocumentTypes.CreditNote or SalesDocumentTypes.DebitNote or SalesDocumentTypes.Return) && !SalesDocumentTypes.IsBill(type.Code))
         {
             return Result.Success();
         }
@@ -78,7 +78,7 @@ internal sealed class SalesVoidGuard(ILocalizationExtensions localization, IInvo
                 .With("payments", string.Join(',', applied.PaymentIds.Select(p => p.ToString("D", CultureInfo.InvariantCulture)))));
         }
 
-        if (type.Code == SalesDocumentTypes.Invoice && await details.CorrectionsOfAsync(document.Id, cancellationToken) is > 0 and var count)
+        if (SalesDocumentTypes.IsBill(type.Code) && await details.CorrectionsOfAsync(document.Id, cancellationToken) is > 0 and var count)
         {
             return Result.Failure(SalesErrors.InvoiceHasCorrections.With("count", count));
         }
@@ -99,7 +99,7 @@ internal sealed class SalesVoidGuard(ILocalizationExtensions localization, IInvo
 internal sealed class ReverseInvoiceStockEffect(IInventoryApi inventory, ICatalogProductsApi catalog) : IDocumentTransitionEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type, DocumentTrack track, DocumentTransition transition) =>
-        type.Code == SalesDocumentTypes.Invoice && track == DocumentTrack.Lifecycle && type.Lifecycle.FindState(transition.To)?.IsVoided == true;
+        SalesDocumentTypes.IsBill(type.Code) && track == DocumentTrack.Lifecycle && type.Lifecycle.FindState(transition.To)?.IsVoided == true;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, DocumentTransition transition, CancellationToken cancellationToken)
     {
@@ -158,7 +158,8 @@ internal sealed class ReturnStockEffect(ISalesStore details, IInventoryApi inven
         var toInvoice = (await details.LinksAsync(noteId, cancellationToken)).Where(l => l.Kind == DocumentLinkKinds.Return).ToDictionary(l => l.LineId);
         var invoiceId = toInvoice.Values.First().SourceDocumentId;
         var parts = await details.GetAsync(document.Id, cancellationToken);
-        var issued = await inventory.FindIssuedAsync(new StockSource(SalesDocumentTypes.Invoice, invoiceId), cancellationToken);
+        var billType = await details.TypeOfAsync(invoiceId, cancellationToken) ?? SalesDocumentTypes.Invoice;
+        var issued = await inventory.FindIssuedAsync(new StockSource(billType, invoiceId), cancellationToken);
         var invoiceLines = toInvoice.Values.Select(l => l.SourceLineId).Distinct().ToList();
         var taken = (await details.ReturnedAsync(invoiceLines, cancellationToken))
             .GroupBy(c => (c.InvoiceLineId, c.ProductId, c.LotNumber, c.Serial))

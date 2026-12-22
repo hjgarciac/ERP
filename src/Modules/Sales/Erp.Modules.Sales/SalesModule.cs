@@ -48,6 +48,7 @@ public sealed class SalesModule : IModule
                 new DocumentTransition(SalesStates.Cancel, [DocumentStates.Issued], SalesStates.Cancelled) { RequiresReason = true }));
         // Anular una factura o nota (con motivo) lo decide SalesVoidGuard: estado fiscal, pagos aplicados y notas que la corrigen.
         services.AddDocumentType(Name, SalesDocumentTypes.Invoice, type => type.RequireParty());
+        services.AddDocumentType(Name, SalesDocumentTypes.PosTicket, type => type.RequireParty());
         services.AddDocumentType(Name, SalesDocumentTypes.CreditNote, type => type
             .RequireParty()
             .TaxRulesFromSource(DocumentLinkKinds.Return));
@@ -60,6 +61,7 @@ public sealed class SalesModule : IModule
             new NumberedType(SalesDocumentTypes.Quote),
             new NumberedType(SalesDocumentTypes.Order),
             new NumberedType(SalesDocumentTypes.Invoice),
+            new NumberedType(SalesDocumentTypes.PosTicket),
             new NumberedType(SalesDocumentTypes.CreditNote),
             new NumberedType(SalesDocumentTypes.DebitNote),
             new NumberedType(SalesDocumentTypes.Return));
@@ -99,6 +101,7 @@ public sealed class SalesModule : IModule
         services.AddDocumentAccounting<SalesDbContext>(
             Name,
             new DocumentPostingProfile(SalesDocumentTypes.Invoice, PartyIsDebit: true, "sales", "revenue", "receivables.customer"),
+            new DocumentPostingProfile(SalesDocumentTypes.PosTicket, PartyIsDebit: true, "sales", "revenue", "receivables.customer"),
             new DocumentPostingProfile(SalesDocumentTypes.DebitNote, PartyIsDebit: true, "sales", "revenue", "receivables.customer"),
             new DocumentPostingProfile(SalesDocumentTypes.CreditNote, PartyIsDebit: false, "sales", "returns", "receivables.customer"));
         services.AddScoped<IDocumentTransitionGuard, SalesVoidGuard>();
@@ -118,6 +121,9 @@ public sealed class SalesModule : IModule
             Permission(SalesPermissions.InvoiceRead, DefaultRoles.Seller, DefaultRoles.Accountant),
             Permission(SalesPermissions.InvoiceCreate, DefaultRoles.Seller),
             Permission(SalesPermissions.InvoiceVoid, DefaultRoles.Accountant),
+            Permission(SalesPermissions.PosTicketRead, DefaultRoles.Seller, DefaultRoles.Accountant),
+            Permission(SalesPermissions.PosTicketCreate, DefaultRoles.Seller),
+            Permission(SalesPermissions.PosTicketVoid, DefaultRoles.Accountant),
             Permission(SalesPermissions.CreditNoteRead, DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
             Permission(SalesPermissions.CreditNoteCreate, DefaultRoles.Accountant),
             Permission(SalesPermissions.CreditNoteVoid, DefaultRoles.Accountant),

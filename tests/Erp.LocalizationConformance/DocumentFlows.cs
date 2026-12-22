@@ -35,6 +35,7 @@ internal sealed class DocumentFlows
             ["sales.quote"] = () => IssueAsync("sales.quote", $"{Sales}/quotes", Sale(), Void),
             ["sales.order"] = () => IssueAsync("sales.order", $"{Sales}/orders", Sale(), d => StateAsync($"{Sales}/orders/{d.Id}/cancel", "cancelled")),
             ["sales.invoice"] = () => IssueAsync("sales.invoice", $"{Sales}/invoices", Sale(), d => StateAsync($"{Sales}/invoices/{d.Id}/void", "voided")),
+            ["sales.pos_ticket"] = () => IssueAsync("sales.pos_ticket", $"{Sales}/pos-tickets", Sale(), d => StateAsync($"{Sales}/pos-tickets/{d.Id}/void", "voided")),
             ["sales.credit_note"] = CreditNoteAsync,
             ["sales.debit_note"] = DebitNoteAsync,
             ["sales.return"] = async () => await IssueAsync(
@@ -44,6 +45,7 @@ internal sealed class DocumentFlows
                 "purchasing.order", $"{Purchasing}/orders", Purchase(_company.Party), d => StateAsync($"{Purchasing}/orders/{d.Id}/cancel", "cancelled")),
             ["purchasing.receipt"] = ReceiptAsync,
             ["purchasing.invoice"] = PurchaseInvoiceAsync,
+            ["purchasing.support_document"] = SupportDocumentAsync,
             ["purchasing.return"] = async () => await ReturnToSupplierAsync(await ReceiptAsync()),
             ["purchasing.credit_note"] = async () => await SupplierCreditAsync(await PurchaseInvoiceAsync()),
         };
@@ -51,8 +53,9 @@ internal sealed class DocumentFlows
 
     public static IReadOnlyList<string> Types { get; } =
     [
-        "sales.quote", "sales.order", "sales.invoice", "sales.credit_note", "sales.debit_note", "sales.return",
-        "purchasing.requisition", "purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note",
+        "sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return",
+        "purchasing.requisition", "purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document",
+        "purchasing.return", "purchasing.credit_note",
     ];
 
     public Task<IssuedDocument> IssueAsync(string type) => _flows[type]();
@@ -102,6 +105,16 @@ internal sealed class DocumentFlows
             "purchasing.invoice",
             $"{Purchasing}/invoices/from-receipts",
             new { receiptIds = new[] { receipt.Id }, supplierNumber = NewNumber(), issue = true },
+            d => SupplierCreditAsync(d));
+    }
+
+    private async Task<IssuedDocument> SupportDocumentAsync()
+    {
+        var receipt = await ReceiptAsync();
+        return await IssueAsync(
+            "purchasing.support_document",
+            $"{Purchasing}/support-documents/from-receipts",
+            new { receiptIds = new[] { receipt.Id }, issue = true },
             d => SupplierCreditAsync(d));
     }
 

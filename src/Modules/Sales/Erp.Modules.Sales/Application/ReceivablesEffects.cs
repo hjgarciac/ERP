@@ -18,7 +18,7 @@ internal sealed class ReceivableItemEffect(ISalesStore details, IDocumentCurrenc
     : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
-        type.Code is SalesDocumentTypes.Invoice or SalesDocumentTypes.DebitNote or SalesDocumentTypes.CreditNote;
+        SalesDocumentTypes.IsBill(type.Code) || type.Code is SalesDocumentTypes.DebitNote or SalesDocumentTypes.CreditNote;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
@@ -87,7 +87,7 @@ internal sealed class ReceivableItemEffect(ISalesStore details, IDocumentCurrenc
 internal sealed class CancelReceivableItemEffect(IReceivablesLedger ledger) : IDocumentTransitionEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type, DocumentTrack track, DocumentTransition transition) =>
-        type.Code is SalesDocumentTypes.Invoice or SalesDocumentTypes.DebitNote or SalesDocumentTypes.CreditNote
+        (SalesDocumentTypes.IsBill(type.Code) || type.Code is SalesDocumentTypes.DebitNote or SalesDocumentTypes.CreditNote)
         && track == DocumentTrack.Lifecycle
         && type.Lifecycle.FindState(transition.To)?.IsVoided == true;
 

@@ -93,11 +93,11 @@ internal sealed class PurchaseFlows(
     }
 
     /// <summary>
-    /// Factura del proveedor contra una o varias recepciones emitidas del mismo proveedor, sucursal y moneda: lo indicado, o todo
+    /// Factura del proveedor (o documento soporte) contra una o varias recepciones emitidas del mismo proveedor, sucursal y moneda: lo indicado, o todo
     /// lo recibido sin facturar ni devolver. La conciliación con la orden se hace al emitir.
     /// </summary>
     public async Task<Result<Document>> InvoiceAsync(
-        IReadOnlyList<Guid> receiptIds, string? supplierNumber, DateOnly? supplierDate, IReadOnlyList<InvoiceLineInput>? requested,
+        string billType, IReadOnlyList<Guid> receiptIds, string? supplierNumber, DateOnly? supplierDate, IReadOnlyList<InvoiceLineInput>? requested,
         DateOnly? documentDate, bool issue, CancellationToken cancellationToken)
     {
         var receipts = new List<Document>();
@@ -134,7 +134,7 @@ internal sealed class PurchaseFlows(
         }
 
         var created = engine.CreateDraft(
-            PurchasingDocumentTypes.Invoice, PurchasingDocuments.HeaderFrom(first) with { DocumentDate = documentDate });
+            billType, PurchasingDocuments.HeaderFrom(first) with { DocumentDate = documentDate });
         if (created.IsFailure)
         {
             return created;
@@ -142,7 +142,8 @@ internal sealed class PurchaseFlows(
 
         var invoice = created.Value;
         store.MarkNew(invoice.Id);
-        var reference = SupplierReference.Create(invoice.Id, supplierNumber, supplierDate, null, null, numberRequired: true, reasonRequired: false);
+        var reference = SupplierReference.Create(
+            invoice.Id, supplierNumber, supplierDate, null, null, PurchasingDocuments.NeedsSupplierNumber(billType), reasonRequired: false);
         if (reference.IsFailure)
         {
             return documents.Forget(Result.Failure<Document>(reference.Error));
@@ -270,13 +271,13 @@ internal sealed class PurchaseFlows(
         return await documents.SaveCopyAsync(target, issue, cancellationToken);
     }
 
-    /// <summary>Nota crédito del proveedor sobre su factura: devuelve cantidades o rebaja el precio de sus líneas.</summary>
+    /// <summary>Nota crédito sobre la factura del proveedor o su documento soporte: devuelve cantidades o rebaja el precio de sus líneas.</summary>
     public async Task<Result<Document>> CreditAsync(
         Guid invoiceId, string? supplierNumber, DateOnly? supplierDate, string? reason, IReadOnlyList<CreditNoteLineInput>? requested,
         bool issue, CancellationToken cancellationToken)
     {
         var invoice = await documents.FindAsync(invoiceId, cancellationToken);
-        if (invoice is null || invoice.DocumentType != PurchasingDocumentTypes.Invoice || invoice.IsEditable || invoice.IsVoided)
+        if (invoice is null || !PurchasingDocumentTypes.IsBill(invoice.DocumentType) || invoice.IsEditable || invoice.IsVoided)
         {
             return Result.Failure<Document>(PurchasingErrors.SourceInvalid);
         }
@@ -297,7 +298,8 @@ internal sealed class PurchaseFlows(
 
         var note = created.Value;
         store.MarkNew(note.Id);
-        var reference = SupplierReference.Create(note.Id, supplierNumber, supplierDate, invoiceId, reason, numberRequired: true, reasonRequired: true);
+        var reference = SupplierReference.Create(
+            note.Id, supplierNumber, supplierDate, invoiceId, reason, PurchasingDocuments.NeedsSupplierNumber(invoice.DocumentType), reasonRequired: true);
         if (reference.IsFailure)
         {
             return documents.Forget(Result.Failure<Document>(reference.Error));

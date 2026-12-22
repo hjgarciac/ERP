@@ -67,6 +67,9 @@ internal interface IPurchasingStore
     /// <summary>Si el proveedor ya tiene otro documento emitido y no anulado de ese tipo con ese número.</summary>
     Task<bool> SupplierNumberUsedAsync(Guid supplierId, string documentType, string number, Guid excludeDocumentId, CancellationToken cancellationToken);
 
+    /// <summary>Tipo de un documento del esquema; <c>null</c> si no existe.</summary>
+    Task<string?> TypeOfAsync(Guid documentId, CancellationToken cancellationToken);
+
     /// <summary>Quién creó el documento (columna <c>created_by</c>).</summary>
     Task<Guid?> CreatedByAsync(Guid documentId, CancellationToken cancellationToken);
 }

@@ -95,6 +95,10 @@ internal sealed class PurchasingStore(PurchasingDbContext db) : IPurchasingStore
                 .AnyAsync(ct),
             cancellationToken);
 
+    public Task<string?> TypeOfAsync(Guid documentId, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.Documents.Where(d => d.Id == documentId).Select(d => (string?)d.DocumentType).FirstOrDefaultAsync(ct), cancellationToken);
+
     public Task<Guid?> CreatedByAsync(Guid documentId, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
             ct => db.Documents.AsNoTracking().Where(d => d.Id == documentId)

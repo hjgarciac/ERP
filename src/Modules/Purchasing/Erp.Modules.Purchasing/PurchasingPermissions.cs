@@ -29,6 +29,11 @@ public static class PurchasingPermissions
     /// <summary>Registrar facturas de proveedor contra recepciones o directas de servicios.</summary>
     public const string InvoiceCreate = "purchasing.invoice.create";
 
+    public const string SupportDocumentRead = "purchasing.support_document.read";
+
+    /// <summary>Registrar documentos soporte de compras a quien no expide factura.</summary>
+    public const string SupportDocumentCreate = "purchasing.support_document.create";
+
     public const string ReturnRead = "purchasing.return.read";
 
     /// <summary>Devolver al proveedor mercancía recibida: sale del inventario.</summary>
