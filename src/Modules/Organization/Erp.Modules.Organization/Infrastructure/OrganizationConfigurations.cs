@@ -51,6 +51,7 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.Property(b => b.Code).HasMaxLength(StructureRules.CodeMaxLength);
         builder.Property(b => b.Name).HasMaxLength(StructureRules.NameMaxLength);
         builder.Property(b => b.Address).HasMaxLength(Branch.AddressMaxLength);
+        builder.Property(b => b.MunicipalityCode).HasMaxLength(Branch.MunicipalityCodeMaxLength);
         builder.Property(b => b.TimeZone).HasMaxLength(StructureRules.TimeZoneMaxLength);
         builder.HasOne<Company>().WithMany().HasForeignKey(b => new { b.TenantId, b.CompanyId }).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(b => new { b.TenantId, b.CompanyId, b.Code }, CodeIndex).IsUnique();

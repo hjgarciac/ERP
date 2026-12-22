@@ -164,7 +164,7 @@ internal static class OrganizationEndpoints
             return allowed.Error.ToTypedProblem();
         }
 
-        var details = new BranchDetails(request.Code, request.Name, request.Address, request.TimeZone, request.IsActive!.Value);
+        var details = new BranchDetails(request.Code, request.Name, request.Address, request.TimeZone, request.IsActive!.Value, request.MunicipalityCode);
         var result = await administration.CreateBranchAsync(companyId, details, cancellationToken);
         return result.IsSuccess
             ? TypedResults.Created($"{BranchesRoute}/{result.Value.Id}", BranchResponse.From(result.Value, structure.GetRowVersion(result.Value)))
@@ -175,7 +175,7 @@ internal static class OrganizationEndpoints
         Guid branchId, UpdateBranchRequest request, StructureAdministration administration, IStructureRepository structure,
         CancellationToken cancellationToken)
     {
-        var details = new BranchDetails(request.Code, request.Name, request.Address, request.TimeZone, request.IsActive!.Value);
+        var details = new BranchDetails(request.Code, request.Name, request.Address, request.TimeZone, request.IsActive!.Value, request.MunicipalityCode);
         var result = await administration.UpdateBranchAsync(branchId, details, request.RowVersion, cancellationToken);
         return result.IsSuccess
             ? TypedResults.Ok(BranchResponse.From(result.Value, structure.GetRowVersion(result.Value)))

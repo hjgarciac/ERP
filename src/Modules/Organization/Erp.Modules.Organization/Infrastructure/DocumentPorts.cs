@@ -2,7 +2,9 @@ using System.Data.Common;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
+using Erp.Documents.Taxes;
 using Erp.Modules.Organization.Contracts;
+using Erp.Rules;
 using Erp.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +30,21 @@ internal sealed class DocumentNumbering(INumberingService numbering) : IDocument
         return next.IsFailure
             ? Result.Failure<AssignedNumber>(next.Error)
             : Result.Success(new AssignedNumber(next.Value.SeriesId, next.Value.Prefix, next.Value.Number, next.Value.IssuedOn, choice.RuleSetId));
+    }
+}
+
+/// <summary>Municipio de la sucursal que emite, para las reglas de impuestos locales; ausente si no se ha indicado.</summary>
+internal sealed class BranchTaxAttributes(OrganizationDbContext db) : ITaxAttributeSource
+{
+    public async Task AddAttributesAsync(TaxRequest request, IDictionary<string, RuleValue> attributes, CancellationToken cancellationToken)
+    {
+        var code = await db.ExecuteInTenantTransactionAsync(
+            ct => db.Branches.Where(b => b.Id == request.Document.BranchId).Select(b => b.MunicipalityCode).FirstOrDefaultAsync(ct),
+            cancellationToken);
+        if (code is not null)
+        {
+            attributes[TaxRules.BranchMunicipality] = RuleValue.From(code);
+        }
     }
 }
 

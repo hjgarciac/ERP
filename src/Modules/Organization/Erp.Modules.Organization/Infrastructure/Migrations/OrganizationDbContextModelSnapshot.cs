@@ -117,6 +117,11 @@ namespace Erp.Modules.Organization.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
+                    b.Property<string>("MunicipalityCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("municipality_code");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)

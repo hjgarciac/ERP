@@ -57,7 +57,7 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
             : Result.Failure<CompanyFiscalData>(valid.Error);
     }
 
-    /// <summary>Solo los atributos de empresa que declara el paquete, con sus valores admitidos.</summary>
+    /// <summary>Solo los atributos de empresa que declara el paquete, con sus valores admitidos y, si cambian con el tiempo, sus fechas.</summary>
     private Error? CheckFields(string ext, SemanticVersion version)
     {
         var declared = package.DataAt(version).FiscalAttributes.Where(a => a.Scope == FiscalAttributeScope.Company)
@@ -65,9 +65,8 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
         using var fields = JsonDocument.Parse(ext);
         foreach (var field in fields.RootElement.EnumerateObject())
         {
-            if (!declared.Remove(field.Name, out var attribute) || field.Value.ValueKind != JsonValueKind.String ||
-                field.Value.GetString() is not { Length: > 0 } value ||
-                (attribute.Options is { Count: > 0 } options && !options.Contains(value, StringComparer.Ordinal)))
+            if (!declared.Remove(field.Name, out var attribute) || CompanyAttributePeriod.Read(field.Value) is not { } periods ||
+                (attribute.Options is { Count: > 0 } options && periods.Any(p => !options.Contains(p.Value, StringComparer.Ordinal))))
             {
                 return OrganizationErrors.FiscalAttributeInvalid.With("attribute", field.Name);
             }

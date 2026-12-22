@@ -57,8 +57,8 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
         (await ListAsync<LocationResponse>($"{LocationsOf(warehouse.Id)}?parentId={zone.Id}")).Select(l => (l.Code, l.HasChildren)).ShouldBe([("E1", false)]);
 
         var route = $"{OrganizationEndpoints.BranchesRoute}/{branch.Id}";
-        var changed = await OkAsync<BranchResponse>("PUT", route, Branch("BOG", "America/Caracas", rowVersion: branch.RowVersion));
-        changed.TimeZone.ShouldBe("America/Caracas");
+        var changed = await OkAsync<BranchResponse>("PUT", route, Branch("BOG", "America/Caracas", rowVersion: branch.RowVersion, municipalityCode: " 11001 "));
+        (branch.MunicipalityCode, changed.MunicipalityCode, changed.TimeZone).ShouldBe((null, "11001", "America/Caracas"));
         (await CodeAsync("PUT", route, HttpStatusCode.Conflict, Branch("BOG", rowVersion: branch.RowVersion))).ShouldBe(Conflict);
         (await CodeAsync("PUT", route, HttpStatusCode.Conflict, Branch("BOG"))).ShouldBe(Conflict);
 
@@ -102,6 +102,8 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
             .ShouldBe("organization.structure.code_taken");
         (await CodeAsync("POST", OrganizationEndpoints.BranchesRoute, HttpStatusCode.BadRequest, Branch("X", "America/Macondo", company.Id)))
             .ShouldBe("organization.branch.time_zone_invalid");
+        (await CodeAsync("POST", OrganizationEndpoints.BranchesRoute, HttpStatusCode.BadRequest, Branch("X", companyId: company.Id, municipalityCode: new string('1', 21))))
+            .ShouldBe("validation.failed");
         (await CodeAsync("POST", OrganizationEndpoints.BranchesRoute, HttpStatusCode.NotFound, Branch("X", companyId: Guid.NewGuid())))
             .ShouldBe("organization.company.not_found");
         (await CodeAsync(
@@ -341,8 +343,9 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     private static object Branch(
-        string code, string timeZone = "America/Bogota", Guid? companyId = null, uint? rowVersion = null, bool isActive = true) =>
-        new { companyId, code, name = $"Sucursal {code}", timeZone, isActive, rowVersion };
+        string code, string timeZone = "America/Bogota", Guid? companyId = null, uint? rowVersion = null, bool isActive = true,
+        string? municipalityCode = null) =>
+        new { companyId, code, name = $"Sucursal {code}", municipalityCode, timeZone, isActive, rowVersion };
 
     private static object Warehouse(Guid branchId, string code, string type = "normal", bool negative = false) =>
         new { branchId, code, name = code, type, allowsNegativeStock = negative, isActive = true, rowVersion = 1 };

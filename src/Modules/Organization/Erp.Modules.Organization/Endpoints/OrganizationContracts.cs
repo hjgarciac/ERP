@@ -87,17 +87,20 @@ public sealed record SaveCompanyRequest(
 }
 
 /// <summary>Sucursal.</summary>
+/// <param name="MunicipalityCode">Código oficial de su municipio, para los impuestos locales.</param>
 /// <param name="TimeZone">Nombre IANA.</param>
 public sealed record BranchResponse(
-    Guid Id, Guid CompanyId, string Code, string Name, string? Address, string TimeZone, bool IsActive, uint RowVersion)
+    Guid Id, Guid CompanyId, string Code, string Name, string? Address, string? MunicipalityCode, string TimeZone, bool IsActive, uint RowVersion)
 {
     internal static BranchResponse From(Branch branch, uint rowVersion) => new(
-        branch.Id, branch.CompanyId, branch.Code, branch.Name, branch.Address, branch.TimeZone, branch.IsActive, rowVersion);
+        branch.Id, branch.CompanyId, branch.Code, branch.Name, branch.Address, branch.MunicipalityCode, branch.TimeZone, branch.IsActive, rowVersion);
 }
 
-public sealed record CreateBranchRequest(Guid? CompanyId, string? Code, string? Name, string? Address, string? TimeZone, bool? IsActive);
+public sealed record CreateBranchRequest(
+    Guid? CompanyId, string? Code, string? Name, string? Address, string? MunicipalityCode, string? TimeZone, bool? IsActive);
 
-public sealed record UpdateBranchRequest(string? Code, string? Name, string? Address, string? TimeZone, bool? IsActive, uint? RowVersion);
+public sealed record UpdateBranchRequest(
+    string? Code, string? Name, string? Address, string? MunicipalityCode, string? TimeZone, bool? IsActive, uint? RowVersion);
 
 /// <summary>Almacén.</summary>
 /// <param name="Type"><c>normal</c>, <c>transit</c> o <c>virtual</c>.</param>
@@ -157,6 +160,7 @@ internal sealed class CreateBranchRequestValidator : AbstractValidator<CreateBra
         RuleFor(r => r.Code).NotEmpty().MaximumLength(StructureRules.CodeMaxLength);
         RuleFor(r => r.Name).NotEmpty().MaximumLength(StructureRules.NameMaxLength);
         RuleFor(r => r.Address).MaximumLength(Branch.AddressMaxLength);
+        RuleFor(r => r.MunicipalityCode).MaximumLength(Branch.MunicipalityCodeMaxLength);
         RuleFor(r => r.TimeZone).NotEmpty();
         RuleFor(r => r.IsActive).NotNull();
     }
@@ -169,6 +173,7 @@ internal sealed class UpdateBranchRequestValidator : AbstractValidator<UpdateBra
         RuleFor(r => r.Code).NotEmpty().MaximumLength(StructureRules.CodeMaxLength);
         RuleFor(r => r.Name).NotEmpty().MaximumLength(StructureRules.NameMaxLength);
         RuleFor(r => r.Address).MaximumLength(Branch.AddressMaxLength);
+        RuleFor(r => r.MunicipalityCode).MaximumLength(Branch.MunicipalityCodeMaxLength);
         RuleFor(r => r.TimeZone).NotEmpty();
         RuleFor(r => r.IsActive).NotNull();
     }

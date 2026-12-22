@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Issuing;
+using Erp.Documents.Taxes;
 using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Organization.Application;
@@ -42,6 +43,7 @@ public sealed class OrganizationModule : IModule
         services.AddScoped<IOrganizationDirectory, OrganizationDirectory>();
         services.AddScoped<IDocumentNumbering, DocumentNumbering>();
         services.AddScoped<IBranchCalendar, BranchCalendar>();
+        services.AddScoped<ITaxAttributeSource, BranchTaxAttributes>();
         services.AddRuleDefinitions(Name, NumberingRules.Definition);
         AddOrganizationPermissions(services);
 

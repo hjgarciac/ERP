@@ -42,6 +42,9 @@ public static class OrganizationErrors
 
     public static readonly Error BranchNotFound = NumberingErrors.BranchNotFound;
 
+    public static readonly Error MunicipalityTooLong = Error.Validation(
+        "organization.branch.municipality_too_long", "El código del municipio admite hasta 20 caracteres.");
+
     public static readonly Error AddressTooLong = Error.Validation(
         "organization.branch.address_too_long", "La dirección admite hasta 300 caracteres.");
 
