@@ -16,6 +16,22 @@ describe('formatMoney', () => {
   it('redondea a los decimales de la moneda cuando no se indican otros', () => {
     expect(n(formatMoney('en-US', '10.005', 'EUR'))).toBe('€10.01');
   });
+
+  it.each([
+    ['COP', 'COP 1,000.25'],
+    ['LBP', 'LBP 1,000.25'],
+    ['JPY', 'JPY 1,000'],
+    ['IQD', 'IQD 1,000.250'],
+    ['CLF', 'CLF 1,000.2500'],
+  ])('los decimales de %s son los de ISO 4217, no los que elija el navegador', (currency, expected) => {
+    expect(n(formatMoney('en-US', '1000.25', currency, { currencyDisplay: 'code' }))).toBe(expected);
+  });
+
+  it('se pueden pedir más o menos decimales que los de la moneda', () => {
+    expect(n(formatMoney('en-US', '1000.25', 'USD', { maximumFractionDigits: 0 }))).toBe('$1,000');
+    expect(n(formatMoney('en-US', '1000.2', 'USD', { maximumFractionDigits: 8 }))).toBe('$1,000.20');
+    expect(n(formatMoney('en-US', '1000.2', 'USD', { minimumFractionDigits: 4 }))).toBe('$1,000.2000');
+  });
 });
 
 describe('formatNumber y formatQuantity', () => {
