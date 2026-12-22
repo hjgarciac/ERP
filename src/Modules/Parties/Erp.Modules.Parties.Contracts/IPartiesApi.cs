@@ -1,3 +1,5 @@
+using Erp.Localization.Abstractions.Parties;
+
 namespace Erp.Modules.Parties.Contracts;
 
 /// <summary>Terceros del tenant actual. No comprueba permisos: es para procesos de otros módulos, que ya los comprobaron.</summary>
@@ -5,6 +7,12 @@ public interface IPartiesApi
 {
     /// <summary><c>null</c> si no existe.</summary>
     Task<PartySummary?> FindAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Nombre e identificación de varios terceros en una sola consulta: para listas que muestran de quién es cada fila. Los que no
+    /// existen no vienen.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, PartyName>> GetNamesAsync(IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken);
 
     /// <summary>Los atributos fiscales que regían en esa fecha, uno por clave como mucho.</summary>
     /// <param name="partyId">Tercero.</param>
@@ -17,6 +25,12 @@ public interface IPartiesApi
 
     /// <summary>Lista de precios asignada; <c>null</c> si no es un cliente activo o no tiene una propia.</summary>
     Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Días de plazo de pago que tiene el tercero en ese papel (<see cref="PartyRoles.Customer"/> o <see cref="PartyRoles.Supplier"/>);
+    /// <c>null</c> si no lo tiene activo o no tiene plazo definido. 0 = contado.
+    /// </summary>
+    Task<int?> GetPaymentTermDaysAsync(Guid partyId, string role, CancellationToken cancellationToken);
 }
 
 /// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>
@@ -30,6 +44,9 @@ public sealed record PartySummary(
     string DisplayName,
     bool IsActive,
     IReadOnlyList<string> Roles);
+
+/// <summary>Cómo se muestra un tercero en una lista: su nombre y su identificación.</summary>
+public sealed record PartyName(Guid Id, string DisplayName, PartyIdentification Identification);
 
 /// <summary>Atributo fiscal de un tercero durante unas fechas.</summary>
 /// <param name="Id">Identifica el valor exacto: el documento lo guarda. Un valor nunca cambia; se cierra y se registra otro.</param>

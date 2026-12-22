@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Translations;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Catalog.Contracts.Products;
 
 namespace Erp.Modules.Catalog.Application;
@@ -25,6 +26,10 @@ internal sealed class ProductTaxCategoryCatalog
     }
 
     public IReadOnlyCollection<ProductTaxCategoryDefinition> All => _byKey.Values;
+
+    /// <summary>Las que declaran en sus semillas los paquetes instalados.</summary>
+    public static IEnumerable<ProductTaxCategoryDefinition> FromPackages(LocalizationRegistry registry) =>
+        registry.Packages.SelectMany(p => p.Data.ProductTaxCategories).Select(c => new ProductTaxCategoryDefinition(c.Code));
 
     public bool Contains(string key) => _byKey.ContainsKey(key);
 }

@@ -1,0 +1,7 @@
+{
+  // Datos con los que la suite crea la empresa y el tercero. TODO-LEGAL: identificaciones inventadas.
+  "package": "xx",
+  "company": { "taxIdType": "xx_company", "taxId": "100200300", "ext": { "xx.company_regime": "general" } },
+  "party": { "idType": "xx_company", "idNumber": "900800700", "attributes": { "xx.tax_regime": "general" } },
+  "taxCategory": "xx.standard"
+}

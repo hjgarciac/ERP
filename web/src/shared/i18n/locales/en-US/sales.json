@@ -1,0 +1,295 @@
+{
+  "quick": {
+    "title": "Quick invoice",
+    "description": "Counter invoicing at {{branch}}, all from the keyboard.",
+    "noBranch": "Choose an active branch to continue.",
+    "customer": "Customer",
+    "customerSearch": "Find a customer by name or ID",
+    "noCustomer": "No customer",
+    "newCustomer": "Create customer",
+    "newCustomerHelp": "They are saved as a party with the customer role and chosen for this document. Payment terms, credit limit and price list are set on their record.",
+    "customerNotFound": "No customers match “{{text}}”.",
+    "makingCustomer": "Registering {{name}} as a customer…",
+    "warehouse": "Warehouse",
+    "payment": "Payment terms",
+    "creditDays": "Credit days",
+    "installmentCount": "Installments",
+    "intervalDays": "Every (days)",
+    "search": "Product: barcode, SKU or name",
+    "searchPlaceholder": "Scan or type and press Enter",
+    "results": "Products found",
+    "noPrice": "No price",
+    "available": "{{available}} available",
+    "notFound": "No products match “{{text}}”.",
+    "lines": "Invoice lines",
+    "product": "Product",
+    "quantity": "Quantity",
+    "discount": "Disc. %",
+    "unitPrice": "Unit price",
+    "lineTotal": "Total",
+    "remove": "Remove",
+    "removeLine": "Remove {{name}}",
+    "quantityOf": "Quantity of {{name}}",
+    "discountOf": "Discount % of {{name}}",
+    "empty": "Find a product to start (F2).",
+    "stockShort": "Only {{available}} available in the warehouse.",
+    "shortages_one": "One product exceeds the available stock.",
+    "shortages_other": "{{count}} products exceed the available stock.",
+    "totals": "Totals",
+    "globalDiscount": "Global discount %",
+    "noTotals": "Totals appear once you add products.",
+    "chooseCustomer": "Choose the customer to see the totals and issue.",
+    "issue": "Issue",
+    "issued": "Invoice {{number}} issued",
+    "keysHelp": "F2 search · Enter add · ↑↓ move · + and − quantity · Del at the end of the field removes the line · ? all shortcuts",
+    "requestApproval": {
+      "discount": "Request discount approval",
+      "credit": "Request credit approval"
+    },
+    "approvalRequested": "Request sent",
+    "approvalRequestedHelp": "The invoice stays as a draft: issue it from Invoices once approved."
+  },
+  "payment": {
+    "cash": "Cash",
+    "credit": "Credit",
+    "installments": "Installments"
+  },
+  "totals": {
+    "subtotal": "Subtotal",
+    "discount": "Discounts",
+    "tax": "Taxes",
+    "withholding": "Withholdings",
+    "total": "Total",
+    "referenceTotal": "Total in {{currency}}",
+    "rateEstimated": "Estimated at 1 {{from}} = {{rate}} {{to}}; the rate is fixed on issue.",
+    "rateFixed": "Fixed rate: 1 {{from}} = {{rate}} {{to}}."
+  },
+  "quotes": {
+    "title": "Quotes",
+    "description": "Offers with a validity date that become orders.",
+    "new": "New quote"
+  },
+  "orders": {
+    "title": "Orders",
+    "description": "Confirmed orders that reserve stock until invoiced, cancelled or expired.",
+    "new": "New order"
+  },
+  "entry": {
+    "saveDraft": "Save draft",
+    "validUntil": "Valid until",
+    "validUntilHelp": "Empty: the validity set for the branch.",
+    "quotes": {
+      "title": "New quote",
+      "description": "Quote at {{branch}}: it reserves no stock; once issued it can become an order.",
+      "lines": "Quote lines",
+      "issued": "Quote {{number}} issued",
+      "saved": "Quote saved as a draft",
+      "approvalRequestedHelp": "The quote stays as a draft: issue it from Quotes once approved.",
+      "editTitle": "Edit quote"
+    },
+    "orders": {
+      "title": "New order",
+      "description": "Order at {{branch}}: once issued it reserves stock until invoiced, cancelled or expired.",
+      "lines": "Order lines",
+      "issued": "Order {{number}} issued",
+      "saved": "Order saved as a draft",
+      "approvalRequestedHelp": "The order stays as a draft: issue it from Orders once approved.",
+      "editTitle": "Edit order"
+    },
+    "notEditable": "This document is no longer a draft: issued documents are not edited, they are corrected with another document.",
+    "backToList": "Back to the list",
+    "otherBranch": "This draft belongs to another branch: switch to that branch in the top bar before saving it.",
+    "linked": "The lines of this draft come from another document (an order or a quote) and are not changed here: issue it, or delete it and create it again.",
+    "invoices": {
+      "editTitle": "Edit invoice",
+      "saved": "Invoice saved as a draft"
+    }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "description": "Sales invoices, direct or from orders."
+  },
+  "list": {
+    "customer": "Customer",
+    "dueDate": "Due",
+    "number": "Number",
+    "numberPlaceholder": "PRB-7, 7…",
+    "draft": "Draft",
+    "date": "Date",
+    "status": "Status",
+    "units": "Units",
+    "total": "Total",
+    "referenceTotal": "Total in reference currency",
+    "actions": "Actions",
+    "see": "View",
+    "open": "View {{number}}"
+  },
+  "status": {
+    "draft": "Draft",
+    "issued": "Issued",
+    "voided": "Voided",
+    "cancelled": "Cancelled"
+  },
+  "invoicing": {
+    "none": "Not invoiced",
+    "partial": "Partly invoiced",
+    "full": "Invoiced"
+  },
+  "detail": {
+    "customer": "Customer:",
+    "dueDate": "due {{date}}",
+    "title": {
+      "quotes": "Quote",
+      "orders": "Order",
+      "invoices": "Invoice",
+      "credit-notes": "Credit note",
+      "debit-notes": "Debit note",
+      "returns": "Return"
+    },
+    "validUntil": "valid until {{date}}",
+    "pending": "Pending",
+    "issue": "Issue",
+    "issued": "Document issued",
+    "convert": "Convert to order",
+    "converted": "Order created",
+    "invoicePending": "Invoice what is pending",
+    "invoiced": "Invoice issued",
+    "cancel": "Cancel order",
+    "cancelReason": "Cancellation reason",
+    "cancelled": "Order cancelled; its reservations were released",
+    "edit": "Edit",
+    "lot": "Lot {{lot}} · expires {{expires}} · {{quantity}}",
+    "lotReserved": "Reserved: lot {{lot}} · expires {{expires}} · {{quantity}}",
+    "noExpiry": "no date",
+    "warehouse_one": "Warehouse: {{names}}",
+    "warehouse_other": "Warehouses: {{names}}"
+  },
+  "approvals": {
+    "title": "Sales approvals",
+    "description": "Discounts and credit above the seller's limit. Whoever requests cannot approve.",
+    "kinds": {
+      "discount": "Discounts",
+      "credit": "Credit"
+    },
+    "statuses": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "document": "Document",
+    "documentTypes": {
+      "quote": "Quote",
+      "order": "Order",
+      "invoice": "Invoice"
+    },
+    "draft": "(draft)",
+    "customer": "Customer",
+    "total": "Document total",
+    "requestedBy": "Requested by",
+    "requestedAt": "Requested",
+    "value": "Requested value",
+    "note": "Note",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveOne": "Approve {{value}} for {{document}}",
+    "rejectOne": "Reject {{value}} for {{document}}",
+    "approved": "Request approved",
+    "rejected": "Request rejected"
+  },
+  "credit-notes": {
+    "title": "Credit notes",
+    "description": "Returns and reductions on issued invoices, with the original invoice taxes and discounts."
+  },
+  "debit-notes": {
+    "title": "Debit notes",
+    "description": "Price adjustments and other charges on issued invoices."
+  },
+  "returns": {
+    "title": "Customer returns",
+    "description": "Returned goods received in the warehouse against a credit note, at their original cost."
+  },
+  "corrections": {
+    "issue": "Issue",
+    "correctsInvoice": "Corrects invoice {{number}}",
+    "returnOf": "Return of invoice {{number}}",
+    "titles": {
+      "cancel": "Cancel order",
+      "credit": "Credit note",
+      "debit": "Debit note",
+      "return": "Receive return",
+      "void": "Void"
+    },
+    "descriptions": {
+      "cancel": "Releases what the order had reserved.",
+      "credit": "Returns or discounts invoice lines, with the same prices, discounts and taxes. It is issued on save.",
+      "debit": "Charges more on the invoice: an extra amount on its lines or other charges. It is issued on save.",
+      "return": "Receives into the warehouse what the credit note says.",
+      "void": "Leaves the document without effect. Write the reason."
+    },
+    "reason": "Reason",
+    "reasonIs": "Reason: {{reason}}",
+    "returnable": "Returnable",
+    "warehouse": "Warehouse",
+    "warehouseOf": "Warehouse for {{name}}",
+    "sameWarehouse": "The one it shipped from",
+    "branchQuarantine": "The branch quarantine warehouse",
+    "disposition": {
+      "label": "Goods",
+      "of": "What happens to the goods of {{name}}",
+      "restock": "Back to stock",
+      "quarantine": "To quarantine",
+      "scrap": "Scrap",
+      "none": "No goods"
+    },
+    "creditNote": {
+      "new": "Credit note",
+      "created": "Credit note {{number}} issued",
+      "nothing": "Everything invoiced was already returned: nothing is left for a credit note.",
+      "all": "Return everything pending",
+      "lines": "Lines to return",
+      "quantity": "Quantity",
+      "quantityOf": "Quantity to return of {{name}}",
+      "help": "Taxes and discounts use the same rules as the invoice. Quantities cannot exceed what is left to return."
+    },
+    "debitNote": {
+      "new": "Debit note",
+      "created": "Debit note {{number}} issued",
+      "adjustments": "Price adjustments",
+      "extraPrice": "Extra amount per unit",
+      "quantityOf": "Quantity to adjust of {{name}}",
+      "extraPriceOf": "Extra amount per unit of {{name}}",
+      "charges": "Other charges",
+      "chargeDescription": "Description of charge {{number}}",
+      "chargePlaceholder": "Freight, interest, …",
+      "chargeQuantity": "Quantity of charge {{number}}",
+      "chargePrice": "Unit amount of charge {{number}}",
+      "removeCharge": "Remove charge {{number}}",
+      "chargeDescriptionLabel": "Description",
+      "chargePriceLabel": "Unit amount",
+      "chargeTaxLabel": "Tax",
+      "chargeTax": "Tax of charge {{number}}",
+      "noTax": "No tax",
+      "addCharge": "Add charge",
+      "help": "Leave the extra amount empty on lines that are not adjusted. Calculated with the current tax rules."
+    },
+    "return": {
+      "new": "Receive return",
+      "created": "Return {{number}} received",
+      "nothing": "Everything this credit note expects was already received.",
+      "lines": "Lines to receive",
+      "pending": "To receive",
+      "submit": "Receive",
+      "quantity": "Quantity received",
+      "quantityOf": "Quantity received of {{name}}",
+      "help": "Goods come back at the cost they shipped at. Scrap is recorded but does not return to stock."
+    },
+    "void": {
+      "action": "Void",
+      "reason": "Reason for voiding",
+      "help": "Voiding cannot be undone.",
+      "helpInvoice": "Goods return to the warehouse at the cost they shipped at. It cannot be voided once transmitted, with applied payments or with notes correcting it: use a credit note instead.",
+      "done": "Document voided",
+      "reasonIs": "Voided: {{reason}}"
+    }
+  }
+}

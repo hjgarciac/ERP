@@ -56,6 +56,16 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             (Products, "catalog.section", "Productos"),
             ("catalog.price_lists", "catalog.section", "Listas de precios"),
             ("catalog.units", "catalog.section", "Unidades y categorías"),
+            ("sales.section", null, "Ventas"),
+            ("sales.quick_invoice", "sales.section", "Factura rápida"),
+            ("sales.invoices", "sales.section", "Facturas"),
+            ("sales.credit_notes", "sales.section", "Notas crédito"),
+            ("sales.debit_notes", "sales.section", "Notas débito"),
+            ("sales.returns", "sales.section", "Devoluciones de clientes"),
+
+            ("sales.orders", "sales.section", "Pedidos"),
+            ("sales.quotes", "sales.section", "Cotizaciones"),
+            ("sales.approvals", "sales.section", "Aprobaciones de venta"),
             ("inventory.section", null, "Inventario"),
             ("inventory.stock", "inventory.section", "Existencias"),
             ("inventory.kardex", "inventory.section", "Kardex"),
@@ -206,7 +216,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     {
         await ChangePlanAsync("sme");
         (await SectionsAsync()).ShouldBe(
-            ["platform.general", "catalog.section", "inventory.section", "purchasing.section", "platform.administration", "platform.account"]);
+            ["platform.general", "catalog.section", "sales.section", "purchasing.section", "receivables.section", "inventory.section", "platform.administration", "platform.account"]);
 
         await ChangePlanAsync("entrepreneur");
         var smaller = await GetSettingsAsync();
@@ -214,11 +224,11 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             .OrderByDescending(i => i.Code is "platform.account").ThenByDescending(i => i.Code is "catalog.section")
             .ThenByDescending(i => i.Code is "inventory.section"));
         (await SectionsAsync()).ShouldBe(
-            ["platform.account", "catalog.section", "inventory.section", "platform.general", "platform.administration"]);
+            ["platform.account", "catalog.section", "inventory.section", "platform.general", "sales.section", "platform.administration"]);
 
         await ChangePlanAsync("sme");
         (await SectionsAsync()).ShouldBe(
-            ["platform.account", "catalog.section", "inventory.section", "purchasing.section", "platform.general", "platform.administration"]);
+            ["platform.account", "catalog.section", "inventory.section", "purchasing.section", "receivables.section", "platform.general", "sales.section", "platform.administration"]);
 
         async Task<IEnumerable<string>> SectionsAsync() => (await GetMenuAsync(_admin)).Where(i => i.ParentCode is null).Select(i => i.Code);
     }
@@ -503,8 +513,8 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
         (await CountAsync("updated_at IS NOT NULL")).ShouldBe(0, "Sin cambios no se escribe nada.");
 
         await SynchronizeAsync(withPurchasing: false);
-        (await CountAsync("retired_at IS NOT NULL")).ShouldBe(3);
-        (await CountAsync("module = 'purchasing' AND retired_at IS NULL")).ShouldBe(0);
+        (await CountAsync("retired_at IS NOT NULL")).ShouldBe(2);
+        (await CountAsync($"code IN ('{PurchasingTestModule.OrdersItem}', '{PurchasingTestModule.LotsItem}') AND retired_at IS NULL")).ShouldBe(0);
 
         await SynchronizeAsync(withPurchasing: true);
         (await CountAsync("retired_at IS NULL")).ShouldBe(all);

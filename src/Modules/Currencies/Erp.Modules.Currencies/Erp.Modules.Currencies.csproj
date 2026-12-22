@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <!-- Puerto del motor de documentos: monedas y tasas. -->
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Documents\Erp.Documents.csproj" />
     <ProjectReference Include="..\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />
     <!-- Nombre de quien registró cada tasa. -->
     <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />

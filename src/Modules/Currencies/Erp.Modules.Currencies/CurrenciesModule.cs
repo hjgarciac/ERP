@@ -1,7 +1,9 @@
+using Erp.Localization.Abstractions.Rates;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
+using Erp.Documents.Issuing;
 using Erp.Modules.Currencies.Application;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Currencies.Endpoints;
@@ -29,6 +31,7 @@ public sealed class CurrenciesModule : IModule
         services.AddScoped<ExchangeRateAdministration>();
         services.AddScoped<ICurrenciesApi, CurrenciesApi>();
         services.AddScoped<ICurrencyConverter, CurrencyConverter>();
+        services.AddScoped<IDocumentCurrencies, DocumentCurrencies>();
         services.TryAddScoped<IExchangeRateUsage, NoExchangeRateUsage>();
         services.AddScoped<RateImport>();
         services.AddScoped<CurrenciesQueries>();

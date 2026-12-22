@@ -1,3 +1,5 @@
+using Erp.Localization.Abstractions.Parties;
+using Erp.Modules.Parties.Contracts;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Parties.Domain;
@@ -23,11 +25,9 @@ public static class PartyErrors
     public static readonly Error IdTypeInvalid = Error.Validation(
         "parties.identification.type_invalid", "El tipo de identificación no existe o no corresponde a ese tipo de persona.");
 
-    public static readonly Error IdNumberInvalid = Error.Validation(
-        "parties.identification.number_invalid", "El número de identificación no es válido.");
+    public static readonly Error IdNumberInvalid = PartyIdErrors.NumberInvalid;
 
-    public static readonly Error CheckDigitInvalid = Error.Validation(
-        "parties.identification.check_digit_invalid", "El dígito de verificación no es válido.");
+    public static readonly Error CheckDigitInvalid = PartyIdErrors.CheckDigitInvalid;
 
     public static readonly Error IdentificationTaken = Error.Conflict(
         "parties.identification.taken", "Ya hay un tercero con ese tipo y número de identificación.");

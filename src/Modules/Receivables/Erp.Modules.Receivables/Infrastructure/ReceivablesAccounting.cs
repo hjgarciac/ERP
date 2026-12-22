@@ -1,0 +1,166 @@
+using Erp.BuildingBlocks.Accounting;
+using Erp.BuildingBlocks.Persistence;
+using Erp.Modules.Receivables.Application;
+using Erp.Modules.Receivables.Contracts;
+using Erp.Modules.Receivables.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Erp.Modules.Receivables.Infrastructure;
+
+/// <summary>
+/// Asientos de cartera: recibos y egresos (caja o banco contra el tercero), impuestos sobre pagos, diferencia en cambio realizada
+/// al aplicar (y su reverso al desaplicar) y la no realizada de las revaluaciones (y su reverso).
+/// </summary>
+internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAccountingMovementSource
+{
+    public string Source => ReceivablesNames.Module;
+
+    public Task<IReadOnlyList<AccountingMovement>> ListAsync(Guid companyId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync<IReadOnlyList<AccountingMovement>>(
+            async ct =>
+            {
+                var result = new List<AccountingMovement>();
+                await PaymentsAsync(result, companyId, from, to, ct);
+                await AllocationsAsync(result, companyId, from, to, ct);
+                await RevaluationsAsync(result, companyId, from, to, ct);
+                return result;
+            },
+            cancellationToken);
+
+    private async Task PaymentsAsync(List<AccountingMovement> result, Guid companyId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var payments = await db.Payments.AsNoTracking()
+            .Where(p => p.CompanyId == companyId && p.PaymentDate >= from && p.PaymentDate <= to).ToListAsync(ct);
+        var ids = payments.Select(p => p.Id).ToList();
+        var lines = (await db.PaymentLines.AsNoTracking().Where(l => ids.Contains(l.PaymentId)).ToListAsync(ct)).ToLookup(l => l.PaymentId);
+        var taxes = (await db.PaymentTaxes.AsNoTracking().Where(t => ids.Contains(t.PaymentId)).ToListAsync(ct)).ToLookup(t => t.PaymentId);
+        foreach (var payment in payments)
+        {
+            var type = ReceivablesNames.DocumentType(payment.Kind);
+            var side = ReceivablesNames.SideOf(payment.Kind);
+
+            // Recibo: entra a caja (débito) y baja lo que el cliente debe. Egreso: al revés.
+            var sign = payment.Kind == PaymentKind.Receipt ? 1m : -1m;
+            AccountingMovement Line(string category, decimal baseAmount, string currency, decimal amount, decimal rate, string? text = null) =>
+                AccountingMovement.Of(
+                    payment.PaymentDate, Source, type, payment.Id, payment.NumberText, payment.PartyId, category, baseAmount, currency, amount, rate, text);
+
+            foreach (var line in lines[payment.Id].OrderBy(l => l.LineNumber))
+            {
+                var lineRate = line.Amount == 0 ? 0m : decimal.Round(line.BaseAmount / line.Amount, 10);
+                result.Add(Line(ReceivablesCategories.Treasury(line.Method, line.Currency), sign * line.BaseAmount, line.Currency, sign * line.Amount, lineRate, line.Reference));
+            }
+
+            result.Add(Line(ReceivablesCategories.Party(side), -sign * payment.BaseAmount, payment.Currency, -sign * payment.Amount, payment.Rate));
+
+            // TODO-LEGAL: quién soporta el impuesto sobre el pago y contra qué cuenta va lo define el paquete de país. Aquí: en un
+            // recibo se cobra además del pago y queda por pagar; en un egreso lo paga la empresa. La cuenta sale del mapeo.
+            foreach (var tax in taxes[payment.Id])
+            {
+                var line = lines[payment.Id].Single(l => l.Id == tax.LineId);
+                var taxRate = tax.Amount == 0 ? 0m : decimal.Round(tax.BaseAmount / tax.Amount, 10);
+                result.Add(Line(ReceivablesCategories.Treasury(line.Method, line.Currency), sign * tax.BaseAmount, line.Currency, sign * tax.Amount, taxRate, tax.TaxCode));
+                result.Add(Line(ReceivablesCategories.PaymentTax(tax.TaxCode), -sign * tax.BaseAmount, line.Currency, -sign * tax.Amount, taxRate, tax.TaxCode));
+            }
+        }
+    }
+
+    /// <summary>
+    /// La diferencia realizada ajusta el saldo del tercero: lo que se canceló en libros (base del cargo) frente a lo que valía el
+    /// abono (su base). Ganancia = débito al tercero y crédito al ingreso; pérdida al revés. Desaplicar lo devuelve en su fecha.
+    /// </summary>
+    private async Task AllocationsAsync(List<AccountingMovement> result, Guid companyId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var allocations = await db.Allocations.AsNoTracking()
+            .Where(a => a.CompanyId == companyId && a.FxDifference != 0
+                && ((a.AppliedOn >= from && a.AppliedOn <= to) || (a.ReversedOn != null && a.ReversedOn >= from && a.ReversedOn <= to)))
+            .ToListAsync(ct);
+        var chargeIds = allocations.Select(a => a.ChargeItemId).Distinct().ToList();
+        var charges = await db.Items.AsNoTracking().Where(i => chargeIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
+        foreach (var allocation in allocations)
+        {
+            var charge = charges[allocation.ChargeItemId];
+            if (allocation.AppliedOn >= from && allocation.AppliedOn <= to)
+            {
+                Add(allocation, charge, allocation.AppliedOn, allocation.FxDifference, ReceivablesNames.Application);
+            }
+
+            if (allocation.ReversedOn is { } reversed && reversed >= from && reversed <= to)
+            {
+                Add(allocation, charge, reversed, -allocation.FxDifference, ReceivablesNames.Application + ".reversal");
+            }
+        }
+
+        void Add(Allocation allocation, OpenItem charge, DateOnly date, decimal difference, string type)
+        {
+            var id = type == ReceivablesNames.Application ? allocation.Id : ReversalId(allocation.Id);
+            var category = difference > 0 ? ReceivablesCategories.RealizedGain : ReceivablesCategories.RealizedLoss;
+            result.Add(AccountingMovement.Of(
+                date, Source, type, id, charge.Number, allocation.PartyId, ReceivablesCategories.Party(allocation.Side), difference,
+                charge.Currency, 0m, 0m, charge.Number));
+            result.Add(AccountingMovement.Of(
+                date, Source, type, id, charge.Number, allocation.PartyId, category, -difference, charge.Currency, 0m, 0m, charge.Number));
+        }
+    }
+
+    /// <summary>La diferencia no realizada va al tercero y al resultado; su reverso, al día siguiente, la deshace.</summary>
+    private async Task RevaluationsAsync(List<AccountingMovement> result, Guid companyId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var revaluations = await db.Revaluations.AsNoTracking()
+            .Where(r => r.CompanyId == companyId && r.PostingDate >= from && r.PostingDate <= to).ToListAsync(ct);
+        var ids = revaluations.Select(r => r.Id).ToList();
+        var lines = (await db.RevaluationLines.AsNoTracking().Where(l => ids.Contains(l.RevaluationId) && l.Difference != 0).ToListAsync(ct))
+            .ToLookup(l => l.RevaluationId);
+        foreach (var revaluation in revaluations)
+        {
+            var type = revaluation.IsReversal ? ReceivablesNames.RevaluationReversal : ReceivablesNames.Revaluation;
+            foreach (var line in lines[revaluation.Id])
+            {
+                var category = line.Difference > 0 ? ReceivablesCategories.UnrealizedGain : ReceivablesCategories.UnrealizedLoss;
+                result.Add(AccountingMovement.Of(
+                    revaluation.PostingDate, Source, type, revaluation.Id, null, line.PartyId, ReceivablesCategories.Party(line.Side),
+                    line.Difference, line.Currency, 0m, line.Rate));
+                result.Add(AccountingMovement.Of(
+                    revaluation.PostingDate, Source, type, revaluation.Id, null, line.PartyId, category, -line.Difference, line.Currency, 0m, line.Rate));
+            }
+        }
+    }
+
+    /// <summary>Id estable del asiento del reverso de una aplicación (distinto del de la aplicación).</summary>
+    private static Guid ReversalId(Guid allocationId)
+    {
+        var bytes = allocationId.ToByteArray();
+        bytes[^1] ^= 0xFF;
+        return new Guid(bytes);
+    }
+}
+
+/// <summary>Formatos de exportación guardados.</summary>
+internal sealed class ExportLayouts(ReceivablesDbContext db)
+{
+    public Task<List<ExportLayout>> ListAsync(CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(ct => db.Layouts.AsNoTracking().OrderBy(l => l.Code).ToListAsync(ct), cancellationToken);
+
+    public Task<ExportLayout?> FindAsync(string code, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(ct => db.Layouts.AsNoTracking().FirstOrDefaultAsync(l => l.Code == code, ct), cancellationToken);
+
+    /// <summary>Crea o reemplaza el formato con ese código.</summary>
+    public Task<ExportLayout> SaveAsync(string code, string name, ExportSpec spec, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            async ct =>
+            {
+                var layout = await db.Layouts.FirstOrDefaultAsync(l => l.Code == code, ct);
+                if (layout is null)
+                {
+                    layout = ExportLayout.Create(code);
+                    db.Layouts.Add(layout);
+                }
+
+                layout.Change(
+                    name, spec.Delimiter, spec.DateFormat, spec.DecimalSeparator, spec.IncludeHeader, ExportSpec.Write(spec.Columns),
+                    ExportSpec.Write(spec.Accounts));
+                await db.SaveChangesAsync(ct);
+                return layout;
+            },
+            cancellationToken);
+}

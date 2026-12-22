@@ -65,7 +65,24 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
         var context = await GetAsync<OrganizationContextResponse>(OrganizationEndpoints.Route + "/context");
         context.Branches.Single().ShouldBe(new ContextBranchResponse(branch.Id, company.Id, "BOG", "Sucursal BOG", "America/Caracas", true));
         var options = await GetAsync<OrganizationOptionsResponse>(OrganizationEndpoints.Route + "/options");
-        (options.Currencies.Single(), options.DocumentTypes.Count, options.LocalizationPackages.Count).ShouldBe(("COP", 2, 0));
+        (options.Currencies.Single(), options.DocumentTypes.Count, options.LocalizationPackages.Count).ShouldBe(
+            ("COP", 15, 1),
+            "Las dos de la prueba, cotización, pedido, nota crédito, nota débito y devolución de ventas, los seis de compras, y recibo y egreso de cartera.");
+    }
+
+    [Fact]
+    public async Task Activating_a_localization_package_or_changing_its_version_is_announced_once()
+    {
+        var company = await CreateCompanyAsync(new { localizationPackage = "co", localizationVersion = "0.1.0" });
+        (company.LocalizationPackage, company.LocalizationVersion).ShouldBe(("co", "0.1.0"));
+
+        var route = $"{OrganizationEndpoints.CompaniesRoute}/{company.Id}";
+        await OkAsync<CompanyResponse>("PUT", route, Company(new
+        {
+            legalName = "Otro nombre", localizationPackage = "co", localizationVersion = "0.1.0", rowVersion = company.RowVersion,
+        }));
+
+        _api.Published.Events.OfType<CompanyLocalizationChanged>().ShouldBe([new CompanyLocalizationChanged(company.Id, "co", "0.1.0")]);
     }
 
     [Fact]

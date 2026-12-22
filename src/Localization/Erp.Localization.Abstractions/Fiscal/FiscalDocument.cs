@@ -1,0 +1,58 @@
+using Erp.Localization.Abstractions.Companies;
+
+namespace Erp.Localization.Abstractions.Fiscal;
+
+/// <summary>Tercero de un documento, con lo que regía en su fecha.</summary>
+/// <param name="TaxAttributes">Atributos fiscales por clave.</param>
+public sealed record FiscalParty(
+    Guid Id, string Name, string IdType, string IdNumber, string? CheckDigit, IReadOnlyDictionary<string, string> TaxAttributes);
+
+/// <summary>Impuesto o retención de una línea o de un documento.</summary>
+/// <param name="Rate">19 = 19 %.</param>
+public sealed record FiscalTax(string Code, decimal Rate, decimal Base, decimal Amount, bool Withholding);
+
+public sealed record FiscalLine(
+    int Number,
+    string Description,
+    decimal Quantity,
+    string Unit,
+    decimal UnitPrice,
+    decimal Discount,
+    decimal Net,
+    decimal Total,
+    string? TaxCategory,
+    IReadOnlyList<FiscalTax> Taxes);
+
+/// <summary>Documento que este corrige (la factura de una nota).</summary>
+public sealed record FiscalReference(Guid DocumentId, string DocumentType, string? Number, DateOnly? Date);
+
+/// <summary>
+/// Copia inmutable de un documento emitido, sin nada del modelo interno: es lo único que ve un adaptador fiscal o un reporte
+/// legal.
+/// </summary>
+/// <param name="LegalType">Código legal según las semillas del paquete; <c>null</c> si no lo declaran.</param>
+/// <param name="ExchangeRate">Unidades de la moneda de la empresa por una del documento.</param>
+/// <param name="Ext">Objeto JSON con los campos del país.</param>
+public sealed record FiscalDocument(
+    Guid Id,
+    CompanyProfile Company,
+    string DocumentType,
+    string? LegalType,
+    string? Number,
+    DateOnly Date,
+    DateTimeOffset IssuedAt,
+    string FiscalStatus,
+    bool IsVoided,
+    FiscalParty? Party,
+    string Currency,
+    decimal ExchangeRate,
+    IReadOnlyList<FiscalLine> Lines,
+    IReadOnlyList<FiscalTax> Taxes,
+    decimal NetTotal,
+    decimal TaxTotal,
+    decimal WithholdingTotal,
+    decimal RoundingAdjustment,
+    decimal Total,
+    decimal PayableTotal,
+    IReadOnlyList<FiscalReference> References,
+    string Ext);

@@ -126,6 +126,7 @@
     "title": "Parameters",
     "description": "How each module behaves across the organization.",
     "default": "Default: {{value}}.",
+    "empty": "empty",
     "range": "Between {{minimum}} and {{maximum}}.",
     "yes": "Yes",
     "no": "No",
@@ -202,6 +203,80 @@
           "tenant": "Common to all companies",
           "company": "Each company keeps its own"
         }
+      }
+    },
+    "purchasing": {
+      "match": {
+        "quantity_tolerance_percent": "Invoice quantity tolerance (%)",
+        "quantity_tolerance_percent_help": "How much the supplier may invoice above what was received without blocking the invoice. 0: exact.",
+        "price_tolerance_percent": "Invoice price tolerance (%)",
+        "price_tolerance_percent_help": "How much the invoiced price may exceed the order price without blocking the invoice. Undercharging never blocks."
+      }
+    },
+    "sales": {
+      "bimonetary": {
+        "rate_fixing": "Reference rate fixing",
+        "rate_fixing_help": "When the reference currency rate is locked in a dual-currency sale.",
+        "rate_fixing_options": {
+          "issue": "On issue",
+          "draft": "When the draft is created"
+        },
+        "reference_currency": "Reference currency",
+        "reference_currency_help": "ISO code of the currency prices are set in (for example USD). Empty: no dual-currency sales."
+      },
+      "credit": {
+        "on_exceeded": "Credit sale over the limit",
+        "on_exceeded_help": "What happens when a credit sale exceeds the customer's available credit.",
+        "on_exceeded_options": {
+          "block": "Block the sale",
+          "approval": "Ask for approval"
+        }
+      },
+      "kits": {
+        "price_allocation": "Kit price allocation",
+        "price_allocation_help": "How a kit's price is split among its components to compute taxes.",
+        "price_allocation_options": {
+          "list_price": "By list price",
+          "quantity": "By quantity"
+        }
+      },
+      "orders": {
+        "reservation_days": "Order reservation days",
+        "reservation_days_help": "Days a confirmed order holds stock; after that it is released automatically."
+      },
+      "quotes": {
+        "validity_days": "Quote validity (days)",
+        "validity_days_help": "Default validity of a new quote, counted from its date."
+      },
+      "returns": {
+        "quarantine_warehouse": "Quarantine warehouse",
+        "quarantine_warehouse_help": "Id of the warehouse that receives quarantined returns when the credit note does not name one. Empty: each line must name it."
+      },
+      "void": {
+        "allowed_fiscal_states": "Fiscal statuses that allow voiding",
+        "allowed_fiscal_states_help": "Comma-separated fiscal statuses in which an issued invoice can still be voided with a reason; otherwise it is corrected with a credit note. The country package may replace this rule."
+      }
+    },
+    "inventory": {
+      "costing": {
+        "scope": "Average cost scope",
+        "scope_help": "Where cost is averaged. Changing it after movements exist starts new averages: do it at the start or after a closing.",
+        "scope_options": {
+          "company": "Whole company",
+          "warehouse": "Each warehouse"
+        }
+      },
+      "adjustments": {
+        "approval_required": "Adjustments require approval",
+        "approval_required_help": "When on, an adjustment waits until someone allowed to approve adjustments approves it."
+      },
+      "movements": {
+        "max_backdate_days": "Maximum backdating days",
+        "max_backdate_days_help": "How many days before today a movement date may be. 0 = no limit, except the period closing."
+      },
+      "opening_balances": {
+        "lock_after_first_document": "Lock opening balances after the first document",
+        "lock_after_first_document_help": "Once the company records its first real document (a sale, an adjustment…), opening balances can no longer be edited: anything missing is fixed with an adjustment."
       }
     }
   }

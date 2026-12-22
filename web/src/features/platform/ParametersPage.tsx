@@ -54,7 +54,7 @@ function useValueText(parameter: Parameter) {
   return (value: string) => {
     if (parameter.kind === 'boolean') return t(value === 'true' ? 'parametersPage.yes' : 'parametersPage.no');
     if (parameter.kind === 'choice') return t(`${parameter.nameKey}_options.${value}`, { defaultValue: value });
-    return value;
+    return value === '' ? t('parametersPage.empty') : value;
   };
 }
 

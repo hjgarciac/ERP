@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Search } from 'lucide-react';
-import { useId, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Search, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../button';
 import { ErrorState } from '../ErrorState';
 import { Input, NativeSelect } from '../input';
 import { toast } from '../toast-store';
+import { ChoiceFilter } from './ChoiceFilter';
 import { downloadCsv, toCsv } from './csv';
+import { DATE_PRESETS, presetRange, rangeKeys } from './dates';
 import type { CursorPage, DataTableColumn, DataTableQuery, SortState } from './types';
 import { useDebouncedValue } from './useDebouncedValue';
 import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
@@ -42,6 +44,15 @@ export interface DataTableProps<T> {
   serverExport?: ServerExport;
   /** Enlaza los atajos "/", "[" y "]" (desactivar si hay varias tablas en pantalla). */
   enableShortcuts?: boolean;
+  /** Filtros con los que abre (por ejemplo, los de la dirección de la página). */
+  initialFilters?: Record<string, string>;
+  /** Cada vez que cambian los filtros activos (ya sin espacios ni vacíos): para guardarlos en la dirección de la página. */
+  onFiltersChange?: (filters: Record<string, string>) => void;
+  /**
+   * Al hacer clic en una fila (fuera de sus botones y enlaces). Es un atajo del ratón: la fila debe tener también un botón
+   * que haga lo mismo, para el teclado y los lectores de pantalla.
+   */
+  onRowClick?: (row: T) => void;
 }
 
 export interface ServerExport {
@@ -85,13 +96,16 @@ export function DataTable<T>({
   maxExportRows = 10_000,
   serverExport,
   enableShortcuts = true,
+  initialFilters,
+  onFiltersChange,
+  onRowClick,
 }: DataTableProps<T>) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState<SortState | null>(initialSort);
   const [pageSize, setPageSize] = useState<number>(initialPageSize);
-  const [rawFilters, setRawFilters] = useState<Record<string, string>>({});
+  const [rawFilters, setRawFilters] = useState<Record<string, string>>(() => initialFilters ?? {});
   // Pila de cursores: cursors[i] abre la página i (la primera es null).
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [exporting, setExporting] = useState(false);
@@ -99,6 +113,12 @@ export function DataTable<T>({
 
   const filters = useDebouncedValue(useMemo(() => activeFilters(rawFilters), [rawFilters]), 300);
   const pageIndex = cursors.length - 1;
+  const changed = useRef(onFiltersChange);
+  // La última versión del aviso, sin volver a avisar solo porque el padre pasó otra función.
+  useEffect(() => {
+    changed.current = onFiltersChange;
+  });
+  useEffect(() => changed.current?.(filters), [filters]);
   const query: DataTableQuery = { cursor: cursors[pageIndex] ?? null, limit: pageSize, sort, filters };
 
   const result = useQuery({
@@ -121,10 +141,16 @@ export function DataTable<T>({
   useShortcut('table.next', goNext, enableShortcuts);
   useShortcut('table.previous', goPrevious, enableShortcuts);
 
-  const setFilter = (columnId: string, value: string) => {
-    setRawFilters((f) => ({ ...f, [columnId]: value }));
+  const setFilter = (columnId: string, value: string) => setFilters({ [columnId]: value });
+  const setFilters = (values: Record<string, string>) => {
+    setRawFilters((f) => ({ ...f, ...values }));
     resetPaging();
   };
+  const clearFilters = () => {
+    setRawFilters({});
+    resetPaging();
+  };
+  const anyFilter = Object.values(rawFilters).some((v) => v.trim() !== '');
 
   const exportCsv = async () => {
     if (!exportFileName) return;
@@ -163,6 +189,8 @@ export function DataTable<T>({
 
   const selectFilters = columns.filter((c) => c.filter?.type === 'select');
   const textFilters = columns.filter((c) => c.filter?.type === 'text');
+  const dateFilters = columns.filter((c) => c.filter?.type === 'dateRange');
+  const choiceFilters = columns.filter((c) => c.filter?.type === 'choice');
   const statusId = `${id}-status`;
 
   return (
@@ -185,6 +213,18 @@ export function DataTable<T>({
             />
           </div>
         ) : null}
+        {choiceFilters.map((column) =>
+          column.filter?.type === 'choice' ? (
+            <ChoiceFilter
+              key={column.id}
+              id={`${id}-f-${column.id}`}
+              label={column.header}
+              source={column.filter.source}
+              value={rawFilters[column.id] ?? ''}
+              onChange={(value) => setFilter(column.id, value)}
+            />
+          ) : null,
+        )}
         {textFilters.map((column) => (
           <div key={column.id} className="w-44">
             <label htmlFor={`${id}-f-${column.id}`} className="mb-1 block text-xs text-muted-foreground">
@@ -219,6 +259,62 @@ export function DataTable<T>({
             </NativeSelect>
           </div>
         ))}
+        {dateFilters.map((column) => {
+          const keys = rangeKeys(column.id);
+          const [from, to] = [rawFilters[keys.from] ?? '', rawFilters[keys.to] ?? ''];
+          return (
+            <fieldset key={column.id} className="flex flex-wrap items-end gap-2">
+              <legend className="sr-only">{column.header}</legend>
+              <div className="w-40">
+                <label htmlFor={`${id}-f-${keys.from}`} className="mb-1 block text-xs text-muted-foreground">
+                  {t('table.dateFrom', { column: column.header })}
+                </label>
+                <Input
+                  id={`${id}-f-${keys.from}`}
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(e) => setFilter(keys.from, e.target.value)}
+                />
+              </div>
+              <div className="w-40">
+                <label htmlFor={`${id}-f-${keys.to}`} className="mb-1 block text-xs text-muted-foreground">
+                  {t('table.dateTo', { column: column.header })}
+                </label>
+                <Input
+                  id={`${id}-f-${keys.to}`}
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => setFilter(keys.to, e.target.value)}
+                />
+              </div>
+              <div className="flex gap-1" role="group" aria-label={t('table.datePresets', { column: column.header })}>
+                {DATE_PRESETS.map((preset) => {
+                  const range = presetRange(preset);
+                  const active = from === range.from && to === range.to;
+                  return (
+                    <Button
+                      key={preset}
+                      variant={active ? 'outline' : 'ghost'}
+                      size="sm"
+                      aria-pressed={active}
+                      onClick={() => setFilters({ [keys.from]: range.from, [keys.to]: range.to })}
+                    >
+                      {t(`table.preset.${preset}`)}
+                    </Button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          );
+        })}
+        {anyFilter ? (
+          <Button variant="ghost" onClick={clearFilters}>
+            <X aria-hidden />
+            {t('table.clearFilters')}
+          </Button>
+        ) : null}
         {serverExport ? (
           <div className="ml-auto flex gap-2">
             {(['xlsx', 'csv'] as const).map((format) => (
@@ -304,7 +400,17 @@ export function DataTable<T>({
                     </tr>
                   ))
                 : page.items.map((row) => (
-                    <tr key={getRowId(row)} className="border-t border-border hover:bg-muted/40">
+                    <tr
+                      key={getRowId(row)}
+                      className={cn('border-t border-border hover:bg-muted/40', onRowClick && 'cursor-pointer')}
+                      onClick={
+                        onRowClick
+                          ? (e) => {
+                              if (!(e.target as HTMLElement).closest('button, a, input, select, textarea')) onRowClick(row);
+                            }
+                          : undefined
+                      }
+                    >
                       {columns.map((column) => (
                         <td
                           key={column.id}

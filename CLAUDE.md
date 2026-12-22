@@ -24,7 +24,8 @@ en el núcleo.
   Infrastructure, Endpoints como carpetas).
 - `src/Modules/<Modulo>/Erp.Modules.<Modulo>.Contracts` – lo ÚNICO que otros módulos pueden referenciar
   (interfaces, DTOs, eventos de integración).
-- `src/Localization/Erp.Localization.<ISO>` – paquetes de país (datos + plugins).
+- `src/Localization/Erp.Localization.<ISO>` – paquetes de país (datos + plugins). Para agregar uno: `_Template/README.md`.
+- `src/Localization/Erp.Localization.Abstractions` – interfaces públicas de los paquetes; es núcleo.
 - `web/` – frontend React.  `tests/` – pruebas.  `docs/adr/` – decisiones.  `deploy/` – compose, IaC, Helm.
 
 ## Reglas de arquitectura (verificadas por pruebas en CI)

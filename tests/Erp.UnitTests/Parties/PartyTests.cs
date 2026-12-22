@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.Modules.Parties.Application;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Domain;
@@ -88,6 +89,30 @@ public sealed class PartyTests
     [InlineData("100% a_b \\", @"%100\%%|%a\_b%|%\\%")]
     public void Search_words_become_patterns_that_do_not_leak_wildcards(string text, string expected) =>
         string.Join('|', SearchTerms.Parse(text)).ShouldBe(expected);
+
+    [Fact]
+    public void A_digits_only_type_rejects_letters_even_if_its_validator_lets_them_through()
+    {
+        var catalog = new PartyIdCatalog(
+            [new CarelessValidator()],
+            new Erp.BuildingBlocks.Translations.TranslationCatalog(
+                [new("es-CO", new Dictionary<string, string> { ["parties.id_types.digits"] = "Solo dígitos" })]));
+
+        catalog.Validate(PartyKind.Person, "digits", "123", "4").IsSuccess.ShouldBeTrue();
+        catalog.Validate(PartyKind.Person, "digits", "12A", null).Error.ShouldBe(PartyErrors.IdNumberInvalid);
+        catalog.Validate(PartyKind.Person, "digits", "123", "K").Error.ShouldBe(PartyErrors.CheckDigitInvalid);
+    }
+
+    /// <summary>Declara un tipo de solo dígitos y acepta cualquier cosa.</summary>
+    private sealed class CarelessValidator : IPartyIdValidator
+    {
+        public string? Country => null;
+
+        public IReadOnlyList<PartyIdType> Types { get; } = [new("digits") { HasCheckDigit = true, DigitsOnly = true }];
+
+        public Erp.SharedKernel.Results.Result<PartyIdentification> Validate(PartyIdentification identification) =>
+            Erp.SharedKernel.Results.Result.Success(identification);
+    }
 
     private static Erp.SharedKernel.Results.Result<PartyIdentification> Generic(string number, string? digit = null) =>
         new GenericPartyIdValidator().Validate(new PartyIdentification(GenericPartyIdValidator.TaxId, number, digit));

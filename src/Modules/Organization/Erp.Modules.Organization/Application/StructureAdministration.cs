@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Licensing;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Organization.Contracts;
@@ -24,7 +25,8 @@ internal sealed class StructureAdministration(
     IScopeTreeSource scopes,
     IEntitlements entitlements,
     ICurrenciesApi currencies,
-    IEnumerable<ILocalizationPackage> packages,
+    InstalledPackages packages,
+    IIntegrationEventPublisher events,
     ITenantContext tenant)
 {
     public const string MultiWarehouseFeature = "multi_warehouse";
@@ -33,7 +35,16 @@ internal sealed class StructureAdministration(
         CreateAsync(
             async ct => await CheckCurrencyAsync(details.BaseCurrency, ct) ??
                         (details.IsActive ? await CheckCompanyLimitAsync(ct) : null),
-            _ => Task.FromResult(Company.Create(details, packages)),
+            _ =>
+            {
+                var created = Company.Create(details, packages.All);
+                if (created.IsSuccess)
+                {
+                    PublishLocalization(created.Value);
+                }
+
+                return Task.FromResult(created);
+            },
             cancellationToken);
 
     public Task<Result<Company>> UpdateCompanyAsync(Guid id, CompanyDetails details, uint? rowVersion, CancellationToken cancellationToken) =>
@@ -54,9 +65,19 @@ internal sealed class StructureAdministration(
                     error ??= OrganizationErrors.HasActiveChildren;
                 }
 
-                return error is null
-                    ? company.Change(details, packages, await repository.HasIssuedDocumentsAsync(id, ct))
-                    : Result.Failure(error);
+                if (error is not null)
+                {
+                    return Result.Failure(error);
+                }
+
+                var before = (company.LocalizationPackage, company.LocalizationVersion);
+                var changed = company.Change(details, packages.All, await repository.HasIssuedDocumentsAsync(id, ct));
+                if (changed.IsSuccess && before != (company.LocalizationPackage, company.LocalizationVersion))
+                {
+                    PublishLocalization(company);
+                }
+
+                return changed;
             },
             cancellationToken);
 
@@ -217,6 +238,15 @@ internal sealed class StructureAdministration(
                 return Result.Success(entity);
             },
             cancellationToken);
+
+    /// <summary>El worker le aplica a la empresa los datos de esa versión; sale por el outbox, con el mismo guardado.</summary>
+    private void PublishLocalization(Company company)
+    {
+        if (company is { LocalizationPackage: { } package, LocalizationVersion: { } version })
+        {
+            events.Publish(new CompanyLocalizationChanged(company.Id, package, version));
+        }
+    }
 
     private async Task<Error?> CheckCurrencyAsync(string? code, CancellationToken cancellationToken) =>
         (await currencies.ListEnabledAsync(cancellationToken)).Any(c => c.Code == code) ? null : OrganizationErrors.CurrencyNotEnabled;

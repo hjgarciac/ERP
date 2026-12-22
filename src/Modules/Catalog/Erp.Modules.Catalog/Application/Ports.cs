@@ -43,6 +43,9 @@ internal interface IProductRepository : ICatalogStore
     /// <summary>Id de cada SKU que existe (productos y variantes).</summary>
     Task<IReadOnlyDictionary<string, Guid>> FindIdsBySkuAsync(IReadOnlyCollection<string> skus, CancellationToken cancellationToken);
 
+    /// <summary>Ids de productos activos sin variantes cuyo texto de búsqueda contiene todos los patrones, por nombre.</summary>
+    Task<IReadOnlyList<Guid>> SearchIdsAsync(IReadOnlyList<string> patterns, int limit, CancellationToken cancellationToken);
+
     /// <summary>Cuáles de esos tienen variantes.</summary>
     Task<IReadOnlyCollection<Guid>> ListWithVariantsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 

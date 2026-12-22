@@ -19,6 +19,20 @@ export function formatNumber(locale: string, value: DecimalInput, options?: Intl
   return new Intl.NumberFormat(locale, options).format(asIntlNumber(value));
 }
 
+/**
+ * Decimales de ISO 4217 de las monedas que no llevan dos: la misma lista que IsoCurrencies.cs. No se le preguntan a Intl,
+ * que da los de uso corriente y cambian con la versión del navegador: en unas oculta los centavos de un saldo y en otras no.
+ */
+const CURRENCY_DECIMALS = new Map(
+  (
+    [
+      [0, 'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'],
+      [3, 'BHD IQD JOD KWD LYD OMR TND'],
+      [4, 'CLF UYW'],
+    ] as const
+  ).flatMap(([decimals, codes]) => codes.split(' ').map((code) => [code, decimals] as const)),
+);
+
 /** Dinero con los decimales de la moneda (ISO 4217), salvo que se indiquen otros (p. ej. precios unitarios). */
 export function formatMoney(
   locale: string,
@@ -26,7 +40,14 @@ export function formatMoney(
   currency: string,
   options?: Pick<Intl.NumberFormatOptions, 'minimumFractionDigits' | 'maximumFractionDigits' | 'currencyDisplay'>,
 ): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency, ...options }).format(asIntlNumber(amount));
+  const decimals: number = CURRENCY_DECIMALS.get(currency) ?? 2;
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: Math.min(decimals, options?.maximumFractionDigits ?? decimals),
+    maximumFractionDigits: Math.max(decimals, options?.minimumFractionDigits ?? decimals),
+    ...options,
+  }).format(asIntlNumber(amount));
 }
 
 /** Cantidades: hasta 6 decimales (numeric(19,6)), sin ceros sobrantes. */

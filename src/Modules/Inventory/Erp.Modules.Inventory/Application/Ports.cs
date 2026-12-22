@@ -34,6 +34,13 @@ internal interface IStockReader
 
     Task<IReadOnlyList<StockAvailability>> GetAvailabilityAsync(
         IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<StockReservationState>> FindReservationsAsync(
+        IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SourceLot>> FindLotsAsync(StockSource source, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<IssuedStock>> FindIssuedAsync(StockSource source, CancellationToken cancellationToken);
 }
 
 /// <summary>

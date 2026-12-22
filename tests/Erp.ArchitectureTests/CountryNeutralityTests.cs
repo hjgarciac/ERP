@@ -26,7 +26,33 @@ public sealed class CountryNeutralityTests
         var assembly = SolutionAssemblies.Everything.Single(a => a.Name == assemblyName);
 
         assembly.ReferencedAssemblyNames
-            .Where(name => name.StartsWith("Erp.Localization.", StringComparison.Ordinal))
+            .Where(SolutionAssemblies.IsCountryPackage)
             .ShouldBeEmpty("Los paquetes de país se cargan por convención, no por referencia desde el núcleo.");
+    }
+
+    /// <summary>Una referencia de proyecto sin usar no aparece en el ensamblado: se busca en los .csproj.</summary>
+    [Fact]
+    public void Core_projects_do_not_reference_localization_packages()
+    {
+        var projects = SolutionProjects.Under("src/BuildingBlocks", "src/Modules", "src/Localization/Erp.Localization.Abstractions");
+
+        projects.Count.ShouldBeGreaterThan(20);
+        projects.SelectMany(p => p.References.Where(SolutionAssemblies.IsCountryPackage).Select(r => $"{p.Name} -> {r}"))
+            .ShouldBeEmpty("Solo los hosts y el migrador, que arman la instalación, eligen qué paquetes incluir.");
+    }
+
+    /// <summary>También la plantilla, que no se instala en ningún host.</summary>
+    [Fact]
+    public void Localization_packages_only_use_the_public_interfaces()
+    {
+        string[] allowed = [SolutionAssemblies.LocalizationAbstractions, "Erp.SharedKernel", "Erp.BuildingBlocks"];
+        var packages = SolutionProjects.Under("src/Localization").Where(p => SolutionAssemblies.IsCountryPackage(p.Name)).ToList();
+
+        packages.Select(p => p.Name).ShouldContain("Erp.Localization.XX", "La plantilla debe estar en src/Localization/_Template.");
+        packages.SelectMany(p => p.References.Except(allowed).Select(r => $"{p.Name} -> {r}"))
+            .ShouldBeEmpty("Un paquete que necesita un módulo necesita en realidad un punto de extensión en Erp.Localization.Abstractions.");
+        SolutionAssemblies.Everything.Where(a => a.Kind == AssemblyKind.Localization)
+            .SelectMany(a => a.ReferencedAssemblyNames.Where(r => r.StartsWith("Erp.", StringComparison.Ordinal)).Except(allowed).Select(r => $"{a.Name} -> {r}"))
+            .ShouldBeEmpty();
     }
 }

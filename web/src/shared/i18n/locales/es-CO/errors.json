@@ -228,6 +228,7 @@
       "tax_id_taken": "Ya hay una empresa con esa identificación fiscal en ese país.",
       "localization_invalid": "Ese paquete de localización no está instalado o es de otro país.",
       "ext_invalid": "Los datos propios del país exigen un paquete de localización.",
+      "fiscal_attribute_invalid": "Un dato propio del país falta o no es válido.",
       "limit_reached": "Tu plan no admite más empresas activas."
     },
     "branch": {
@@ -270,6 +271,13 @@
       "in_use": "La serie ya numeró documentos: solo se puede cambiar hasta cuándo sirve, sus avisos y su estado.",
       "range_overlap": "Otra serie de la empresa usa números de ese rango con el mismo prefijo y tipo de documento."
     }
+  },
+  "localization": {
+    "package_not_installed": "El paquete de localización de la empresa no está instalado.",
+    "rules_not_ready": "Las reglas de impuestos del país aún no están publicadas para tu cuenta. Inténtalo en unos minutos.",
+    "credit_note_required": "El documento ya no se puede anular: corrígelo con una nota crédito.",
+    "fiscal_not_required": "La empresa no transmite documentos a un organismo fiscal.",
+    "seed_edited": "Los datos de una versión ya aplicada del paquete de localización cambiaron."
   },
   "parties": {
     "party": {
@@ -528,5 +536,183 @@
     "format": {
       "invalid": "El formato debe ser csv o xlsx."
     }
+  },
+  "documents": {
+    "not_editable": "El documento ya se emitió y no se puede modificar. Corríjalo con otro documento.",
+    "not_found": "El documento no existe.",
+    "type_unknown": "El tipo de documento no está registrado.",
+    "transition_not_allowed": "Ese cambio de estado no está permitido para el documento.",
+    "no_lines": "El documento necesita al menos una línea.",
+    "branch_not_found": "La sucursal del documento no existe.",
+    "party_required": "Indique el tercero del documento.",
+    "field_too_long": "Un campo supera la longitud admitida.",
+    "currency_invalid": "La moneda debe ser un código de tres letras mayúsculas.",
+    "currency_unknown": "La moneda no existe.",
+    "posting_before_document_date": "La fecha contable no puede ser anterior a la fecha del documento.",
+    "ext_invalid": "Los campos adicionales deben ser un objeto JSON.",
+    "rate_already_fixed": "La tasa del documento ya está fijada.",
+    "tax_rules_mismatch": "Los documentos de origen se calcularon con versiones distintas de las reglas de impuestos: corríjalos por separado.",
+    "rate_invalid": "La tasa de cambio debe ser mayor que cero.",
+    "reason_required": "Indique el motivo del cambio de estado.",
+    "amount_out_of_range": "Un valor del documento supera el máximo admitido.",
+    "calculation_inconsistent": "El cálculo del documento no es consistente; revise las reglas de impuestos.",
+    "line": {
+      "quantity_invalid": "La cantidad debe ser mayor que cero.",
+      "price_invalid": "El precio no puede ser negativo.",
+      "discount_invalid": "El descuento debe estar entre 0 y 100 % y no puede ser negativo.",
+      "unit_required": "Indique la unidad de medida.",
+      "description_invalid": "La descripción es obligatoria y admite máximo 500 caracteres.",
+      "not_found": "La línea no existe en el documento.",
+      "technical": "La línea de ajuste por redondeo la calcula el sistema y no se puede editar."
+    },
+    "link": {
+      "exceeds_pending": "La cantidad supera lo pendiente del documento de origen.",
+      "source_invalid": "El documento de origen debe estar emitido, no anulado, y contener la línea.",
+      "quantity_invalid": "La cantidad relacionada debe ser mayor que cero."
+    }
+  },
+  "purchasing": {
+    "document": { "not_found": "El documento de compra no existe o no está a tu alcance." },
+    "approval": {
+      "not_found": "La solicitud de aprobación no existe.",
+      "not_needed": "La orden no necesita aprobación.",
+      "not_pending": "La solicitud ya se decidió."
+    },
+    "order": {
+      "approval_required": "La orden de {{amount}} {{currency}} requiere aprobación ({{rules}}). Solicítala antes de emitir.",
+      "received": "La orden ya tiene recepciones: no se puede cancelar; ciérrala."
+    },
+    "invoice": {
+      "match_failed": "Línea {{line}}: la factura se sale de la tolerancia (esperado {{expected}}, facturado {{actual}}; diferencia {{variance}} %, tolerancia {{tolerance}} %).",
+      "supplier_number_duplicated": "Ya hay una factura de este proveedor con el número {{number}}.",
+      "supplier_number_required": "Indica el número de la factura del proveedor."
+    },
+    "line": {
+      "exceeds_pending": "La línea {{line}} pide {{requested}} y solo quedan {{pending}} pendientes.",
+      "price_required": "Indica el precio pactado con el proveedor.",
+      "product_invalid": "El producto de la línea no existe o está inactivo.",
+      "warehouse_invalid": "El almacén de la línea no es válido para esta sucursal.",
+      "warehouse_required": "Indica el almacén al que entra la línea."
+    },
+    "list": { "date_range_invalid": "La fecha inicial no puede ser posterior a la final." },
+    "receipt": {
+      "expiry_required": "Indica el vencimiento del lote (línea {{line}}).",
+      "lot_required": "Indica el lote del producto (línea {{line}}).",
+      "serials_invalid": "Se esperaban {{expected}} series y llegaron {{received}}.",
+      "tracking_not_allowed": "El producto no maneja lotes ni series (línea {{line}})."
+    },
+    "return": { "serials_invalid": "Las series de la línea {{line}} no corresponden a lo recibido." },
+    "scan": { "not_in_order": "El código {{code}} no corresponde a ninguna línea pendiente de la orden." },
+    "branch_not_found": "La sucursal no existe o está inactiva.",
+    "lines_locked": "El documento viene de otro: sus líneas no se pueden cambiar.",
+    "note_too_long": "La nota es demasiado larga.",
+    "nothing_pending": "No queda nada pendiente en el documento de origen.",
+    "reason_required": "Indica el motivo.",
+    "source_invalid": "El documento de origen debe estar emitido, no anulado, y ser del tipo esperado.",
+    "source_line_invalid": "La línea {{line}} no corresponde al documento de origen.",
+    "sources_mixed": "Las recepciones deben ser del mismo proveedor, sucursal y moneda.",
+    "supplier_invalid": "El tercero no es un proveedor activo."
+  },
+  "sales": {
+    "document": {
+      "not_found": "El documento de venta no existe o no está a tu alcance.",
+      "type_invalid": "Ese tipo de documento no es de ventas."
+    },
+    "approval": {
+      "kind_invalid": "El tipo de aprobación debe ser descuento o crédito.",
+      "not_found": "La solicitud de aprobación no existe.",
+      "not_needed": "El documento no necesita esa aprobación.",
+      "not_pending": "La solicitud ya se decidió."
+    },
+    "credit": {
+      "approval_required": "El cliente supera su cupo: tiene {{available}} {{currency}} disponibles y la venta pide {{requested}}. Solicita la aprobación de crédito.",
+      "exceeded": "El cliente supera su cupo: tiene {{available}} {{currency}} disponibles y la venta pide {{requested}}."
+    },
+    "discount": {
+      "approval_required": "El descuento de {{required}} % supera tu límite. Solicita la aprobación de descuento."
+    },
+    "kit": {
+      "component_price_missing": "El componente {{sku}} del kit no tiene precio para repartir el valor del kit.",
+      "empty": "El kit no tiene componentes."
+    },
+    "line": {
+      "price_override_denied": "No tienes permiso para cambiar el precio de la lista (línea {{line}}).",
+      "product_invalid": "El producto de la línea {{line}} no existe, está inactivo o no tiene precio.",
+      "warehouse_invalid": "El almacén de la línea {{line}} no es válido para esta sucursal.",
+      "warehouse_required": "Indica el almacén de donde sale la línea {{line}}."
+    },
+    "branch_not_found": "La sucursal no existe o está inactiva.",
+    "customer_invalid": "El tercero no es un cliente activo.",
+    "global_discount_invalid": "El descuento global debe estar entre 0 y 100 %.",
+    "lines_locked": "El documento viene de otro: sus líneas no se pueden cambiar.",
+    "note_too_long": "La nota es demasiado larga.",
+    "nothing_pending": "No queda nada pendiente en el documento de origen.",
+    "order": { "invoiced": "El pedido ya tiene facturas emitidas: no se puede anular." },
+    "list": { "date_range_invalid": "La fecha desde no puede ser posterior a la fecha hasta." },
+    "payment_terms_invalid": "Revisa la forma de pago: crédito necesita días y cuotas necesita número e intervalo.",
+    "correction": {
+      "invoice_invalid": "Solo se corrige una factura emitida y no anulada.",
+      "reason_required": "Indica el motivo (máximo 500 caracteres)."
+    },
+    "credit_note": {
+      "disposition_invalid": "Línea {{line}}: indica qué pasa con la mercancía (reingreso, cuarentena, merma o sin mercancía). Un servicio no lleva mercancía.",
+      "exceeds_invoiced": "Línea {{line}}: lo devuelto supera lo facturado. Aún se pueden devolver {{pending}} y pides {{requested}}.",
+      "has_returns": "La nota crédito ya tiene mercancía recibida en {{count}} devolución(es): no se puede anular."
+    },
+    "debit_note": { "line_invalid": "Cargo {{line}}: necesita descripción, cantidad y precio mayores que cero; un ajuste no puede superar lo facturado." },
+    "invoice": {
+      "credit_note_required": "El documento ya se transmitió (estado {{fiscalStatus}}): no se anula, corrígelo con una nota crédito.",
+      "has_corrections": "La factura tiene {{count}} nota(s) emitidas que la corrigen: anúlalas primero.",
+      "has_payments": "El documento tiene {{applied}} {{currency}} en pagos aplicados: desaplícalos primero (quedan como saldo a favor del cliente) y luego anúlalo."
+    },
+    "return": {
+      "not_voidable": "Una devolución recibida no se anula: la mercancía ya entró al almacén. Corrígela con un ajuste de inventario.",
+      "quarantine_warehouse_required": "Línea {{line}}: indica el almacén de cuarentena o configúralo en la sucursal.",
+      "warehouse_invalid": "Línea {{line}}: el almacén de reingreso no es válido."
+    },
+    "quote": { "expired": "La cotización venció el {{validUntil}}." },
+    "reference_currency_invalid": "La moneda de referencia no está habilitada.",
+    "salesperson_invalid": "El vendedor no es un tercero activo con ese rol.",
+    "source_invalid": "El documento de origen debe estar emitido y sin anular ni cancelar.",
+    "source_line_invalid": "La línea {{line}} no pertenece al documento de origen o supera lo pendiente.",
+    "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."
+  },
+  "receivables": {
+    "item": {
+      "not_found": "La partida no existe o no está a tu alcance.",
+      "has_applications": "El documento tiene pagos aplicados: desaplíquelos primero.",
+      "duplicated": "El documento ya tiene su partida en cartera."
+    },
+    "payment": {
+      "not_found": "El recibo o egreso no existe o no está a tu alcance.",
+      "method_invalid": "La línea {{line}} tiene un medio de pago que no existe.",
+      "amount_invalid": "El valor de la línea {{line}} debe ser positivo y con los decimales de su moneda.",
+      "no_lines": "Indique al menos un medio de pago."
+    },
+    "application": {
+      "not_found": "La aplicación no existe o no está a tu alcance.",
+      "item_mismatch": "La partida no es del mismo tercero, empresa y lado que el abono.",
+      "nature_mismatch": "Solo se aplica un abono a un cargo.",
+      "exceeds_balance": "Se aplica más que el saldo de {{item}} ({{balance}}).",
+      "exceeds_credit": "Se aplica más que el saldo a favor disponible ({{available}}).",
+      "amount_required": "Indique cuánto se aplica (en la moneda de la factura o del abono).",
+      "already_reversed": "La aplicación ya se desaplicó.",
+      "automatic": "Esta aplicación es automática (nota crédito): se deshace anulando la nota."
+    },
+    "revaluation": {
+      "exists": "Ya hay una revaluación de la empresa a esa fecha.",
+      "not_found": "La revaluación no existe."
+    },
+    "export": {
+      "range_too_long": "El periodo a exportar es demasiado largo (máximo {{days}} días).",
+      "layout_not_found": "El formato de exportación no existe.",
+      "field_unknown": "El formato tiene una columna con un dato que no existe ({{field}}).",
+      "unmapped_categories": "Hay movimientos sin cuenta en el formato: {{categories}}."
+    },
+    "branch_not_found": "La sucursal no existe o está inactiva.",
+    "company_not_found": "La empresa no existe.",
+    "party_invalid": "El tercero no existe, está inactivo o no tiene el rol {{role}}.",
+    "currency_unknown": "La moneda no existe o no está habilitada.",
+    "date_range_invalid": "La fecha desde no puede ser posterior a la fecha hasta."
   }
 }

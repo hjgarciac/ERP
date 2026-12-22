@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Archivos de un paquete de país, incrustados igual en todos: manifiesto, semillas versionadas y textos. El nombre lógico
+    conserva la carpeta con «/» en cualquier sistema operativo; de ahí los lee LocalizationPackage.Load.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="manifest.json" Condition="Exists('manifest.json')" LogicalName="manifest.json" />
+    <EmbeddedResource Include="Seeds\**\*.json;Seeds\**\*.liquid" WithCulture="false"
+                      LogicalName="Seeds/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
+    <!-- Textos que la Api entrega traducidos (AddTranslations). WithCulture: no son ensamblados satélite. -->
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+// TODO-LEGAL: categorías inventadas.
+[
+  { "code": "xx.standard" },
+  { "code": "xx.reduced" },
+  { "code": "xx.exempt" }
+]

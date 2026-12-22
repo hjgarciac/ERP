@@ -28,3 +28,11 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0018](0018-catalogo-y-precios.md) | Catálogo, unidades de medida y precios | Propuesto |
 | [0019](0019-inventario.md) | Movimientos, saldos y reservas de inventario | Propuesto |
 | [0020](0020-costeo-kardex-y-cierres.md) | Costo promedio, kardex, documentos de inventario y cierre de periodo | Propuesto |
+| [0021](0021-importacion-exportacion.md) | Importación y exportación de archivos | Aceptado |
+| [0022](0022-documentos-comerciales.md) | Base común de documentos comerciales | Propuesto |
+| [0023](0023-pdf-de-documentos.md) | PDF de documentos con plantillas HTML, Gotenberg y S3 | Propuesto |
+| [0024](0024-ventas.md) | Ventas sobre el motor de documentos | Propuesto |
+| [0025](0025-notas-devoluciones-y-anulacion.md) | Notas crédito y débito, devoluciones y anulación de ventas | Propuesto |
+| [0026](0026-compras.md) | Compras sobre el motor de documentos | Propuesto |
+| [0027](0027-cartera-y-cuentas-por-pagar.md) | Cartera, cuentas por pagar, diferencia en cambio y exportación contable | Propuesto |
+| [0028](0028-mecanismo-de-paquetes-de-localizacion.md) | Mecanismo de paquetes de localización | Propuesto |

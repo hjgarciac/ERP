@@ -175,4 +175,131 @@ describe('DataTable', () => {
     await user.click(screen.getByRole('button', { name: /reintentar/i }));
     expect(await screen.findByText('Item 02')).toBeInTheDocument();
   });
+
+  it('filtra por rango de fechas con atajos, guarda los filtros y los limpia de una vez', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 17, 10)); // jueves 17 de diciembre
+    const user = userEvent.setup();
+    const fetchPage = createSource();
+    const saved = vi.fn();
+    renderWithProviders(
+      <DataTable
+        caption="Prueba"
+        columns={[...columns, { id: 'date', header: 'Fecha', cell: () => '', filter: { type: 'dateRange' } }]}
+        queryKey={['test', Math.random()]}
+        fetchPage={fetchPage}
+        getRowId={(r) => r.id}
+        initialFilters={{ dateFrom: '2026-12-01' }}
+        onFiltersChange={saved}
+      />,
+    );
+    await screen.findByText('Item 01');
+    expect(fetchPage).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { dateFrom: '2026-12-01' } }), expect.anything());
+    expect(screen.getByLabelText('Fecha desde')).toHaveValue('2026-12-01');
+
+    await user.click(screen.getByRole('button', { name: 'Esta semana' }));
+    await waitFor(() => expect(saved).toHaveBeenLastCalledWith({ dateFrom: '2026-12-14', dateTo: '2026-12-17' }));
+    expect(screen.getByRole('button', { name: 'Esta semana' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Fecha hasta')).toHaveAttribute('min', '2026-12-14');
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await waitFor(() => expect(saved).toHaveBeenLastCalledWith({}));
+    expect(screen.getByLabelText('Fecha desde')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('abre la fila con un clic, pero no cuando el clic es en uno de sus botones', async () => {
+    const user = userEvent.setup();
+    const opened = vi.fn();
+    const pressed = vi.fn();
+    renderWithProviders(
+      <DataTable
+        caption="Prueba"
+        columns={[
+          ...columns,
+          {
+            id: 'see',
+            header: 'Ver',
+            cell: (r) => (
+              <button
+                onClick={() => {
+                  pressed(r.id);
+                }}
+              >
+                Ver {r.name}
+              </button>
+            ),
+          },
+        ]}
+        queryKey={['test', Math.random()]}
+        fetchPage={createSource()}
+        getRowId={(r) => r.id}
+        onRowClick={(r) => {
+          opened(r.id);
+        }}
+      />,
+    );
+    await user.click(await screen.findByText('Item 02'));
+    expect(opened).toHaveBeenLastCalledWith('2');
+
+    await user.click(screen.getByRole('button', { name: 'Ver Item 03' }));
+    expect(pressed).toHaveBeenCalledWith('3');
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('filtra por uno de un maestro: lo busca al escribir, se elige con el teclado y se quita', async () => {
+    const user = userEvent.setup();
+    const fetchPage = createSource();
+    const people = [
+      { id: 'c-1', label: 'Ana Pérez · 1020' },
+      { id: 'c-2', label: 'Comercial Uno · 900' },
+    ];
+    const choices = vi.fn((q: DataTableQuery) =>
+      Promise.resolve({
+        items: people.filter((p) => p.label.toLowerCase().includes((q.filters['q'] ?? '').toLowerCase())),
+        nextCursor: null,
+      }),
+    );
+    renderWithProviders(
+      <DataTable
+        caption="Prueba"
+        columns={[
+          ...columns,
+          {
+            id: 'customer',
+            header: 'Cliente',
+            cell: () => '',
+            filter: {
+              type: 'choice',
+              source: {
+                queryKey: ['people', Math.random()],
+                fetchPage: choices,
+                labelOf: (id) => Promise.resolve(people.find((p) => p.id === id)!.label),
+              },
+            },
+          },
+        ]}
+        queryKey={['test', Math.random()]}
+        fetchPage={fetchPage}
+        getRowId={(r) => r.id}
+      />,
+    );
+    await screen.findByText('Item 01');
+
+    const box = screen.getByRole('combobox', { name: 'Cliente' });
+    await user.type(box, 'comer');
+    expect(await screen.findByRole('option', { name: 'Comercial Uno · 900' })).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('option', { name: /Ana/ })).not.toBeInTheDocument());
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    await waitFor(() =>
+      expect(fetchPage).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { customer: 'c-2' } }), expect.anything()),
+    );
+    expect(await screen.findByText('Comercial Uno · 900')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Quitar el filtro de Cliente' }));
+    await waitFor(() => expect(fetchPage).toHaveBeenLastCalledWith(expect.objectContaining({ filters: {} }), expect.anything()));
+    expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveValue('');
+  });
 });

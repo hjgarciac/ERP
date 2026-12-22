@@ -114,13 +114,13 @@ internal static class OrganizationEndpoints
     }
 
     private static async Task<Ok<OrganizationOptionsResponse>> GetOptionsAsync(
-        ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, IEnumerable<ILocalizationPackage> packages,
+        ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, InstalledPackages packages,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(new OrganizationOptionsResponse(
-            IsoCountries.All,
+            packages.Countries,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             documentTypes.Codes,
-            [.. packages.Select(p => new LocalizationPackageResponse(p.Code, p.Version, p.Country))]));
+            [.. packages.All.Select(p => new LocalizationPackageResponse(p.Code, p.Version, p.Country))]));
 
     private static async Task<Ok<CursorPage<CompanyResponse>>> ListCompaniesAsync(
         [AsParameters] PageRequest page, OrganizationQueries queries, IStructureRepository structure, CancellationToken cancellationToken) =>

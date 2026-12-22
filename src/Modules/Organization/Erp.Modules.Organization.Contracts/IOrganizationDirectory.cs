@@ -24,6 +24,9 @@ public interface IOrganizationDirectory
     /// <summary>Empresa con esa identificación fiscal; <c>null</c> si no hay ninguna.</summary>
     Task<Guid?> FindCompanyByTaxIdAsync(string taxId, CancellationToken cancellationToken);
 
+    /// <summary>La sucursal con su empresa; <c>null</c> si no existe.</summary>
+    Task<BranchDto?> FindBranchAsync(Guid branchId, CancellationToken cancellationToken);
+
     /// <summary>Empresas del tenant, para los procesos que recorren todas (cierres, alertas).</summary>
     Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken);
 }
@@ -50,3 +53,9 @@ public sealed record WarehouseDto(
 /// <summary>Lugar dentro de un almacén.</summary>
 /// <param name="Code">Único en el almacén.</param>
 public sealed record LocationDto(Guid Id, Guid WarehouseId, string Code, string Name, bool IsActive);
+
+/// <summary>Sucursal y lo que otros módulos necesitan de su empresa.</summary>
+/// <param name="CompanyBaseCurrency">Moneda en la que la empresa lleva sus cuentas (ISO 4217).</param>
+/// <param name="IsActive">La sucursal y su empresa lo están.</param>
+/// <param name="Today">Fecha de hoy en la zona horaria de la sucursal.</param>
+public sealed record BranchDto(Guid Id, string Code, string Name, Guid CompanyId, string CompanyBaseCurrency, bool IsActive, DateOnly Today);

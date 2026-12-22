@@ -44,12 +44,23 @@ public sealed record TaxCategoryResponse(string Key, string Name);
 
 /// <summary>Producto o variante en la lista.</summary>
 /// <param name="ParentId">Producto del que es variante; <c>null</c> si no lo es.</param>
+/// <param name="TracksLots">Los documentos de inventario piden el lote de cada línea; <c>TracksExpiry</c>, además, su vencimiento al entrar.</param>
 public sealed record ProductListItemResponse(
-    Guid Id, Guid? ParentId, string Sku, string Name, string Type, string BaseUnit, Guid? CategoryId, bool IsActive)
+    Guid Id,
+    Guid? ParentId,
+    string Sku,
+    string Name,
+    string Type,
+    string BaseUnit,
+    Guid? CategoryId,
+    bool IsActive,
+    bool TracksLots,
+    bool TracksSerials,
+    bool TracksExpiry)
 {
     internal static ProductListItemResponse From(Product product) => new(
         product.Id, product.ParentId, product.Sku, product.Name, ProductNames.Of(product.Type), product.BaseUnit, product.CategoryId,
-        product.IsActive);
+        product.IsActive, product.TracksLots, product.TracksSerials, product.TracksExpiry);
 }
 
 /// <summary>Datos generales de un producto o una variante.</summary>

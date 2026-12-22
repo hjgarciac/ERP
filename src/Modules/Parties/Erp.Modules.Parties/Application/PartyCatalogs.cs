@@ -1,4 +1,6 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.BuildingBlocks.Translations;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Domain;
 using Erp.SharedKernel.Results;
@@ -54,13 +56,24 @@ internal sealed class PartyIdCatalog
             return result;
         }
 
+        // Lo que el tipo declara se cumple aunque su validador lo olvide: el formulario confía en ello.
+        if (entry.Type.DigitsOnly && !result.Value.Number.All(char.IsAsciiDigit))
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.IdNumberInvalid);
+        }
+
+        if (entry.Type.DigitsOnly && result.Value.CheckDigit is { } computed && !computed.All(char.IsAsciiDigit))
+        {
+            return Result.Failure<PartyIdentification>(PartyErrors.CheckDigitInvalid);
+        }
+
         return !PartyText.Fits(result.Value.Number, Party.IdNumberMaxLength) ? Result.Failure<PartyIdentification>(PartyErrors.IdNumberInvalid)
             : !PartyText.Fits(result.Value.CheckDigit, Party.CheckDigitMaxLength) ? Result.Failure<PartyIdentification>(PartyErrors.CheckDigitInvalid)
             : result;
     }
 }
 
-/// <summary>Atributos fiscales de todos los paquetes de localización instalados.</summary>
+/// <summary>Atributos fiscales de todos los paquetes de país instalados.</summary>
 internal sealed class PartyTaxAttributeCatalog
 {
     private readonly Dictionary<string, PartyTaxAttributeDefinition> _byKey = new(StringComparer.Ordinal);
@@ -83,6 +96,12 @@ internal sealed class PartyTaxAttributeCatalog
     }
 
     public IReadOnlyCollection<PartyTaxAttributeDefinition> All => _byKey.Values;
+
+    /// <summary>Los que declaran en sus semillas los paquetes instalados, en cualquiera de sus versiones.</summary>
+    public static IEnumerable<PartyTaxAttributeDefinition> FromPackages(LocalizationRegistry registry) =>
+        registry.Packages.SelectMany(p => p.Data.FiscalAttributes)
+            .Where(a => a.Scope == FiscalAttributeScope.Party)
+            .Select(a => new PartyTaxAttributeDefinition(a.Code, [.. a.Options ?? []]));
 
     /// <summary>El valor sin espacios en los extremos, si la clave existe y lo admite.</summary>
     public Result<string> Validate(string? key, string? value)

@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Domain;
 
@@ -7,6 +8,8 @@ namespace Erp.Modules.Parties.Application;
 internal interface IPartyRepository
 {
     Task<Party?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Party>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<PartyRole>> ListRolesAsync(Guid partyId, CancellationToken cancellationToken);
 

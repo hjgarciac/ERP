@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Parameters;

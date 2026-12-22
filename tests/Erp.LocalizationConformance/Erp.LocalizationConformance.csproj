@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Todos los paquetes de país del repositorio, también la plantilla: uno nuevo entra solo, sin tocar este archivo. -->
+    <ProjectReference Include="..\..\src\Localization\*\Erp.Localization.*.csproj" />
+    <None Include="..\..\src\Localization\**\Golden\*.json" LinkBase="Golden" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\src\Host\Erp.Api\Erp.Api.csproj" />
+    <!-- Base de datos, Api en proceso y datos de prueba. -->
+    <ProjectReference Include="..\Erp.IntegrationTests\Erp.IntegrationTests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+</Project>

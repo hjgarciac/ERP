@@ -22,8 +22,9 @@ const me: CurrentIdentity = {
 const options: PartyOptions = {
   perCompany: false,
   idTypes: [
-    { code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true },
-    { code: 'passport', name: 'Pasaporte', country: null, kinds: ['person'], hasCheckDigit: false },
+    { code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false },
+    { code: 'passport', name: 'Pasaporte', country: null, kinds: ['person'], hasCheckDigit: false, digitsOnly: false },
+    { code: 'co_cc', name: 'Cédula de ciudadanía', country: 'CO', kinds: ['person'], hasCheckDigit: false, digitsOnly: true },
   ],
   roles: ['customer', 'supplier', 'salesperson'],
   currencies: ['COP'],
@@ -155,6 +156,40 @@ describe('lista de terceros', () => {
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/parties/p-1'));
     expect(sent[1]).toMatchObject({ kind: 'person', idType: 'passport', idNumber: 'AB12', idCheckDigit: null, legalName: null, companyId: null });
+  });
+
+  it('en un tipo de solo números, el número de identificación descarta lo demás', async () => {
+    const sent: Record<string, unknown>[] = [];
+    mockApi(
+      me,
+      routes({
+        'POST /parties': ({ body }) => {
+          sent.push(body as Record<string, unknown>);
+          return [201, party];
+        },
+      }),
+    );
+    renderApp('/parties');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo tercero' }, slow));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.selectOptions(await dialog.findByLabelText('Tipo de persona'), 'Persona natural');
+    // Lo escrito con otro tipo pierde las letras al pasar a uno de solo números.
+    await user.selectOptions(dialog.getByLabelText('Tipo de identificación'), 'Pasaporte');
+    await user.type(dialog.getByLabelText('Número de identificación'), 'AB12');
+    await user.selectOptions(dialog.getByLabelText('Tipo de identificación'), 'Cédula de ciudadanía (CO)');
+    const number = dialog.getByLabelText('Número de identificación');
+    expect(number).toHaveDisplayValue('12');
+    expect(number).toHaveAttribute('inputmode', 'numeric');
+    expect(dialog.getByText('Solo números, sin puntos ni guiones.')).toBeVisible();
+
+    await user.type(number, '.3x4-5');
+    expect(number).toHaveDisplayValue('12345');
+    await user.type(dialog.getByLabelText('Primer nombre'), 'Ana');
+    await user.type(dialog.getByLabelText('Primer apellido'), 'Pérez');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ idType: 'co_cc', idNumber: '12345' }));
   });
 
   it('pide la empresa si cada una lleva sus terceros', async () => {

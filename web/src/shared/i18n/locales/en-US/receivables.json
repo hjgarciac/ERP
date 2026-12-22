@@ -1,0 +1,229 @@
+{
+  "receivable": {
+    "title": "Accounts receivable",
+    "description": "What customers owe, and their credits, in the branch.",
+    "party": "Customer",
+    "partySearch": "Search customer",
+    "noParty": "No customer"
+  },
+  "payable": {
+    "title": "Accounts payable",
+    "description": "What is owed to suppliers, and credits, in the branch.",
+    "party": "Supplier",
+    "partySearch": "Search supplier",
+    "noParty": "No supplier"
+  },
+  "receipts": {
+    "title": "Cash receipts",
+    "description": "Payments received from customers.",
+    "new": "New cash receipt",
+    "newDescription": "Record what the customer pays and which invoices it settles.",
+    "detail": "Cash receipt",
+    "submit": "Record receipt",
+    "issued": "Receipt {{number}} recorded."
+  },
+  "disbursements": {
+    "title": "Disbursements",
+    "description": "Payments made to suppliers.",
+    "new": "New disbursement",
+    "newDescription": "Record what is paid to the supplier and which invoices it settles.",
+    "detail": "Disbursement",
+    "submit": "Record disbursement",
+    "issued": "Disbursement {{number}} recorded."
+  },
+  "tabs": {
+    "items": "Documents",
+    "aging": "Aging"
+  },
+  "items": {
+    "number": "Number",
+    "type": "Document",
+    "date": "Date",
+    "dueDate": "Due date",
+    "amount": "Amount",
+    "balance": "Balance",
+    "currency": "Currency",
+    "overdue": "Overdue",
+    "cancelled": "Voided",
+    "withBalance": "With balance"
+  },
+  "sources": {
+    "sales": {
+      "invoice": "Sales invoice",
+      "debit_note": "Debit note",
+      "credit_note": "Credit note"
+    },
+    "purchasing": {
+      "invoice": "Supplier invoice",
+      "credit_note": "Supplier credit note"
+    },
+    "receivables": {
+      "receipt": "Cash receipt",
+      "disbursement": "Disbursement"
+    }
+  },
+  "detail": {
+    "title": "Open item detail",
+    "description": "Balance, due dates and applied payments.",
+    "applied": "Applied",
+    "installments": "Installments",
+    "indexed": "The balance is kept in {{currency}}; the document was issued in {{document}}."
+  },
+  "allocations": {
+    "title": "Applications",
+    "none": "Nothing has been applied yet.",
+    "document": "Document",
+    "date": "Date",
+    "amount": "Applied",
+    "fx": "Exchange difference",
+    "actions": "Actions",
+    "reversed": "Unapplied on {{date}}",
+    "automatic": "Automatic",
+    "reverse": "Unapply",
+    "reverseOne": "Unapply {{number}}",
+    "reverseHelp": "The invoice is owed again and the payment becomes a credit. Any exchange difference is reversed.",
+    "reason": "Reason (optional)",
+    "confirm": "Confirm",
+    "done": "Application reversed."
+  },
+  "apply": {
+    "title": "Apply the credit",
+    "caption": "Invoices with balance",
+    "document": "Invoice",
+    "amount": "Payment",
+    "amountOf": "Payment to {{number}}",
+    "all": "All",
+    "exceeds": "Exceeds the balance.",
+    "help": "Leave the payment empty to settle as much as possible, by due date.",
+    "none": "There are no open invoices to apply it to.",
+    "submit": "Apply",
+    "done": "Credit applied."
+  },
+  "aging": {
+    "asOf": "As of",
+    "caption": "Aging by party and currency",
+    "empty": "No balances on that date.",
+    "current": "Current",
+    "days1To30": "1 to 30 days",
+    "days31To60": "31 to 60 days",
+    "days61To90": "61 to 90 days",
+    "over90": "Over 90 days",
+    "credits": "Credits",
+    "total": "Total",
+    "totalOf": "Total {{currency}}"
+  },
+  "methods": {
+    "cash": "Cash",
+    "transfer": "Transfer",
+    "card": "Card",
+    "check": "Check",
+    "other": "Other"
+  },
+  "payments": {
+    "number": "Number",
+    "date": "Date",
+    "amount": "Amount",
+    "total": "Total",
+    "unapplied": "Unapplied (credit)",
+    "immutable": "A recorded payment cannot be edited; its applications can be reversed."
+  },
+  "entry": {
+    "noBranch": "Choose a branch to record payments.",
+    "currency": "Payment currency",
+    "currencyHelp": "Any unapplied amount stays as a credit in it.",
+    "methods": "Payment methods",
+    "line": "Payment method {{line}}",
+    "method": "Method",
+    "amount": "Amount",
+    "amountInvalid": "Enter an amount greater than zero.",
+    "lineCurrency": "Currency",
+    "rate": "Agreed rate",
+    "rateHelp": "How many {{to}} per 1 {{from}}. Empty: rate of the day.",
+    "reference": "Reference",
+    "addLine": "Add payment method",
+    "removeLine": "Remove payment method {{line}}",
+    "invoices": "Invoices it settles",
+    "noInvoices": "No open invoices: the payment is kept as an advance.",
+    "cannotRead": "You cannot see their invoices: the payment is kept as an advance.",
+    "notes": "Notes (optional)",
+    "marked": "Selected invoices",
+    "left": "Left as credit",
+    "converted": "Several currencies: applied amounts are calculated when recording, at the rate of the day or the agreed one."
+  },
+  "accounting": {
+    "title": "Accounting export",
+    "description": "Movements file of the period for the accounting software, and closing revaluation.",
+    "noCompany": "Choose a company.",
+    "exportTitle": "Movements file",
+    "from": "From",
+    "to": "To",
+    "layout": "Layout",
+    "layoutHelp": "Columns and accounts your accounting software needs.",
+    "defaultLayout": "General (categories instead of accounts)",
+    "allowUnmapped": "Allow movements without account",
+    "allowUnmappedHelp": "Categories without an account in the layout are exported with an empty account.",
+    "editLayout": "Edit layout",
+    "newLayout": "New layout",
+    "download": "Download file",
+    "downloaded": "File generated."
+  },
+  "revaluation": {
+    "title": "Foreign currency revaluation",
+    "description": "Takes open balances in other currencies to {{currency}} at the closing rate. It reverses itself the next day.",
+    "asOf": "Closing date",
+    "run": "Revalue",
+    "confirm": "Foreign currency balances of {{company}} will be revalued as of {{date}}. It can only be done once per date.",
+    "done_one": "{{count}} balance revalued. Difference: {{difference}}.",
+    "done_other": "{{count}} balances revalued. Difference: {{difference}}."
+  },
+  "layout": {
+    "description": "Defines the file: columns, separators and the account of each category.",
+    "saved": "Layout {{name}} saved.",
+    "name": "Name",
+    "code": "Code",
+    "codeHelp": "Letters, numbers, hyphen and underscore.",
+    "delimiter": "Column separator",
+    "decimalSeparator": "Decimal separator",
+    "sameSeparator": "It must differ from the decimal separator.",
+    "dateFormat": "Date format",
+    "includeHeader": "Include headers",
+    "includeHeaderHelp": "The first row has the name of each column.",
+    "delimiters": {
+      "comma": "Comma (,)",
+      "semicolon": "Semicolon (;)",
+      "pipe": "Pipe (|)",
+      "tab": "Tab",
+      "point": "Point (.)"
+    },
+    "columns": "Columns",
+    "fieldOf": "Field of column {{column}}",
+    "headerOf": "Header of column {{column}}",
+    "valueOf": "Fixed text of column {{column}}",
+    "header": "Header",
+    "value": "Fixed text",
+    "addColumn": "Add column",
+    "removeColumn": "Remove column {{column}}",
+    "accounts": "Accounts by category",
+    "accountsHelp": "One per line: category = account. The most specific category with an account is used; for example, “sales” covers every sale.",
+    "accountsInvalid": "The line “{{line}}” is not understood. Write category = account.",
+    "fields": {
+      "date": "Date",
+      "source": "Module",
+      "document_type": "Document type",
+      "document_id": "Document id",
+      "number": "Number",
+      "party_id": "Party id",
+      "party_identification": "Party identification",
+      "party_name": "Party name",
+      "category": "Category",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit",
+      "currency": "Currency",
+      "amount": "Amount in its currency",
+      "rate": "Rate",
+      "description": "Description",
+      "constant": "Fixed text"
+    }
+  }
+}

@@ -240,3 +240,51 @@ describe('Cierre de periodo', () => {
     );
   });
 });
+
+describe('Ajustes', () => {
+  const product = (id: string, sku: string, tracksLots: boolean, tracksExpiry = false) => ({
+    id, parentId: null, sku, name: sku, categoryId: null, type: 'stockable', baseUnit: 'unit', tracksLots, tracksSerials: false, tracksExpiry,
+    isWeighable: false, costingMethod: 'average', taxCategory: null, isActive: true, attributes: [], rowVersion: 1,
+  });
+
+  it('pide el lote del producto que lo maneja y el vencimiento solo en una entrada', async () => {
+    const sent: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /inventory/adjustments': () => [200, { items: [], nextCursor: null }],
+      'GET /catalog/products': () => [200, { items: [product('p-1', 'TORNILLO', false), product('p-2', 'YOGUR', true, true)], nextCursor: null }],
+      'POST /inventory/adjustments': ({ body }) => {
+        sent.push(body);
+        return [201, { id: 'a-1', status: 'posted' }];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/inventory/adjustments');
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo ajuste' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.selectOptions(dialog.getByLabelText('Almacén'), 'A1 · A1');
+    const product1 = dialog.getByLabelText('Producto (línea 1)');
+    await waitFor(() => expect(within(product1).getByRole('option', { name: 'TORNILLO · TORNILLO' })).toBeInTheDocument());
+
+    // Sin lotes no hay nada que pedir.
+    await user.selectOptions(product1, 'TORNILLO · TORNILLO');
+    expect(dialog.queryByLabelText(/Lote/)).not.toBeInTheDocument();
+
+    await user.selectOptions(product1, 'YOGUR · YOGUR');
+    await user.type(dialog.getByLabelText(/^Cantidad/), '-2');
+    expect(dialog.getByLabelText(/Lote/)).toBeRequired();
+    expect(dialog.queryByLabelText('Vencimiento')).not.toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+
+    await user.clear(dialog.getByLabelText(/^Cantidad/));
+    await user.type(dialog.getByLabelText(/^Cantidad/), '5');
+    await user.type(dialog.getByLabelText(/Lote/), ' L-001 ');
+    await user.type(dialog.getByLabelText('Vencimiento'), '2027-03-31');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({ lines: [{ productId: 'p-2', lotNumber: 'L-001', expiresOn: '2027-03-31', quantity: '5' }] }),
+    );
+  });
+});

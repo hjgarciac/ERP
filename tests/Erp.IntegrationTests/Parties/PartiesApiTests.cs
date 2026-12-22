@@ -112,6 +112,24 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_country_identification_is_validated_by_its_package()
+    {
+        // El paquete de Colombia calcula el dígito de verificación cuando no se escribe...
+        var nit = await CreateAsync(Organization("800.197.268", "Con dígito calculado", idType: "co_nit"));
+        (nit.IdNumber, nit.IdCheckDigit).ShouldBe(("800197268", "4"));
+
+        // ...lo rechaza si no coincide y no admite letras donde el número solo lleva dígitos.
+        (await CodeAsync("POST", PartiesEndpoints.Route, HttpStatusCode.BadRequest, Organization("890900608", "X", digit: "0", idType: "co_nit")))
+            .ShouldBe("parties.identification.check_digit_invalid");
+        (await CodeAsync("POST", PartiesEndpoints.Route, HttpStatusCode.BadRequest, Organization("80A197268", "X", idType: "co_nit")))
+            .ShouldBe("parties.identification.number_invalid");
+
+        // Una cédula de ciudadanía es solo de personas naturales.
+        (await CodeAsync("POST", PartiesEndpoints.Route, HttpStatusCode.BadRequest, Organization("1020304050", "X", idType: "co_cc")))
+            .ShouldBe("parties.identification.type_invalid");
+    }
+
+    [Fact]
     public async Task Simultaneous_creations_with_the_same_identification_leave_only_one()
     {
         var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(i =>
@@ -235,6 +253,25 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         responses.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
         (await GetAsync<PartyTaxAttributesResponse>(route)).Items.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Other_modules_get_the_names_of_several_parties_in_one_call_and_only_from_their_tenant()
+    {
+        var ana = await CreateAsync(Person("1020300", "Ana", "Pérez"));
+        var shop = await CreateAsync(Organization("900", "Comercial Uno"));
+        var ids = new[] { ana.Id, shop.Id, Guid.CreateVersion7() };
+
+        var names = await ApiAsync((api, ct) => api.GetNamesAsync(ids, ct));
+
+        names.Keys.ShouldBe([ana.Id, shop.Id], ignoreOrder: true, "El que no existe no viene.");
+        (names[ana.Id].DisplayName, names[ana.Id].Identification.Number).ShouldBe(("Ana Pérez", "1020300"));
+        names[shop.Id].DisplayName.ShouldBe("Comercial Uno");
+        (await ApiAsync((api, ct) => api.GetNamesAsync([], ct))).ShouldBeEmpty();
+
+        var other = await fixture.CreateTenantAsync(plan: "sme");
+        (await _api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
+            other, (services, ct) => services.GetRequiredService<IPartiesApi>().GetNamesAsync(ids, ct), Ct)).ShouldBeEmpty("Otro tenant no los ve.");
     }
 
     [Fact]
@@ -418,7 +455,12 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         var (spanish, english) = (await InAsync("es-CO"), await InAsync("en-US"));
         (spanish.PerCompany, spanish.Currencies.Single(), spanish.PriceLists.Single().Name).ShouldBe((false, "COP", "Mayorista"));
-        spanish.IdTypes.Select(t => t.Code).ShouldBe(["tax_id", "national_id", "passport", "other"]);
+        spanish.IdTypes.Where(t => t.Country is null).Select(t => t.Code).ShouldBe(["tax_id", "national_id", "passport", "other"]);
+        // Los del paquete de Colombia, que el host descubre por convención.
+        spanish.IdTypes.Single(t => t.Code == "co_cc").ShouldSatisfyAllConditions(
+            t => t.Name.ShouldBe("Cédula de ciudadanía"), t => t.Country.ShouldBe("CO"), t => t.Kinds.ShouldBe(["person"]), t => t.DigitsOnly.ShouldBeTrue());
+        spanish.IdTypes.Where(t => t.DigitsOnly).Select(t => t.Code).ShouldBe(["co_cc", "co_nit", "co_ti", "co_rc"], ignoreOrder: true);
+        english.IdTypes.Single(t => t.Code == "co_cc").Name.ShouldBe("Citizenship card");
         spanish.TaxAttributes.Single(a => a.Key == Regime).Options.Count.ShouldBe(2);
         spanish.IdTypes.Single(t => t.Code == "passport").Name.ShouldBe("Pasaporte");
         english.IdTypes.Single(t => t.Code == "passport").Name.ShouldBe("Passport");

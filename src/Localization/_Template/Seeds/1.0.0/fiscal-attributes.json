@@ -1,0 +1,5 @@
+// TODO-LEGAL: regímenes inventados. "taxInput" es el dato de las reglas que alimenta cada uno.
+[
+  { "code": "xx.tax_regime", "scope": "party", "options": ["general", "withholder"], "taxInput": "party.tax_regime" },
+  { "code": "xx.company_regime", "scope": "company", "options": ["general", "simplified"], "required": true, "taxInput": "company.tax_regime" }
+]

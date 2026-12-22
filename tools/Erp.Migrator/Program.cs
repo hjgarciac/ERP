@@ -87,6 +87,12 @@ internal static class MigratorProgram
             }
         }
 
+        if (command == MigrationCommand.Up &&
+            !PackageSeedRunner.Write(await host.Services.GetRequiredService<PackageSeedRunner>().RunAsync(cancellation.Token), Console.Out))
+        {
+            return 1;
+        }
+
         return 0;
     }
 }

@@ -1,5 +1,4 @@
 {
-  "menu.purchasing.section": "Compras",
-  "menu.purchasing.orders": "Órdenes de compra",
-  "menu.purchasing.lots": "Lotes"
+  "menu.purchasing.test_orders": "Órdenes de compra de prueba",
+  "menu.purchasing.test_lots": "Lotes"
 }

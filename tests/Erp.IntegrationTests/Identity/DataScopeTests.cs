@@ -163,6 +163,9 @@ public sealed class DataScopeTests(PostgresFixture fixture, RedisFixture redis) 
             .ShouldBe(
             [
                 new SegregationRuleResponse("inventory.adjustment", "approvables.inventory.adjustment", true),
+                new SegregationRuleResponse("purchasing.order", "approvables.purchasing.order", true),
+                new SegregationRuleResponse("sales.credit", "approvables.sales.credit", true),
+                new SegregationRuleResponse("sales.discount", "approvables.sales.discount", true),
                 new SegregationRuleResponse(TestingModule.DocumentType, "approvables.testing.document", false),
             ]);
         (await ApproveAsync(own)).StatusCode.ShouldBe(HttpStatusCode.OK);

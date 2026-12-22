@@ -24,7 +24,7 @@ Las decisiones y su justificación están en [docs/adr](docs/adr/README.md).
 | `src/Host` | Procesos ejecutables: `Erp.Api` (HTTP) y `Erp.Worker` (colas y trabajos) |
 | `src/BuildingBlocks` | Kernel compartido: tenancy, outbox, auditoría, errores, paginación, reglas |
 | `src/Modules` | Módulos de negocio, cada uno con su proyecto `.Contracts` |
-| `src/Localization` | Paquetes de país (`Erp.Localization.<ISO>`) |
+| `src/Localization` | Paquetes de país (`Erp.Localization.<ISO>`) y [plantilla para agregar uno](src/Localization/_Template/README.md) |
 | `web` | Frontend React |
 | `tests` | Pruebas unitarias, de integración, de arquitectura y de carga |
 | `docs/adr` | Registro de decisiones de arquitectura |
@@ -93,6 +93,8 @@ dotnet test --solution Erp.sln            # xUnit v3 sobre MTP (ver global.json)
 dotnet run --project src/Host/Erp.Api     # http://localhost:5080
 dotnet run --project src/Host/Erp.Worker  # en otra terminal
 ```
+
+Guía para levantar, monitorear y detener todo el entorno: [docs/servicios-locales.md](docs/servicios-locales.md).
 
 - `GET http://localhost:5080/health/live`: el proceso responde.
 - `GET http://localhost:5080/health/ready`: PostgreSQL (plataforma y negocio), Redis, RabbitMQ y Keycloak; 503 si alguno falla.
@@ -182,7 +184,7 @@ estructura, atajos y decisiones en [web/README.md](web/README.md).
 
 | Job | Qué hace |
 |-----|----------|
-| Build y pruebas (.NET) | Restaura con caché de NuGet, compila en Release con warnings como errores y corre las pruebas unitarias y de integración (Testcontainers con el Docker del runner). Publica TRX, cobertura (coverlet) e informe HTML como artefacto, y el resumen en el job y en un comentario del PR. |
+| Build y pruebas (.NET) | Restaura con caché de NuGet, compila en Release con warnings como errores y corre las pruebas unitarias, de integración y de conformidad de los paquetes de país (Testcontainers con el Docker del runner). Publica TRX, cobertura (coverlet) e informe HTML como artefacto, y el resumen en el job y en un comentario del PR. |
 | Pruebas de arquitectura | Job aparte; márquelo como **obligatorio** en la protección de `main` (Settings → Rules). |
 | Frontend (web/) | `npm ci`, `lint`, `typecheck`, `test` y verificación de que el cliente de Api generado coincide con el OpenAPI versionado, con caché de npm. El e2e de Playwright (necesita Keycloak) se corre en local con `npm run e2e`. |
 | Dependencias vulnerables | `dotnet list package --vulnerable --include-transitive` y `npm audit --omit=dev`; fallan con severidad alta o crítica. |

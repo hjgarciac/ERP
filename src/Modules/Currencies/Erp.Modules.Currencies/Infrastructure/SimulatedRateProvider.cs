@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Rates;
 using Erp.Modules.Currencies.Contracts;
 
 namespace Erp.Modules.Currencies.Infrastructure;

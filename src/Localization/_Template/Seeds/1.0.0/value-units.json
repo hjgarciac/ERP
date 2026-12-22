@@ -1,0 +1,5 @@
+// TODO-LEGAL: unidad de valor inventada; una fila por periodo, sin huecos ni solapes.
+[
+  { "code": "xx_unit", "value": 100, "validFrom": "2020-01-01", "validTo": "2024-12-31" },
+  { "code": "xx_unit", "value": 110, "validFrom": "2025-01-01" }
+]

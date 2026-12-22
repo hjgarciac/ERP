@@ -37,6 +37,19 @@ internal sealed class CatalogProductsApi(IProductRepository repository) : ICatal
                 p.IsActive && !(p.ParentId is { } parent && inactive.Contains(parent)), p.CategoryId));
     }
 
+    public async Task<IReadOnlyList<ProductDto>> SearchAsync(string text, int limit, CancellationToken cancellationToken)
+    {
+        var patterns = SearchTerms.Parse(text);
+        if (patterns.Count == 0 || text.Length > SearchTerms.MaxLength)
+        {
+            return [];
+        }
+
+        var ids = await repository.SearchIdsAsync(patterns, Math.Clamp(limit, 1, 50), cancellationToken);
+        var found = await FindManyAsync(ids, cancellationToken);
+        return [.. ids.Where(found.ContainsKey).Select(id => found[id]).Where(p => p.IsActive)];
+    }
+
     public async Task<BarcodeMatch?> FindByBarcodeAsync(string code, CancellationToken cancellationToken) =>
         CatalogText.EmptyToNull(code) is { } text && await repository.FindBarcodeAsync(text, cancellationToken) is { } barcode
             ? new BarcodeMatch(barcode.ProductId, barcode.Unit)
@@ -65,6 +78,21 @@ internal sealed class CatalogProductsApi(IProductRepository repository) : ICatal
                 ? new ProductUnits(units.Get(product.BaseUnit), [.. alternates[product.FamilyId]]).ToBase(q.Quantity, q.Unit)
                 : Result.Failure<decimal>(ProductErrors.NotFound)),
         ];
+    }
+
+    public async Task<IReadOnlyList<KitComponentDto>> GetKitComponentsAsync(Guid kitId, CancellationToken cancellationToken)
+    {
+        var components = await repository.ListComponentsAsync(kitId, cancellationToken);
+        if (components.Count == 0)
+        {
+            return [];
+        }
+
+        var bases = await ToBaseQuantitiesAsync(
+            [.. components.Select(c => new ProductQuantity(c.ComponentId, c.Quantity, c.Unit))], cancellationToken);
+
+        // Lo guardado ya se validó al agregar el componente: su conversión no falla.
+        return [.. components.Select((c, i) => new KitComponentDto(c.ComponentId, c.Quantity, c.Unit, bases[i].Value))];
     }
 
     public Task<IReadOnlyDictionary<Guid, StockTracking>> ReadStockTrackingAsync(

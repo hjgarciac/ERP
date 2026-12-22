@@ -155,6 +155,33 @@
       "tax_attributes": {
         "manage": "Register, end and void tax attributes"
       }
+    },
+    "receivables": {
+      "receivable": {
+        "read": "View accounts receivable, balances and aging"
+      },
+      "payable": {
+        "read": "View accounts payable, balances and aging"
+      },
+      "receipt": {
+        "read": "View cash receipts",
+        "create": "Record and apply cash receipts"
+      },
+      "disbursement": {
+        "read": "View disbursements",
+        "create": "Record and apply disbursements"
+      },
+      "application": {
+        "create": "Apply advances and credit notes to invoices, and unapply"
+      },
+      "revaluation": {
+        "read": "View foreign currency revaluations",
+        "create": "Run the closing revaluation"
+      },
+      "accounting": {
+        "export": "Generate the accounting movements file",
+        "configure": "Configure accounting export layouts"
+      }
     }
   },
   "limits": {

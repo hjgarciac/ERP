@@ -1,0 +1,22 @@
+{
+  "documents.rounding_adjustment": "Rounding adjustment",
+  "documents.pdf.decimal_separator": ".",
+  "documents.pdf.group_separator": ",",
+  "documents.pdf.party": "Party",
+  "documents.pdf.date": "Date",
+  "documents.pdf.currency": "Currency",
+  "documents.pdf.exchange_rate": "Exchange rate",
+  "documents.pdf.reference_rate": "Reference rate",
+  "documents.pdf.description": "Description",
+  "documents.pdf.quantity": "Quantity",
+  "documents.pdf.unit": "Unit",
+  "documents.pdf.unit_price": "Unit price",
+  "documents.pdf.discount": "Discount",
+  "documents.pdf.tax": "Taxes",
+  "documents.pdf.total": "Total",
+  "documents.pdf.subtotal": "Subtotal",
+  "documents.pdf.discount_total": "Discounts",
+  "documents.pdf.net_total": "Taxable base",
+  "documents.pdf.payable_total": "Amount payable",
+  "documents.pdf.reference_total": "Total in reference currency"
+}

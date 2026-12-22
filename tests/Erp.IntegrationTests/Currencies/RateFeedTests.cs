@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Rates;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Support;

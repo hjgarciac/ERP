@@ -1,0 +1,6 @@
+// TODO-LEGAL: códigos inventados. Relacionan cada documento legal con el tipo del núcleo que lo representa.
+[
+  { "code": "01", "documentType": "sales.invoice", "validFrom": "2020-01-01" },
+  { "code": "02", "documentType": "sales.credit_note", "validFrom": "2020-01-01" },
+  { "code": "03", "documentType": "sales.debit_note", "validFrom": "2020-01-01" }
+]

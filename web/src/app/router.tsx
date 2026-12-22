@@ -8,6 +8,9 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { permissions as catalogPermissions } from '@/features/catalog/api';
 import { toProductTab } from '@/features/catalog/tabs';
 import { permissions as inventoryPermissions } from '@/features/inventory/api';
+import { permissions as purchasingPermissions } from '@/features/purchasing/api';
+import { permissions as receivablesPermissions } from '@/features/receivables/api';
+import { permissions as salesPermissions, toSalesListSearch } from '@/features/sales/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
@@ -138,6 +141,188 @@ const periodsRoute = createRoute({
   path: '/inventory/periods',
   beforeLoad: requireAccess({ permission: inventoryPermissions.periodClose }),
   component: lazyRouteComponent(() => import('@/features/inventory/PeriodsPage'), 'PeriodsPage'),
+});
+const pendingReceiptsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/pending-receipts',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.receiptCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PendingReceiptsPage'), 'PendingReceiptsPage'),
+});
+const quickReceiptRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/quick-receipt',
+  validateSearch: (search: Record<string, unknown>): { order?: string } =>
+    typeof search['order'] === 'string' ? { order: search['order'] } : {},
+  beforeLoad: requireAccess({ permission: purchasingPermissions.receiptCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/QuickReceiptPage'), 'QuickReceiptPage'),
+});
+const purchaseOrdersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/orders',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderRead }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseDocumentsPage'), 'OrdersPage'),
+});
+const newPurchaseOrderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/orders/new',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'NewOrderPage'),
+});
+const editPurchaseOrderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/orders/$id/edit',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'EditOrderPage'),
+});
+const purchaseInvoicesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceRead }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseDocumentsPage'), 'InvoicesPage'),
+});
+const directPurchaseRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices/new',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'DirectPurchasePage'),
+});
+const invoiceReceiptsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices/from-receipts',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/InvoiceFromReceiptsPage'), 'InvoiceFromReceiptsPage'),
+});
+const purchaseApprovalsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/approvals',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.orderApprove }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseApprovalsPage'), 'PurchaseApprovalsPage'),
+});
+const receivableRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/receivable',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.receivableRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/OpenItemsPage'), 'ReceivablePage'),
+});
+const payableRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/payable',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.payableRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/OpenItemsPage'), 'PayablePage'),
+});
+const receiptsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/receipts',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.receiptRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/PaymentsPage'), 'ReceiptsPage'),
+});
+const newReceiptRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/receipts/new',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.receiptCreate }),
+  component: lazyRouteComponent(() => import('@/features/receivables/PaymentEntryPage'), 'NewReceiptPage'),
+});
+const disbursementsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/disbursements',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.disbursementRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/PaymentsPage'), 'DisbursementsPage'),
+});
+const newDisbursementRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/disbursements/new',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.disbursementCreate }),
+  component: lazyRouteComponent(() => import('@/features/receivables/PaymentEntryPage'), 'NewDisbursementPage'),
+});
+const accountingExportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/accounting-export',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.accountingExport }),
+  component: lazyRouteComponent(() => import('@/features/receivables/AccountingExportPage'), 'AccountingExportPage'),
+});
+const quickInvoiceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/quick-invoice',
+  beforeLoad: requireAccess({ permission: salesPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'QuickInvoicePage'),
+});
+const invoicesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/invoices',
+  beforeLoad: requireAccess({ permission: salesPermissions.invoiceRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'InvoicesPage'),
+});
+const creditNotesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/credit-notes',
+  beforeLoad: requireAccess({ permission: salesPermissions.creditNoteRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'CreditNotesPage'),
+});
+const debitNotesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/debit-notes',
+  beforeLoad: requireAccess({ permission: salesPermissions.debitNoteRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'DebitNotesPage'),
+});
+const salesReturnsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/returns',
+  beforeLoad: requireAccess({ permission: salesPermissions.returnRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'ReturnsPage'),
+});
+const ordersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/orders',
+  beforeLoad: requireAccess({ permission: salesPermissions.orderRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'OrdersPage'),
+});
+const quotesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/quotes',
+  beforeLoad: requireAccess({ permission: salesPermissions.quoteRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'QuotesPage'),
+});
+const newOrderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/orders/new',
+  beforeLoad: requireAccess({ permission: salesPermissions.orderCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'NewOrderPage'),
+});
+const newQuoteRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/quotes/new',
+  beforeLoad: requireAccess({ permission: salesPermissions.quoteCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'NewQuotePage'),
+});
+const editQuoteRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/quotes/$id/edit',
+  beforeLoad: requireAccess({ permission: salesPermissions.quoteCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'EditQuotePage'),
+});
+const editOrderRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/orders/$id/edit',
+  beforeLoad: requireAccess({ permission: salesPermissions.orderCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'EditOrderPage'),
+});
+const editInvoiceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/invoices/$id/edit',
+  beforeLoad: requireAccess({ permission: salesPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'EditInvoicePage'),
+});
+const salesApprovalsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/approvals',
+  beforeLoad: requireAccess({ permission: salesPermissions.discountApprove }),
+  component: lazyRouteComponent(() => import('@/features/sales/ApprovalsPage'), 'ApprovalsPage'),
 });
 const dataTransferRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -324,6 +509,36 @@ export const routeTree = rootRoute.addChildren([
     countRoute,
     transfersRoute,
     periodsRoute,
+    quickInvoiceRoute,
+    pendingReceiptsRoute,
+    quickReceiptRoute,
+    purchaseOrdersRoute,
+    newPurchaseOrderRoute,
+    editPurchaseOrderRoute,
+    purchaseInvoicesRoute,
+    directPurchaseRoute,
+    invoiceReceiptsRoute,
+    purchaseApprovalsRoute,
+    receivableRoute,
+    payableRoute,
+    receiptsRoute,
+    newReceiptRoute,
+    disbursementsRoute,
+    newDisbursementRoute,
+    accountingExportRoute,
+    invoicesRoute,
+    ordersRoute,
+    quotesRoute,
+    newOrderRoute,
+    newQuoteRoute,
+    editQuoteRoute,
+    editOrderRoute,
+    editInvoiceRoute,
+    creditNotesRoute,
+    debitNotesRoute,
+    salesReturnsRoute,
+    salesApprovalsRoute,
+
     partiesRoute,
     partyRoute,
     usersRoute,

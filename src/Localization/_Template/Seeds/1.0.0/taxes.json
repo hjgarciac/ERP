@@ -1,0 +1,19 @@
+// TODO-LEGAL: impuestos y tarifas inventados.
+[
+  {
+    "code": "sales_tax",
+    "rates": [
+      { "code": "standard", "percent": 10, "validFrom": "2020-01-01" },
+      { "code": "reduced", "percent": 5, "validFrom": "2020-01-01" }
+    ]
+  },
+  {
+    "code": "income_withholding",
+    "withholding": true,
+    "rates": [{ "code": "general", "percent": 2, "validFrom": "2020-01-01" }]
+  },
+  {
+    "code": "foreign_payment",
+    "rates": [{ "code": "general", "percent": 1, "validFrom": "2020-01-01" }]
+  }
+]

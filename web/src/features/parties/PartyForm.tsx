@@ -13,6 +13,8 @@ import { toast } from '@/shared/ui/toast-store';
 interface Props {
   existing: Party | null;
   onDone: (party: Party) => void;
+  /** Para uno nuevo: lo que ya se escribió al buscarlo (su identificación o su nombre). */
+  prefill?: { idNumber?: string; name?: string };
 }
 
 const kinds = ['organization', 'person'] as const;
@@ -25,7 +27,7 @@ export function PartyForm(props: Props) {
   return <Fields {...props} options={options.data} />;
 }
 
-function Fields({ existing, onDone, options }: Props & { options: PartyOptions }) {
+function Fields({ existing, onDone, prefill, options }: Props & { options: PartyOptions }) {
   const { t } = useTranslation('parties');
   const companies = useOrgContext().data?.companies.filter((c) => c.isActive) ?? [];
   const activeCompany = useActiveOrg()?.company.id ?? '';
@@ -34,13 +36,13 @@ function Fields({ existing, onDone, options }: Props & { options: PartyOptions }
     companyId: '',
     kind: existing?.kind ?? kinds[0],
     idType: existing?.idType ?? '',
-    idNumber: existing?.idNumber ?? '',
+    idNumber: existing?.idNumber ?? prefill?.idNumber ?? '',
     idCheckDigit: existing?.idCheckDigit ?? '',
     firstName: existing?.firstName ?? '',
     middleName: existing?.middleName ?? '',
     lastName: existing?.lastName ?? '',
     secondLastName: existing?.secondLastName ?? '',
-    legalName: existing?.legalName ?? '',
+    legalName: existing?.legalName ?? prefill?.name ?? '',
     tradeName: existing?.tradeName ?? '',
     isActive: existing?.isActive ?? true,
   });
@@ -51,12 +53,16 @@ function Fields({ existing, onDone, options }: Props & { options: PartyOptions }
   const companyId = form.companyId || activeCompany;
   const types = options.idTypes.filter((type) => type.kinds.includes(form.kind));
   const idType = types.find((type) => type.code === form.idType) ?? types[0];
+  // Al pasar a un tipo de solo dígitos, lo ya escrito pierde lo demás (también los separadores: el servidor los quitaría).
+  const digitsOnly = idType?.digitsOnly ?? false;
+  const idNumber = digitsOnly ? onlyDigits(form.idNumber) : form.idNumber;
+  const idCheckDigit = digitsOnly ? onlyDigits(form.idCheckDigit) : form.idCheckDigit;
   const named = isPerson ? form.firstName.trim() && form.lastName.trim() : form.legalName.trim();
 
   return (
     <FormShell
       error={save.error}
-      disabled={save.isPending || !named || !idType || !form.idNumber.trim() || (asksCompany && !companyId)}
+      disabled={save.isPending || !named || !idType || !idNumber.trim() || (asksCompany && !companyId)}
       onSubmit={() =>
         save.mutate(
           {
@@ -64,8 +70,8 @@ function Fields({ existing, onDone, options }: Props & { options: PartyOptions }
             companyId: asksCompany ? companyId : null,
             kind: form.kind,
             idType: idType?.code ?? null,
-            idNumber: form.idNumber,
-            idCheckDigit: idType?.hasCheckDigit ? orNull(form.idCheckDigit) : null,
+            idNumber,
+            idCheckDigit: idType?.hasCheckDigit ? orNull(idCheckDigit) : null,
             firstName: isPerson ? orNull(form.firstName) : null,
             middleName: isPerson ? orNull(form.middleName) : null,
             lastName: isPerson ? orNull(form.lastName) : null,
@@ -123,9 +129,23 @@ function Fields({ existing, onDone, options }: Props & { options: PartyOptions }
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <TextField label={t('fields.idNumber')} required maxLength={60} value={form.idNumber} onChange={(idNumber) => set({ idNumber })} />
+        <TextField
+          label={t('fields.idNumber')}
+          help={digitsOnly ? t('form.digitsOnlyHelp') : undefined}
+          required
+          maxLength={60}
+          inputMode={digitsOnly ? 'numeric' : undefined}
+          value={idNumber}
+          onChange={(value) => set({ idNumber: digitsOnly ? onlyDigits(value) : value })}
+        />
         {idType?.hasCheckDigit ? (
-          <TextField label={t('fields.checkDigit')} maxLength={5} value={form.idCheckDigit} onChange={(idCheckDigit) => set({ idCheckDigit })} />
+          <TextField
+            label={t('fields.checkDigit')}
+            maxLength={5}
+            inputMode={digitsOnly ? 'numeric' : undefined}
+            value={idCheckDigit}
+            onChange={(value) => set({ idCheckDigit: digitsOnly ? onlyDigits(value) : value })}
+          />
         ) : null}
       </div>
       {isPerson ? (
@@ -153,4 +173,9 @@ function Fields({ existing, onDone, options }: Props & { options: PartyOptions }
       <CheckboxField label={t('status.active')} help={t('form.activeHelp')} checked={form.isActive} onChange={(isActive) => set({ isActive })} />
     </FormShell>
   );
+}
+
+/** Solo los dígitos ASCII de lo escrito. */
+function onlyDigits(text: string): string {
+  return text.replace(/[^0-9]/g, '');
 }

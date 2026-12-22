@@ -127,6 +127,26 @@ export const useSaveRole = (partyId: string) =>
     unwrap(api.PUT('/api/v1/parties/{partyId}/roles/{role}', { params: { path: { partyId, role } }, body, headers })),
   );
 
+/** Lo vuelve cliente con lo mínimo (sin plazo, lista de precios, cupo ni vendedor): se completa luego en su ficha. */
+export const useMakeCustomer = () =>
+  useSave(({ partyId }: { partyId: string }, headers) =>
+    unwrap(
+      api.PUT('/api/v1/parties/{partyId}/roles/{role}', {
+        params: { path: { partyId, role: 'customer' } },
+        body: {
+          isActive: true,
+          paymentTermDays: null,
+          priceListId: null,
+          creditLimit: null,
+          creditCurrency: null,
+          salespersonId: null,
+          rowVersion: null,
+        },
+        headers,
+      }),
+    ),
+  );
+
 export const useSaveContact = (partyId: string) =>
   useSave(({ id, ...body }: { id: string | null } & Schemas['SavePartyContactRequest'], headers) =>
     id === null

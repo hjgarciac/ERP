@@ -1,0 +1,51 @@
+// TODO-LEGAL: condiciones inventadas. "set": "taxes" para los documentos y "payment_taxes" para los pagos.
+[
+  {
+    "set": "taxes",
+    "code": "sales_tax_standard",
+    "description": "Tarifa general",
+    "priority": 10,
+    "validFrom": "2020-01-01",
+    "condition": { "op": "eq", "attribute": "line.tax_category", "value": "xx.standard" },
+    "outcome": { "tax.code": "sales_tax", "tax.rate": 10 }
+  },
+  {
+    "set": "taxes",
+    "code": "sales_tax_reduced",
+    "description": "Tarifa reducida",
+    "priority": 20,
+    "validFrom": "2020-01-01",
+    "condition": { "op": "eq", "attribute": "line.tax_category", "value": "xx.reduced" },
+    "outcome": { "tax.code": "sales_tax", "tax.rate": 5 }
+  },
+  {
+    "set": "taxes",
+    "code": "income_withholding",
+    "description": "Retención que practican los clientes retenedores a empresas del régimen general",
+    "priority": 30,
+    "validFrom": "2020-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "party.tax_regime", "value": "withholder" },
+        { "op": "eq", "attribute": "company.tax_regime", "value": "general" }
+      ]
+    },
+    "outcome": { "tax.code": "income_withholding", "tax.rate": 2, "tax.withholding": true }
+  },
+  {
+    "set": "payment_taxes",
+    "code": "foreign_payment",
+    "description": "Pagos en divisa por encima de 10 unidades de valor",
+    "priority": 10,
+    "validFrom": "2020-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "payment.foreign_currency", "value": true },
+        { "op": "gte", "attribute": "payment.base_amount", "value": { "units": 10, "of": "xx_unit" } }
+      ]
+    },
+    "outcome": { "tax_code": "foreign_payment", "rate_percent": 1 }
+  }
+]

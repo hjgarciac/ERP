@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks.Hosting\Erp.BuildingBlocks.Hosting.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\Erp.BuildingBlocks.Messaging\Erp.BuildingBlocks.Messaging.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Erp.Documents\Erp.Documents.csproj" />
     <!-- Referenciados solo para que los ensamblados se copien a la salida; el host los descubre por convención. -->
     <ProjectReference Include="..\..\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Erp.Modules.Identity\Erp.Modules.Identity.csproj" />
@@ -14,6 +15,12 @@
     <ProjectReference Include="..\..\Modules\Currencies\Erp.Modules.Currencies\Erp.Modules.Currencies.csproj" />
     <ProjectReference Include="..\..\Modules\Organization\Erp.Modules.Organization\Erp.Modules.Organization.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\Erp.Modules.Inventory\Erp.Modules.Inventory.csproj" />
+    <ProjectReference Include="..\..\Modules\Sales\Erp.Modules.Sales\Erp.Modules.Sales.csproj" />
+    <ProjectReference Include="..\..\Modules\Purchasing\Erp.Modules.Purchasing\Erp.Modules.Purchasing.csproj" />
+    <ProjectReference Include="..\..\Modules\Receivables\Erp.Modules.Receivables\Erp.Modules.Receivables.csproj" />
     <ProjectReference Include="..\..\Modules\Parties\Erp.Modules.Parties\Erp.Modules.Parties.csproj" />
+    <ProjectReference Include="..\..\Modules\Localization\Erp.Modules.Localization\Erp.Modules.Localization.csproj" />
+    <!-- Paquetes de país: también se descubren por convención. -->
+    <ProjectReference Include="..\..\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj" />
   </ItemGroup>
 </Project>

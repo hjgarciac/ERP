@@ -1,0 +1,117 @@
+# Plantilla de paquete de país
+
+Paquete completo y funcional de un país inventado (`XX`, código reservado para uso privado en ISO 3166-1). Sirve de punto de partida
+y pasa la suite de conformidad, así que en todo momento hay un ejemplo que compila y funciona. **Todos sus datos son inventados**: cada
+archivo con valores de aspecto legal lleva `TODO-LEGAL`.
+
+La plantilla no se instala: ni la Api, ni el worker ni el migrador la referencian.
+
+```text
+Erp.Localization.XX.csproj   Solo referencia Erp.SharedKernel y Erp.Localization.Abstractions
+manifest.json                Código, país, versión, versión mínima del núcleo, dependencias y formatos
+TemplateModule.cs            Registro de las extensiones
+Parties/                     Validador de identificaciones
+Documents/                   Estados fiscales y política de anulación
+Fiscal/                      Adaptador del organismo, calendario y reportes legales
+Seeds/<versión>/             Datos versionados: impuestos, reglas, documentos, atributos, plantillas
+Translations/                Textos en es-CO y en-US
+Golden/                      Perfil de prueba y casos dorados (no se incluyen en el paquete)
+```
+
+## Cómo agregar un país
+
+El ejemplo es Ecuador (`EC`). **Ningún paso toca el código del núcleo.** Si uno lo exige, falta un punto de extensión: agréguelo a
+[`Erp.Localization.Abstractions`](../Erp.Localization.Abstractions) de forma genérica, con una implementación por defecto, y siga aquí.
+
+### 1. Levantamiento
+
+Con un contador del país, reúna y archive con su fuente: impuestos, tarifas y vigencias; retenciones y quién las practica; tipos de
+identificación y su algoritmo; documentos obligatorios, numeración y estados; hasta cuándo se puede anular; formato y ambiente de
+pruebas del organismo; libros, declaraciones y vencimientos. Lo que no esté confirmado entra como `TODO-LEGAL`.
+
+### 2. Crear el paquete
+
+1. Copie esta carpeta a `src/Localization/Erp.Localization.EC` y renombre el proyecto, el espacio de nombres y las clases.
+2. Cambie `xx` por `ec` en el manifiesto, los códigos, las traducciones y los casos dorados.
+3. Deje **una sola** carpeta de semillas, `Seeds/0.1.0`, y ponga `"version": "0.1.0"` en `manifest.json`, con la moneda base, el
+   idioma, la zona horaria (IANA) y el formato de fecha del país.
+4. Agréguelo a la solución: `dotnet sln add src/Localization/Erp.Localization.EC`.
+
+Mientras la versión sea menor que `1.0.0` el paquete está *en construcción*: sus semillas se pueden editar y no se le exigen casos
+dorados. Desde la `1.0.0` una versión publicada no se edita (paso 9).
+
+### 3. Datos fiscales
+
+En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido es un error.
+
+| Archivo | Contenido |
+|---------|-----------|
+| `taxes.json` | Impuestos y retenciones, con sus tarifas por fecha |
+| `rules.json` | Cuándo se aplica cada tarifa. `set`: `taxes` (documentos) o `payment_taxes` (pagos) |
+| `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }` |
+| `product-tax-categories.json` | Categorías fiscales de los productos |
+| `fiscal-attributes.json` | Datos del tercero (`party`) y de la empresa (`company`). `taxInput` los entrega a las reglas |
+
+Las condiciones de `taxes` pueden usar `document.type`, `document.currency`, `party.tax_regime`, `party.country`,
+`company.tax_regime`, `line.tax_category` y `line.has_product`; las de `payment_taxes`, `payment.kind`, `payment.method`,
+`payment.currency`, `payment.foreign_currency`, `payment.base_amount` y `branch.code`. Formato de las condiciones:
+[ADR-0014](../../../docs/adr/0014-motor-de-reglas.md). Si el cálculo no cabe en reglas, implemente `ITaxRuleProvider` y regístrelo con
+`UseTaxRules`.
+
+### 4. Identificación
+
+Declare los tipos en `id-types.json` (con su código legal) y valídelos con un `IPartyIdValidator`. Escriba pruebas unitarias del dígito
+de verificación con números reales publicados por el organismo.
+
+### 5. Documentos y numeración
+
+* `document-types.json` relaciona cada documento legal (factura, nota crédito, guía, retención...) con el tipo del núcleo.
+* `IDocumentStatePolicy` agrega los estados fiscales y sus transiciones; `OnIssue` es la que se aplica sola al emitir.
+* `IAnnulmentPolicy` decide si un documento se anula o solo se corrige con nota crédito.
+* `templates/<modulo.tipo>.liquid` es la impresión, con las leyendas obligatorias.
+
+La numeración (resoluciones, rangos, prefijos) se configura por empresa en Organización; no va en el paquete.
+
+### 6. Adaptador fiscal
+
+Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y anular ante el organismo. Reglas:
+
+* Nunca se llama dentro de la transacción de negocio: lo ejecuta un worker.
+* Toda operación puede repetirse sin efectos dobles.
+* `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite.
+* Las credenciales vienen de la configuración segura, nunca del repositorio.
+
+### 7. Contabilidad y reportes
+
+`ILegalReport` genera libros y archivos legales a partir de los documentos y sus asientos; `IFiscalCalendar`, los vencimientos. Sus
+nombres visibles son las traducciones `localization.reports.<código>` y `localization.obligations.<código>`. Las cuentas contables no
+van aquí: las asigna cada cliente en su formato de exportación.
+
+### 8. Conformidad y casos dorados
+
+```powershell
+dotnet test --project tests/Erp.LocalizationConformance
+```
+
+La suite encuentra el paquete sola. Para cada tipo de documento del núcleo lo calcula, numera, emite, imprime, transmite (simulado),
+anula o acredita y exporta. Además ejecuta cada `Golden/*.json`:
+
+* `profile.json`: la empresa y el tercero con los que se prueba, y una categoría gravada.
+* Un archivo por caso, con el documento y el resultado exacto. `company` y `party` cambian lo que haga falta del perfil.
+
+Desde la `1.0.0`, cada tarifa necesita al menos un caso. **Los resultados esperados los calcula y valida un contador del país**, no el
+sistema: si no, el caso solo comprueba que el error es estable.
+
+### 9. Publicar y activar
+
+1. Quite los `TODO-LEGAL` resueltos, suba la versión a `1.0.0` y mueva las semillas a `Seeds/1.0.0`.
+2. Referencie el proyecto en `src/Host/Erp.Api`, `src/Host/Erp.Worker` y `tools/Erp.Migrator`, que son quienes arman la instalación.
+3. Despliegue y corra `dotnet run --project tools/Erp.Migrator -- up`.
+4. Active país, paquete y versión en la empresa de un tenant piloto (Organización → Empresas). El worker aplica las semillas; `up`
+   también las aplica a todas las empresas que ya tengan el paquete.
+5. Tras el piloto, inclúyalo en el plan comercial.
+
+**Cambios posteriores.** Cree `Seeds/1.1.0` solo con lo que cambia y suba la versión del manifiesto. Los elementos se identifican por su
+código y reemplazan al anterior completo; `removed.json` quita los que sobran. Un cambio de tarifa cierra la anterior con `validTo` y
+abre otra con `validFrom` (vea `Seeds/1.1.0`): los documentos viejos siguen con su versión de reglas. Editar las semillas de una versión
+estable ya aplicada hace fallar el migrador (`localization.seed_edited`).

@@ -16,6 +16,7 @@ public static class MigratorServiceCollectionExtensions
         services.AddSingleton<DevelopmentTenantSeeder>();
         services.AddSingleton<DevelopmentStockSeeder>();
         services.AddSingleton<AdministratorLinker>();
+        services.AddSingleton<PackageSeedRunner>();
         return services;
     }
 }

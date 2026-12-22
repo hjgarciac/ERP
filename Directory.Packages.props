@@ -21,6 +21,11 @@
     <!-- MIT (Microsoft). Lectura y escritura de xlsx en streaming (SAX) para importar y exportar (ADR-0021). Se prefiere a
          ClosedXML: aquel arma el libro entero en memoria y depende de SixLabors.Fonts, con licencia dividida desde la 2.x. -->
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <!-- MIT. Plantillas Liquid de los PDF de documentos (ADR-0023); el HTML lo convierte a PDF Gotenberg (MIT, contenedor). -->
+    <PackageVersion Include="Fluid.Core" Version="3.0.1" />
+    <!-- Apache-2.0. Cliente de almacenamiento de objetos por la API de S3: MinIO en local, cualquier S3 compatible en la nube
+         (ADR-0023). Se prefiere al SDK de MinIO para no atarse a un proveedor. -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100" />
   </ItemGroup>
   <ItemGroup Label="Validation">
     <!-- Apache-2.0. Validación declarativa de peticiones con códigos traducibles. -->

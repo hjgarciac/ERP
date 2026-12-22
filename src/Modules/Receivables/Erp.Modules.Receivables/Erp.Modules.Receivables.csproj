@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cartera: cuentas por cobrar y por pagar, recibos, egresos, diferencia en cambio y exportación contable (ADR-0027). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <!-- Las partidas se escriben con SQL sobre la transacción del documento que las origina (como las existencias). -->
+    <PackageReference Include="Dapper" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <!-- Conjunto de impuestos sobre pagos que rige para la empresa (ADR-0028). -->
+    <ProjectReference Include="..\..\..\Localization\Erp.Localization.Abstractions\Erp.Localization.Abstractions.csproj" />
+    <ProjectReference Include="..\Erp.Modules.Receivables.Contracts\Erp.Modules.Receivables.Contracts.csproj" />
+    <!-- Tasas de cambio y decimales de cada moneda. -->
+    <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />
+    <!-- Sucursal, empresa, su moneda y su fecha; consecutivos de recibos y egresos. -->
+    <ProjectReference Include="..\..\Organization\Erp.Modules.Organization.Contracts\Erp.Modules.Organization.Contracts.csproj" />
+    <!-- Clientes y proveedores; límite de crédito. -->
+    <ProjectReference Include="..\..\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
+    <!-- Impuestos sobre pagos por reglas (ADR-0014). -->
+    <ProjectReference Include="..\..\Rules\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+    <InternalsVisibleTo Include="Erp.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+</Project>

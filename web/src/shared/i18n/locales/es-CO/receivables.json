@@ -1,0 +1,229 @@
+{
+  "receivable": {
+    "title": "Cuentas por cobrar",
+    "description": "Lo que deben los clientes y lo que tienen a favor en la sucursal.",
+    "party": "Cliente",
+    "partySearch": "Buscar cliente",
+    "noParty": "Sin cliente"
+  },
+  "payable": {
+    "title": "Cuentas por pagar",
+    "description": "Lo que se debe a los proveedores y lo que hay a favor en la sucursal.",
+    "party": "Proveedor",
+    "partySearch": "Buscar proveedor",
+    "noParty": "Sin proveedor"
+  },
+  "receipts": {
+    "title": "Recibos de caja",
+    "description": "Pagos recibidos de los clientes.",
+    "new": "Nuevo recibo de caja",
+    "newDescription": "Registra lo que paga el cliente y qué facturas cancela.",
+    "detail": "Recibo de caja",
+    "submit": "Registrar recibo",
+    "issued": "Recibo {{number}} registrado."
+  },
+  "disbursements": {
+    "title": "Comprobantes de egreso",
+    "description": "Pagos hechos a los proveedores.",
+    "new": "Nuevo comprobante de egreso",
+    "newDescription": "Registra lo que se paga al proveedor y qué facturas cancela.",
+    "detail": "Comprobante de egreso",
+    "submit": "Registrar egreso",
+    "issued": "Egreso {{number}} registrado."
+  },
+  "tabs": {
+    "items": "Documentos",
+    "aging": "Antigüedad"
+  },
+  "items": {
+    "number": "Número",
+    "type": "Documento",
+    "date": "Fecha",
+    "dueDate": "Vencimiento",
+    "amount": "Valor",
+    "balance": "Saldo",
+    "currency": "Moneda",
+    "overdue": "Vencida",
+    "cancelled": "Anulada",
+    "withBalance": "Con saldo"
+  },
+  "sources": {
+    "sales": {
+      "invoice": "Factura de venta",
+      "debit_note": "Nota débito",
+      "credit_note": "Nota crédito"
+    },
+    "purchasing": {
+      "invoice": "Factura de proveedor",
+      "credit_note": "Nota crédito de proveedor"
+    },
+    "receivables": {
+      "receipt": "Recibo de caja",
+      "disbursement": "Comprobante de egreso"
+    }
+  },
+  "detail": {
+    "title": "Detalle del documento en cartera",
+    "description": "Saldo, vencimientos y pagos aplicados.",
+    "applied": "Aplicado",
+    "installments": "Cuotas",
+    "indexed": "El saldo se lleva en {{currency}}; el documento se emitió en {{document}}."
+  },
+  "allocations": {
+    "title": "Aplicaciones",
+    "none": "Todavía no se ha aplicado nada.",
+    "document": "Documento",
+    "date": "Fecha",
+    "amount": "Aplicado",
+    "fx": "Diferencia en cambio",
+    "actions": "Acciones",
+    "reversed": "Desaplicada el {{date}}",
+    "automatic": "Automática",
+    "reverse": "Desaplicar",
+    "reverseOne": "Desaplicar {{number}}",
+    "reverseHelp": "La factura vuelve a deberse y el pago queda como saldo a favor. Si hubo diferencia en cambio, se reversa.",
+    "reason": "Motivo (opcional)",
+    "confirm": "Confirmar desaplicación",
+    "done": "Aplicación deshecha."
+  },
+  "apply": {
+    "title": "Aplicar el saldo a favor",
+    "caption": "Facturas con saldo",
+    "document": "Factura",
+    "amount": "Abono",
+    "amountOf": "Abono a {{number}}",
+    "all": "Todo",
+    "exceeds": "Supera el saldo.",
+    "help": "Deja el abono vacío para cancelar todo lo que alcance, en orden de vencimiento.",
+    "none": "No hay facturas con saldo para aplicarlo.",
+    "submit": "Aplicar",
+    "done": "Saldo a favor aplicado."
+  },
+  "aging": {
+    "asOf": "A la fecha",
+    "caption": "Antigüedad por tercero y moneda",
+    "empty": "No hay saldos a esa fecha.",
+    "current": "Por vencer",
+    "days1To30": "1 a 30 días",
+    "days31To60": "31 a 60 días",
+    "days61To90": "61 a 90 días",
+    "over90": "Más de 90 días",
+    "credits": "A favor",
+    "total": "Total",
+    "totalOf": "Total {{currency}}"
+  },
+  "methods": {
+    "cash": "Efectivo",
+    "transfer": "Transferencia",
+    "card": "Tarjeta",
+    "check": "Cheque",
+    "other": "Otro"
+  },
+  "payments": {
+    "number": "Número",
+    "date": "Fecha",
+    "amount": "Valor",
+    "total": "Total",
+    "unapplied": "Sin aplicar (a favor)",
+    "immutable": "Un pago registrado no se edita; sus aplicaciones sí se pueden deshacer."
+  },
+  "entry": {
+    "noBranch": "Elige una sucursal para registrar pagos.",
+    "currency": "Moneda del pago",
+    "currencyHelp": "En ella queda el saldo a favor si algo no se aplica.",
+    "methods": "Medios de pago",
+    "line": "Medio de pago {{line}}",
+    "method": "Medio",
+    "amount": "Valor",
+    "amountInvalid": "Escribe un valor mayor que cero.",
+    "lineCurrency": "Moneda",
+    "rate": "Tasa pactada",
+    "rateHelp": "Cuántos {{to}} por 1 {{from}}. Vacía: la tasa del día.",
+    "reference": "Referencia",
+    "addLine": "Agregar medio de pago",
+    "removeLine": "Quitar el medio de pago {{line}}",
+    "invoices": "Facturas que cancela",
+    "noInvoices": "No tiene facturas con saldo: el pago queda como anticipo.",
+    "cannotRead": "No tienes permiso para ver sus facturas: el pago queda como anticipo.",
+    "notes": "Notas (opcional)",
+    "marked": "Facturas marcadas",
+    "left": "Queda a favor",
+    "converted": "Hay varias monedas: lo aplicado se calcula al registrar, con la tasa del día o la pactada."
+  },
+  "accounting": {
+    "title": "Exportación contable",
+    "description": "Archivo de movimientos del periodo para el software contable, y revaluación de cierre.",
+    "noCompany": "Elige una empresa.",
+    "exportTitle": "Archivo de movimientos",
+    "from": "Desde",
+    "to": "Hasta",
+    "layout": "Formato",
+    "layoutHelp": "Columnas y cuentas que pide tu software contable.",
+    "defaultLayout": "General (categorías en vez de cuentas)",
+    "allowUnmapped": "Permitir movimientos sin cuenta",
+    "allowUnmappedHelp": "Las categorías que no tengan cuenta en el formato salen con la cuenta vacía.",
+    "editLayout": "Editar formato",
+    "newLayout": "Nuevo formato",
+    "download": "Descargar archivo",
+    "downloaded": "Archivo generado."
+  },
+  "revaluation": {
+    "title": "Revaluación de saldos en divisa",
+    "description": "Lleva los saldos abiertos en otras monedas a {{currency}} con la tasa de cierre. Se reversa sola al día siguiente.",
+    "asOf": "Fecha de cierre",
+    "run": "Revaluar",
+    "confirm": "Se revaluarán los saldos en divisa de {{company}} al {{date}}. Solo se puede hacer una vez por fecha.",
+    "done_one": "{{count}} saldo revaluado. Diferencia: {{difference}}.",
+    "done_other": "{{count}} saldos revaluados. Diferencia: {{difference}}."
+  },
+  "layout": {
+    "description": "Define cómo sale el archivo: columnas, separadores y la cuenta de cada categoría.",
+    "saved": "Formato {{name}} guardado.",
+    "name": "Nombre",
+    "code": "Código",
+    "codeHelp": "Letras, números, guion y guion bajo.",
+    "delimiter": "Separador de columnas",
+    "decimalSeparator": "Separador decimal",
+    "sameSeparator": "Debe ser distinto del separador decimal.",
+    "dateFormat": "Formato de fecha",
+    "includeHeader": "Incluir encabezados",
+    "includeHeaderHelp": "La primera fila lleva el nombre de cada columna.",
+    "delimiters": {
+      "comma": "Coma (,)",
+      "semicolon": "Punto y coma (;)",
+      "pipe": "Barra (|)",
+      "tab": "Tabulación",
+      "point": "Punto (.)"
+    },
+    "columns": "Columnas",
+    "fieldOf": "Dato de la columna {{column}}",
+    "headerOf": "Encabezado de la columna {{column}}",
+    "valueOf": "Texto fijo de la columna {{column}}",
+    "header": "Encabezado",
+    "value": "Texto fijo",
+    "addColumn": "Agregar columna",
+    "removeColumn": "Quitar la columna {{column}}",
+    "accounts": "Cuentas por categoría",
+    "accountsHelp": "Una por línea: categoría = cuenta. Se usa la categoría más concreta que tenga cuenta; por ejemplo, «sales» cubre todas las ventas.",
+    "accountsInvalid": "No se entiende la línea «{{line}}». Escribe categoría = cuenta.",
+    "fields": {
+      "date": "Fecha",
+      "source": "Módulo",
+      "document_type": "Tipo de documento",
+      "document_id": "Id del documento",
+      "number": "Número",
+      "party_id": "Id del tercero",
+      "party_identification": "Identificación del tercero",
+      "party_name": "Nombre del tercero",
+      "category": "Categoría",
+      "account": "Cuenta",
+      "debit": "Débito",
+      "credit": "Crédito",
+      "currency": "Moneda",
+      "amount": "Valor en su moneda",
+      "rate": "Tasa",
+      "description": "Descripción",
+      "constant": "Texto fijo"
+    }
+  }
+}

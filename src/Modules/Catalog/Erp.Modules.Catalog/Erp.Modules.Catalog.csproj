@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <!-- Categorías fiscales de los paquetes de país instalados (ADR-0028). -->
+    <ProjectReference Include="..\..\..\Localization\Erp.Localization.Abstractions\Erp.Localization.Abstractions.csproj" />
     <ProjectReference Include="..\Erp.Modules.Catalog.Contracts\Erp.Modules.Catalog.Contracts.csproj" />
     <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />
     <ProjectReference Include="..\..\Inventory\Erp.Modules.Inventory.Contracts\Erp.Modules.Inventory.Contracts.csproj" />

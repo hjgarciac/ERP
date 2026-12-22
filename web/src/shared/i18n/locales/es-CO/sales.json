@@ -1,0 +1,295 @@
+{
+  "quick": {
+    "title": "Factura rápida",
+    "description": "Facturación de mostrador en {{branch}}, toda por teclado.",
+    "noBranch": "Elige una sucursal activa para continuar.",
+    "customer": "Cliente",
+    "customerSearch": "Buscar cliente por nombre o documento",
+    "noCustomer": "Sin cliente",
+    "newCustomer": "Crear cliente",
+    "newCustomerHelp": "Queda registrado como tercero con el rol de cliente y elegido en este documento. Su plazo, cupo y lista de precios se completan en su ficha.",
+    "customerNotFound": "No hay clientes con «{{text}}».",
+    "makingCustomer": "Registrando a {{name}} como cliente…",
+    "warehouse": "Almacén",
+    "payment": "Forma de pago",
+    "creditDays": "Días de crédito",
+    "installmentCount": "Cuotas",
+    "intervalDays": "Cada (días)",
+    "search": "Producto: código de barras, SKU o nombre",
+    "searchPlaceholder": "Escanea o escribe y pulsa Enter",
+    "results": "Productos encontrados",
+    "noPrice": "Sin precio",
+    "available": "{{available}} disponibles",
+    "notFound": "No hay productos con «{{text}}».",
+    "lines": "Líneas de la factura",
+    "product": "Producto",
+    "quantity": "Cantidad",
+    "discount": "Desc. %",
+    "unitPrice": "Precio unitario",
+    "lineTotal": "Total",
+    "remove": "Quitar",
+    "removeLine": "Quitar {{name}}",
+    "quantityOf": "Cantidad de {{name}}",
+    "discountOf": "Descuento en % de {{name}}",
+    "empty": "Busca un producto para empezar (F2).",
+    "stockShort": "Solo hay {{available}} disponibles en el almacén.",
+    "shortages_one": "Un producto supera las existencias disponibles.",
+    "shortages_other": "{{count}} productos superan las existencias disponibles.",
+    "totals": "Totales",
+    "globalDiscount": "Descuento global %",
+    "noTotals": "Los totales aparecen al agregar productos.",
+    "chooseCustomer": "Elige el cliente para ver los totales y emitir.",
+    "issue": "Emitir",
+    "issued": "Factura {{number}} emitida",
+    "keysHelp": "F2 buscar · Enter agregar · ↑↓ moverse · + y − cantidad · Supr al final del campo quita la línea · ? todos los atajos",
+    "requestApproval": {
+      "discount": "Solicitar aprobación del descuento",
+      "credit": "Solicitar aprobación de crédito"
+    },
+    "approvalRequested": "Solicitud enviada",
+    "approvalRequestedHelp": "La factura quedó en borrador: emítela desde Facturas cuando la aprueben."
+  },
+  "payment": {
+    "cash": "Contado",
+    "credit": "Crédito",
+    "installments": "Cuotas"
+  },
+  "totals": {
+    "subtotal": "Subtotal",
+    "discount": "Descuentos",
+    "tax": "Impuestos",
+    "withholding": "Retenciones",
+    "total": "Total",
+    "referenceTotal": "Total en {{currency}}",
+    "rateEstimated": "Estimado a 1 {{from}} = {{rate}} {{to}}; la tasa se fija al emitir.",
+    "rateFixed": "Tasa fijada: 1 {{from}} = {{rate}} {{to}}."
+  },
+  "quotes": {
+    "title": "Cotizaciones",
+    "description": "Ofertas con vigencia que se convierten en pedidos.",
+    "new": "Nueva cotización"
+  },
+  "orders": {
+    "title": "Pedidos",
+    "description": "Pedidos confirmados que reservan existencias hasta facturarse, cancelarse o vencer.",
+    "new": "Nuevo pedido"
+  },
+  "entry": {
+    "saveDraft": "Guardar borrador",
+    "validUntil": "Válida hasta",
+    "validUntilHelp": "Vacía: la vigencia configurada para la sucursal.",
+    "quotes": {
+      "title": "Nueva cotización",
+      "description": "Cotización en {{branch}}: no reserva existencias; al emitirla se puede convertir en pedido.",
+      "lines": "Líneas de la cotización",
+      "issued": "Cotización {{number}} emitida",
+      "saved": "Cotización guardada como borrador",
+      "approvalRequestedHelp": "La cotización quedó en borrador: emítela desde Cotizaciones cuando la aprueben.",
+      "editTitle": "Editar cotización"
+    },
+    "orders": {
+      "title": "Nuevo pedido",
+      "description": "Pedido en {{branch}}: al emitirlo reserva las existencias hasta facturarlo, cancelarlo o que venza.",
+      "lines": "Líneas del pedido",
+      "issued": "Pedido {{number}} emitido",
+      "saved": "Pedido guardado como borrador",
+      "approvalRequestedHelp": "El pedido quedó en borrador: emítelo desde Pedidos cuando lo aprueben.",
+      "editTitle": "Editar pedido"
+    },
+    "notEditable": "Este documento ya no es un borrador: emitido no se edita, se corrige con otro documento.",
+    "backToList": "Volver a la lista",
+    "otherBranch": "Este borrador es de otra sucursal: cambia a esa sucursal en la barra superior antes de guardarlo.",
+    "linked": "Las líneas de este borrador vienen de otro documento (un pedido o una cotización) y no se cambian aquí: emítelo o elimínalo y créalo de nuevo.",
+    "invoices": {
+      "editTitle": "Editar factura",
+      "saved": "Factura guardada en borrador"
+    }
+  },
+  "invoices": {
+    "title": "Facturas",
+    "description": "Facturas de venta directas o desde pedidos."
+  },
+  "list": {
+    "customer": "Cliente",
+    "dueDate": "Vence",
+    "number": "Número",
+    "numberPlaceholder": "PRB-7, 7…",
+    "draft": "Borrador",
+    "date": "Fecha",
+    "status": "Estado",
+    "units": "Unidades",
+    "total": "Total",
+    "referenceTotal": "Total en moneda de referencia",
+    "actions": "Acciones",
+    "see": "Ver",
+    "open": "Ver {{number}}"
+  },
+  "status": {
+    "draft": "Borrador",
+    "issued": "Emitido",
+    "voided": "Anulado",
+    "cancelled": "Cancelado"
+  },
+  "invoicing": {
+    "none": "Sin facturar",
+    "partial": "Facturado en parte",
+    "full": "Facturado"
+  },
+  "detail": {
+    "customer": "Cliente:",
+    "dueDate": "vence el {{date}}",
+    "title": {
+      "quotes": "Cotización",
+      "orders": "Pedido",
+      "invoices": "Factura",
+      "credit-notes": "Nota crédito",
+      "debit-notes": "Nota débito",
+      "returns": "Devolución"
+    },
+    "validUntil": "vigente hasta {{date}}",
+    "pending": "Pendiente",
+    "issue": "Emitir",
+    "issued": "Documento emitido",
+    "convert": "Convertir en pedido",
+    "converted": "Pedido creado",
+    "invoicePending": "Facturar lo pendiente",
+    "invoiced": "Factura emitida",
+    "cancel": "Cancelar pedido",
+    "cancelReason": "Motivo de la cancelación",
+    "cancelled": "Pedido cancelado; sus reservas se liberaron",
+    "edit": "Editar",
+    "lot": "Lote {{lot}} · vence {{expires}} · {{quantity}}",
+    "lotReserved": "Reservado: lote {{lot}} · vence {{expires}} · {{quantity}}",
+    "noExpiry": "sin fecha",
+    "warehouse_one": "Almacén: {{names}}",
+    "warehouse_other": "Almacenes: {{names}}"
+  },
+  "approvals": {
+    "title": "Aprobaciones de venta",
+    "description": "Descuentos y créditos que superan el límite de quien vende. Quien solicita no puede aprobar.",
+    "kinds": {
+      "discount": "Descuentos",
+      "credit": "Crédito"
+    },
+    "statuses": {
+      "pending": "Pendiente",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
+    },
+    "document": "Documento",
+    "documentTypes": {
+      "quote": "Cotización",
+      "order": "Pedido",
+      "invoice": "Factura"
+    },
+    "draft": "(borrador)",
+    "customer": "Cliente",
+    "total": "Total del documento",
+    "requestedBy": "Solicitada por",
+    "requestedAt": "Solicitada",
+    "value": "Valor solicitado",
+    "note": "Nota",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "approveOne": "Aprobar {{value}} de {{document}}",
+    "rejectOne": "Rechazar {{value}} de {{document}}",
+    "approved": "Solicitud aprobada",
+    "rejected": "Solicitud rechazada"
+  },
+  "credit-notes": {
+    "title": "Notas crédito",
+    "description": "Devoluciones y rebajas sobre facturas emitidas, con los impuestos y descuentos de la factura original."
+  },
+  "debit-notes": {
+    "title": "Notas débito",
+    "description": "Ajustes de precio y otros cargos sobre facturas emitidas."
+  },
+  "returns": {
+    "title": "Devoluciones de clientes",
+    "description": "Mercancía devuelta recibida en el almacén contra una nota crédito, al costo con que salió."
+  },
+  "corrections": {
+    "issue": "Emitir",
+    "correctsInvoice": "Corrige la factura {{number}}",
+    "returnOf": "Devolución de la factura {{number}}",
+    "titles": {
+      "cancel": "Cancelar pedido",
+      "credit": "Nota crédito",
+      "debit": "Nota débito",
+      "return": "Recibir devolución",
+      "void": "Anular"
+    },
+    "descriptions": {
+      "cancel": "Suelta lo que el pedido tenía reservado.",
+      "credit": "Devuelve o rebaja líneas de la factura, con sus mismos precios, descuentos e impuestos. Se emite al guardar.",
+      "debit": "Cobra más sobre la factura: un valor adicional en sus líneas u otros cargos. Se emite al guardar.",
+      "return": "Recibe en el almacén lo que dice la nota crédito.",
+      "void": "Deja el documento sin efecto. Escribe el motivo."
+    },
+    "reason": "Motivo",
+    "reasonIs": "Motivo: {{reason}}",
+    "returnable": "Por devolver",
+    "warehouse": "Almacén",
+    "warehouseOf": "Almacén de {{name}}",
+    "sameWarehouse": "El mismo de donde salió",
+    "branchQuarantine": "El de cuarentena de la sucursal",
+    "disposition": {
+      "label": "Mercancía",
+      "of": "Qué pasa con la mercancía de {{name}}",
+      "restock": "Vuelve a existencias",
+      "quarantine": "A cuarentena",
+      "scrap": "Merma",
+      "none": "Sin mercancía"
+    },
+    "creditNote": {
+      "new": "Nota crédito",
+      "created": "Nota crédito {{number}} emitida",
+      "nothing": "Ya se devolvió todo lo facturado: no queda nada para una nota crédito.",
+      "all": "Devolver todo lo pendiente",
+      "lines": "Líneas a devolver",
+      "quantity": "Cantidad",
+      "quantityOf": "Cantidad a devolver de {{name}}",
+      "help": "Los impuestos y descuentos se calculan con las mismas reglas de la factura. Las cantidades no pueden pasar de lo que falta por devolver."
+    },
+    "debitNote": {
+      "new": "Nota débito",
+      "created": "Nota débito {{number}} emitida",
+      "adjustments": "Ajustes de precio",
+      "extraPrice": "Valor adicional por unidad",
+      "quantityOf": "Cantidad a ajustar de {{name}}",
+      "extraPriceOf": "Valor adicional por unidad de {{name}}",
+      "charges": "Otros cargos",
+      "chargeDescription": "Descripción del cargo {{number}}",
+      "chargePlaceholder": "Flete, intereses, …",
+      "chargeQuantity": "Cantidad del cargo {{number}}",
+      "chargePrice": "Valor unitario del cargo {{number}}",
+      "removeCharge": "Quitar el cargo {{number}}",
+      "chargeDescriptionLabel": "Descripción",
+      "chargePriceLabel": "Valor unitario",
+      "chargeTaxLabel": "Impuesto",
+      "chargeTax": "Impuesto del cargo {{number}}",
+      "noTax": "Sin impuesto",
+      "addCharge": "Agregar cargo",
+      "help": "Deja vacío el valor adicional de las líneas que no se ajustan. Se calcula con las reglas de impuestos vigentes."
+    },
+    "return": {
+      "new": "Recibir devolución",
+      "created": "Devolución {{number}} recibida",
+      "nothing": "Ya se recibió todo lo que esta nota crédito espera.",
+      "lines": "Líneas a recibir",
+      "pending": "Por recibir",
+      "submit": "Recibir",
+      "quantity": "Cantidad recibida",
+      "quantityOf": "Cantidad recibida de {{name}}",
+      "help": "Reingresa al costo con que salió en la factura. Lo marcado como merma queda registrado pero no vuelve a existencias."
+    },
+    "void": {
+      "action": "Anular",
+      "reason": "Motivo de la anulación",
+      "help": "La anulación no se puede deshacer.",
+      "helpInvoice": "La mercancía vuelve al almacén al costo con que salió. No se puede anular si ya se transmitió, si tiene pagos aplicados o notas que la corrijan: en esos casos, usa una nota crédito.",
+      "done": "Documento anulado",
+      "reasonIs": "Anulado: {{reason}}"
+    }
+  }
+}

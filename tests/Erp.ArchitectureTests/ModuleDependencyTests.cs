@@ -78,10 +78,10 @@ public sealed class ModuleDependencyTests
             .ToList();
 
         var buildingBlocks = SolutionAssemblies.Everything
-            .Where(a => a.Name is "Erp.SharedKernel" or "Erp.BuildingBlocks" or "Erp.Rules")
+            .Where(a => a.Name is "Erp.SharedKernel" or "Erp.BuildingBlocks" or "Erp.Rules" or "Erp.Documents" or SolutionAssemblies.LocalizationAbstractions)
             .ToList();
 
-        buildingBlocks.Count.ShouldBe(3);
+        buildingBlocks.Count.ShouldBe(5);
         foreach (var assembly in buildingBlocks)
         {
             assembly.ReferencedAssemblyNames.Intersect(moduleAssemblies)

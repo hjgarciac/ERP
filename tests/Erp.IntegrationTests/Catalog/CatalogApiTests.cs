@@ -180,6 +180,17 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_list_tells_which_products_track_lots()
+    {
+        await CreateProductAsync("LOTE1", "Con lotes", tracksLots: true);
+        await CreateProductAsync("LOTE2", "Sin lotes");
+
+        var found = await SearchAsync("q=LOTE");
+
+        found.Select(p => (p.Sku, p.TracksLots)).ShouldBe([("LOTE1", true), ("LOTE2", false)], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task Lots_cannot_be_turned_off_while_there_is_stock()
     {
         var product = await CreateProductAsync("YOG", "Yogur", tracksLots: true);

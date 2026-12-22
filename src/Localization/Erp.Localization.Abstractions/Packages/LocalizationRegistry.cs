@@ -1,0 +1,81 @@
+namespace Erp.Localization.Abstractions.Packages;
+
+/// <summary>Una extensión que un paquete aportó.</summary>
+/// <param name="Package">Código del paquete.</param>
+/// <param name="Point">Interfaz que implementa.</param>
+/// <param name="Implementation">Clase del paquete.</param>
+public sealed record PackageExtension(string Package, Type Point, Type Implementation);
+
+/// <summary>
+/// Paquetes instalados y lo que cada uno extiende. Se construye al arrancar: si un paquete es incompatible o le falta una
+/// dependencia, el proceso no arranca.
+/// </summary>
+public sealed class LocalizationRegistry
+{
+    private readonly Dictionary<string, LocalizationPackage> _byCode = new(StringComparer.Ordinal);
+
+    public LocalizationRegistry(IEnumerable<LocalizationPackage> packages, IEnumerable<PackageExtension> extensions)
+        : this(packages, extensions, CoreVersion.Current)
+    {
+    }
+
+    internal LocalizationRegistry(
+        IEnumerable<LocalizationPackage> packages, IEnumerable<PackageExtension> extensions, SemanticVersion core)
+    {
+        foreach (var package in packages.OrderBy(p => p.Manifest.Code, StringComparer.Ordinal))
+        {
+            var manifest = package.Manifest;
+            if (!_byCode.TryAdd(manifest.Code, package))
+            {
+                throw new PackageException($"El paquete '{manifest.Code}' está instalado dos veces.");
+            }
+
+            if (manifest.MinCoreVersion > core)
+            {
+                throw new PackageException(
+                    $"El paquete '{manifest.Code}' {manifest.Version} necesita el núcleo {manifest.MinCoreVersion} y este es {core}.");
+            }
+        }
+
+        foreach (var manifest in _byCode.Values.Select(p => p.Manifest))
+        {
+            foreach (var dependency in manifest.Dependencies)
+            {
+                if (!_byCode.TryGetValue(dependency.Code, out var found) || found.Manifest.Version < dependency.MinVersion)
+                {
+                    throw new PackageException(
+                        $"El paquete '{manifest.Code}' necesita '{dependency.Code}' {dependency.MinVersion} o posterior.");
+                }
+            }
+
+            EnsureAcyclic(manifest.Code, []);
+        }
+
+        Packages = [.. _byCode.Values];
+        Extensions = [.. extensions];
+    }
+
+    /// <summary>Por código.</summary>
+    public IReadOnlyList<LocalizationPackage> Packages { get; }
+
+    public IReadOnlyList<PackageExtension> Extensions { get; }
+
+    /// <summary><c>null</c> si no está instalado.</summary>
+    public LocalizationPackage? Find(string code) => _byCode.GetValueOrDefault(code);
+
+    private void EnsureAcyclic(string code, List<string> path)
+    {
+        if (path.Contains(code, StringComparer.Ordinal))
+        {
+            throw new PackageException($"Dependencias en círculo entre paquetes: {string.Join(" → ", path)} → {code}.");
+        }
+
+        path.Add(code);
+        foreach (var dependency in _byCode[code].Manifest.Dependencies.Where(d => _byCode.ContainsKey(d.Code)))
+        {
+            EnsureAcyclic(dependency.Code, path);
+        }
+
+        path.RemoveAt(path.Count - 1);
+    }
+}

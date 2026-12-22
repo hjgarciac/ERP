@@ -1,0 +1,14 @@
+{
+  // TODO-LEGAL: resultado inventado; en un paquete real lo valida un contador del país.
+  "package": "xx",
+  "description": "A una empresa del régimen simplificado no se le practica la retención",
+  "documentType": "sales.invoice",
+  "date": "2025-06-30",
+  "company": { "ext": { "xx.company_regime": "simplified" } },
+  "party": { "attributes": { "xx.tax_regime": "withholder" } },
+  "lines": [{ "taxCategory": "xx.standard", "quantity": 1, "unitPrice": 1000 }],
+  "expected": {
+    "net": 1000, "tax": 120, "withholding": 0, "total": 1120, "payable": 1120,
+    "taxes": [{ "code": "sales_tax", "rate": 12, "base": 1000, "amount": 120 }]
+  }
+}

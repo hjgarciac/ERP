@@ -61,7 +61,16 @@ export const fetchStock = (filter: StockFilter, query: DataTableQuery, signal: A
 /** Productos que se almacenan, para elegir en los filtros y en los documentos. */
 export async function fetchStockable(query: DataTableQuery, signal: AbortSignal) {
   const found = await fetchProducts({ ...query, filters: { ...query.filters, type: 'stockable' } }, signal);
-  return { ...found, items: found.items.map((p) => ({ id: p.id, label: `${p.sku} · ${p.name}`, unit: p.baseUnit })) };
+  return {
+    ...found,
+    items: found.items.map((p) => ({
+      id: p.id,
+      label: `${p.sku} · ${p.name}`,
+      unit: p.baseUnit,
+      tracksLots: p.tracksLots,
+      tracksExpiry: p.tracksExpiry,
+    })),
+  };
 }
 
 /** Almacenes al alcance del usuario, estables entre renders. */

@@ -1,4 +1,4 @@
-using Erp.Modules.Organization.Contracts;
+using Erp.Localization.Abstractions.Companies;
 using Erp.SharedKernel.Domain;
 using Erp.SharedKernel.Results;
 
@@ -61,21 +61,21 @@ public sealed class Company : TenantOwnedEntity<Guid>
 
     public bool IsActive { get; private set; }
 
-    internal static Result<Company> Create(CompanyDetails details, IEnumerable<ILocalizationPackage> packages)
+    internal static Result<Company> Create(CompanyDetails details, IReadOnlyCollection<IInstalledPackage> packages)
     {
         var company = new Company(Guid.CreateVersion7());
         var changed = company.Change(details, packages, hasIssuedDocuments: false);
         return changed.IsSuccess ? Result.Success(company) : Result.Failure<Company>(changed.Error);
     }
 
-    internal Result Change(CompanyDetails details, IEnumerable<ILocalizationPackage> packages, bool hasIssuedDocuments)
+    internal Result Change(CompanyDetails details, IReadOnlyCollection<IInstalledPackage> packages, bool hasIssuedDocuments)
     {
         if (StructureRules.NormalizeName(details.LegalName, LegalNameMaxLength) is not { } legalName)
         {
             return Result.Failure(OrganizationErrors.LegalNameRequired);
         }
 
-        if (!IsoCountries.Exists(details.CountryCode))
+        if (!IsoCountries.Exists(details.CountryCode) && packages.All(p => p.Country != details.CountryCode))
         {
             return Result.Failure(OrganizationErrors.CountryInvalid);
         }
@@ -97,9 +97,16 @@ public sealed class Company : TenantOwnedEntity<Guid>
 
         var package = StructureRules.EmptyToNull(details.LocalizationPackage);
         var version = StructureRules.EmptyToNull(details.LocalizationVersion);
-        if (CheckLocalization(package, version, details.CountryCode!, fiscal, packages) is { } error)
+        var localized = CheckLocalization(package, version, details.CountryCode!, fiscal, packages);
+        if (localized.IsFailure)
         {
-            return Result.Failure(error);
+            return localized;
+        }
+
+        fiscal = localized.Value;
+        if (!HasValidTaxId(fiscal))
+        {
+            return Result.Failure(OrganizationErrors.TaxIdInvalid);
         }
 
         (LegalName, CountryCode, BaseCurrency, IsActive) = (legalName, details.CountryCode!, details.BaseCurrency!, details.IsActive);
@@ -116,24 +123,23 @@ public sealed class Company : TenantOwnedEntity<Guid>
         fiscal.TaxId is null or { Length: <= TaxIdMaxLength } &&
         fiscal.TaxIdCheckDigit is null or { Length: <= CheckDigitMaxLength };
 
-    private Error? CheckLocalization(
-        string? package, string? version, string country, CompanyFiscalData fiscal, IEnumerable<ILocalizationPackage> packages)
+    private Result<CompanyFiscalData> CheckLocalization(
+        string? package, string? version, string country, CompanyFiscalData fiscal, IReadOnlyCollection<IInstalledPackage> packages)
     {
         if (package is null)
         {
-            return version is not null ? OrganizationErrors.LocalizationInvalid
-                : fiscal.Ext != EmptyExt ? OrganizationErrors.ExtInvalid
-                : null;
+            return version is not null ? Result.Failure<CompanyFiscalData>(OrganizationErrors.LocalizationInvalid)
+                : fiscal.Ext != EmptyExt ? Result.Failure<CompanyFiscalData>(OrganizationErrors.ExtInvalid)
+                : Result.Success(fiscal);
         }
 
         // La versión que ya tenía se conserva aunque se haya instalado otra: cambiarla es decisión de quien edita.
-        if (packages.FirstOrDefault(p => p.Code == package) is not { } installed || installed.Country != country ||
+        if (version is null || packages.FirstOrDefault(p => p.Code == package) is not { } installed || installed.Country != country ||
             (installed.Version != version && (LocalizationPackage != package || LocalizationVersion != version)))
         {
-            return OrganizationErrors.LocalizationInvalid;
+            return Result.Failure<CompanyFiscalData>(OrganizationErrors.LocalizationInvalid);
         }
 
-        var valid = installed.Validate(fiscal);
-        return valid.IsSuccess ? null : valid.Error;
+        return installed.Validate(fiscal, version);
     }
 }

@@ -1,0 +1,19 @@
+{
+  // TODO-LEGAL: resultado inventado; en un paquete real lo valida un contador del país.
+  "package": "xx",
+  "description": "Tarifa nueva, reducida y exenta en la misma factura, con descuento",
+  "documentType": "sales.invoice",
+  "date": "2025-01-01",
+  "lines": [
+    { "taxCategory": "xx.standard", "quantity": 1, "unitPrice": 200, "discountPercent": 50 },
+    { "taxCategory": "xx.reduced", "quantity": 3, "unitPrice": 10 },
+    { "taxCategory": "xx.exempt", "quantity": 1, "unitPrice": 7.5 }
+  ],
+  "expected": {
+    "net": 137.5, "tax": 13.5, "withholding": 0, "total": 151, "payable": 151,
+    "taxes": [
+      { "code": "sales_tax", "rate": 12, "base": 100, "amount": 12 },
+      { "code": "sales_tax", "rate": 5, "base": 30, "amount": 1.5 }
+    ]
+  }
+}
