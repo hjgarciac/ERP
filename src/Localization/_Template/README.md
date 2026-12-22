@@ -57,8 +57,8 @@ Las condiciones de `taxes` pueden usar `document.type`, `document.currency`, `pa
 `line.withholding_category`, `line.has_product`, `branch.municipality` y, del tercero (`party.`) y de la empresa (`company.`),
 `tax_regime`, `income_regime`, `taxpayer_class`, `withholding_agent`, `self_withholding` y `activity`. Solo las retenciones pueden
 comparar `withholding.base_amount` (lo del mismo concepto en el documento) y `document.base_amount`, y calcularse sobre otro impuesto con
-`tax.base_tax`. Una comparación con un dato que falta es falsa, también `neq`: para «no es» use `not`. Las de `payment_taxes`, `payment.kind`, `payment.method`,
-`payment.currency`, `payment.foreign_currency`, `payment.base_amount` y `branch.code`. Formato de las condiciones:
+`tax.base_tax`. Una comparación con un dato que falta es falsa, también `neq`: para «no es» use `not`. Las de `payment_taxes`,
+`payment.kind`, `payment.method`, `payment.currency`, `payment.foreign_currency`, `payment.base_amount` y `branch.code`. Formato de las condiciones:
 [ADR-0014](../../../docs/adr/0014-motor-de-reglas.md). Si el cálculo no cabe en reglas, implemente `ITaxRuleProvider` y regístrelo con
 `UseTaxRules`.
 
