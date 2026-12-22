@@ -149,11 +149,13 @@ internal static class PurchasingEndpoints
         var documents = found.Items.Select(x => x.Document).ToList();
         var suppliers = await queries.SuppliersAsync(documents, cancellationToken);
         var receiving = await queries.ReceivingAsync(documents, cancellationToken);
+        var quantities = await queries.QuantitiesAsync(documents, cancellationToken);
         return found.Map(x => PurchaseDocumentSummary.From(
             x.Document,
             x.Version,
             x.Document.PartyId is { } party ? suppliers.GetValueOrDefault(party) : null,
-            receiving.GetValueOrDefault(x.Document.Id)));
+            receiving.GetValueOrDefault(x.Document.Id),
+            quantities.GetValueOrDefault(x.Document.Id)));
     }
 
     private static async Task<Results<Ok<PurchaseDocumentResponse>, ProblemHttpResult>> GetAsync(

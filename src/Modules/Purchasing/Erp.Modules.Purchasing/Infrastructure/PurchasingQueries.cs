@@ -88,6 +88,25 @@ internal sealed class PurchasingQueries(
                 g.Count(l => l.QuantityBase > received.GetValueOrDefault(l.Id))));
     }
 
+    /// <summary>
+    /// Cuántas unidades lleva cada documento de la página: la suma de sus líneas de artículo en unidad base (una caja de 12 cuenta
+    /// 12), en una sola consulta. Los que no tienen líneas no vienen.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, decimal>> QuantitiesAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
+    {
+        var ids = documents.Select(d => d.Id).ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, decimal>();
+        }
+
+        var totals = await db.ExecuteInTenantTransactionAsync(
+            ct => db.Set<DocumentLine>().AsNoTracking().Where(l => ids.Contains(l.DocumentId) && l.Kind == DocumentLineKind.Item)
+                .GroupBy(l => l.DocumentId).Select(g => new { g.Key, Quantity = g.Sum(l => l.QuantityBase) }).ToListAsync(ct),
+            cancellationToken);
+        return totals.ToDictionary(t => t.Key, t => t.Quantity);
+    }
+
     /// <summary>El nombre de los proveedores de una página de documentos, en una sola consulta.</summary>
     public async Task<IReadOnlyDictionary<Guid, PartyName>> SuppliersAsync(IEnumerable<Document> documents, CancellationToken cancellationToken)
     {

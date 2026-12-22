@@ -1,11 +1,15 @@
 import { X } from 'lucide-react';
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
+  fetchPurchaseDocument,
   lookupPurchaseProducts,
   purchasingKey,
   useCreatePurchaseDocument,
+  useIssuePurchaseDocument,
+  useReplacePurchaseDocument,
   useRequestPurchaseApproval,
   type EntryKind,
   type PurchaseDocument,
@@ -23,6 +27,7 @@ import type { DataTableQuery } from '@/shared/ui/data-table/types';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Field } from '@/shared/ui/field';
 import { Input, NativeSelect } from '@/shared/ui/input';
+import { useDebouncedValue } from '@/shared/ui/data-table/useDebouncedValue';
 import { Card, PageHeader, Spinner } from '@/shared/ui/misc';
 import { SearchSelect, type Choice } from '@/shared/ui/search-select';
 import { toast } from '@/shared/ui/toast-store';
@@ -47,31 +52,93 @@ const fetchSuppliers = async (query: DataTableQuery, signal: AbortSignal) => {
   return { ...found, items: found.items.map((p): Choice => ({ id: p.id, label: p.idNumber ? `${p.displayName} · ${p.idNumber}` : p.displayName })) };
 };
 
+/** Desde cuántos caracteres se busca mientras se escribe. */
+const MIN_SEARCH = 2;
+
 const listOf = { orders: '/purchasing/orders', invoices: '/purchasing/invoices' } as const;
 
 /** Orden de compra nueva: al emitirla puede pedir aprobación según las reglas de la empresa. */
 export const NewOrderPage = () => <PurchaseEntryPage kind="orders" />;
+
+/** El código de error que deja la orden en borrador a la espera de su aprobación. */
+const approvalRequired = 'purchasing.order.approval_required';
+
+/** Línea de captura a partir de una línea guardada: el producto se muestra con la descripción que quedó en el documento. */
+const draftLineOf = (line: PurchaseDocument['lines'][number]): DraftLine => ({
+  key: line.id,
+  product: {
+    productId: line.productId ?? '', sku: '', name: line.description, type: 'stockable', unit: line.unit, baseUnit: line.unit,
+    tracksLots: false, tracksExpiry: false, tracksSerials: false, byBarcode: false,
+  },
+  quantity: String(Number(line.quantity)),
+  unitPrice: String(Number(line.unitPrice)),
+  discountPercent: String(Number(line.discountPercent)),
+  lotNumber: line.lotNumber ?? '',
+  expiresOn: line.expiresOn ?? '',
+  serials: line.serials.join(' '),
+});
+
+/** Edita una orden en borrador; emitida, cerrada o cancelada ya no se cambia (se corrige con otro documento). */
+export function EditOrderPage() {
+  const { t } = useTranslation('purchasing');
+  const { id } = useParams({ from: '/app/purchasing/orders/$id/edit' });
+  const found = useQuery({
+    // Fuera de las claves de compras: guardar las invalida y recargar el borrador mientras se edita lo cambiaría bajo la pantalla.
+    queryKey: ['purchasing-draft-edit', id],
+    queryFn: ({ signal }) => fetchPurchaseDocument('orders', id, signal),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    // Siempre la versión vigente al abrir: editar sobre una copia vieja chocaría al guardar.
+    gcTime: 0,
+  });
+  usePageTitle(t('entry.orders.editTitle'));
+  if (found.isPending) return <Spinner label={t('common:table.loading')} />;
+  if (found.isError) return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
+  if (found.data.header.status !== 'draft') {
+    return (
+      <div className="space-y-3">
+        <PageHeader title={t('entry.orders.editTitle')} />
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('entry.notEditable')}
+        </p>
+        <Button variant="outline" asChild>
+          <Link to="/purchasing/orders">{t('entry.backToList')}</Link>
+        </Button>
+      </div>
+    );
+  }
+  return <PurchaseEntryPage key={found.data.header.id} kind="orders" existing={found.data} />;
+}
 /** Compra directa: la factura del proveedor sin orden ni recepción; lo inventariable entra al inventario al emitirla. */
 export const DirectPurchasePage = () => <PurchaseEntryPage kind="invoices" />;
 
-function PurchaseEntryPage({ kind }: { kind: EntryKind }) {
+function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: PurchaseDocument }) {
   const { t } = useTranslation('purchasing');
   const text = (key: string, options?: Record<string, unknown>) => t(`entry.${kind}.${key}`, options ?? {});
-  usePageTitle(text('title'));
+  const title = existing ? text('editTitle') : text('title');
+  usePageTitle(title);
   const org = useActiveOrg();
-  const branch = org?.branch ?? null;
+  // El borrador conserva su sucursal aunque se haya cambiado la activa.
+  const branchId = existing?.header.branchId ?? org?.branch?.id ?? null;
+  const branchName = existing ? null : (org?.branch?.name ?? null);
   const navigate = useNavigate();
   const format = useFormat();
-  const warehouses = useWarehouses().filter((w) => w.branchId === branch?.id && w.isActive && w.type !== 'transit');
+  const warehouses = useWarehouses().filter((w) => w.branchId === branchId && w.isActive && w.type !== 'transit');
 
-  const [supplier, setSupplier] = useState<Choice | null>(null);
-  const [warehouseChoice, setWarehouseId] = useState<string>('');
+  const [supplier, setSupplier] = useState<Choice | null>(() =>
+    existing?.header.supplierId ? { id: existing.header.supplierId, label: existing.header.supplierName ?? existing.header.supplierId } : null,
+  );
+  const [warehouseChoice, setWarehouseId] = useState<string>(existing?.lines[0]?.warehouseId ?? '');
   const warehouseId = warehouseChoice || warehouses[0]?.id || '';
-  const [supplierNumber, setSupplierNumber] = useState('');
-  const [supplierDate, setSupplierDate] = useState('');
-  const [notes, setNotes] = useState('');
-  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [supplierNumber, setSupplierNumber] = useState(existing?.supplierNumber ?? '');
+  const [supplierDate, setSupplierDate] = useState(existing?.supplierDate ?? '');
+  const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [lines, setLines] = useState<DraftLine[]>(() => existing?.lines.map(draftLineOf) ?? []);
   const create = useCreatePurchaseDocument(kind);
+  const replace = useReplacePurchaseDocument(kind);
+  const issueDraft = useIssuePurchaseDocument(kind);
+  const saving = create.isPending || replace.isPending || issueDraft.isPending;
+  const saveError = create.error ?? replace.error ?? issueDraft.error;
   const requestApproval = useRequestPurchaseApproval();
   const [approvalDraft, setApprovalDraft] = useState<string | null>(null);
   const isInvoice = kind === 'invoices';
@@ -105,16 +172,34 @@ function PurchaseEntryPage({ kind }: { kind: EntryKind }) {
     lines.every((l) => toNumber(l.quantity) > 0 && toNumber(l.unitPrice) >= 0) &&
     (!isInvoice || supplierNumber.trim() !== '');
 
+  const done = (saved: PurchaseDocument, issued: boolean) => {
+    toast({
+      variant: 'success',
+      title: issued ? text('issued', { number: saved.header.number ?? '' }) : text(existing ? 'savedChanges' : 'saved'),
+      description: format.money(saved.header.total, saved.header.currency),
+    });
+    void navigate({ to: listOf[kind] });
+  };
+  // La orden que requiere aprobación queda en borrador: se ofrece pedirla.
+  const offerApproval = (error: unknown, draftId: string | null) => {
+    if (!(error instanceof ApiError) || error.code !== approvalRequired) return;
+    const args = error.problem['args'] as Record<string, unknown> | null | undefined;
+    const id = typeof args?.['documentId'] === 'string' ? args['documentId'] : draftId;
+    if (id) setApprovalDraft(id);
+  };
+
   const save = (issue: boolean) => {
-    if (!branch || !supplier || !complete || create.isPending) return;
+    if (!branchId || !supplier || !complete || saving) return;
     setApprovalDraft(null);
+    create.reset();
+    replace.reset();
+    issueDraft.reset();
     const body = {
-      branchId: branch.id,
+      branchId,
       supplierId: supplier.id,
       warehouseId: warehouseId || null,
       notes: notes.trim() || null,
       ...(isInvoice ? { supplierNumber: supplierNumber.trim(), supplierDate: supplierDate || null } : {}),
-      issue,
       lines: lines.map((l): PurchaseLineInput => {
         const serials = serialsOf(l.serials);
         return {
@@ -129,31 +214,35 @@ function PurchaseEntryPage({ kind }: { kind: EntryKind }) {
         };
       }),
     };
-    create.mutate(body, {
-      onSuccess: (saved: PurchaseDocument) => {
-        toast({
-          variant: 'success',
-          title: issue ? text('issued', { number: saved.header.number ?? '' }) : text('saved'),
-          description: format.money(saved.header.total, saved.header.currency),
-        });
-        void navigate({ to: listOf[kind] });
-      },
-      onError: (error) => {
-        // La orden que requiere aprobación queda en borrador: se ofrece pedirla.
-        const args = error instanceof ApiError ? (error.problem['args'] as Record<string, unknown> | null | undefined) : null;
-        if (error instanceof ApiError && error.code === 'purchasing.order.approval_required' && typeof args?.['documentId'] === 'string') {
-          setApprovalDraft(args['documentId']);
-        }
-      },
-    });
+    if (existing) {
+      // Se guarda el borrador y, si se pidió, se emite con la versión que quedó.
+      const id = existing.header.id;
+      replace.mutate(
+        { id, body: { ...body, rowVersion: existing.header.rowVersion } },
+        {
+          onSuccess: (saved) => {
+            if (!issue) return done(saved, false);
+            issueDraft.mutate(
+              { id, rowVersion: saved.header.rowVersion },
+              { onSuccess: (issued) => done(issued, true), onError: (error) => offerApproval(error, id) },
+            );
+          },
+        },
+      );
+      return;
+    }
+    create.mutate({ ...body, issue }, { onSuccess: (saved) => done(saved, issue), onError: (error) => offerApproval(error, null) });
   };
 
-  if (!org) return <Spinner label={t('common:table.loading')} />;
-  if (!branch) return <p className="text-sm text-muted-foreground">{t('quick.noBranch')}</p>;
+  if (!existing && !org) return <Spinner label={t('common:table.loading')} />;
+  if (!branchId) return <p className="text-sm text-muted-foreground">{t('quick.noBranch')}</p>;
 
   return (
     <>
-      <PageHeader title={text('title')} description={text('description', { branch: branch.name })} />
+      <PageHeader
+        title={title}
+        description={existing ? text('editDescription', { supplier: existing.header.supplierName ?? '' }) : text('description', { branch: branchName ?? '' })}
+      />
       <div className="space-y-4">
         <Card className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
@@ -216,7 +305,7 @@ function PurchaseEntryPage({ kind }: { kind: EntryKind }) {
               </thead>
               <tbody>
                 {lines.map((l) => {
-                  const name = `${l.product.sku} · ${l.product.name}`;
+                  const name = l.product.sku ? `${l.product.sku} · ${l.product.name}` : l.product.name;
                   const net = toNumber(l.quantity) * toNumber(l.unitPrice) * (1 - (toNumber(l.discountPercent) || 0) / 100);
                   const tracked = isInvoice && l.product.type === 'stockable';
                   return (
@@ -276,16 +365,16 @@ function PurchaseEntryPage({ kind }: { kind: EntryKind }) {
             <div className="text-xs text-muted-foreground">{t('entry.taxesOnSave')}</div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" disabled={!complete || create.isPending} onClick={() => save(false)}>
-              {t('entry.saveDraft')}
+            <Button variant="outline" disabled={!complete || saving} onClick={() => save(false)}>
+              {existing ? t('entry.saveChanges') : t('entry.saveDraft')}
             </Button>
-            <Button disabled={!complete || create.isPending} onClick={() => save(true)}>
+            <Button disabled={!complete || saving} onClick={() => save(true)}>
               {text('issue')}
             </Button>
           </div>
         </Card>
 
-        {create.error ? <ErrorState error={create.error} /> : null}
+        {saveError ? <ErrorState error={saveError} /> : null}
         {approvalDraft ? (
           <Card className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">{t('entry.approvalHelp')}</p>
@@ -313,19 +402,29 @@ function PurchaseEntryPage({ kind }: { kind: EntryKind }) {
   );
 }
 
-/** Búsqueda de productos: el lector de código de barras escribe y pulsa Enter; con varios resultados se elige de la lista. */
+/**
+ * Búsqueda de productos: mientras se escribe muestra lo que coincide por SKU, nombre o código de barras. El lector de código de
+ * barras escribe y pulsa Enter: si el código es exacto, o hay un solo resultado, la línea se agrega sin elegir.
+ */
 function ProductSearch({ onPick }: { onPick: (product: PurchaseProduct) => void }) {
   const { t } = useTranslation('purchasing');
   const [text, setText] = useState('');
-  const [hits, setHits] = useState<PurchaseProduct[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [entering, setEntering] = useState(false);
   const [failed, setFailed] = useState<unknown>(null);
   const input = useRef<HTMLInputElement>(null);
+  const search = useDebouncedValue(text.trim(), 300);
+  const found = useQuery({
+    queryKey: [...purchasingKey, 'products', search],
+    queryFn: ({ signal }) => lookupPurchaseProducts(search, signal),
+    enabled: search.length >= MIN_SEARCH,
+    staleTime: 30_000,
+  });
+  const hits = text.trim().length >= MIN_SEARCH && search === text.trim() ? (found.data ?? []) : [];
 
   const pick = (product: PurchaseProduct) => {
     onPick(product);
-    setHits([]);
     setText('');
+    setFailed(null);
     input.current?.focus();
   };
 
@@ -333,21 +432,22 @@ function ProductSearch({ onPick }: { onPick: (product: PurchaseProduct) => void 
     if (event.key !== 'Enter') return;
     event.preventDefault();
     const q = text.trim();
-    if (q === '' || searching) return;
-    setSearching(true);
+    if (q === '' || entering) return;
+    // El lector escribe más rápido que la espera de la búsqueda: Enter busca ya, sin esperarla.
+    setEntering(true);
     setFailed(null);
     try {
-      const found = await lookupPurchaseProducts(q, new AbortController().signal);
-      if (found.length === 1 || found[0]?.byBarcode) pick(found[0]!);
-      else if (found.length === 0) toast({ variant: 'error', title: t('entry.notFound', { text: q }) });
-      else setHits(found);
+      const exact = await lookupPurchaseProducts(q, new AbortController().signal);
+      if (exact.length === 1 || exact[0]?.byBarcode) pick(exact[0]!);
+      else if (exact.length === 0) toast({ variant: 'error', title: t('entry.notFound', { text: q }) });
     } catch (error) {
       setFailed(error);
     } finally {
-      setSearching(false);
+      setEntering(false);
     }
   };
 
+  const showEmpty = hits.length === 0 && found.isSuccess && search.length >= MIN_SEARCH && search === text.trim() && !found.isFetching;
   return (
     <Card className="space-y-2">
       <label htmlFor="purchase-product-search" className="text-sm font-medium">
@@ -361,11 +461,13 @@ function ProductSearch({ onPick }: { onPick: (product: PurchaseProduct) => void 
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => void onKeyDown(e)}
-        aria-busy={searching}
+        aria-busy={entering || found.isFetching}
       />
       {failed ? <ErrorState error={failed} /> : null}
+      {found.isError ? <ErrorState error={found.error} /> : null}
+      {showEmpty ? <p className="text-sm text-muted-foreground">{t('entry.notFound', { text: search })}</p> : null}
       {hits.length > 0 ? (
-        <ul aria-label={t('entry.results')} className="divide-y divide-border rounded-md border border-border">
+        <ul aria-label={t('entry.results')} className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
           {hits.map((hit) => (
             <li key={`${hit.productId}-${hit.unit}`}>
               <button type="button" className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => pick(hit)}>

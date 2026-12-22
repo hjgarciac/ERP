@@ -50,14 +50,20 @@
       "description": "Orden al proveedor desde {{branch}}. Al emitirla puede requerir aprobación.",
       "issue": "Emitir orden",
       "issued": "Orden {{number}} emitida.",
-      "saved": "Orden guardada como borrador."
+      "saved": "Orden guardada como borrador.",
+      "editTitle": "Editar orden de compra",
+      "editDescription": "Borrador para {{supplier}}. Al guardar se recalculan impuestos y totales.",
+      "savedChanges": "Cambios guardados."
     },
     "invoices": {
       "title": "Compra directa",
       "description": "Factura del proveedor sin orden ni recepción en {{branch}}: lo inventariable entra al inventario al emitirla.",
       "issue": "Emitir y dar entrada",
       "issued": "Factura {{number}} emitida: la mercancía entró al inventario.",
-      "saved": "Factura guardada como borrador."
+      "saved": "Factura guardada como borrador.",
+      "editTitle": "Editar compra directa",
+      "editDescription": "Borrador para {{supplier}}.",
+      "savedChanges": "Cambios guardados."
     },
     "supplier": "Proveedor",
     "supplierSearch": "Buscar proveedor por nombre o documento",
@@ -92,7 +98,10 @@
     "saveDraft": "Guardar borrador",
     "approvalHelp": "La orden quedó en borrador porque requiere aprobación. Pídela para que otra persona la apruebe.",
     "requestApproval": "Solicitar aprobación",
-    "approvalRequested": "Aprobación solicitada."
+    "approvalRequested": "Aprobación solicitada.",
+    "saveChanges": "Guardar cambios",
+    "notEditable": "Solo se puede editar una orden en borrador. Emitida, se corrige con otro documento.",
+    "backToList": "Volver a las órdenes"
   },
   "list": {
     "orders": {
@@ -123,7 +132,8 @@
       "closed": "Cerrada",
       "cancelled": "Cancelada",
       "voided": "Anulada"
-    }
+    },
+    "quantity": "Unidades"
   },
   "fromReceipts": {
     "title": "Facturar recepciones",
@@ -159,5 +169,19 @@
       "approved": "Aprobadas",
       "rejected": "Rechazadas"
     }
+  },
+  "detail": {
+    "title": {
+      "orders": "Orden de compra",
+      "invoices": "Factura de proveedor"
+    },
+    "received": "Recibido",
+    "tax": "Impuestos",
+    "subtotal": "Subtotal",
+    "discount": "Descuento",
+    "lot": "Lote {{lot}} · vence {{expires}}",
+    "approvals": "Aprobaciones",
+    "approvalLine": "{{amount}} · solicitada {{date}}",
+    "edit": "Editar"
   }
 }

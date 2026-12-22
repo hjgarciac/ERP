@@ -5419,6 +5419,8 @@ export interface components {
             received?: null | number | string;
             /** Format: int32 */
             pendingLines?: null | number | string;
+            /** Format: double */
+            quantity?: null | number | string;
         };
         PurchaseInvoiceLineRequest: {
             /** Format: uuid */

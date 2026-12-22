@@ -319,3 +319,139 @@ describe('Aprobaciones de compra', () => {
     expect(decided).toEqual([{ note: null, rowVersion: 1 }]);
   });
 });
+
+describe('Búsqueda de productos al comprar', () => {
+  it('muestra lo que coincide mientras se escribe y agrega el que se elige', async () => {
+    const searched: string[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /parties': suppliers,
+      'GET /purchasing/products/lookup': ({ url }) => {
+        searched.push(url.searchParams.get('q') ?? '');
+        return [200, url.searchParams.get('q') === 'que' ? [{ ...cheese, byBarcode: false }, { ...cheese, productId: 'p-10', sku: 'QUESO2', name: 'Queso doble crema', byBarcode: false }] : []];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/purchasing/orders/new');
+
+    await user.type(await screen.findByLabelText('Producto: código de barras, SKU o nombre'), 'que');
+    const results = await screen.findByRole('list', { name: 'Productos encontrados' });
+    await user.click(within(results).getByRole('button', { name: /QUESO2 · Queso doble crema/ }));
+
+    expect(await screen.findByLabelText('Cantidad de QUESO2 · Queso doble crema')).toHaveValue('1');
+    expect(screen.getByLabelText('Producto: código de barras, SKU o nombre')).toHaveValue('');
+    expect(screen.queryByRole('list', { name: 'Productos encontrados' })).toBeNull();
+    expect(searched).not.toContain('q');
+  });
+});
+
+const draftOrder = { ...order, id: 'o-5', status: 'draft', number: null, issuedAt: null, total: '119000', subtotal: '120000', discountTotal: '1000', rowVersion: 4 };
+const orderLine = {
+  id: 'ol-5', lineNumber: 1, productId: 'p-9', variantId: null, description: 'Queso campesino', quantity: '10', unit: 'unit', quantityBase: '10',
+  unitPrice: '12000', discountPercent: '0.8333', net: '119000', taxTotal: '0', total: '119000', taxCategory: null, warehouseId: 'w-a',
+  locationId: null, lotNumber: null, expiresOn: null, serials: [], sourceLineId: null, cost: null, match: null,
+};
+const orderDocument = (header: typeof draftOrder, extra: Record<string, unknown> = {}) => ({
+  header, notes: 'Entregar en la mañana', statusReason: null, supplierNumber: null, supplierDate: null, correctedDocumentId: null,
+  correctedNumber: null, reason: null, lines: [orderLine], taxes: [], approvals: [], pending: null, ...extra,
+});
+
+describe('Detalle y edición de la orden de compra', () => {
+  it('al abrir la orden muestra proveedor, líneas, totales y aprobaciones', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /purchasing/orders': () => [200, { items: [{ ...order, quantity: '1250' }], nextCursor: null }],
+      'GET /purchasing/orders/o-1': () => [
+        200,
+        orderDocument(order as unknown as typeof draftOrder, {
+          pending: [{ lineId: 'ol-5', lineNumber: 1, quantity: '10', done: '4', pending: '6' }],
+          approvals: [{ id: 'a-1', documentId: 'o-1', requestedAmount: '120000', currency: 'COP', rules: 'big_orders', status: 'approved', requestedBy: 'u-2',
+            requestedAt: '2026-12-18T14:00:00Z', decidedBy: 'u-3', decidedAt: '2026-12-18T14:30:00Z', note: null, rowVersion: 2 }],
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderApp('/purchasing/orders');
+
+    expect(await screen.findByRole('columnheader', { name: 'Unidades' })).toBeVisible();
+    expect(await screen.findByRole('cell', { name: /^1[.,]250$/ })).toBeVisible();
+    await user.click(await screen.findByRole('cell', { name: 'OC-7' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Orden de compra' });
+    expect(await within(dialog).findByText('Queso campesino')).toBeVisible();
+    expect(within(dialog).getByText('Lácteos del Valle')).toBeVisible();
+    expect(within(dialog).getByText('Entregar en la mañana')).toBeVisible();
+    expect(within(dialog).getByRole('columnheader', { name: 'Recibido' })).toBeVisible();
+    expect(within(dialog).getByText('Aprobadas')).toBeVisible();
+    // Emitida: ni se edita ni se emite otra vez.
+    expect(within(dialog).queryByRole('link', { name: 'Editar' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Emitir' })).toBeNull();
+  });
+
+  it('edita el borrador: carga lo guardado y lo reemplaza con su versión', async () => {
+    const replaced: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /parties': suppliers,
+      'GET /purchasing/orders': () => [200, { items: [draftOrder], nextCursor: null }],
+      'GET /purchasing/orders/o-5': () => [200, orderDocument(draftOrder)],
+      'PUT /purchasing/orders/o-5': ({ body, key }) => {
+        replaced.push({ body, key: key !== null });
+        return [200, orderDocument({ ...draftOrder, rowVersion: 5 })];
+      },
+    });
+    const user = userEvent.setup();
+    const router = renderApp('/purchasing/orders');
+
+    await user.click((await screen.findAllByRole('cell', { name: 'Borrador' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Orden de compra' });
+    await user.click(await within(dialog).findByRole('link', { name: 'Editar' }));
+
+    const quantity = await screen.findByLabelText('Cantidad de Queso campesino');
+    expect(quantity).toHaveValue('10');
+    expect(screen.getByLabelText('Notas')).toHaveValue('Entregar en la mañana');
+    await user.clear(quantity);
+    await user.type(quantity, '12');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() => expect(toasts()).toContain('Cambios guardados.'));
+    expect(replaced).toEqual([
+      {
+        body: {
+          branchId: 'b-1', supplierId: 's-1', warehouseId: 'w-a', notes: 'Entregar en la mañana', rowVersion: 4,
+          lines: [{ productId: 'p-9', quantity: '12', unit: 'unit', unitPrice: '12000', discountPercent: '0.8333' }],
+        },
+        key: true,
+      },
+    ]);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/purchasing/orders'));
+  });
+
+  it('guardar y emitir el borrador emite con la versión que dejó el guardado', async () => {
+    const issued: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /parties': suppliers,
+      'GET /purchasing/orders': () => [200, { items: [], nextCursor: null }],
+      'GET /purchasing/orders/o-5': () => [200, orderDocument(draftOrder)],
+      'PUT /purchasing/orders/o-5': () => [200, orderDocument({ ...draftOrder, rowVersion: 5 })],
+      'POST /purchasing/orders/o-5/issue': ({ body }) => {
+        issued.push(body);
+        return [200, orderDocument({ ...draftOrder, status: 'issued', number: 'OC-8', rowVersion: 6 } as unknown as typeof draftOrder)];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/purchasing/orders/o-5/edit');
+
+    await user.click(await screen.findByRole('button', { name: 'Emitir orden' }));
+    await waitFor(() => expect(toasts()).toContain('Orden OC-8 emitida.'));
+    expect(issued).toEqual([{ rowVersion: 5 }]);
+  });
+
+  it('una orden emitida no se edita', async () => {
+    mockApi(me, { ...context, 'GET /purchasing/orders/o-1': () => [200, orderDocument(order as unknown as typeof draftOrder)] });
+    renderApp('/purchasing/orders/o-1/edit');
+
+    expect(await screen.findByText(/Solo se puede editar una orden en borrador/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
+  });
+});

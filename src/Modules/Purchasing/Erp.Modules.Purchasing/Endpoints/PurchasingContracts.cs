@@ -271,6 +271,9 @@ public sealed record SourcePendingResponse(
 /// <param name="Ordered">Solo órdenes emitidas: lo pedido, sumando las líneas en unidad base.</param>
 /// <param name="Received">Solo órdenes emitidas: lo recibido de eso.</param>
 /// <param name="PendingLines">Solo órdenes emitidas: líneas con algo por recibir.</param>
+/// <param name="Quantity">
+/// En las listas: unidades del documento, la suma de sus líneas de artículo en unidad base (una caja de 12 cuenta 12).
+/// </param>
 public sealed record PurchaseDocumentSummary(
     Guid Id,
     string Type,
@@ -296,13 +299,15 @@ public sealed record PurchaseDocumentSummary(
     string? SupplierName = null,
     [property: JsonNumberHandling(Json.Decimal)] decimal? Ordered = null,
     [property: JsonNumberHandling(Json.Decimal)] decimal? Received = null,
-    int? PendingLines = null)
+    int? PendingLines = null,
+    [property: JsonNumberHandling(Json.Decimal)] decimal? Quantity = null)
 {
     internal static PurchaseDocumentSummary From(
-        Document d, uint version, Erp.Modules.Parties.Contracts.PartyName? supplier = null, ReceivingProgress? progress = null) => new(
+        Document d, uint version, Erp.Modules.Parties.Contracts.PartyName? supplier = null, ReceivingProgress? progress = null,
+        decimal? quantity = null) => new(
         d.Id, d.DocumentType, d.Status, d.CompanyId, d.BranchId, d.PartyId, d.NumberText, d.DocumentDate, d.IssuedAt, d.CurrencyCode,
         d.BaseCurrencyCode, d.ExchangeRate, d.Subtotal, d.DiscountTotal, d.NetTotal, d.TaxTotal, d.WithholdingTotal, d.Total, d.PayableTotal,
-        d.BaseTotal, version, supplier?.DisplayName, progress?.Ordered, progress?.Received, progress?.PendingLines);
+        d.BaseTotal, version, supplier?.DisplayName, progress?.Ordered, progress?.Received, progress?.PendingLines, quantity);
 }
 
 /// <param name="CorrectedDocumentId">Devoluciones y notas crédito: la recepción o factura que corrigen.</param>

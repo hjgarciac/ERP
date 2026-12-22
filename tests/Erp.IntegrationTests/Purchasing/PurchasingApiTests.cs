@@ -266,6 +266,10 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         // La captura (orden o compra directa) encuentra el producto por su código de barras, con la unidad del código.
         (await GetAsync<IReadOnlyList<PurchaseProductResponse>>($"{Route}/products/lookup?q=7709999000011"))
             .ShouldHaveSingleItem().ShouldBe(new PurchaseProductResponse(milk.Id, "LECHECOMPRA", milk.Name, "stockable", "box", "unit", true, true, false, true));
+        (await GetAsync<IReadOnlyList<PurchaseProductResponse>>($"{Route}/products/lookup?q=lechecompra"))
+            .ShouldContain(p => p.ProductId == milk.Id && p.Unit == "unit" && !p.ByBarcode);
+        (await GetAsync<IReadOnlyList<PurchaseProductResponse>>($"{Route}/products/lookup?q=producto%20lechec"))
+            .ShouldContain(p => p.ProductId == milk.Id);
         var scan = await GetAsync<ReceiptScanResponse>($"{Route}/orders/{order.Header.Id}/scan?code=7709999000011");
         (scan.OrderLineId, scan.QuantityPerScan, scan.Pending, scan.TracksLots, scan.TracksExpiry).ShouldBe((line.Id, 12m, 24m, true, true),
             "Cada lectura de la caja suma 12 unidades.");
@@ -320,6 +324,55 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         var ownApproval = await OkAsync<PurchaseApprovalResponse>("POST", $"{Route}/orders/{own.Header.Id}/approvals", new { });
         (await CodeAsync("POST", $"{Route}/approvals/{ownApproval.Id}/approve", HttpStatusCode.Forbidden, new { }))
             .ShouldBe("auth.creator_cannot_approve");
+    }
+
+    [Fact]
+    public async Task A_draft_order_is_edited_with_its_version_and_an_issued_one_no_longer()
+    {
+        var first = await _stock.CreateProductAsync("EDITAR1");
+        var second = await _stock.CreateProductAsync("EDITAR2");
+        var draft = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/orders", Order(Line(first, "2", "1000")));
+
+        var edited = await OkAsync<PurchaseDocumentResponse>("PUT", $"{Route}/orders/{draft.Header.Id}",
+            Replace([Line(first, "3", "1000"), Line(second, "1", "500")], draft.Header.RowVersion, notes: "Llamar antes"));
+        edited.Lines.Select(l => (l.ProductId, l.Quantity)).ShouldBe([(first.Id, 3m), (second.Id, 1m)]);
+        (edited.Header.Status, edited.Header.Total, edited.Notes).ShouldBe(("draft", 3500m, "Llamar antes"));
+        (await GetAsync<PurchaseDocumentResponse>($"{Route}/orders/{draft.Header.Id}")).Lines.Count.ShouldBe(2);
+        (await GetAsync<CursorPage<PurchaseDocumentSummary>>($"{Route}/orders?status=draft&Limit=100")).Items.Single(d => d.Id == draft.Header.Id)
+            .Quantity.ShouldBe(4m, "La lista suma las unidades de sus líneas.");
+
+        (await CodeAsync("PUT", $"{Route}/orders/{draft.Header.Id}", HttpStatusCode.Conflict, Replace([Line(first, "1", "1000")], draft.Header.RowVersion)))
+            .ShouldBe("concurrency.conflict", "Con la versión vieja no pisa lo que guardó otro.");
+
+        var issued = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/orders/{draft.Header.Id}/issue", new { rowVersion = edited.Header.RowVersion });
+        issued.Header.Status.ShouldBe("issued");
+        (await CodeAsync("PUT", $"{Route}/orders/{draft.Header.Id}", HttpStatusCode.Conflict, Replace([Line(first, "1", "1000")], issued.Header.RowVersion)))
+            .ShouldBe("documents.not_editable", "Emitida ya no se edita: se corrige con otro documento.");
+    }
+
+    [Fact]
+    public async Task Raising_an_approved_draft_above_the_approved_amount_needs_a_new_approval()
+    {
+        await PublishApprovalRuleAsync(minimum: 5_000_000m);
+        var product = await _stock.CreateProductAsync("SUBIR");
+        var role = await AccessTestData.CreateRoleAsync(_client, "Comprador", [PurchasingPermissions.OrderRead, PurchasingPermissions.OrderCreate]);
+        var buyerUser = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId, name: "Compradora");
+        await AccessTestData.AssignAsync(_client, buyerUser.Id, role.Id, "branch", _stock.Structure.BranchA);
+        using var buyer = _api.ClientFor(buyerUser);
+
+        var draft = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/orders", Order(Line(product, "10", "1000000")), buyer);
+        var approval = await OkAsync<PurchaseApprovalResponse>("POST", $"{Route}/orders/{draft.Header.Id}/approvals", new { }, buyer);
+        await OkAsync<PurchaseApprovalResponse>("POST", $"{Route}/approvals/{approval.Id}/approve", new { rowVersion = approval.RowVersion });
+
+        var raised = await OkAsync<PurchaseDocumentResponse>("PUT", $"{Route}/orders/{draft.Header.Id}",
+            Replace([Line(product, "12", "1000000")], null), buyer);
+        (await CodeAsync("POST", $"{Route}/orders/{draft.Header.Id}/issue", HttpStatusCode.Conflict, new { rowVersion = raised.Header.RowVersion }, buyer))
+            .ShouldBe("purchasing.order.approval_required", "La aprobación cubre 10 millones, no 12.");
+
+        var lowered = await OkAsync<PurchaseDocumentResponse>("PUT", $"{Route}/orders/{draft.Header.Id}",
+            Replace([Line(product, "9", "1000000")], null), buyer);
+        (await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/orders/{draft.Header.Id}/issue", new { rowVersion = lowered.Header.RowVersion }, buyer))
+            .Header.Status.ShouldBe("issued", "Por debajo de lo aprobado basta la aprobación que ya tiene.");
     }
 
     [Fact]
@@ -414,6 +467,11 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
     private object Order(object line, bool issue = false) => new
     {
         branchId = _stock.Structure.BranchA, supplierId = _supplier, warehouseId = _stock.A.WarehouseId, lines = new[] { line }, issue,
+    };
+
+    private object Replace(object[] lines, long? rowVersion, string? notes = null) => new
+    {
+        branchId = _stock.Structure.BranchA, supplierId = _supplier, warehouseId = _stock.A.WarehouseId, lines, rowVersion, notes,
     };
 
     private static object Line(Product product, string quantity, string unitPrice) => new { productId = product.Id, quantity, unitPrice };

@@ -191,3 +191,22 @@ export function useInvoiceReceipts() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
   });
 }
+
+export const documentKey = (kind: PurchaseKind, id: string) => [...documentsKey(kind), 'detail', id] as const;
+
+/** Un documento con sus líneas, impuestos, aprobaciones y lo pendiente. */
+export const fetchPurchaseDocument = (kind: PurchaseKind, id: string, signal: AbortSignal): Promise<PurchaseDocument> =>
+  unwrap(api.GET(document(kind), { signal, params: { path: { id } } }));
+
+export type ReplacePurchaseDraft = Schemas['ReplacePurchaseDocumentRequest'];
+
+/** Reemplaza encabezado y líneas de un borrador; `rowVersion` evita pisar cambios de otra persona. */
+export function useReplacePurchaseDocument(kind: EntryKind) {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ id, body }: { id: string; body: ReplacePurchaseDraft }, key: string): Promise<PurchaseDocument> =>
+      unwrap(api.PUT(document(kind), { headers: idempotencyHeaders(key), params: { path: { id } }, body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}

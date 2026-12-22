@@ -50,14 +50,20 @@
       "description": "Order to the supplier from {{branch}}. Issuing it may require approval.",
       "issue": "Issue order",
       "issued": "Order {{number}} issued.",
-      "saved": "Order saved as draft."
+      "saved": "Order saved as draft.",
+      "editTitle": "Edit purchase order",
+      "editDescription": "Draft for {{supplier}}. Taxes and totals are recalculated on save.",
+      "savedChanges": "Changes saved."
     },
     "invoices": {
       "title": "Direct purchase",
       "description": "Supplier invoice without order or receipt at {{branch}}: stocked items enter inventory when it is issued.",
       "issue": "Issue and receive",
       "issued": "Invoice {{number}} issued: the goods are now in stock.",
-      "saved": "Invoice saved as draft."
+      "saved": "Invoice saved as draft.",
+      "editTitle": "Edit direct purchase",
+      "editDescription": "Draft for {{supplier}}.",
+      "savedChanges": "Changes saved."
     },
     "supplier": "Supplier",
     "supplierSearch": "Search supplier by name or ID",
@@ -92,7 +98,10 @@
     "saveDraft": "Save draft",
     "approvalHelp": "The order stayed as a draft because it requires approval. Request it so someone else can approve it.",
     "requestApproval": "Request approval",
-    "approvalRequested": "Approval requested."
+    "approvalRequested": "Approval requested.",
+    "saveChanges": "Save changes",
+    "notEditable": "Only a draft order can be edited. Once issued, it is corrected with another document.",
+    "backToList": "Back to orders"
   },
   "list": {
     "orders": {
@@ -123,7 +132,8 @@
       "closed": "Closed",
       "cancelled": "Cancelled",
       "voided": "Voided"
-    }
+    },
+    "quantity": "Units"
   },
   "fromReceipts": {
     "title": "Invoice receipts",
@@ -159,5 +169,19 @@
       "approved": "Approved",
       "rejected": "Rejected"
     }
+  },
+  "detail": {
+    "title": {
+      "orders": "Purchase order",
+      "invoices": "Supplier invoice"
+    },
+    "received": "Received",
+    "tax": "Taxes",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "lot": "Lot {{lot}} · expires {{expires}}",
+    "approvals": "Approvals",
+    "approvalLine": "{{amount}} · requested {{date}}",
+    "edit": "Edit"
   }
 }
