@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Search } from 'lucide-react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../button';
@@ -9,7 +9,9 @@ import { toast } from '../toast-store';
 import { downloadCsv, toCsv } from './csv';
 import type { CursorPage, DataTableColumn, DataTableQuery, SortState } from './types';
 import { useDebouncedValue } from './useDebouncedValue';
+import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import { notifyError } from '@/shared/api/queryClient';
+import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
 import { cn } from '@/shared/lib/cn';
 import { useShortcut } from '@/shared/shortcuts/context';
 
@@ -33,8 +35,28 @@ export interface DataTableProps<T> {
   exportFileName?: string;
   /** Máximo de filas a exportar (se recorren las páginas con el mismo orden y filtros). */
   maxExportRows?: number;
+  /**
+   * Exportación completa en el servidor, como trabajo asíncrono y sin límite de filas (ADR-0021): la lista y cómo pasar los
+   * filtros de la tabla a sus parámetros. El archivo queda en "Importar y exportar".
+   */
+  serverExport?: ServerExport;
   /** Enlaza los atajos "/", "[" y "]" (desactivar si hay varias tablas en pantalla). */
   enableShortcuts?: boolean;
+}
+
+export interface ServerExport {
+  list: string;
+  parameters: (filters: Record<string, string>) => Record<string, string>;
+}
+
+/** Pide la exportación al servidor; el worker la genera aunque se cierre la pantalla. */
+function useServerExport() {
+  const { t } = useTranslation();
+  return useIdempotentMutation({
+    mutationFn: (body: { list: string; format: 'xlsx' | 'csv'; parameters: Record<string, string> }, key: string) =>
+      unwrap(api.POST('/api/v1/exports', { headers: idempotencyHeaders(key), body })),
+    onSuccess: () => toast({ variant: 'success', title: t('table.exportQueued'), description: t('table.exportQueuedHelp') }),
+  });
 }
 
 function nextSort(current: SortState | null, columnId: string): SortState | null {
@@ -61,6 +83,7 @@ export function DataTable<T>({
   initialPageSize = 25,
   exportFileName,
   maxExportRows = 10_000,
+  serverExport,
   enableShortcuts = true,
 }: DataTableProps<T>) {
   const { t, i18n } = useTranslation();
@@ -72,6 +95,7 @@ export function DataTable<T>({
   // Pila de cursores: cursors[i] abre la página i (la primera es null).
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [exporting, setExporting] = useState(false);
+  const exportAll = useServerExport();
 
   const filters = useDebouncedValue(useMemo(() => activeFilters(rawFilters), [rawFilters]), 300);
   const pageIndex = cursors.length - 1;
@@ -195,8 +219,23 @@ export function DataTable<T>({
             </NativeSelect>
           </div>
         ))}
+        {serverExport ? (
+          <div className="ml-auto flex gap-2">
+            {(['xlsx', 'csv'] as const).map((format) => (
+              <Button
+                key={format}
+                variant="outline"
+                disabled={exportAll.isPending}
+                onClick={() => exportAll.mutate({ list: serverExport.list, format, parameters: serverExport.parameters(filters) })}
+              >
+                <FileSpreadsheet aria-hidden />
+                {t(format === 'xlsx' ? 'table.exportAllXlsx' : 'table.exportAllCsv')}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         {exportFileName ? (
-          <Button variant="outline" className="ml-auto" onClick={() => void exportCsv()} disabled={exporting}>
+          <Button variant="outline" className={serverExport ? undefined : 'ml-auto'} onClick={() => void exportCsv()} disabled={exporting}>
             <Download aria-hidden />
             {exporting ? t('table.exporting') : t('table.exportCsv')}
           </Button>

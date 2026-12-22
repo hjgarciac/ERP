@@ -2,7 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchParties, listKey, permissions, usePartyOptions, type PartyListItem } from './api';
+import { fetchParties, listKey, partyExport, permissions, usePartyOptions, type PartyListItem } from './api';
 import { PartyForm } from './PartyForm';
 import { usePermissions } from '@/shared/auth/me';
 import { useOrgContext } from '@/shared/layout/org';
@@ -112,6 +112,7 @@ export function PartiesPage() {
         fetchPage={fetchParties}
         getRowId={(p) => p.id}
         exportFileName={t('exportFileName')}
+        serverExport={partyExport}
       />
       <FormDialog open={creating} title={t('new')} description={t('form.description')} onClose={() => setCreating(false)}>
         <PartyForm existing={null} onDone={(party) => void navigate({ to: '/parties/$partyId', params: { partyId: party.id } })} />

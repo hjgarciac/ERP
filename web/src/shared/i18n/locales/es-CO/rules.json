@@ -184,6 +184,28 @@
     "exportFileName": "unidades-de-valor"
   },
   "definitions": {
+    "inventory": {
+      "negative_stock": {
+        "name": "Stock negativo permitido",
+        "attributes": {
+          "company": {
+            "tax_id": "Identificación fiscal de la empresa"
+          },
+          "branch": {
+            "code": "Código de la sucursal"
+          },
+          "warehouse": {
+            "code": "Código del almacén"
+          },
+          "product": {
+            "sku": "SKU del producto"
+          }
+        },
+        "outcome": {
+          "allowed": "Se puede despachar sin existencias"
+        }
+      }
+    },
     "rules": {
       "sample": {
         "name": "Ejemplo: porcentajes",

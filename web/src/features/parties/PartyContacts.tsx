@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { permissions, useSaveContact, type PartyContact } from './api';
 import { ItemList } from './ItemList';
-import { orNull } from './text';
+import { orNull } from '@/shared/lib/text';
 import { usePermissions } from '@/shared/auth/me';
 import { Button } from '@/shared/ui/button';
 import { CheckboxField } from '@/shared/ui/field';

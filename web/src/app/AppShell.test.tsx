@@ -7,7 +7,7 @@ import { createAppRouter } from './router';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { setOrgSelection, type OrgContext } from '@/shared/layout/org';
 import { shell } from '@/shared/layout/ui-state';
-import { menuItem, mockApi } from '@/test/app';
+import { emptyCatalog, menuItem, mockApi } from '@/test/app';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 
 const user = new User({
@@ -83,6 +83,7 @@ describe('carcasa de la aplicación', () => {
     mockApi(me, {
       'GET /me/menu': () => [200, { items: menu }],
       'GET /organization/context': () => [200, organization],
+      ...emptyCatalog,
     });
     shell.setHelp(false);
     shell.setPalette(false);

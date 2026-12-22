@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
+    <ProjectReference Include="..\Erp.Modules.Inventory.Contracts\Erp.Modules.Inventory.Contracts.csproj" />
+    <!-- Cómo se controla cada producto y sus unidades. -->
+    <ProjectReference Include="..\..\Catalog\Erp.Modules.Catalog.Contracts\Erp.Modules.Catalog.Contracts.csproj" />
+    <!-- Almacenes, ubicaciones y la fecha de cada sucursal. -->
+    <ProjectReference Include="..\..\Organization\Erp.Modules.Organization.Contracts\Erp.Modules.Organization.Contracts.csproj" />
+    <!-- Regla que permite el stock negativo. -->
+    <ProjectReference Include="..\..\Rules\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+    <InternalsVisibleTo Include="Erp.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Textos que la Api entrega traducidos (AddTranslations). WithCulture: no son ensamblados satélite. -->
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+</Project>

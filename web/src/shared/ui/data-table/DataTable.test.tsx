@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import * as csv from './csv';
 import { DataTable } from './DataTable';
 import type { CursorPage, DataTableColumn, DataTableQuery } from './types';
+import { toastStore } from '../toast-store';
 import { renderWithProviders } from '@/test/render';
 
 interface Row {
@@ -115,6 +116,39 @@ describe('DataTable', () => {
     expect(lines[0]).toBe('Nombre;Monto'); // es-CO: decimal "," → columnas con ";"
     expect(lines).toHaveLength(26);
     expect(lines[1]).toBe('Item 01;1,50');
+  });
+
+  it('"Exportar todo" pide al servidor un trabajo con los filtros de la tabla, sin recorrer las páginas', async () => {
+    const user = userEvent.setup();
+    const requests: { url: string; body: unknown; key: string | null }[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const request = input as Request;
+      requests.push({ url: request.url, body: JSON.parse(await request.text()) as unknown, key: request.headers.get('Idempotency-Key') });
+      return new Response(JSON.stringify({ id: 'x-1', status: 'queued' }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+    });
+    const fetchPage = createSource();
+    renderWithProviders(
+      <DataTable
+        caption="Prueba"
+        columns={columns}
+        queryKey={['test', Math.random()]}
+        fetchPage={fetchPage}
+        getRowId={(r) => r.id}
+        serverExport={{ list: 'test.items', parameters: (filters) => ({ search: filters['q'] ?? '' }) }}
+      />,
+    );
+    await screen.findByText('Item 01');
+    await user.type(screen.getByRole('searchbox', { name: /buscar/i }), 'Item 2');
+    await waitFor(() => expect(fetchPage).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { q: 'Item 2' } }), expect.anything()));
+    const pagesRead = fetchPage.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Exportar todo (Excel)' }));
+
+    await waitFor(() => expect(toastStore.get().map((t) => t.title)).toContain('Exportación en curso'));
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.url).toMatch(/\/api\/v1\/exports$/);
+    expect(requests[0]!.body).toEqual({ list: 'test.items', format: 'xlsx', parameters: { search: 'Item 2' } });
+    expect(requests[0]!.key).toBeTruthy();
+    expect(fetchPage.mock.calls.length).toBe(pagesRead);
   });
 
   it('atajos: "]" página siguiente, "[" anterior y "/" enfoca la búsqueda', async () => {

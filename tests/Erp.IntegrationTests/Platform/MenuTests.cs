@@ -51,8 +51,18 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("platform.general", null, "General"),
             ("platform.home", "platform.general", "Inicio"),
             ("parties.parties", "platform.general", "Terceros"),
+            ("platform.data_transfer", "platform.general", "Importar y exportar"),
             ("catalog.section", null, "Catálogo"),
             (Products, "catalog.section", "Productos"),
+            ("catalog.price_lists", "catalog.section", "Listas de precios"),
+            ("catalog.units", "catalog.section", "Unidades y categorías"),
+            ("inventory.section", null, "Inventario"),
+            ("inventory.stock", "inventory.section", "Existencias"),
+            ("inventory.kardex", "inventory.section", "Kardex"),
+            ("inventory.adjustments", "inventory.section", "Ajustes"),
+            ("inventory.counts", "inventory.section", "Conteos físicos"),
+            ("inventory.transfers", "inventory.section", "Transferencias"),
+            ("inventory.periods", "inventory.section", "Cierre de periodo"),
             ("platform.administration", null, "Administración"),
             ("identity.users", "platform.administration", "Usuarios"),
             ("identity.roles", "platform.administration", "Roles"),
@@ -140,7 +150,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     {
         var member = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
         (await GetCodesAsync(member)).ShouldBe(
-            ["platform.general", "platform.home", "platform.account", "identity.profile", "identity.sessions", "platform.settings"]);
+            ["platform.general", "platform.home", "platform.data_transfer", "platform.account", "identity.profile", "identity.sessions", "platform.settings"]);
         var original = await GetSettingsAsync();
 
         var saved = await SaveAsync(original.Version, Changes(original)
@@ -196,17 +206,19 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     {
         await ChangePlanAsync("sme");
         (await SectionsAsync()).ShouldBe(
-            ["platform.general", "catalog.section", "purchasing.section", "platform.administration", "platform.account"]);
+            ["platform.general", "catalog.section", "inventory.section", "purchasing.section", "platform.administration", "platform.account"]);
 
         await ChangePlanAsync("entrepreneur");
         var smaller = await GetSettingsAsync();
         await SaveAsync(smaller.Version, Changes(smaller)
-            .OrderByDescending(i => i.Code is "platform.account").ThenByDescending(i => i.Code is "catalog.section"));
-        (await SectionsAsync()).ShouldBe(["platform.account", "catalog.section", "platform.general", "platform.administration"]);
+            .OrderByDescending(i => i.Code is "platform.account").ThenByDescending(i => i.Code is "catalog.section")
+            .ThenByDescending(i => i.Code is "inventory.section"));
+        (await SectionsAsync()).ShouldBe(
+            ["platform.account", "catalog.section", "inventory.section", "platform.general", "platform.administration"]);
 
         await ChangePlanAsync("sme");
         (await SectionsAsync()).ShouldBe(
-            ["platform.account", "catalog.section", "purchasing.section", "platform.general", "platform.administration"]);
+            ["platform.account", "catalog.section", "inventory.section", "purchasing.section", "platform.general", "platform.administration"]);
 
         async Task<IEnumerable<string>> SectionsAsync() => (await GetMenuAsync(_admin)).Where(i => i.ParentCode is null).Select(i => i.Code);
     }

@@ -1,0 +1,76 @@
+using Erp.BuildingBlocks.Persistence;
+using Erp.Modules.Organization.Application;
+using Erp.Modules.Organization.Contracts;
+using Erp.Modules.Organization.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Erp.Modules.Organization.Infrastructure;
+
+internal sealed class OrganizationDirectory(OrganizationDbContext db, INumberingSeriesRepository series) : IOrganizationDirectory
+{
+    public async Task<IReadOnlyDictionary<Guid, WarehouseDto>> FindWarehousesAsync(
+        IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken)
+    {
+        var wanted = warehouseIds.Distinct().ToList();
+        return (await ReadAsync(db.Warehouses.Where(w => wanted.Contains(w.Id)), cancellationToken)).ToDictionary(w => w.Id);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, LocationDto>> FindLocationsAsync(
+        IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken)
+    {
+        var wanted = locationIds.Distinct().ToList();
+        return await db.ExecuteInTenantTransactionAsync(
+            ct => db.Locations.AsNoTracking().Where(l => wanted.Contains(l.Id))
+                .ToDictionaryAsync(l => l.Id, l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Name, l.IsActive), ct),
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<WarehouseDto>> ListTransitWarehousesAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        var branches = db.Branches.Where(b => b.CompanyId == companyId).Select(b => b.Id);
+        var found = await ReadAsync(
+            db.Warehouses.Where(w => w.Type == WarehouseType.Transit && w.IsActive && branches.Contains(w.BranchId)), cancellationToken);
+        return [.. found.OrderBy(w => w.BranchCode, StringComparer.Ordinal).ThenBy(w => w.Code, StringComparer.Ordinal)];
+    }
+
+    public async Task<IReadOnlyList<WarehouseDto>> FindWarehousesByCodeAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken)
+    {
+        var wanted = codes.Distinct(StringComparer.Ordinal).ToList();
+        return wanted.Count == 0 ? [] : await ReadAsync(db.Warehouses.Where(w => wanted.Contains(w.Code)), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<LocationDto>> ListLocationsAsync(IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken)
+    {
+        var wanted = warehouseIds.Distinct().ToList();
+        return await db.ExecuteInTenantTransactionAsync(
+            ct => db.Locations.AsNoTracking().Where(l => wanted.Contains(l.WarehouseId))
+                .Select(l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Name, l.IsActive)).ToListAsync(ct),
+            cancellationToken);
+    }
+
+    public async Task<Guid?> FindCompanyByTaxIdAsync(string taxId, CancellationToken cancellationToken) =>
+        await db.ExecuteInTenantTransactionAsync(
+            ct => db.Companies.AsNoTracking().Where(c => c.TaxId == taxId).OrderBy(c => c.Id).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct),
+            cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken) =>
+        await db.ExecuteInTenantTransactionAsync(
+            ct => db.Companies.AsNoTracking().OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(ct), cancellationToken);
+
+    private async Task<List<WarehouseDto>> ReadAsync(IQueryable<Warehouse> warehouses, CancellationToken cancellationToken)
+    {
+        var found = await db.ExecuteInTenantTransactionAsync(
+            ct => warehouses.AsNoTracking()
+                .Join(db.Branches, w => w.BranchId, b => b.Id, (Warehouse, Branch) => new { Warehouse, Branch })
+                .Join(db.Companies, x => x.Branch.CompanyId, c => c.Id, (x, Company) => new { x.Warehouse, x.Branch, Company.TaxId })
+                .ToListAsync(ct),
+            cancellationToken);
+        var today = await series.GetTodayAsync([.. found.Select(f => f.Branch.Id).Distinct()], cancellationToken);
+        return
+        [
+            .. found.Select(f => new WarehouseDto(
+                f.Warehouse.Id, f.Warehouse.Code, f.Warehouse.Name, f.Branch.Id, f.Branch.Code, f.Branch.CompanyId, f.TaxId,
+                f.Warehouse.AllowsNegativeStock, f.Warehouse.IsActive, today[f.Branch.Id], f.Warehouse.Type == WarehouseType.Transit)),
+        ];
+    }
+}

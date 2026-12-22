@@ -9,6 +9,7 @@
     <PackageReference Include="Testcontainers.RabbitMq" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Dapper" />
+    <PackageReference Include="FsCheck" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Catalog\Erp.Modules.Catalog\Erp.Modules.Catalog.csproj" />
@@ -17,6 +18,7 @@
     <ProjectReference Include="..\..\src\Modules\Rules\Erp.Modules.Rules\Erp.Modules.Rules.csproj" />
     <ProjectReference Include="..\..\src\Modules\Currencies\Erp.Modules.Currencies\Erp.Modules.Currencies.csproj" />
     <ProjectReference Include="..\..\src\Modules\Organization\Erp.Modules.Organization\Erp.Modules.Organization.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inventory\Erp.Modules.Inventory\Erp.Modules.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\Erp.Modules.Parties\Erp.Modules.Parties.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.BuildingBlocks.Messaging\Erp.BuildingBlocks.Messaging.csproj" />
     <ProjectReference Include="..\..\src\Host\Erp.Api\Erp.Api.csproj" />

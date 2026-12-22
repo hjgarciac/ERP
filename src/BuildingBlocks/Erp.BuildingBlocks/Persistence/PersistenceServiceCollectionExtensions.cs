@@ -162,7 +162,8 @@ public static class PersistenceServiceCollectionExtensions
     private static void AddCommonServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddErpTenancy(configuration);
-        services.TryAddScoped<ICurrentUser, SystemUser>();
+        services.TryAddScoped<ActingUser>();
+        services.TryAddScoped<ICurrentUser>(sp => sp.GetRequiredService<ActingUser>());
         services.TryAddSingleton(TimeProvider.System);
         // La conexión la registran los hosts; las herramientas no tienen Redis y leen siempre de la base.
         services.TryAddSingleton<ITenantCache>(sp => new RedisTenantCache(

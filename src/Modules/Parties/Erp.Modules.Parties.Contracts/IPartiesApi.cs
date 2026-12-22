@@ -14,6 +14,9 @@ public interface IPartiesApi
 
     /// <summary><c>null</c> si no es un cliente activo o no tiene límite definido.</summary>
     Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>Lista de precios asignada; <c>null</c> si no es un cliente activo o no tiene una propia.</summary>
+    Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken);
 }
 
 /// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>

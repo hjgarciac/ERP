@@ -311,5 +311,222 @@
       "validity_invalid": "La vigencia no puede terminar antes de empezar.",
       "validity_overlap": "Ya hay un valor de ese atributo en parte de esas fechas. Cambia su fin o anúlalo primero."
     }
+  },
+  "inventory": {
+    "insufficient_stock": "No hay existencias suficientes de {{sku}} en {{warehouse}}: hay {{available}} disponibles y se necesitan {{requested}}.",
+    "quantity_invalid": "La cantidad debe ser mayor que cero.",
+    "unit_cost_invalid": "Escribe el costo unitario, de cero o más y con máximo 8 decimales.",
+    "posting_date_in_future": "La fecha contable no puede ser posterior a hoy.",
+    "product_not_found": "El producto no existe.",
+    "product_not_stockable": "Este producto no lleva existencias.",
+    "product_changed": "El producto cambió mientras se registraba la operación. Inténtalo de nuevo.",
+    "warehouse_not_found": "El almacén no existe.",
+    "warehouse_inactive": "El almacén está inactivo.",
+    "location_not_found": "La ubicación no existe en ese almacén.",
+    "location_inactive": "La ubicación está inactiva.",
+    "transfer_same_place": "El origen y el destino son el mismo lugar.",
+    "lot": {
+      "required": "Escribe el lote, de hasta 60 caracteres.",
+      "not_allowed": "El producto no lleva lotes.",
+      "not_found": "El lote {{lot}} no existe.",
+      "expiry_required": "Escribe la fecha de vencimiento del lote.",
+      "expiry_not_allowed": "El producto no controla vencimiento.",
+      "expiry_mismatch": "El lote {{lot}} ya está registrado con otra fecha de vencimiento."
+    },
+    "serial": {
+      "required": "Escribe una serie por cada unidad, de hasta 60 caracteres cada una.",
+      "not_allowed": "Esta operación no lleva números de serie.",
+      "duplicated": "La serie {{serial}} ya está registrada para este producto.",
+      "not_available": "La serie {{serial}} no está en ese lugar."
+    },
+    "reservation": {
+      "not_found": "La reserva no existe.",
+      "not_active": "La reserva ya no está activa.",
+      "mismatch": "La reserva no corresponde a lo que se despacha.",
+      "expiry_invalid": "El vencimiento de la reserva debe ser posterior a este momento."
+    },
+    "adjustment": {
+      "not_found": "El ajuste no existe.",
+      "not_pending": "El ajuste ya no está pendiente de aprobación.",
+      "reason_invalid": "Elige uno de los motivos de ajuste.",
+      "line_invalid": "Cada línea necesita una cantidad distinta de cero; el costo solo va en las entradas.",
+      "rejection_reason_required": "Escribe por qué se rechaza, en máximo 500 caracteres."
+    },
+    "count": {
+      "not_found": "El conteo no existe.",
+      "status_invalid": "El conteo no está en un estado que permita esta acción.",
+      "product_out_of_scope": "El producto {{sku}} no hace parte de este conteo.",
+      "empty": "No hay existencias que contar con esos filtros.",
+      "barcode_not_found": "Ningún producto tiene ese código de barras.",
+      "quantity_invalid": "La cantidad contada no puede ser negativa."
+    },
+    "transfer": {
+      "not_found": "La transferencia no existe.",
+      "transit_warehouse_required": "La empresa del almacén de origen necesita exactamente un almacén de tránsito activo. Créalo en Almacenes con el tipo Tránsito, o elige cuál usar si tiene varios.",
+      "transit_warehouse_invalid": "El almacén de tránsito elegido no es de tipo Tránsito o es de otra empresa.",
+      "different_company": "El origen y el destino deben ser de la misma empresa.",
+      "same_warehouse": "El origen y el destino son el mismo almacén.",
+      "serials_not_supported": "El producto {{sku}} lleva números de serie y aún no se puede transferir en tránsito.",
+      "status_invalid": "La transferencia no está en un estado que permita esta acción.",
+      "over_receipt": "En la línea {{line}} se recibe más de lo que falta por llegar ({{pending}}).",
+      "line_not_found": "La línea no es de esta transferencia.",
+      "receipt_before_dispatch": "La recepción no puede tener fecha anterior al despacho.",
+      "nothing_pending": "No queda nada por llegar."
+    },
+    "period": {
+      "invalid": "Elige un mes ya terminado.",
+      "out_of_order": "Los meses se cierran en orden: el siguiente por cerrar empieza el {{expected}}.",
+      "already_closed": "El mes ya está cerrado.",
+      "not_last_closed": "Solo se puede reabrir el último mes cerrado.",
+      "not_found": "Ese mes no está cerrado.",
+      "reopen_reason_required": "Escribe por qué se reabre, en máximo 500 caracteres.",
+      "recalculation_pending": "Hay recálculos de costo pendientes en el mes. Inténtalo cuando terminen.",
+      "documents_open": "Hay ajustes pendientes de aprobación con fecha en el mes."
+    },
+    "alert": {
+      "not_found": "La alerta no existe."
+    },
+    "notes_too_long": "Las notas admiten máximo 500 caracteres.",
+    "period_closed": "La fecha contable cae en un periodo de inventario cerrado (cerrado hasta el {{closedThrough}}).",
+    "posting_date_too_old": "La fecha contable es más antigua de lo que admite la empresa (máximo {{maxDays}} días atrás).",
+    "opening_balance": {
+      "locked": "Los saldos iniciales ya están cerrados: la empresa tiene documentos de inventario.",
+      "warehouse_ambiguous": "Hay varios almacenes con ese código: indica también la sucursal."
+    }
+  },
+  "catalog": {
+    "product": {
+      "not_found": "El producto no existe.",
+      "sku_required": "Escribe el SKU.",
+      "sku_too_long": "El SKU admite como máximo 64 caracteres.",
+      "sku_taken": "Ya hay un producto o una variante con ese SKU.",
+      "name_required": "Escribe el nombre.",
+      "name_too_long": "El nombre admite como máximo 200 caracteres.",
+      "category_not_found": "La categoría no existe o está inactiva.",
+      "tax_category_unknown": "Ningún paquete de localización define esa categoría fiscal.",
+      "tracking_not_allowed": "Solo un producto inventariable puede llevar lotes, series o vencimiento, o ser pesable.",
+      "expiry_needs_lots": "El vencimiento se lleva por lote: activa también los lotes.",
+      "serials_need_whole_units": "Los números de serie necesitan una unidad base que no se parta.",
+      "weighable_needs_weight": "Un producto pesable necesita una unidad base de peso.",
+      "costing_not_available": "Por ahora solo se puede costear por promedio.",
+      "tracking_has_stock": "No se pueden cambiar los lotes, las series ni el vencimiento mientras haya existencias.",
+      "inherited_from_parent": "Las variantes heredan estos datos: cámbialos en el producto principal."
+    },
+    "product_uom": {
+      "not_in_product": "El producto no usa esa unidad de medida.",
+      "is_base": "Esa ya es la unidad base del producto.",
+      "factor_required": "Escribe cuántas unidades base contiene.",
+      "factor_fixed": "Entre esas dos unidades la equivalencia es fija: deja el factor vacío.",
+      "factor_loses_precision": "Con ese factor las cantidades no se podrían expresar en la unidad base. Elige como base la unidad más pequeña.",
+      "use_required": "Marca al menos un uso: compra, venta o existencias."
+    },
+    "barcode": {
+      "invalid": "El código de barras lleva hasta 64 letras sin tilde, números y signos, sin espacios.",
+      "taken": "Ese código de barras ya es de otro producto o unidad.",
+      "not_found": "Ningún producto tiene ese código de barras."
+    },
+    "variant": {
+      "not_found": "La variante no existe.",
+      "not_allowed": "Ni un kit ni una variante pueden tener variantes.",
+      "product_has_stock": "Un producto con existencias no puede empezar a tener variantes.",
+      "product_in_kit": "Un producto que es componente de un kit no puede empezar a tener variantes.",
+      "attributes_invalid": "Escribe entre 1 y 5 atributos distintos, con un nombre y un valor de hasta 40 caracteres.",
+      "attributes_differ": "Todas las variantes de un producto llevan los mismos atributos.",
+      "combination_taken": "Ya hay una variante con esa combinación de atributos."
+    },
+    "kit": {
+      "not_a_kit": "Solo un kit tiene componentes.",
+      "component_invalid": "El componente debe ser un producto activo, que no sea un kit ni tenga variantes.",
+      "component_not_found": "El kit no tiene ese componente.",
+      "quantity_invalid": "La cantidad del componente debe ser mayor que cero, con hasta 6 decimales."
+    },
+    "category": {
+      "not_found": "La categoría no existe.",
+      "name_invalid": "Escribe el nombre de la categoría, de hasta 100 caracteres.",
+      "name_taken": "Ya hay una categoría con ese nombre."
+    },
+    "uom": {
+      "not_found": "La unidad de medida no existe.",
+      "unknown": "Esa unidad de medida no existe o está inactiva.",
+      "code_invalid": "El código de la unidad lleva hasta 20 letras minúsculas sin tilde, números o guiones bajos.",
+      "code_taken": "Ya hay una unidad de medida con ese código.",
+      "name_invalid": "Escribe el nombre de la unidad, de hasta 60 caracteres.",
+      "category_unknown": "Esa categoría de unidades no existe.",
+      "factor_invalid": "El factor debe ser mayor que cero, con hasta 10 decimales.",
+      "decimals_invalid": "Los decimales de la unidad deben estar entre 0 y 6.",
+      "quantity_invalid": "La cantidad admite como máximo 6 decimales.",
+      "quantity_not_convertible": "Esa cantidad no se puede expresar en la unidad base del producto."
+    },
+    "price_list": {
+      "not_found": "La lista de precios no existe.",
+      "name_invalid": "Escribe el nombre de la lista, de hasta 100 caracteres.",
+      "name_taken": "Ya hay una lista de precios con ese nombre.",
+      "currency_not_enabled": "La moneda de la lista no está habilitada.",
+      "default_must_be_active": "La lista predeterminada debe estar activa."
+    },
+    "price": {
+      "not_found": "No hay un precio vigente para ese producto.",
+      "line_not_found": "El precio no existe.",
+      "invalid": "El precio debe ser cero o más, con hasta 8 decimales.",
+      "min_quantity_invalid": "La cantidad mínima debe ser cero o más, con hasta 6 decimales.",
+      "quantity_required": "La cantidad debe ser mayor que cero.",
+      "unit_not_for_sale": "El producto no se vende en esa unidad de medida.",
+      "validity_invalid": "La vigencia no puede terminar antes de empezar.",
+      "validity_overlap": "Ya hay un precio para ese producto, unidad y cantidad en parte de esas fechas. Cambia su fin o anúlalo primero."
+    }
+  },
+  "imports": {
+    "value": {
+      "required": "El campo es obligatorio.",
+      "too_long": "El texto es más largo de lo permitido.",
+      "integer_invalid": "Debe ser un número entero.",
+      "decimal_invalid": "Debe ser un número con el separador decimal elegido y sin separador de miles.",
+      "too_many_decimals": "El número tiene demasiados decimales.",
+      "out_of_range": "El número está fuera del rango admitido.",
+      "date_invalid": "Debe ser una fecha AAAA-MM-DD o DD/MM/AAAA, o una celda con formato de fecha.",
+      "boolean_invalid": "Debe ser SI o NO.",
+      "choice_invalid": "No es uno de los valores admitidos: {{options}}."
+    },
+    "row": {
+      "rejected": "La base de datos rechazó la fila.",
+      "duplicated": "Otra fila del archivo tiene los mismos valores en las columnas clave."
+    },
+    "mapping": {
+      "column_missing": "Falta la columna de un campo obligatorio.",
+      "column_unknown": "El mapeo usa una columna que el archivo no tiene.",
+      "field_unknown": "El mapeo usa un campo que no existe.",
+      "name_invalid": "El nombre del mapeo es obligatorio.",
+      "not_found": "El mapeo no existe."
+    },
+    "file": {
+      "empty": "El archivo no tiene títulos ni filas.",
+      "unreadable": "No se pudo leer el archivo: usa la plantilla en xlsx o un CSV en UTF-8.",
+      "too_large": "El archivo supera el tamaño máximo.",
+      "format": "Solo se admiten archivos .xlsx y .csv.",
+      "too_many_rows": "El archivo supera el número máximo de filas."
+    },
+    "definition": {
+      "not_found": "Esa importación no existe."
+    },
+    "job": {
+      "not_found": "La importación no existe.",
+      "state_invalid": "La importación no está en un estado que permita esta acción.",
+      "has_errors": "La simulación encontró errores: corrígelos o, si la importación lo permite, omite esas filas."
+    },
+    "options": {
+      "invalid": "Las opciones no son válidas."
+    }
+  },
+  "exports": {
+    "list": {
+      "not_found": "Esa lista no se puede exportar."
+    },
+    "job": {
+      "not_found": "La exportación no existe.",
+      "not_ready": "La exportación aún no termina."
+    },
+    "format": {
+      "invalid": "El formato debe ser csv o xlsx."
+    }
   }
 }

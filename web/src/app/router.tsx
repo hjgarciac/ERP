@@ -5,6 +5,9 @@ import { NotFoundPage, RouteErrorPage, RoutePendingPage } from './pages';
 import { queryClient } from './queryClient';
 import { CallbackPage } from '@/features/auth/CallbackPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { permissions as catalogPermissions } from '@/features/catalog/api';
+import { toProductTab } from '@/features/catalog/tabs';
+import { permissions as inventoryPermissions } from '@/features/inventory/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
 import { permissions as currenciesPermissions } from '@/features/currencies/api';
@@ -12,7 +15,7 @@ import { permissions as organizationPermissions } from '@/features/organization/
 import { permissions as partiesPermissions } from '@/features/parties/api';
 import { toPartyTab } from '@/features/parties/tabs';
 import { permissions as rulesPermissions } from '@/features/rules/api';
-import { catalogProductsRead, requireAccess } from '@/shared/auth/access';
+import { requireAccess } from '@/shared/auth/access';
 import { safeReturnTo } from '@/shared/auth/userManager';
 import { AppLayout } from '@/shared/layout/AppLayout';
 
@@ -70,8 +73,77 @@ const homeRoute = createRoute({
 const productsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/catalog/products',
-  beforeLoad: requireAccess({ permission: catalogProductsRead }),
-  component: lazyRouteComponent(() => import('@/features/catalog/products/ProductsPage'), 'ProductsPage'),
+  beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/ProductsPage'), 'ProductsPage'),
+});
+const productRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/catalog/products/$productId',
+  validateSearch: (search: Record<string, unknown>) => toProductTab(search['tab']),
+  beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/ProductPage'), 'ProductPage'),
+});
+const priceListsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/catalog/price-lists',
+  validateSearch: (search: Record<string, unknown>): { list?: string } =>
+    typeof search['list'] === 'string' ? { list: search['list'] } : {},
+  beforeLoad: requireAccess({ permission: catalogPermissions.pricesRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/PriceListsPage'), 'PriceListsPage'),
+});
+const unitsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/catalog/units',
+  beforeLoad: requireAccess({ permission: catalogPermissions.productsRead }),
+  component: lazyRouteComponent(() => import('@/features/catalog/UnitsPage'), 'UnitsPage'),
+});
+const stockRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/stock',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.stockRead }),
+  component: lazyRouteComponent(() => import('@/features/inventory/StockPage'), 'StockPage'),
+});
+const kardexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/kardex',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.kardexRead }),
+  component: lazyRouteComponent(() => import('@/features/inventory/KardexPage'), 'KardexPage'),
+});
+const adjustmentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/adjustments',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.adjustmentCreate }),
+  component: lazyRouteComponent(() => import('@/features/inventory/AdjustmentsPage'), 'AdjustmentsPage'),
+});
+const countsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/counts',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.countCapture }),
+  component: lazyRouteComponent(() => import('@/features/inventory/CountsPage'), 'CountsPage'),
+});
+const countRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/counts/$countId',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.countCapture }),
+  component: lazyRouteComponent(() => import('@/features/inventory/CountRoute'), 'CountRoute'),
+});
+const transfersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/transfers',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.transferReceive }),
+  component: lazyRouteComponent(() => import('@/features/inventory/TransfersPage'), 'TransfersPage'),
+});
+const periodsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/periods',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.periodClose }),
+  component: lazyRouteComponent(() => import('@/features/inventory/PeriodsPage'), 'PeriodsPage'),
+});
+const dataTransferRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/data-transfer',
+  // Sin permiso propio: la pantalla ofrece solo las importaciones y listas que el usuario puede usar.
+  component: lazyRouteComponent(() => import('@/features/data-transfer/DataTransferPage'), 'DataTransferPage'),
 });
 const partiesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -242,6 +314,16 @@ export const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     homeRoute,
     productsRoute,
+    productRoute,
+    priceListsRoute,
+    unitsRoute,
+    stockRoute,
+    kardexRoute,
+    adjustmentsRoute,
+    countsRoute,
+    countRoute,
+    transfersRoute,
+    periodsRoute,
     partiesRoute,
     partyRoute,
     usersRoute,
@@ -264,6 +346,7 @@ export const routeTree = rootRoute.addChildren([
     profileRoute,
     sessionsRoute,
     settingsRoute,
+    dataTransferRoute,
   ]),
   platformRoute.addChildren([tenantsRoute, tenantRoute, plansRoute, flagsRoute]),
 ]);
