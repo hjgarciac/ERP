@@ -1,28 +1,13 @@
-using Erp.BuildingBlocks.Modules;
-using Erp.BuildingBlocks.Translations;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Localization.CO.Parties;
-using Erp.Modules.Parties.Contracts;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.Localization.CO;
 
-/// <summary>Paquete de Colombia (ADR-0008). El host lo descubre por convención, como a los módulos.</summary>
-public sealed class ColombiaModule : IModule
+/// <summary>
+/// Paquete de Colombia (ADR-0008, ADR-0028). En construcción: de momento solo trae los tipos de identificación; una empresa
+/// que lo active sigue usando las reglas de impuestos que escriba el tenant.
+/// </summary>
+public sealed class ColombiaModule : LocalizationPackageModule
 {
-    public const string ModuleName = "localization.co";
-
-    public string Name => ModuleName;
-
-    public void RegisterServices(IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddSingleton<IPartyIdValidator, ColombianPartyIdValidator>();
-        services.AddTranslations(typeof(ColombiaModule).Assembly);
-    }
-
-    public void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        // Sin endpoints propios: extiende los de otros módulos.
-    }
+    protected override void Configure(LocalizationPackageBuilder package) => package.AddPartyIdValidator<ColombianPartyIdValidator>();
 }

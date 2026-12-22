@@ -12,7 +12,7 @@ public sealed class RuleBasedTaxCalculatorTests
     public async Task Recalculating_with_the_same_rule_version_gives_the_same_result_after_a_new_version_is_published()
     {
         var rules = new FakeRuleEvaluator().Version(OldVersion, 1, 10m);
-        var calculator = new RuleBasedTaxCalculator(rules, []);
+        var calculator = new RuleBasedTaxCalculator(rules, new StubLocalization(), []);
         var type = Type();
         var document = Draft(type, Line(3, 33.33m), Line(1, 0.07m) with { DiscountPercent = 5m });
 
@@ -38,7 +38,7 @@ public sealed class RuleBasedTaxCalculatorTests
         var rules = new FakeRuleEvaluator().Version(OldVersion, 1, 10m);
         var type = Type();
 
-        await CalculateAsync(Draft(type, Line(1, 1m), Line(1, 2m), Line(1, 3m)), type, new RuleBasedTaxCalculator(rules, []));
+        await CalculateAsync(Draft(type, Line(1, 1m), Line(1, 2m), Line(1, 3m)), type, new RuleBasedTaxCalculator(rules, new StubLocalization(), []));
 
         rules.Requested.ShouldBe([null, OldVersion, OldVersion]);
     }
@@ -48,7 +48,7 @@ public sealed class RuleBasedTaxCalculatorTests
     {
         var type = Type();
 
-        var result = await CalculateAsync(Draft(type, Line(2, 5m)), type, new RuleBasedTaxCalculator(new FakeRuleEvaluator(), []));
+        var result = await CalculateAsync(Draft(type, Line(2, 5m)), type, new RuleBasedTaxCalculator(new FakeRuleEvaluator(), new StubLocalization(), []));
 
         (result.TaxTotal, result.Total, result.TaxRuleSetId).ShouldBe((0m, 10m, null));
     }

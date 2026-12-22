@@ -228,6 +228,7 @@
       "tax_id_taken": "There is already a company with that tax ID in that country.",
       "localization_invalid": "That localization package is not installed or belongs to another country.",
       "ext_invalid": "Country-specific data requires a localization package.",
+      "fiscal_attribute_invalid": "A country-specific value is missing or not valid.",
       "limit_reached": "Your plan does not allow more active companies."
     },
     "branch": {
@@ -270,6 +271,13 @@
       "in_use": "The series has already numbered documents: only its end, its alerts and its status can change.",
       "range_overlap": "Another series of the company uses numbers in that range with the same prefix and document type."
     }
+  },
+  "localization": {
+    "package_not_installed": "The company's localization package is not installed.",
+    "rules_not_ready": "The country's tax rules are not published for your account yet. Try again in a few minutes.",
+    "credit_note_required": "The document can no longer be voided: correct it with a credit note.",
+    "fiscal_not_required": "The company does not submit documents to a tax authority.",
+    "seed_edited": "The data of an already applied localization package version has changed."
   },
   "parties": {
     "party": {

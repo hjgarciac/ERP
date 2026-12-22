@@ -35,6 +35,7 @@ public sealed class RulesModule : IModule
         services.AddScoped<IDocumentRuleEvaluator, DocumentRuleEvaluator>();
         services.AddScoped<RuleSetPublisher>();
         services.AddScoped<RuleSetEditor>();
+        services.AddScoped<IRuleSeeder, RuleSeeder>();
         services.AddScoped<ValueUnitAdministration>();
         services.AddScoped<RuleSimulation>();
         services.AddScoped<RulesQueries>();

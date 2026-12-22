@@ -1,6 +1,6 @@
 using Erp.SharedKernel.Results;
 
-namespace Erp.Modules.Parties.Contracts;
+namespace Erp.Localization.Abstractions.Parties;
 
 public enum PartyKind
 {
@@ -42,8 +42,8 @@ public static class PartyIdErrors
 public sealed record PartyIdentification(string Type, string Number, string? CheckDigit);
 
 /// <summary>
-/// Tipos de identificación de un país y sus reglas. Cada paquete de localización registra el suyo en DI con este tipo
-/// (<c>services.AddSingleton&lt;IPartyIdValidator, ...&gt;()</c>), además del genérico que trae el módulo.
+/// Tipos de identificación de un país y sus reglas. Cada paquete de país registra el suyo
+/// (<c>AddPartyIdValidator</c>), además del genérico que trae el módulo.
 /// </summary>
 public interface IPartyIdValidator
 {

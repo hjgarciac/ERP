@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Parties.Application;
 using Erp.Modules.Parties.Contracts;

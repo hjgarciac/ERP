@@ -31,6 +31,9 @@ public static class OrganizationErrors
         "organization.company.localization_invalid", "El paquete de localización no está instalado en esa versión o es de otro país.");
 
     /// <summary>Sin paquete no hay esquema con el que comprobar los campos del país.</summary>
+    public static readonly Error FiscalAttributeInvalid = Error.Validation(
+        "organization.company.fiscal_attribute_invalid", "Un campo del país falta, no existe o tiene un valor que el paquete no admite.");
+
     public static readonly Error ExtInvalid = Error.Validation(
         "organization.company.ext_invalid", "Los campos del país solo se admiten con un paquete de localización.");
 

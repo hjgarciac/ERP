@@ -138,15 +138,16 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>Servicios de aplicación contra el catálogo y los shards de este contenedor.</summary>
-    public ServiceProvider BuildAppServices(TenantSessionMode mode)
+    public ServiceProvider BuildAppServices(TenantSessionMode mode, Action<IServiceCollection>? configure = null)
     {
         var configuration = ErpServices.Configuration(new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{PersistenceServiceCollectionExtensions.PlatformConnectionStringName}"] = CatalogAppConnectionString,
             [$"{TenantConnectionOptions.SectionName}:{nameof(TenantConnectionOptions.SessionMode)}"] = mode.ToString(),
         });
-        return ErpServices.Application(configuration, DataProtection)
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        var services = ErpServices.Application(configuration, DataProtection);
+        configure?.Invoke(services);
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 
     /// <summary>Lo que hace el migrador al desplegar, también con los ítems del módulo de prueba.</summary>

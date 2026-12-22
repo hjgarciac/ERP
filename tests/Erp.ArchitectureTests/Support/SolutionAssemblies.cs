@@ -6,6 +6,7 @@ namespace Erp.ArchitectureTests.Support;
 /// <summary>
 /// Ensamblados de la solución presentes en la carpeta de salida, clasificados por convención de nombre:
 /// <c>Erp.Modules.&lt;M&gt;</c>, <c>Erp.Modules.&lt;M&gt;.Contracts</c>, <c>Erp.Localization.&lt;ISO&gt;</c> y el resto (núcleo).
+/// <c>Erp.Localization.Abstractions</c>, las interfaces públicas de los paquetes, es núcleo: cumple sus mismas reglas.
 /// </summary>
 internal static class SolutionAssemblies
 {
@@ -13,6 +14,8 @@ internal static class SolutionAssemblies
     private const string ModulesPrefix = "Erp.Modules.";
     private const string LocalizationPrefix = "Erp.Localization.";
     private const string ContractsSuffix = ".Contracts";
+
+    public const string LocalizationAbstractions = "Erp.Localization.Abstractions";
 
     private static readonly Lazy<IReadOnlyList<SolutionAssembly>> All = new(Load);
 
@@ -41,9 +44,13 @@ internal static class SolutionAssemblies
             .ToList();
     }
 
+    /// <summary>Paquete de un país concreto (<c>Erp.Localization.&lt;ISO&gt;</c>), no sus abstracciones.</summary>
+    public static bool IsCountryPackage(string name) =>
+        name.StartsWith(LocalizationPrefix, StringComparison.Ordinal) && name != LocalizationAbstractions;
+
     private static (AssemblyKind Kind, string? Module) Classify(string name)
     {
-        if (name.StartsWith(LocalizationPrefix, StringComparison.Ordinal))
+        if (IsCountryPackage(name))
         {
             return (AssemblyKind.Localization, null);
         }

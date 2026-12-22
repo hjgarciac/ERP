@@ -228,6 +228,7 @@
       "tax_id_taken": "Ya hay una empresa con esa identificación fiscal en ese país.",
       "localization_invalid": "Ese paquete de localización no está instalado o es de otro país.",
       "ext_invalid": "Los datos propios del país exigen un paquete de localización.",
+      "fiscal_attribute_invalid": "Un dato propio del país falta o no es válido.",
       "limit_reached": "Tu plan no admite más empresas activas."
     },
     "branch": {
@@ -270,6 +271,13 @@
       "in_use": "La serie ya numeró documentos: solo se puede cambiar hasta cuándo sirve, sus avisos y su estado.",
       "range_overlap": "Otra serie de la empresa usa números de ese rango con el mismo prefijo y tipo de documento."
     }
+  },
+  "localization": {
+    "package_not_installed": "El paquete de localización de la empresa no está instalado.",
+    "rules_not_ready": "Las reglas de impuestos del país aún no están publicadas para tu cuenta. Inténtalo en unos minutos.",
+    "credit_note_required": "El documento ya no se puede anular: corrígelo con una nota crédito.",
+    "fiscal_not_required": "La empresa no transmite documentos a un organismo fiscal.",
+    "seed_edited": "Los datos de una versión ya aplicada del paquete de localización cambiaron."
   },
   "parties": {
     "party": {

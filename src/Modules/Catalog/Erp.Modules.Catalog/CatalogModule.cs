@@ -3,6 +3,8 @@ using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
+using Erp.BuildingBlocks.Translations;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Catalog.Application;
 using Erp.Modules.Catalog.Contracts.Prices;
 using Erp.Modules.Catalog.Contracts.Products;
@@ -44,7 +46,10 @@ public sealed class CatalogModule : IModule
         services.AddScoped<ICatalogProductsApi, CatalogProductsApi>();
         services.AddScoped<IPriceResolver, PriceResolver>();
         services.AddScoped<IPriceListDirectory, PriceListDirectory>();
-        services.AddSingleton<ProductTaxCategoryCatalog>();
+        services.AddErpLocalization();
+        services.AddSingleton(sp => new ProductTaxCategoryCatalog(
+            sp.GetServices<ProductTaxCategoryDefinition>().Concat(ProductTaxCategoryCatalog.FromPackages(sp.GetRequiredService<LocalizationRegistry>())),
+            sp.GetRequiredService<TranslationCatalog>()));
 
         // El módulo de inventario registra la suya sin más: reemplaza a esta.
         services.TryAddScoped<IProductStock, NoProductStock>();

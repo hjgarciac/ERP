@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Rates;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;

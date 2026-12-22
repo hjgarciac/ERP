@@ -1,4 +1,7 @@
 using Erp.BuildingBlocks.Parameters;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Taxes;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Parties.Contracts;
@@ -208,7 +211,8 @@ internal sealed class PaymentsService(
     IOrganizationDirectory organization,
     IPartiesApi parties,
     INumberingService numbering,
-    IRuleEvaluator rules)
+    IRuleEvaluator rules,
+    ILocalizationExtensions localization)
 {
     public async Task<Result<Guid>> IssueAsync(PaymentInput input, CancellationToken cancellationToken)
     {
@@ -370,6 +374,8 @@ internal sealed class PaymentsService(
     private async Task<Result<(Guid? RuleSetId, List<NewPaymentTax> Taxes)>> TaxesAsync(
         PaymentKind kind, BranchDto branch, IReadOnlyList<NewPaymentLine> lines, DateOnly date, CancellationToken cancellationToken)
     {
+        var package = (await localization.FindCompanyAsync(branch.CompanyId, cancellationToken))?.Package;
+        var ruleSet = localization.Get<ITaxRuleProvider>(package).Resolve(package, TaxRuleBaseSets.Payments);
         Guid? ruleSetId = null;
         var taxes = new List<NewPaymentTax>();
         foreach (var line in lines)
@@ -388,12 +394,14 @@ internal sealed class PaymentsService(
                 return Result.Failure<(Guid?, List<NewPaymentTax>)>(context.Error);
             }
 
-            var evaluated = await rules.EvaluateAsync(PaymentTaxRules.RuleSetCode, context.Value, date, cancellationToken);
+            var evaluated = await rules.EvaluateAsync(ruleSet.RuleSetCode, context.Value, date, cancellationToken);
             if (evaluated.IsFailure)
             {
                 if (evaluated.Error.Code == RuleEvaluationErrors.NotPublished.Code)
                 {
-                    return Result.Success<(Guid?, List<NewPaymentTax>)>((null, []));
+                    return ruleSet.Required
+                        ? Result.Failure<(Guid?, List<NewPaymentTax>)>(LocalizationErrors.RulesNotReady.With("ruleSet", ruleSet.RuleSetCode))
+                        : Result.Success<(Guid?, List<NewPaymentTax>)>((null, []));
                 }
 
                 return Result.Failure<(Guid?, List<NewPaymentTax>)>(evaluated.Error);

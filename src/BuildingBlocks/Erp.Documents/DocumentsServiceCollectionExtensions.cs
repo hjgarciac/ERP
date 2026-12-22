@@ -5,6 +5,8 @@ using Erp.Documents.Issuing;
 using Erp.Documents.Rendering;
 using Erp.Documents.States;
 using Erp.Documents.Taxes;
+using Erp.Localization.Abstractions.Documents;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Rules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,8 +46,16 @@ public static class DocumentsServiceCollectionExtensions
         }
 
         services.AddSingleton<DocumentsMarker>();
-        services.AddSingleton(sp => new DocumentTypeRegistry(
-            sp.GetServices<DocumentTypeRegistration>(), sp.GetServices<IDocumentTypeConfigurator>()));
+        services.AddErpLocalization();
+        services.AddSingleton(sp =>
+        {
+            var generic = sp.GetRequiredService<IDocumentStatePolicy>();
+            return new DocumentTypeRegistry(
+                sp.GetServices<DocumentTypeRegistration>(),
+                generic,
+                sp.GetRequiredService<LocalizationRegistry>().Packages.Select(p => p.Manifest.Code)
+                    .ToDictionary(code => code, code => sp.GetKeyedService<IDocumentStatePolicy>(code) ?? generic, StringComparer.Ordinal));
+        });
         services.AddScoped<DocumentCalculator>();
         services.AddScoped<IDocumentCalculationStep, LineAmountStep>();
         services.AddScoped<IDocumentCalculationStep, LineDiscountStep>();

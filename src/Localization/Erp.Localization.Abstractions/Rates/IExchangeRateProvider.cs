@@ -1,4 +1,4 @@
-namespace Erp.Modules.Currencies.Contracts;
+namespace Erp.Localization.Abstractions.Rates;
 
 /// <summary>
 /// Fuente automática de tasas. La implementan los paquetes de país; cada tenant elige cuál alimenta cada tipo de tasa. La

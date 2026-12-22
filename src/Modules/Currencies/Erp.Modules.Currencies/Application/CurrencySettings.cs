@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Rates;
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Tenancy;

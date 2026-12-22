@@ -1,0 +1,14 @@
+{
+  // Antes de la 1.0.0 un paquete está en construcción: sin datos fiscales no se exigen casos dorados.
+  "code": "co",
+  "country": "CO",
+  "version": "0.1.0",
+  "minCoreVersion": "1.0.0",
+  "dependencies": [],
+  "formats": {
+    "baseCurrency": "COP",
+    "locale": "es-CO",
+    "timeZone": "America/Bogota",
+    "dateFormat": "dd/MM/yyyy"
+  }
+}

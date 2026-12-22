@@ -1,0 +1,13 @@
+{
+  "parties.id_types.xx_person": "Personal ID (template)",
+  "parties.id_types.xx_company": "Company registry (template)",
+  "parties.tax_attributes.xx.tax_regime": "Tax regime (template)",
+  "parties.tax_attributes.xx.tax_regime.options.general": "General",
+  "parties.tax_attributes.xx.tax_regime.options.withholder": "Withholding agent",
+  "catalog.tax_categories.xx.standard": "Standard rate (template)",
+  "catalog.tax_categories.xx.reduced": "Reduced rate (template)",
+  "catalog.tax_categories.xx.exempt": "Exempt (template)",
+  "localization.obligations.xx.sales_tax": "Monthly return (template)",
+  "localization.reports.xx.sales_ledger": "Sales ledger (template)",
+  "localization.xx.legend": "Sample document with no fiscal validity"
+}

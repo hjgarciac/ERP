@@ -50,19 +50,19 @@ jobs:
       - name: Compilar (warnings como errores)
         run: dotnet build Erp.sln --no-restore -c "$CONFIGURATION" -p:TreatWarningsAsErrors=true
 
-      # Unitarias e integración (Testcontainers usa el Docker del runner). Arquitectura va en su propio job.
+      # Unitarias, integración y conformidad de los paquetes de país (Testcontainers usa el Docker del runner). Arquitectura va en su propio job.
       - name: Pruebas con cobertura
         run: |
           set +e
           status=0
-          for project in Erp.UnitTests Erp.IntegrationTests; do
+          for project in Erp.UnitTests Erp.IntegrationTests Erp.LocalizationConformance; do
             dotnet test --project "tests/$project" --no-build -c "$CONFIGURATION" \
               --results-directory artifacts/test-results \
               --report-xunit-trx --report-xunit-trx-filename "$project.trx" \
               --report-xunit-markdown --report-xunit-markdown-filename "$project.md" \
               --coverlet --coverlet-output-format cobertura \
               --coverlet-file-prefix "$project" \
-              --coverlet-include "[Erp.*]*" --coverlet-exclude "[Erp.*Tests]*"
+              --coverlet-include "[Erp.*]*" --coverlet-exclude "[Erp.*Tests]*" --coverlet-exclude "[Erp.LocalizationConformance]*"
             code=$?
             if [ $code -ne 0 ]; then status=$code; fi
           done

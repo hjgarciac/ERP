@@ -1,0 +1,5 @@
+// TODO-LEGAL: códigos inventados.
+[
+  { "code": "xx_person", "legalCode": "1" },
+  { "code": "xx_company", "legalCode": "2" }
+]

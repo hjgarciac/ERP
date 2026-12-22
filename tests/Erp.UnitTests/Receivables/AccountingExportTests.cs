@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Parties;
 using System.Text;
 using Erp.BuildingBlocks.Accounting;
 using Erp.Modules.Parties.Contracts;

@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Documents;
 using Erp.Documents.States;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -54,25 +55,30 @@ public sealed class DocumentTypeTests
     }
 
     [Fact]
-    public void Registry_applies_configurators_and_a_module_cannot_declare_another_modules_type()
+    public void Each_package_adds_its_fiscal_states_and_a_module_cannot_declare_another_modules_type()
     {
         var services = new ServiceCollection();
         services.AddDocumentType("test", "test.invoice", b => b.RequireParty());
-        services.AddDocumentTypeConfigurator<PendingFiscalState>();
         Should.Throw<InvalidOperationException>(() => services.AddDocumentType("sales", "test.invoice"));
 
         using var provider = services.BuildServiceProvider();
         var registry = new DocumentTypeRegistry(
-            provider.GetServices<DocumentTypeRegistration>(), provider.GetServices<IDocumentTypeConfigurator>());
+            provider.GetServices<DocumentTypeRegistration>(),
+            new NoFiscalStates(),
+            new Dictionary<string, IDocumentStatePolicy> { ["aa"] = new PendingFiscalState(), ["bb"] = new NoFiscalStates() });
 
-        var type = registry.Find("test.invoice").Value;
+        var type = registry.Find("test.invoice", "aa").Value;
         type.RequiresParty.ShouldBeTrue();
         type.Fiscal.FindState("pending").ShouldNotBeNull();
+        registry.Find("test.invoice").Value.Fiscal.FindState("pending").ShouldBeNull("Sin paquete no hay organismo fiscal.");
+        registry.Find("test.invoice", "bb").Value.Fiscal.FindState("pending").ShouldBeNull("Son los estados de otro país.");
+        registry.Find("test.invoice", "zz").Error.Code.ShouldBe("localization.package_not_installed");
         registry.Find("test.unknown").Error.Code.ShouldBe("documents.type_unknown");
     }
 
-    private sealed class PendingFiscalState : IDocumentTypeConfigurator
+    private sealed class PendingFiscalState : IDocumentStatePolicy
     {
-        public void Configure(DocumentTypeBuilder builder) => builder.AddState(DocumentTrack.Fiscal, "pending");
+        public FiscalStateModel? For(string documentType) =>
+            new(["pending"], [new FiscalTransition("queue", [FiscalStateModel.Initial], "pending")], "queue");
     }
 }

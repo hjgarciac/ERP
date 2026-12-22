@@ -1,4 +1,4 @@
-using Erp.Modules.Parties.Contracts;
+using Erp.Localization.Abstractions.Parties;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Localization.CO.Parties;

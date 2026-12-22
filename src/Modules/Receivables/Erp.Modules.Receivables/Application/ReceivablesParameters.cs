@@ -33,13 +33,11 @@ internal static class ReceivablesAccess
 /// <summary>
 /// Tipo de reglas con el que un paquete de país define impuestos sobre los pagos (ADR-0014): el medio de pago, su moneda y si
 /// es divisa son atributos del contexto. Cada regla aplicada da un impuesto con su código y su porcentaje sobre el importe de la
-/// línea. Sin un conjunto publicado no hay impuestos sobre pagos.
+/// línea. Si el paquete de la empresa no trae estas reglas, el tenant puede escribirlas en el conjunto base; sin uno publicado
+/// no hay impuestos sobre pagos.
 /// </summary>
 internal static class PaymentTaxRules
 {
-    /// <summary>Código del conjunto que se consulta.</summary>
-    public const string RuleSetCode = "payment_taxes";
-
     /// <summary><c>receipt</c> o <c>disbursement</c>.</summary>
     public const string Kind = "payment.kind";
 

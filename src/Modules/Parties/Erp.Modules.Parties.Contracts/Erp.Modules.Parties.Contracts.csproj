@@ -2,5 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <!-- Identificación de un tercero: sus tipos los definen los paquetes de país. -->
+    <ProjectReference Include="..\..\..\Localization\Erp.Localization.Abstractions\Erp.Localization.Abstractions.csproj" />
   </ItemGroup>
 </Project>

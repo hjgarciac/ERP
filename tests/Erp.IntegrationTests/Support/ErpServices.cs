@@ -27,7 +27,7 @@ internal static class ErpServices
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(configuration);
-        services.AddModules(configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Modules.Receivables.ReceivablesModule(), new Erp.Localization.CO.ColombiaModule(), new Documents.DocumentsTestModule()]);
+        services.AddModules(configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new Erp.Modules.Localization.LocalizationModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Modules.Receivables.ReceivablesModule(), new Erp.Localization.CO.ColombiaModule(), new Documents.DocumentsTestModule()]);
         // Mismas claves que quien cifró las cadenas de conexión de los shards.
         services.AddSingleton(dataProtection);
         return services;

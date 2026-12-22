@@ -1,0 +1,80 @@
+using System.Text.Json;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Parties;
+using Erp.Modules.Organization.Domain;
+using Erp.SharedKernel.Results;
+
+namespace Erp.Modules.Organization.Application;
+
+/// <summary>Los paquetes instalados con lo que una empresa debe cumplir para activar cada uno.</summary>
+internal sealed class InstalledPackages(LocalizationRegistry registry, IEnumerable<IPartyIdValidator> validators)
+{
+    public IReadOnlyList<IInstalledPackage> All { get; } =
+        [.. registry.Packages.Select(p => new InstalledPackage(p, [.. validators.Where(v => v.Country == p.Manifest.Country)]))];
+
+    /// <summary>Los de ISO 3166 más los que declaren los paquetes.</summary>
+    public IReadOnlyList<string> Countries { get; } =
+        [.. IsoCountries.All.Union(registry.Packages.Select(p => p.Manifest.Country), StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+}
+
+internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyList<IPartyIdValidator> validators) : IInstalledPackage
+{
+    public string Code => package.Manifest.Code;
+
+    public string Version => package.Manifest.Version.ToString();
+
+    public string Country => package.Manifest.Country;
+
+    public Result<CompanyFiscalData> Validate(CompanyFiscalData data, string version)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (!SemanticVersion.TryParse(version, out var active))
+        {
+            return Result.Failure<CompanyFiscalData>(OrganizationErrors.LocalizationInvalid);
+        }
+
+        return CheckFields(data.Ext, active) is { } error ? Result.Failure<CompanyFiscalData>(error) : CheckTaxId(data);
+    }
+
+    private Result<CompanyFiscalData> CheckTaxId(CompanyFiscalData data)
+    {
+        if (data.TaxIdType is null || validators.Count == 0)
+        {
+            return Result.Success(data);
+        }
+
+        var type = validators.SelectMany(v => v.Types.Select(t => (Validator: v, Type: t))).FirstOrDefault(t => t.Type.Code == data.TaxIdType);
+        if (type.Validator is null || !type.Type.Kinds.Contains(PartyKind.Organization) ||
+            (data.TaxIdCheckDigit is not null && !type.Type.HasCheckDigit))
+        {
+            return Result.Failure<CompanyFiscalData>(OrganizationErrors.TaxIdInvalid);
+        }
+
+        var valid = type.Validator.Validate(new PartyIdentification(data.TaxIdType, data.TaxId!, data.TaxIdCheckDigit));
+        return valid.IsSuccess
+            ? Result.Success(data with { TaxId = valid.Value.Number, TaxIdCheckDigit = valid.Value.CheckDigit })
+            : Result.Failure<CompanyFiscalData>(valid.Error);
+    }
+
+    /// <summary>Solo los atributos de empresa que declara el paquete, con sus valores admitidos.</summary>
+    private Error? CheckFields(string ext, SemanticVersion version)
+    {
+        var declared = package.DataAt(version).FiscalAttributes.Where(a => a.Scope == FiscalAttributeScope.Company)
+            .ToDictionary(a => a.Code, StringComparer.Ordinal);
+        using var fields = JsonDocument.Parse(ext);
+        foreach (var field in fields.RootElement.EnumerateObject())
+        {
+            if (!declared.Remove(field.Name, out var attribute) || field.Value.ValueKind != JsonValueKind.String ||
+                field.Value.GetString() is not { Length: > 0 } value ||
+                (attribute.Options is { Count: > 0 } options && !options.Contains(value, StringComparer.Ordinal)))
+            {
+                return OrganizationErrors.FiscalAttributeInvalid.With("attribute", field.Name);
+            }
+        }
+
+        return declared.Values.FirstOrDefault(a => a.Required) is { } missing
+            ? OrganizationErrors.FiscalAttributeInvalid.With("attribute", missing.Code)
+            : null;
+    }
+}

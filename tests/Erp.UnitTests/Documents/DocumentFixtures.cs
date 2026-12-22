@@ -1,3 +1,6 @@
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Taxes;
 using Erp.Documents.Calculation;
 using Erp.Documents.Model;
 using Erp.Documents.States;
@@ -54,7 +57,25 @@ internal static class DocumentFixtures
 
     /// <summary>Calculadora genérica con un evaluador falso: una regla por impuesto.</summary>
     public static ITaxCalculator Taxes(params decimal[] rates) =>
-        new RuleBasedTaxCalculator(new FakeRuleEvaluator().Version(Guid.CreateVersion7(), 1, rates), []);
+        new RuleBasedTaxCalculator(new FakeRuleEvaluator().Version(Guid.CreateVersion7(), 1, rates), new StubLocalization(), []);
+}
+
+/// <summary>Empresa sin paquete de país, o con el que se indique, y las extensiones genéricas del núcleo.</summary>
+internal sealed class StubLocalization(LocalizationPackage? package = null) : ILocalizationExtensions
+{
+    private readonly LocalizationRegistry _registry = new(package is null ? [] : [package], []);
+
+    public Task<CompanyProfile?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
+        Task.FromResult<CompanyProfile?>(new CompanyProfile(
+            companyId, "Empresa", "XX", "USD", new CompanyFiscalData(null, null, null, "{}"),
+            package is null ? null : new ActivePackage(package.Manifest.Code, package.Manifest.Version)));
+
+    public T Get<T>(ActivePackage? active)
+        where T : class =>
+        typeof(T) == typeof(ITaxRuleProvider) ? (T)(object)new PackageTaxRules(_registry) : throw new NotSupportedException(typeof(T).Name);
+
+    public IReadOnlyList<T> GetAll<T>(ActivePackage? active)
+        where T : class => [];
 }
 
 /// <summary>Conjuntos "publicados" en memoria: el último agregado es el vigente.</summary>
@@ -91,4 +112,14 @@ internal sealed class FakeRuleEvaluator : IDocumentRuleEvaluator
         return Task.FromResult(Result.Success<RuleEvaluation?>(
             new RuleEvaluation(id, TaxRules.RuleSetCode, version, date, applied, [])));
     }
+}
+
+/// <summary>Cualquier empresa existe y ninguna tiene paquete de país.</summary>
+internal sealed class UnpackagedCompanies : ICompanyProfiles
+{
+    public Task<CompanyProfile?> FindAsync(Guid companyId, CancellationToken cancellationToken) =>
+        new StubLocalization().FindCompanyAsync(companyId, cancellationToken);
+
+    public Task<IReadOnlyList<CompanyProfile>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<CompanyProfile>>([]);
 }

@@ -1,0 +1,22 @@
+// TODO-LEGAL: el mismo cambio de tarifa, en las reglas.
+[
+  {
+    "set": "taxes",
+    "code": "sales_tax_standard",
+    "description": "Tarifa general hasta 2024",
+    "priority": 10,
+    "validFrom": "2020-01-01",
+    "validTo": "2024-12-31",
+    "condition": { "op": "eq", "attribute": "line.tax_category", "value": "xx.standard" },
+    "outcome": { "tax.code": "sales_tax", "tax.rate": 10 }
+  },
+  {
+    "set": "taxes",
+    "code": "sales_tax_standard_2025",
+    "description": "Tarifa general desde 2025",
+    "priority": 10,
+    "validFrom": "2025-01-01",
+    "condition": { "op": "eq", "attribute": "line.tax_category", "value": "xx.standard" },
+    "outcome": { "tax.code": "sales_tax", "tax.rate": 12 }
+  }
+]

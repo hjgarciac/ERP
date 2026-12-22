@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Erp.Documents.Calculation;
 using Erp.Documents.Model;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Documents;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,7 +21,7 @@ public static class DocumentStates
     public const string Voided = "voided";
 
     /// <summary>Estado fiscal inicial de todo documento: el núcleo no sabe de organismos fiscales.</summary>
-    public const string FiscalNone = "none";
+    public const string FiscalNone = FiscalStateModel.Initial;
 
     /// <summary>Acción que emite el documento.</summary>
     public const string Issue = "issue";
@@ -81,7 +83,7 @@ public sealed class DocumentStateMachine
         Transitions.FirstOrDefault(t => t.Code == transition && t.From.Contains(from, StringComparer.Ordinal));
 }
 
-/// <summary>Tipo de documento ya armado: el núcleo más lo que agregaron los paquetes de país.</summary>
+/// <summary>Tipo de documento ya armado: el del módulo más los estados fiscales del paquete de la empresa.</summary>
 public sealed class DocumentTypeDefinition
 {
     internal DocumentTypeDefinition(DocumentTypeBuilder builder)
@@ -127,7 +129,7 @@ public sealed class DocumentTypeDefinition
     public DocumentStateMachine Track(DocumentTrack track) => track == DocumentTrack.Fiscal ? Fiscal : Lifecycle;
 }
 
-/// <summary>Arma un tipo de documento: primero el módulo dueño, después cada <see cref="IDocumentTypeConfigurator"/>.</summary>
+/// <summary>Arma un tipo de documento: primero el módulo dueño, después los estados fiscales del paquete de país.</summary>
 public sealed partial class DocumentTypeBuilder
 {
     private readonly Dictionary<DocumentTrack, List<DocumentState>> _states = new()
@@ -257,6 +259,24 @@ public sealed partial class DocumentTypeBuilder
         return this;
     }
 
+    /// <summary>Agrega los estados fiscales de un paquete. Solo esa pista: el ciclo de vida es del núcleo.</summary>
+    internal DocumentTypeBuilder UseFiscalStates(FiscalStateModel model)
+    {
+        foreach (var state in model.States)
+        {
+            AddState(DocumentTrack.Fiscal, state);
+        }
+
+        foreach (var transition in model.Transitions)
+        {
+            AddTransition(
+                DocumentTrack.Fiscal,
+                new DocumentTransition(transition.Code, transition.From, transition.To) { RequiresReason = transition.RequiresReason });
+        }
+
+        return model.OnIssue is { } onIssue ? OnIssueFiscal(onIssue) : this;
+    }
+
     public DocumentTypeDefinition Build()
     {
         foreach (var track in new[] { DocumentTrack.Lifecycle, DocumentTrack.Fiscal })
@@ -308,15 +328,6 @@ public sealed partial class DocumentTypeBuilder
     private static partial Regex StateCodePattern();
 }
 
-/// <summary>
-/// Lo registran los paquetes de país para agregar estados fiscales, transiciones o guardas a los tipos de documento. Se
-/// aplican en el orden en que se registraron, después del módulo dueño del tipo.
-/// </summary>
-public interface IDocumentTypeConfigurator
-{
-    void Configure(DocumentTypeBuilder builder);
-}
-
 /// <summary>Condición que lee datos (de otros módulos, por sus Contracts) antes de una transición. Se consulta ANTES de la transacción.</summary>
 public interface IDocumentTransitionGuard
 {
@@ -329,37 +340,64 @@ public sealed record DocumentTransitionRequest(
 
 internal sealed record DocumentTypeRegistration(string Code, Action<DocumentTypeBuilder> Configure);
 
-/// <summary>Tipos de documento registrados, ya con lo que agregaron los paquetes de país.</summary>
+/// <summary>
+/// Tipos de documento registrados. Cada paquete de país instalado tiene su propia versión de cada tipo, con sus estados
+/// fiscales: cuál rige depende de la empresa del documento.
+/// </summary>
 public sealed class DocumentTypeRegistry
 {
     private readonly Dictionary<string, DocumentTypeDefinition> _types;
+    private readonly Dictionary<string, Dictionary<string, DocumentTypeDefinition>> _byPackage;
 
-    internal DocumentTypeRegistry(IEnumerable<DocumentTypeRegistration> registrations, IEnumerable<IDocumentTypeConfigurator> configurators)
+    /// <param name="registrations">Tipos que declararon los módulos.</param>
+    /// <param name="generic">Estados fiscales de las empresas sin paquete.</param>
+    /// <param name="packages">Los de cada paquete instalado.</param>
+    internal DocumentTypeRegistry(
+        IEnumerable<DocumentTypeRegistration> registrations, IDocumentStatePolicy generic, IReadOnlyDictionary<string, IDocumentStatePolicy> packages)
     {
-        var all = configurators.ToList();
-        _types = new Dictionary<string, DocumentTypeDefinition>(StringComparer.Ordinal);
-        foreach (var registration in registrations)
-        {
-            var builder = new DocumentTypeBuilder(registration.Code);
-            registration.Configure(builder);
-            foreach (var configurator in all)
-            {
-                configurator.Configure(builder);
-            }
-
-            if (!_types.TryAdd(registration.Code, builder.Build()))
-            {
-                throw new InvalidOperationException($"El tipo de documento '{registration.Code}' está registrado dos veces.");
-            }
-        }
+        var all = registrations.ToList();
+        _types = Build(all, generic);
+        _byPackage = packages.ToDictionary(p => p.Key, p => Build(all, p.Value), StringComparer.Ordinal);
     }
 
     public IReadOnlyCollection<DocumentTypeDefinition> All => _types.Values;
 
-    public Result<DocumentTypeDefinition> Find(string code) =>
-        _types.TryGetValue(code, out var type)
+    /// <summary>El tipo como lo ve una empresa con ese paquete.</summary>
+    /// <param name="code"><c>modulo.tipo</c>.</param>
+    /// <param name="package">Paquete activo de la empresa; <c>null</c> = ninguno, o no importan los estados fiscales.</param>
+    public Result<DocumentTypeDefinition> Find(string code, string? package = null)
+    {
+        var types = _types;
+        if (package is not null && !_byPackage.TryGetValue(package, out types))
+        {
+            return Result.Failure<DocumentTypeDefinition>(LocalizationErrors.PackageNotInstalled.With("package", package));
+        }
+
+        return types.TryGetValue(code, out var type)
             ? Result.Success(type)
             : Result.Failure<DocumentTypeDefinition>(DocumentErrors.TypeUnknown.With("type", code));
+    }
+
+    private static Dictionary<string, DocumentTypeDefinition> Build(List<DocumentTypeRegistration> registrations, IDocumentStatePolicy policy)
+    {
+        var types = new Dictionary<string, DocumentTypeDefinition>(StringComparer.Ordinal);
+        foreach (var registration in registrations)
+        {
+            var builder = new DocumentTypeBuilder(registration.Code);
+            registration.Configure(builder);
+            if (policy.For(registration.Code) is { } fiscal)
+            {
+                builder.UseFiscalStates(fiscal);
+            }
+
+            if (!types.TryAdd(registration.Code, builder.Build()))
+            {
+                throw new InvalidOperationException($"El tipo de documento '{registration.Code}' está registrado dos veces.");
+            }
+        }
+
+        return types;
+    }
 }
 
 public static class DocumentTypeServiceCollectionExtensions
@@ -377,9 +415,4 @@ public static class DocumentTypeServiceCollectionExtensions
         services.AddSingleton(new DocumentTypeRegistration(code, configure ?? (_ => { })));
         return services;
     }
-
-    /// <summary>Para los paquetes de país.</summary>
-    public static IServiceCollection AddDocumentTypeConfigurator<T>(this IServiceCollection services)
-        where T : class, IDocumentTypeConfigurator =>
-        services.AddSingleton<IDocumentTypeConfigurator, T>();
 }

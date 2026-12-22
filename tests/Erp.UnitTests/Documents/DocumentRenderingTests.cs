@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Companies;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Documents;
 using Erp.Documents.Issuing;
@@ -16,7 +17,7 @@ public sealed class DocumentRenderingTests
     public async Task Default_template_shows_number_translated_labels_and_amounts_with_the_currency_decimals()
     {
         var document = await IssuedDocumentAsync();
-        using var provider = new ServiceCollection().AddErpDocuments().BuildServiceProvider();
+        using var provider = new ServiceCollection().AddErpDocuments().AddSingleton<ICompanyProfiles>(new UnpackagedCompanies()).BuildServiceProvider();
         using var scope = provider.CreateScope();
 
         var html = await scope.ServiceProvider.GetRequiredService<DocumentHtmlRenderer>()
@@ -34,7 +35,7 @@ public sealed class DocumentRenderingTests
         var type = Type();
         var document = Draft(type, Line(2.5m, 1000m));
         document.ApplyCalculation(await CalculateAsync(document, type, Taxes(12.5m))).IsSuccess.ShouldBeTrue();
-        using var provider = new ServiceCollection().AddErpDocuments().BuildServiceProvider();
+        using var provider = new ServiceCollection().AddErpDocuments().AddSingleton<ICompanyProfiles>(new UnpackagedCompanies()).BuildServiceProvider();
         using var scope = provider.CreateScope();
         var renderer = scope.ServiceProvider.GetRequiredService<DocumentHtmlRenderer>();
 
@@ -56,7 +57,7 @@ public sealed class DocumentRenderingTests
         var document = await IssuedDocumentAsync();
         var store = new FakeStore(document);
         var storage = new FakeStorage();
-        var services = new ServiceCollection().AddErpDocuments().AddLogging();
+        var services = new ServiceCollection().AddErpDocuments().AddSingleton<ICompanyProfiles>(new UnpackagedCompanies()).AddLogging();
         services.Configure<DocumentPdfOptions>(o => o.Enabled = true);
         services.AddSingleton(store);
         services.AddSingleton(new DocumentStoreRegistration("doc_test", typeof(FakeStore)));

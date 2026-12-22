@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Receivables.Application;
@@ -37,6 +38,7 @@ public sealed class ReceivablesModule : IModule
         services.AddDocumentTypes(
             Name, new DocumentTypeDefinition(ReceivablesNames.Receipt), new DocumentTypeDefinition(ReceivablesNames.Disbursement));
 
+        services.AddErpLocalization();
         services.AddScoped<ILedgerWriters, LedgerWriters>();
         services.AddScoped<LedgerRates>();
         services.AddScoped<Allocator>();

@@ -11,6 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <!-- Conjunto de impuestos sobre pagos que rige para la empresa (ADR-0028). -->
+    <ProjectReference Include="..\..\..\Localization\Erp.Localization.Abstractions\Erp.Localization.Abstractions.csproj" />
     <ProjectReference Include="..\Erp.Modules.Receivables.Contracts\Erp.Modules.Receivables.Contracts.csproj" />
     <!-- Tasas de cambio y decimales de cada moneda. -->
     <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />

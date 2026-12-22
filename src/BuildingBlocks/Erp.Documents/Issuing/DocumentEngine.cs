@@ -3,9 +3,13 @@ using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Calculation;
+using Erp.Documents.Fiscal;
 using Erp.Documents.Model;
 using Erp.Documents.Rendering;
 using Erp.Documents.States;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Documents;
+using Erp.Localization.Abstractions.Packages;
 using Erp.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -25,6 +29,7 @@ namespace Erp.Documents.Issuing;
 public sealed class DocumentEngine<TContext>(
     TContext db,
     DocumentTypeRegistry types,
+    ILocalizationExtensions localization,
     DocumentCalculator calculator,
     IDocumentNumbering numbering,
     IDocumentCurrencies currencies,
@@ -126,7 +131,7 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure<DocumentCalculationResult>(DocumentErrors.NotEditable.With("status", document.Status));
         }
 
-        var type = types.Find(document.DocumentType);
+        var type = await TypeOfAsync(document, cancellationToken);
         if (type.IsFailure)
         {
             return Result.Failure<DocumentCalculationResult>(type.Error);
@@ -155,7 +160,7 @@ public sealed class DocumentEngine<TContext>(
     public async Task<Result<DocumentCalculationResult>> CalculateAsync(Document document, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
-        var type = types.Find(document.DocumentType);
+        var type = await TypeOfAsync(document, cancellationToken);
         if (type.IsFailure)
         {
             return Result.Failure<DocumentCalculationResult>(type.Error);
@@ -184,7 +189,7 @@ public sealed class DocumentEngine<TContext>(
             db.ExpectVersion(document, version);
         }
 
-        var type = types.Find(document.DocumentType);
+        var type = await TypeOfAsync(document, cancellationToken);
         if (type.IsFailure)
         {
             return Result.Failure<Document>(type.Error);
@@ -217,7 +222,7 @@ public sealed class DocumentEngine<TContext>(
             db.ExpectVersion(document, version);
         }
 
-        var type = types.Find(document.DocumentType);
+        var type = await TypeOfAsync(document, cancellationToken);
         if (type.IsFailure)
         {
             return Result.Failure<Document>(type.Error);
@@ -245,6 +250,12 @@ public sealed class DocumentEngine<TContext>(
         if (checkedGuards.IsFailure)
         {
             return Result.Failure<Document>(checkedGuards.Error);
+        }
+
+        if (track == DocumentTrack.Lifecycle && type.Value.Lifecycle.FindState(found.To)!.IsVoided &&
+            await RequiresCreditNoteAsync(document, cancellationToken))
+        {
+            return Result.Failure<Document>(LocalizationErrors.CreditNoteRequired.With("fiscalStatus", document.FiscalStatus));
         }
 
         var prepared = new List<IPreparedEffect>();
@@ -295,6 +306,26 @@ public sealed class DocumentEngine<TContext>(
         document.AttachPdf(objectKey, clock.GetUtcNow());
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    /// <summary>El tipo como lo ve la empresa del documento: con los estados fiscales de su paquete.</summary>
+    private async Task<Result<DocumentTypeDefinition>> TypeOfAsync(Document document, CancellationToken cancellationToken) =>
+        types.Find(document.DocumentType, (await localization.FindCompanyAsync(document.CompanyId, cancellationToken))?.Package?.Code);
+
+    /// <summary>
+    /// Última defensa para cualquier tipo de documento: el módulo dueño pudo haberlo comprobado ya con un mensaje más preciso.
+    /// Lo que nunca salió de la empresa no necesita preguntarse.
+    /// </summary>
+    private async Task<bool> RequiresCreditNoteAsync(Document document, CancellationToken cancellationToken)
+    {
+        if (document.FiscalStatus == DocumentStates.FiscalNone)
+        {
+            return false;
+        }
+
+        var package = (await localization.FindCompanyAsync(document.CompanyId, cancellationToken))?.Package;
+        var decision = await localization.Get<IAnnulmentPolicy>(package).DecideAsync(document.ToAnnulmentRequest(package), cancellationToken);
+        return decision == AnnulmentDecision.CreditNote;
     }
 
     private async Task<Result<IssuePlan>> PrepareIssueAsync(Document document, DocumentTypeDefinition type, CancellationToken cancellationToken)

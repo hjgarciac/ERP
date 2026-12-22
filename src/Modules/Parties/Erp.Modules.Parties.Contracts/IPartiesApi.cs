@@ -1,3 +1,5 @@
+using Erp.Localization.Abstractions.Parties;
+
 namespace Erp.Modules.Parties.Contracts;
 
 /// <summary>Terceros del tenant actual. No comprueba permisos: es para procesos de otros módulos, que ya los comprobaron.</summary>

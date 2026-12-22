@@ -29,27 +29,9 @@ internal sealed class RuleSetPublisher(
         var published = await ruleSets.ExecuteInTransactionAsync(
             async ct =>
             {
-                if (await ruleSets.FindAsync(ruleSetId, ct) is not { } draft)
-                {
-                    return Result.Failure<RuleSet>(RuleSetErrors.NotFound);
-                }
-
-                if (!definitions.TryGet(draft.DefinitionKey, out var definition))
-                {
-                    return Result.Failure<RuleSet>(RuleSetErrors.DefinitionNotFound);
-                }
-
-                var values = (await units.ListAsync(ct)).Select(u => u.ToValueUnit()).ToList();
-                var result = draft.Publish(reason, user.UserId, definition, values, clock.GetUtcNow());
-                if (result.IsFailure)
-                {
-                    return Result.Failure<RuleSet>(result.Error);
-                }
-
-                ruleSets.ExpectRowVersion(draft, rowVersion);
-                events.Publish(new RuleSetPublished(draft.Id, draft.Code, draft.Version));
-                await ruleSets.SaveChangesAsync(ct);
-                return Result.Success(draft);
+                return await ruleSets.FindAsync(ruleSetId, ct) is { } draft
+                    ? await PublishDraftAsync(draft, reason, rowVersion, announce: true, ct)
+                    : Result.Failure<RuleSet>(RuleSetErrors.NotFound);
             },
             cancellationToken);
         if (published.IsSuccess)
@@ -59,5 +41,37 @@ internal sealed class RuleSetPublisher(
         }
 
         return published;
+    }
+
+    /// <summary>
+    /// Publica dentro de la transacción de quien llama, que debe invalidar la caché DESPUÉS de confirmarla.
+    /// </summary>
+    /// <param name="draft">Borrador ya guardado.</param>
+    /// <param name="reason">Motivo.</param>
+    /// <param name="rowVersion">La que vio quien publica.</param>
+    /// <param name="announce">Publicar el evento; <c>false</c> en procesos sin mensajería (el migrador).</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    public async Task<Result<RuleSet>> PublishDraftAsync(RuleSet draft, string reason, uint rowVersion, bool announce, CancellationToken cancellationToken)
+    {
+        if (!definitions.TryGet(draft.DefinitionKey, out var definition))
+        {
+            return Result.Failure<RuleSet>(RuleSetErrors.DefinitionNotFound);
+        }
+
+        var values = (await units.ListAsync(cancellationToken)).Select(u => u.ToValueUnit()).ToList();
+        var result = draft.Publish(reason, user.UserId, definition, values, clock.GetUtcNow());
+        if (result.IsFailure)
+        {
+            return Result.Failure<RuleSet>(result.Error);
+        }
+
+        ruleSets.ExpectRowVersion(draft, rowVersion);
+        if (announce)
+        {
+            events.Publish(new RuleSetPublished(draft.Id, draft.Code, draft.Version));
+        }
+
+        await ruleSets.SaveChangesAsync(cancellationToken);
+        return Result.Success(draft);
     }
 }

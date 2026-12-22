@@ -1,0 +1,16 @@
+{
+  // TODO-LEGAL: resultado inventado; en un paquete real lo valida un contador del país.
+  "package": "xx",
+  "description": "El cliente es agente retenedor: la retención no cambia el total, sí lo que paga",
+  "documentType": "sales.invoice",
+  "date": "2025-06-30",
+  "party": { "attributes": { "xx.tax_regime": "withholder" } },
+  "lines": [{ "taxCategory": "xx.standard", "quantity": 1, "unitPrice": 1000 }],
+  "expected": {
+    "net": 1000, "tax": 120, "withholding": 20, "total": 1120, "payable": 1100,
+    "taxes": [
+      { "code": "sales_tax", "rate": 12, "base": 1000, "amount": 120 },
+      { "code": "income_withholding", "rate": 2, "base": 1000, "amount": 20, "withholding": true }
+    ]
+  }
+}

@@ -1,9 +1,12 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
+using Erp.BuildingBlocks.Translations;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Parties.Application;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Endpoints;
@@ -35,7 +38,10 @@ public sealed class PartiesModule : IModule
         services.AddScoped<IPartiesApi, PartiesApi>();
         services.AddSingleton<IPartyIdValidator, GenericPartyIdValidator>();
         services.AddSingleton<PartyIdCatalog>();
-        services.AddSingleton<PartyTaxAttributeCatalog>();
+        services.AddErpLocalization();
+        services.AddSingleton(sp => new PartyTaxAttributeCatalog(
+            sp.GetServices<PartyTaxAttributeDefinition>().Concat(PartyTaxAttributeCatalog.FromPackages(sp.GetRequiredService<LocalizationRegistry>())),
+            sp.GetRequiredService<TranslationCatalog>()));
 
         // El módulo que las implemente las registra sin más: la suya reemplaza a estas.
         services.TryAddScoped<IPartyCreditUsage, NoPartyCreditUsage>();

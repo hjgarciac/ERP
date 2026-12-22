@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Parties;
 using Erp.Localization.CO.Parties;
 using Erp.Modules.Parties.Contracts;
 

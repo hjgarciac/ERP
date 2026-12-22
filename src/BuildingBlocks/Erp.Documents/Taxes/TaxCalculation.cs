@@ -1,6 +1,9 @@
 using Erp.Documents.Calculation;
 using Erp.Documents.Model;
 using Erp.Documents.States;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Taxes;
 using Erp.Rules;
 using Erp.Rules.Evaluation;
 using Erp.SharedKernel.Results;
@@ -21,6 +24,9 @@ public sealed record TaxRequest(
 {
     /// <summary>La versión fijada es «ninguna»: no se evalúan reglas aunque haya vigentes.</summary>
     public bool WithoutRules { get; init; }
+
+    /// <summary>Empresa del documento con su paquete de país; la pone la calculadora antes de pedir los atributos.</summary>
+    public CompanyProfile? Company { get; init; }
 }
 
 /// <summary>Impuestos de una línea, exactos (el redondeo es otro paso).</summary>
@@ -32,9 +38,9 @@ public sealed record LineTaxes(int Index, decimal Net, IReadOnlyList<TaxAmount> 
 public sealed record TaxCalculation(Guid? RuleSetId, int? RuleSetVersion, IReadOnlyList<LineTaxes> Lines);
 
 /// <summary>
-/// Punto de extensión del cálculo de impuestos. El núcleo trae una implementación genérica basada en reglas
-/// (<see cref="RuleBasedTaxCalculator"/>); un paquete de país puede reemplazarla registrando la suya. Debe ser determinista:
-/// con la misma versión de reglas y el mismo documento da el mismo resultado.
+/// Cálculo de los impuestos de un documento. Es del núcleo y es el mismo en todos los países
+/// (<see cref="RuleBasedTaxCalculator"/>); lo que cambia son las reglas, que da <see cref="ITaxRuleProvider"/>. Debe ser
+/// determinista: con la misma versión de reglas y el mismo documento da el mismo resultado.
 /// </summary>
 public interface ITaxCalculator
 {
@@ -57,7 +63,7 @@ public interface IDocumentRuleEvaluator
 
 /// <summary>
 /// Atributos del documento para las reglas de impuestos que el motor no conoce (régimen del tercero, de la empresa...).
-/// Los aportan los módulos dueños de esos datos o el paquete de país. Se consultan ANTES de la transacción.
+/// Los aportan los módulos dueños de esos datos. Se consultan ANTES de la transacción.
 /// </summary>
 public interface ITaxAttributeSource
 {
@@ -85,14 +91,14 @@ public interface ITaxLineSplitter
 /// <summary>Tipo de reglas de impuestos que usa la calculadora genérica.</summary>
 public static class TaxRules
 {
-    /// <summary>Código del conjunto que el tenant crea y publica.</summary>
-    public const string RuleSetCode = "taxes";
+    /// <summary>Conjunto que el tenant crea y publica si el paquete de su empresa no trae el suyo.</summary>
+    public const string RuleSetCode = TaxRuleBaseSets.Documents;
 
     public const string DocumentType = "document.type";
     public const string DocumentCurrency = "document.currency";
-    public const string PartyTaxRegime = "party.tax_regime";
+    public const string PartyTaxRegime = TaxRuleInputs.PartyTaxRegime;
     public const string PartyCountry = "party.country";
-    public const string CompanyTaxRegime = "company.tax_regime";
+    public const string CompanyTaxRegime = TaxRuleInputs.CompanyTaxRegime;
     public const string LineTaxCategory = "line.tax_category";
     public const string LineHasProduct = "line.has_product";
 
@@ -131,12 +137,15 @@ public static class TaxRules
 }
 
 /// <summary>
-/// Calculadora genérica: evalúa el conjunto <see cref="TaxRules.RuleSetCode"/> por cada línea (o por cada parte, si un
+/// Evalúa el conjunto de reglas de la empresa (<see cref="ITaxRuleProvider"/>) por cada línea (o por cada parte, si un
 /// <see cref="ITaxLineSplitter"/> la divide) y cada regla aplicada es un impuesto. Todas las líneas usan la misma versión:
 /// la fijada o, si no hay, la que rija para la primera.
 /// </summary>
 internal sealed class RuleBasedTaxCalculator(
-    IDocumentRuleEvaluator rules, IEnumerable<ITaxAttributeSource> sources, IEnumerable<ITaxLineSplitter>? splitters = null)
+    IDocumentRuleEvaluator rules,
+    ILocalizationExtensions localization,
+    IEnumerable<ITaxAttributeSource> sources,
+    IEnumerable<ITaxLineSplitter>? splitters = null)
     : ITaxCalculator
 {
     public async Task<Result<TaxCalculation>> CalculateAsync(TaxRequest request, CancellationToken cancellationToken)
@@ -147,6 +156,9 @@ internal sealed class RuleBasedTaxCalculator(
             return Result.Success(new TaxCalculation(null, null, [.. request.Lines.Select(l => new LineTaxes(l.Index, l.Amount, []))]));
         }
 
+        var company = await localization.FindCompanyAsync(request.Document.CompanyId, cancellationToken);
+        var ruleSet = localization.Get<ITaxRuleProvider>(company?.Package).Resolve(company?.Package, TaxRuleBaseSets.Documents);
+        request = request with { Company = company };
         var attributes = new Dictionary<string, RuleValue>(StringComparer.Ordinal)
         {
             [TaxRules.DocumentType] = RuleValue.From(request.Type.Code),
@@ -203,7 +215,7 @@ internal sealed class RuleBasedTaxCalculator(
                     return Result.Failure<TaxCalculation>(context.Error);
                 }
 
-                var evaluated = await rules.EvaluateAsync(TaxRules.RuleSetCode, context.Value, request.Date, pinned, cancellationToken);
+                var evaluated = await rules.EvaluateAsync(ruleSet.RuleSetCode, context.Value, request.Date, pinned, cancellationToken);
                 if (evaluated.IsFailure)
                 {
                     return Result.Failure<TaxCalculation>(evaluated.Error);
@@ -211,6 +223,11 @@ internal sealed class RuleBasedTaxCalculator(
 
                 if (evaluated.Value is not { } evaluation)
                 {
+                    if (ruleSet.Required)
+                    {
+                        return Result.Failure<TaxCalculation>(LocalizationErrors.RulesNotReady.With("ruleSet", ruleSet.RuleSetCode));
+                    }
+
                     // Sin reglas publicadas: sin impuestos. Así un tenant puede facturar exento mientras configura.
                     net += amount;
                     continue;

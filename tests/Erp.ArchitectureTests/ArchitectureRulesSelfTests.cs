@@ -37,6 +37,13 @@ public sealed class ArchitectureRulesSelfTests
     }
 
     [Theory]
+    [InlineData("Erp.Localization.XX", true)]
+    [InlineData("Erp.Localization.Abstractions", false)]
+    [InlineData("Erp.Modules.Localization", false)]
+    public void Only_country_packages_are_forbidden_to_the_core(string assembly, bool forbidden) =>
+        SolutionAssemblies.IsCountryPackage(assembly).ShouldBe(forbidden);
+
+    [Theory]
     [InlineData("UnitOfMeasure")]
     [InlineData("Initialize")]
     [InlineData("Satisfy")]

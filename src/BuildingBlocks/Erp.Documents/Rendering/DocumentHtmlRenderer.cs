@@ -3,20 +3,12 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Erp.BuildingBlocks.Translations;
 using Erp.Documents.Model;
+using Erp.Localization.Abstractions.Documents;
+using Erp.Localization.Abstractions.Packages;
 using Fluid;
 using Fluid.Values;
 
 namespace Erp.Documents.Rendering;
-
-/// <summary>
-/// Plantilla de un tipo de documento (Liquid). Un módulo o un paquete de país registra la suya; si ninguna responde se usa la
-/// genérica que trae el motor.
-/// </summary>
-public interface IDocumentTemplateProvider
-{
-    /// <returns><c>null</c> si no tiene plantilla para ese tipo.</returns>
-    Task<string?> FindAsync(Document document, CancellationToken cancellationToken);
-}
 
 /// <summary>
 /// Datos de otros módulos para la plantilla (nombre de la empresa, del tercero, leyendas del país...). Se agregan al modelo
@@ -27,9 +19,9 @@ public interface IDocumentPrintDataSource
     Task AddAsync(Document document, IDictionary<string, object?> model, CancellationToken cancellationToken);
 }
 
-/// <summary>Arma el HTML de un documento con su plantilla. Los textos visibles salen de las traducciones (filtro <c>t</c>).</summary>
+/// <summary>Arma el HTML de un documento con la plantilla de su país o la neutral del motor. Los textos visibles salen de las traducciones (filtro <c>t</c>).</summary>
 public sealed class DocumentHtmlRenderer(
-    IEnumerable<IDocumentTemplateProvider> templates, IEnumerable<IDocumentPrintDataSource> sources, TranslationCatalog translations)
+    ILocalizationExtensions localization, IEnumerable<IDocumentPrintDataSource> sources, TranslationCatalog translations)
 {
     private const string DefaultTemplate = "Erp.Documents.Rendering.Templates.default.liquid";
 
@@ -48,16 +40,10 @@ public sealed class DocumentHtmlRenderer(
     public async Task<string> RenderAsync(Document document, string language, int decimals, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
-        string? source = null;
-        foreach (var provider in templates)
-        {
-            source = await provider.FindAsync(document, cancellationToken);
-            if (source is not null)
-            {
-                break;
-            }
-        }
-
+        var package = (await localization.FindCompanyAsync(document.CompanyId, cancellationToken))?.Package;
+        var request = new PrintTemplateRequest(package, document.CompanyId, document.DocumentType, document.FiscalStatus);
+        var source = await localization.Get<IPrintTemplateProvider>(package).FindAsync(request, cancellationToken)
+            ?? await localization.Get<IPrintTemplateProvider>(null).FindAsync(request, cancellationToken);
         if (!Parser.TryParse(source ?? Default.Value, out var template, out var error))
         {
             throw new InvalidOperationException($"La plantilla de {document.DocumentType} no es válida: {error}");

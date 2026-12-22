@@ -2,9 +2,12 @@ using System.Data.Common;
 using System.Globalization;
 using Erp.BuildingBlocks.Parameters;
 using Erp.Documents.Calculation;
+using Erp.Documents.Fiscal;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.States;
+using Erp.Localization.Abstractions.Documents;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Receivables.Contracts;
@@ -15,16 +18,16 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Sales.Application;
 
 /// <summary>
-/// Política genérica de anulación mientras el paquete de país no registre la suya: un emitido se anula si su estado fiscal
+/// Política de anulación de las empresas cuyo paquete de país no trae la suya: un emitido se anula si su estado fiscal
 /// está en el parámetro <see cref="SalesParameters.VoidableFiscalStates"/> (por defecto, solo <c>none</c>: nunca transmitido).
 /// </summary>
-internal sealed class ConfigurableVoidPolicy(IParameters parameters) : IDocumentVoidPolicy
+internal sealed class ConfigurableAnnulmentPolicy(IParameters parameters) : IAnnulmentPolicy
 {
-    public async Task<VoidDecision> DecideAsync(Document document, DocumentTypeDefinition type, CancellationToken cancellationToken)
+    public async Task<AnnulmentDecision> DecideAsync(AnnulmentRequest request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(document);
-        var allowed = await parameters.GetAsync(SalesParameters.VoidableFiscalStates, ParameterScope.Company(document.CompanyId), cancellationToken);
-        return SalesParameters.StatesOf(allowed).Contains(document.FiscalStatus) ? VoidDecision.VoidAllowed : VoidDecision.CreditNoteRequired;
+        ArgumentNullException.ThrowIfNull(request);
+        var allowed = await parameters.GetAsync(SalesParameters.VoidableFiscalStates, ParameterScope.Company(request.CompanyId), cancellationToken);
+        return SalesParameters.StatesOf(allowed).Contains(request.FiscalStatus) ? AnnulmentDecision.Void : AnnulmentDecision.CreditNote;
     }
 }
 
@@ -38,12 +41,13 @@ internal sealed class NoInvoicePayments : IInvoicePaymentsApi
 /// Cuándo se puede anular un documento de venta emitido (sección 10 del plan), en este orden:
 /// <list type="number">
 /// <item>Una devolución no se anula: la mercancía ya entró.</item>
-/// <item>Si el estado fiscal ya no lo admite (lo decide <see cref="IDocumentVoidPolicy"/>), solo cabe nota crédito.</item>
+/// <item>Si el estado fiscal ya no lo admite (lo decide <see cref="IAnnulmentPolicy"/> de la empresa), solo cabe nota crédito.</item>
 /// <item>Con pagos aplicados, hay que desaplicarlos primero (quedan como saldo a favor).</item>
 /// <item>Una factura con notas emitidas que la corrigen, o una nota crédito con mercancía recibida, tampoco.</item>
 /// </list>
 /// </summary>
-internal sealed class SalesVoidGuard(IDocumentVoidPolicy policy, IInvoicePaymentsApi payments, ISalesStore details) : IDocumentTransitionGuard
+internal sealed class SalesVoidGuard(ILocalizationExtensions localization, IInvoicePaymentsApi payments, ISalesStore details)
+    : IDocumentTransitionGuard
 {
     public async Task<Result> CheckAsync(DocumentTransitionRequest request, CancellationToken cancellationToken)
     {
@@ -60,7 +64,9 @@ internal sealed class SalesVoidGuard(IDocumentVoidPolicy policy, IInvoicePayment
             return Result.Failure(SalesErrors.ReturnNotVoidable);
         }
 
-        if (await policy.DecideAsync(document, type, cancellationToken) == VoidDecision.CreditNoteRequired)
+        var package = (await localization.FindCompanyAsync(document.CompanyId, cancellationToken))?.Package;
+        var policy = localization.Get<IAnnulmentPolicy>(package);
+        if (await policy.DecideAsync(document.ToAnnulmentRequest(package), cancellationToken) == AnnulmentDecision.CreditNote)
         {
             return Result.Failure(SalesErrors.CreditNoteRequired.With("fiscalStatus", document.FiscalStatus));
         }

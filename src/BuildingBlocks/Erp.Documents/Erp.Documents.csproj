@@ -20,6 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
     <ProjectReference Include="..\Erp.Rules\Erp.Rules.csproj" />
+    <!-- Lo que cambia de un país a otro: reglas, estados fiscales, anulación y plantillas (ADR-0028). -->
+    <ProjectReference Include="..\..\Localization\Erp.Localization.Abstractions\Erp.Localization.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />

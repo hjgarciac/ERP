@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Modules\Purchasing\Erp.Modules.Purchasing\Erp.Modules.Purchasing.csproj" />
     <ProjectReference Include="..\..\src\Modules\Receivables\Erp.Modules.Receivables\Erp.Modules.Receivables.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\Erp.Modules.Parties\Erp.Modules.Parties.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Localization\Erp.Modules.Localization\Erp.Modules.Localization.csproj" />
     <ProjectReference Include="..\..\src\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj" />
     <ProjectReference Include="..\..\tools\Erp.Migrator\Erp.Migrator.csproj" />
   </ItemGroup>

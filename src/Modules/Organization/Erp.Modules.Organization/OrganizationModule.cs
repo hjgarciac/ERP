@@ -3,6 +3,8 @@ using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Issuing;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Organization.Application;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Organization.Endpoints;
@@ -27,6 +29,9 @@ public sealed class OrganizationModule : IModule
         services.AddScoped<IStructureRepository, StructureRepository>();
         services.AddScoped<INumberingSeriesRepository, NumberingSeriesRepository>();
         services.AddScoped<IScopeTreeSource, ScopeTreeSource>();
+        services.AddErpLocalization();
+        services.AddSingleton<InstalledPackages>();
+        services.AddScoped<ICompanyProfiles, CompanyProfiles>();
         services.AddScoped<StructureAdministration>();
         services.AddScoped<SeriesAdministration>();
         services.AddScoped<OrganizationQueries>();

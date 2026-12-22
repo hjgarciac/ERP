@@ -19,7 +19,7 @@ public sealed class TaxLineSplitterTests
         {
             [0] = [new TaxLinePart("test.taxed", 0.6m, 2), new TaxLinePart("test.exempt", 0.4m, 4)],
         });
-        var calculator = new RuleBasedTaxCalculator(new ByCategoryEvaluator(), [], [splitter]);
+        var calculator = new RuleBasedTaxCalculator(new ByCategoryEvaluator(), new StubLocalization(), [], [splitter]);
 
         var result = await CalculateAsync(document, type, calculator);
 
@@ -42,7 +42,7 @@ public sealed class TaxLineSplitterTests
             [0] = [new TaxLinePart("test.taxed", third, 1), new TaxLinePart("test.taxed", third, 1), new TaxLinePart("test.taxed", 1m - (2 * third), 1)],
         });
 
-        var result = await CalculateAsync(document, type, new RuleBasedTaxCalculator(new ByCategoryEvaluator(), [], [splitter]));
+        var result = await CalculateAsync(document, type, new RuleBasedTaxCalculator(new ByCategoryEvaluator(), new StubLocalization(), [], [splitter]));
 
         result.Lines.ShouldHaveSingleItem().Net.ShouldBe(100m);
         result.TaxTotal.ShouldBe(10m);
@@ -57,7 +57,7 @@ public sealed class TaxLineSplitterTests
         {
             [0] = [new TaxLinePart("test.taxed", 0.5m, 1)],
         });
-        var calculator = new RuleBasedTaxCalculator(new ByCategoryEvaluator(), [], [splitter]);
+        var calculator = new RuleBasedTaxCalculator(new ByCategoryEvaluator(), new StubLocalization(), [], [splitter]);
 
         var result = await calculator.CalculateAsync(
             new TaxRequest(document, type, Today, null, [new TaxLine(0, document.Lines[0], 100m, false)]), CancellationToken.None);

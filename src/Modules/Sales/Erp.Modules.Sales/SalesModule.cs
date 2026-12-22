@@ -9,6 +9,7 @@ using Erp.Documents.Calculation;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.States;
+using Erp.Localization.Abstractions.Documents;
 using Erp.Documents.Taxes;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Receivables.Contracts;
@@ -77,7 +78,7 @@ public sealed class SalesModule : IModule
         services.TryAddScoped<ICustomerCreditApi, PartiesCustomerCredit>();
         services.TryAddScoped<IInvoicePaymentsApi, NoInvoicePayments>();
         services.TryAddScoped<IReceivablesLedger, NoReceivablesLedger>();
-        services.TryAddScoped<IDocumentVoidPolicy, ConfigurableVoidPolicy>();
+        services.RemoveAll<IAnnulmentPolicy>().AddScoped<IAnnulmentPolicy, ConfigurableAnnulmentPolicy>();
 
         services.AddScoped<IDocumentCalculationStep, ReferencePriceStep>();
         services.AddScoped<IDocumentCalculationStep, GlobalDiscountStep>();

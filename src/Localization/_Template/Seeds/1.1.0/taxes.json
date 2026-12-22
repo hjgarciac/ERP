@@ -1,0 +1,11 @@
+// TODO-LEGAL: ejemplo de un cambio de tarifa. La anterior se cierra; no se borra, porque hay documentos que la usaron.
+[
+  {
+    "code": "sales_tax",
+    "rates": [
+      { "code": "standard", "percent": 10, "validFrom": "2020-01-01", "validTo": "2024-12-31" },
+      { "code": "standard", "percent": 12, "validFrom": "2025-01-01" },
+      { "code": "reduced", "percent": 5, "validFrom": "2020-01-01" }
+    ]
+  }
+]

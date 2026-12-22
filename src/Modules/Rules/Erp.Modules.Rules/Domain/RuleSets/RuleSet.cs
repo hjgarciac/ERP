@@ -189,9 +189,7 @@ public sealed partial class RuleSet : TenantOwnedAggregateRoot<Guid>
             return rules;
         }
 
-        var used = rules.Value.SelectMany(r => r.Condition?.ReferencedUnits() ?? []).ToHashSet(StringComparer.Ordinal);
-        var frozen = units.Where(u => used.Contains(u.Code))
-            .OrderBy(u => u.Code, StringComparer.Ordinal).ThenBy(u => u.ValidFrom).ToList();
+        var frozen = UnitsUsedBy(rules.Value, units);
         var table = ValueUnitTable.Create(frozen);
         if (table.IsFailure)
         {
@@ -261,4 +259,18 @@ public sealed partial class RuleSet : TenantOwnedAggregateRoot<Guid>
 
     [GeneratedRegex(@"^[a-z][a-z0-9_]*([.-][a-z0-9_]+)*\z", RegexOptions.CultureInvariant)]
     private static partial Regex CodePattern();
+
+    /// <summary>Esta versión ya tiene congelados esos valores en las unidades que usan sus reglas.</summary>
+    public bool HasFrozen(RuleDefinition definition, IReadOnlyCollection<ValueUnit> units)
+    {
+        var rules = ReadRules(definition);
+        return rules.IsSuccess && FrozenUnits is not null &&
+            JsonSerializer.Deserialize<List<ValueUnit>>(FrozenUnits)!.SequenceEqual(UnitsUsedBy(rules.Value, units));
+    }
+
+    private static List<ValueUnit> UnitsUsedBy(IReadOnlyList<Rule> rules, IReadOnlyCollection<ValueUnit> units)
+    {
+        var used = rules.SelectMany(r => r.Condition?.ReferencedUnits() ?? []).ToHashSet(StringComparer.Ordinal);
+        return [.. units.Where(u => used.Contains(u.Code)).OrderBy(u => u.Code, StringComparer.Ordinal).ThenBy(u => u.ValidFrom)];
+    }
 }

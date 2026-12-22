@@ -11,6 +11,8 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
     <!-- Puertos del motor de documentos: consecutivos y fecha de la sucursal. -->
     <ProjectReference Include="..\..\..\BuildingBlocks\Erp.Documents\Erp.Documents.csproj" />
+    <!-- Paquetes de país instalados: cada empresa activa uno (ADR-0028). -->
+    <ProjectReference Include="..\..\..\Localization\Erp.Localization.Abstractions\Erp.Localization.Abstractions.csproj" />
     <ProjectReference Include="..\Erp.Modules.Organization.Contracts\Erp.Modules.Organization.Contracts.csproj" />
     <!-- Monedas habilitadas, para la moneda base. -->
     <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />

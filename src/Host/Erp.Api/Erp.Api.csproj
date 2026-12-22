@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\Modules\Purchasing\Erp.Modules.Purchasing\Erp.Modules.Purchasing.csproj" />
     <ProjectReference Include="..\..\Modules\Receivables\Erp.Modules.Receivables\Erp.Modules.Receivables.csproj" />
     <ProjectReference Include="..\..\Modules\Parties\Erp.Modules.Parties\Erp.Modules.Parties.csproj" />
+    <ProjectReference Include="..\..\Modules\Localization\Erp.Modules.Localization\Erp.Modules.Localization.csproj" />
     <!-- Paquetes de país: también se descubren por convención. -->
     <ProjectReference Include="..\..\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj" />
   </ItemGroup>
