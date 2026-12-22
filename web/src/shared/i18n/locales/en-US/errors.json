@@ -668,5 +668,43 @@
     "source_invalid": "The source document must be issued and neither voided nor cancelled.",
     "source_line_invalid": "Line {{line}} does not belong to the source document or exceeds what is pending.",
     "validity_invalid": "The validity date cannot be before the document date."
+  },
+  "receivables": {
+    "item": {
+      "not_found": "The open item does not exist or is out of your scope.",
+      "has_applications": "The document has applied payments: unapply them first.",
+      "duplicated": "The document already has its open item."
+    },
+    "payment": {
+      "not_found": "The receipt or disbursement does not exist or is out of your scope.",
+      "method_invalid": "Line {{line}} has an unknown payment method.",
+      "amount_invalid": "The amount of line {{line}} must be positive and use its currency decimals.",
+      "no_lines": "Add at least one payment method."
+    },
+    "application": {
+      "not_found": "The application does not exist or is out of your scope.",
+      "item_mismatch": "The item does not belong to the same party, company and side as the credit.",
+      "nature_mismatch": "A credit can only be applied to a charge.",
+      "exceeds_balance": "More than the balance of {{item}} ({{balance}}) is being applied.",
+      "exceeds_credit": "More than the available credit ({{available}}) is being applied.",
+      "amount_required": "Enter how much to apply (in the invoice or credit currency).",
+      "already_reversed": "The application was already reversed.",
+      "automatic": "This application is automatic (credit note): void the note to undo it."
+    },
+    "revaluation": {
+      "exists": "The company already has a revaluation on that date.",
+      "not_found": "The revaluation does not exist."
+    },
+    "export": {
+      "range_too_long": "The export period is too long (at most {{days}} days).",
+      "layout_not_found": "The export layout does not exist.",
+      "field_unknown": "The layout has a column with an unknown field ({{field}}).",
+      "unmapped_categories": "Some movements have no account in the layout: {{categories}}."
+    },
+    "branch_not_found": "The branch does not exist or is inactive.",
+    "company_not_found": "The company does not exist.",
+    "party_invalid": "The party does not exist, is inactive or lacks the {{role}} role.",
+    "currency_unknown": "The currency does not exist or is not enabled.",
+    "date_range_invalid": "The from date cannot be after the to date."
   }
 }

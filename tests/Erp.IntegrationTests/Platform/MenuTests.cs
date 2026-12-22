@@ -216,7 +216,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
     {
         await ChangePlanAsync("sme");
         (await SectionsAsync()).ShouldBe(
-            ["platform.general", "catalog.section", "sales.section", "purchasing.section", "inventory.section", "platform.administration", "platform.account"]);
+            ["platform.general", "catalog.section", "sales.section", "purchasing.section", "receivables.section", "inventory.section", "platform.administration", "platform.account"]);
 
         await ChangePlanAsync("entrepreneur");
         var smaller = await GetSettingsAsync();
@@ -228,7 +228,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
 
         await ChangePlanAsync("sme");
         (await SectionsAsync()).ShouldBe(
-            ["platform.account", "catalog.section", "inventory.section", "purchasing.section", "platform.general", "sales.section", "platform.administration"]);
+            ["platform.account", "catalog.section", "inventory.section", "purchasing.section", "receivables.section", "platform.general", "sales.section", "platform.administration"]);
 
         async Task<IEnumerable<string>> SectionsAsync() => (await GetMenuAsync(_admin)).Where(i => i.ParentCode is null).Select(i => i.Code);
     }

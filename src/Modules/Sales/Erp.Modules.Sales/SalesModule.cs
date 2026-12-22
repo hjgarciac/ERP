@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
+using Erp.Documents.Accounting;
 using Erp.Documents.Calculation;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
@@ -75,6 +76,7 @@ public sealed class SalesModule : IModule
         services.AddScoped<ProductLookup>();
         services.TryAddScoped<ICustomerCreditApi, PartiesCustomerCredit>();
         services.TryAddScoped<IInvoicePaymentsApi, NoInvoicePayments>();
+        services.TryAddScoped<IReceivablesLedger, NoReceivablesLedger>();
         services.TryAddScoped<IDocumentVoidPolicy, ConfigurableVoidPolicy>();
 
         services.AddScoped<IDocumentCalculationStep, ReferencePriceStep>();
@@ -89,8 +91,15 @@ public sealed class SalesModule : IModule
         services.AddScoped<IDocumentEffect, OrderReservationEffect>();
         services.AddScoped<IDocumentEffect, InvoiceStockEffect>();
         services.AddScoped<IDocumentEffect, ReturnStockEffect>();
+        services.AddScoped<IDocumentEffect, ReceivableItemEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReleaseOrderReservationsEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReverseInvoiceStockEffect>();
+        services.AddScoped<IDocumentTransitionEffect, CancelReceivableItemEffect>();
+        services.AddDocumentAccounting<SalesDbContext>(
+            Name,
+            new DocumentPostingProfile(SalesDocumentTypes.Invoice, PartyIsDebit: true, "sales", "revenue", "receivables.customer"),
+            new DocumentPostingProfile(SalesDocumentTypes.DebitNote, PartyIsDebit: true, "sales", "revenue", "receivables.customer"),
+            new DocumentPostingProfile(SalesDocumentTypes.CreditNote, PartyIsDebit: false, "sales", "returns", "receivables.customer"));
         services.AddScoped<IDocumentTransitionGuard, SalesVoidGuard>();
 
         services.AddParameters(Name, SalesParameters.All);

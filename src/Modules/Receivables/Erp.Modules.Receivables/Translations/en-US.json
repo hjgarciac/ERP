@@ -1,0 +1,13 @@
+{
+  "menu.receivables.section": "Receivables",
+  "menu.receivables.receivable": "Accounts receivable",
+  "menu.receivables.receivable.keywords": "balance,customer,due,aging,debt",
+  "menu.receivables.receipts": "Cash receipts",
+  "menu.receivables.receipts.keywords": "receipt,payment,collection,advance,apply",
+  "menu.receivables.payable": "Accounts payable",
+  "menu.receivables.payable.keywords": "supplier,balance,due,aging,debt",
+  "menu.receivables.disbursements": "Disbursements",
+  "menu.receivables.disbursements.keywords": "disbursement,supplier payment,transfer,advance",
+  "menu.receivables.accounting_export": "Accounting export",
+  "menu.receivables.accounting_export.keywords": "accounting,movements,file,accounts,closing,export"
+}

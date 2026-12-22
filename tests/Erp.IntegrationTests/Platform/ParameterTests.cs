@@ -86,6 +86,8 @@ public sealed class ParameterTests(PostgresFixture fixture, RedisFixture redis) 
             ("purchasing", "purchasing.match.quantity_tolerance_percent", null),
             ("purchasing", PurchasingTestModule.ApprovalRequired.Key, null),
             ("purchasing", MaxLines, "tenant"),
+            ("receivables", "receivables.balance.indexed", null),
+            ("receivables", "receivables.rates.rate_type", null),
             ("sales", "sales.bimonetary.rate_fixing", null),
             ("sales", "sales.bimonetary.reference_currency", null),
             ("sales", "sales.credit.on_exceeded", null),

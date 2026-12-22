@@ -28,7 +28,7 @@ internal sealed class ConfigurableVoidPolicy(IParameters parameters) : IDocument
     }
 }
 
-/// <summary>Provisional hasta P23: sin cartera no hay pagos aplicados.</summary>
+/// <summary>Sin el módulo de cartera no hay pagos aplicados (la cartera lo reemplaza).</summary>
 internal sealed class NoInvoicePayments : IInvoicePaymentsApi
 {
     public Task<AppliedPayments> GetAppliedAsync(Guid documentId, CancellationToken cancellationToken) => Task.FromResult(AppliedPayments.None);

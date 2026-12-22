@@ -107,6 +107,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Erp.Modules.Purchasing.Cont
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Erp.Modules.Purchasing", "src\Modules\Purchasing\Erp.Modules.Purchasing\Erp.Modules.Purchasing.csproj", "{664C5DDE-EA0E-44DE-B0A3-D74A4E0E5047}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Erp.Modules.Receivables", "src\Modules\Receivables\Erp.Modules.Receivables\Erp.Modules.Receivables.csproj", "{95AC5D49-CCB6-489D-A43A-753C140839F7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -525,6 +527,18 @@ Global
 		{664C5DDE-EA0E-44DE-B0A3-D74A4E0E5047}.Release|x64.Build.0 = Release|Any CPU
 		{664C5DDE-EA0E-44DE-B0A3-D74A4E0E5047}.Release|x86.ActiveCfg = Release|Any CPU
 		{664C5DDE-EA0E-44DE-B0A3-D74A4E0E5047}.Release|x86.Build.0 = Release|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Debug|x64.Build.0 = Debug|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Debug|x86.Build.0 = Debug|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Release|x64.ActiveCfg = Release|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Release|x64.Build.0 = Release|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Release|x86.ActiveCfg = Release|Any CPU
+		{95AC5D49-CCB6-489D-A43A-753C140839F7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -578,5 +592,6 @@ Global
 		{25FA347C-8B42-8C5C-C21A-3C9818DBE1DD} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
 		{07743F05-DB3A-4B6F-AC49-C5EEE393216E} = {25FA347C-8B42-8C5C-C21A-3C9818DBE1DD}
 		{664C5DDE-EA0E-44DE-B0A3-D74A4E0E5047} = {25FA347C-8B42-8C5C-C21A-3C9818DBE1DD}
+		{95AC5D49-CCB6-489D-A43A-753C140839F7} = {40B5CFD2-8382-C7F7-DB38-99AC4BBDFF03}
 	EndGlobalSection
 EndGlobal

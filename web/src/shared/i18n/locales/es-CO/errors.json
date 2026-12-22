@@ -668,5 +668,43 @@
     "source_invalid": "El documento de origen debe estar emitido y sin anular ni cancelar.",
     "source_line_invalid": "La línea {{line}} no pertenece al documento de origen o supera lo pendiente.",
     "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."
+  },
+  "receivables": {
+    "item": {
+      "not_found": "La partida no existe o no está a tu alcance.",
+      "has_applications": "El documento tiene pagos aplicados: desaplíquelos primero.",
+      "duplicated": "El documento ya tiene su partida en cartera."
+    },
+    "payment": {
+      "not_found": "El recibo o egreso no existe o no está a tu alcance.",
+      "method_invalid": "La línea {{line}} tiene un medio de pago que no existe.",
+      "amount_invalid": "El valor de la línea {{line}} debe ser positivo y con los decimales de su moneda.",
+      "no_lines": "Indique al menos un medio de pago."
+    },
+    "application": {
+      "not_found": "La aplicación no existe o no está a tu alcance.",
+      "item_mismatch": "La partida no es del mismo tercero, empresa y lado que el abono.",
+      "nature_mismatch": "Solo se aplica un abono a un cargo.",
+      "exceeds_balance": "Se aplica más que el saldo de {{item}} ({{balance}}).",
+      "exceeds_credit": "Se aplica más que el saldo a favor disponible ({{available}}).",
+      "amount_required": "Indique cuánto se aplica (en la moneda de la factura o del abono).",
+      "already_reversed": "La aplicación ya se desaplicó.",
+      "automatic": "Esta aplicación es automática (nota crédito): se deshace anulando la nota."
+    },
+    "revaluation": {
+      "exists": "Ya hay una revaluación de la empresa a esa fecha.",
+      "not_found": "La revaluación no existe."
+    },
+    "export": {
+      "range_too_long": "El periodo a exportar es demasiado largo (máximo {{days}} días).",
+      "layout_not_found": "El formato de exportación no existe.",
+      "field_unknown": "El formato tiene una columna con un dato que no existe ({{field}}).",
+      "unmapped_categories": "Hay movimientos sin cuenta en el formato: {{categories}}."
+    },
+    "branch_not_found": "La sucursal no existe o está inactiva.",
+    "company_not_found": "La empresa no existe.",
+    "party_invalid": "El tercero no existe, está inactivo o no tiene el rol {{role}}.",
+    "currency_unknown": "La moneda no existe o no está habilitada.",
+    "date_range_invalid": "La fecha desde no puede ser posterior a la fecha hasta."
   }
 }

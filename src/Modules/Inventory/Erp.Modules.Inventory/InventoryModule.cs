@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Accounting;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Menu;
@@ -32,6 +33,7 @@ public sealed class InventoryModule : IModule
         services.AddScoped<StockPreparation>();
         services.AddScoped<IStockLedger, StockLedger>();
         services.AddScoped<IStockReader, StockReader>();
+        services.AddAccountingSource<InventoryAccountingSource>();
         services.AddScoped<IInventoryApi, InventoryApi>();
         services.AddScoped<IProductStock, ProductStock>();
         services.AddScoped<InventoryQueries>();

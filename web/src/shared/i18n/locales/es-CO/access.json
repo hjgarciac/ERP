@@ -155,6 +155,33 @@
       "tax_attributes": {
         "manage": "Registrar, cerrar y anular atributos fiscales"
       }
+    },
+    "receivables": {
+      "receivable": {
+        "read": "Consultar la cartera por cobrar, sus saldos y su antigüedad"
+      },
+      "payable": {
+        "read": "Consultar las cuentas por pagar, sus saldos y su antigüedad"
+      },
+      "receipt": {
+        "read": "Consultar recibos de caja",
+        "create": "Registrar recibos de caja y aplicarlos"
+      },
+      "disbursement": {
+        "read": "Consultar comprobantes de egreso",
+        "create": "Registrar comprobantes de egreso y aplicarlos"
+      },
+      "application": {
+        "create": "Aplicar anticipos y notas crédito a facturas, y desaplicar"
+      },
+      "revaluation": {
+        "read": "Consultar las revaluaciones de saldos en divisa",
+        "create": "Correr la revaluación de cierre"
+      },
+      "accounting": {
+        "export": "Generar el archivo de movimientos contables",
+        "configure": "Configurar los formatos de exportación contable"
+      }
     }
   },
   "limits": {

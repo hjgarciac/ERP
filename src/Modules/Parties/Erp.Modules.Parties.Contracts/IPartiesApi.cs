@@ -23,6 +23,12 @@ public interface IPartiesApi
 
     /// <summary>Lista de precios asignada; <c>null</c> si no es un cliente activo o no tiene una propia.</summary>
     Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Días de plazo de pago que tiene el tercero en ese papel (<see cref="PartyRoles.Customer"/> o <see cref="PartyRoles.Supplier"/>);
+    /// <c>null</c> si no lo tiene activo o no tiene plazo definido. 0 = contado.
+    /// </summary>
+    Task<int?> GetPaymentTermDaysAsync(Guid partyId, string role, CancellationToken cancellationToken);
 }
 
 /// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>

@@ -74,6 +74,19 @@ public interface IPreparedEffect
 }
 
 /// <summary>
+/// Parte de un efecto preparado que necesita el número y la fecha definitivos (la cartera registra la partida con el número
+/// impreso). Se aplica dentro de la misma transacción, después de tomar el consecutivo y antes de guardar el documento
+/// emitido; si falla, se revierte todo igual que con <see cref="IPreparedEffect.ApplyAsync"/>.
+/// </summary>
+public interface INumberedEffect
+{
+    /// <param name="document">El documento ya numerado y marcado como emitido.</param>
+    /// <param name="transaction">Transacción abierta de la emisión, con el tenant ya fijado.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    Task<Result> ApplyNumberedAsync(Document document, DbTransaction transaction, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Efecto de una transición de un documento ya emitido (anular, cancelar...) en otro módulo: soltar reservas, revertir
 /// existencias... Igual que <see cref="IDocumentEffect"/>, en dos tiempos: se prepara antes de la transacción y se aplica
 /// dentro de ella, junto con el cambio de estado. Si falla, el documento no cambia de estado.

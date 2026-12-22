@@ -21,6 +21,8 @@
     <ProjectReference Include="..\..\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
     <!-- Reglas de aprobación de órdenes (ADR-0014). -->
     <ProjectReference Include="..\..\Rules\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
+    <!-- Cuentas por pagar: cada factura y nota de proveedor queda en cartera. -->
+    <ProjectReference Include="..\..\Receivables\Erp.Modules.Receivables.Contracts\Erp.Modules.Receivables.Contracts.csproj" />
     <!-- Nombre de quien pide una aprobación. -->
     <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />
   </ItemGroup>

@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
+using Erp.Documents.Accounting;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.States;
@@ -12,10 +13,12 @@ using Erp.Modules.Purchasing.Application;
 using Erp.Modules.Purchasing.Contracts;
 using Erp.Modules.Purchasing.Endpoints;
 using Erp.Modules.Purchasing.Infrastructure;
+using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Rules.Contracts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NumberedType = Erp.Modules.Organization.Contracts.DocumentTypeDefinition;
 
 namespace Erp.Modules.Purchasing;
@@ -75,6 +78,13 @@ public sealed class PurchasingModule : IModule
         services.AddScoped<IDocumentEffect, InvoiceMatchEffect>();
         services.AddScoped<IDocumentEffect, ReceiptStockEffect>();
         services.AddScoped<IDocumentEffect, PurchaseReturnStockEffect>();
+        services.AddScoped<IDocumentEffect, PayableItemEffect>();
+        services.AddScoped<IDocumentTransitionEffect, CancelPayableItemEffect>();
+        services.TryAddScoped<IReceivablesLedger, NoPayablesLedger>();
+        services.AddDocumentAccounting<PurchasingDbContext>(
+            Name,
+            new DocumentPostingProfile(PurchasingDocumentTypes.Invoice, PartyIsDebit: false, "purchasing", "expense", "payables.supplier"),
+            new DocumentPostingProfile(PurchasingDocumentTypes.CreditNote, PartyIsDebit: true, "purchasing", "returns", "payables.supplier"));
 
         services.AddParameters(Name, PurchasingParameters.All);
         services.AddRuleDefinitions(Name, OrderApprovalRules.Definition);

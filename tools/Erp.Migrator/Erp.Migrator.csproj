@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\Modules\Inventory\Erp.Modules.Inventory\Erp.Modules.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sales\Erp.Modules.Sales\Erp.Modules.Sales.csproj" />
     <ProjectReference Include="..\..\src\Modules\Purchasing\Erp.Modules.Purchasing\Erp.Modules.Purchasing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Receivables\Erp.Modules.Receivables\Erp.Modules.Receivables.csproj" />
     <ProjectReference Include="..\..\src\Modules\Parties\Erp.Modules.Parties\Erp.Modules.Parties.csproj" />
   </ItemGroup>
   <ItemGroup>

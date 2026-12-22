@@ -1,0 +1,13 @@
+{
+  "menu.receivables.section": "Cartera",
+  "menu.receivables.receivable": "Cuentas por cobrar",
+  "menu.receivables.receivable.keywords": "cartera,saldo,cliente,vencimiento,antigüedad,deuda",
+  "menu.receivables.receipts": "Recibos de caja",
+  "menu.receivables.receipts.keywords": "recibo,pago,abono,cobro,anticipo,aplicar",
+  "menu.receivables.payable": "Cuentas por pagar",
+  "menu.receivables.payable.keywords": "proveedor,saldo,vencimiento,antigüedad,deuda",
+  "menu.receivables.disbursements": "Comprobantes de egreso",
+  "menu.receivables.disbursements.keywords": "egreso,pago a proveedor,transferencia,anticipo",
+  "menu.receivables.accounting_export": "Exportación contable",
+  "menu.receivables.accounting_export.keywords": "contabilidad,movimientos,archivo,cuentas,cierre,exportar"
+}

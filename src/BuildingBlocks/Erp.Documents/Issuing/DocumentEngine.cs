@@ -419,6 +419,15 @@ public sealed class DocumentEngine<TContext>(
             document.Move(DocumentTrack.Fiscal, type.Fiscal.FindState(fiscalTransition.To)!, null, now);
         }
 
+        foreach (var effect in plan.Effects.OfType<INumberedEffect>())
+        {
+            var applied = await effect.ApplyNumberedAsync(document, transaction, cancellationToken);
+            if (applied.IsFailure)
+            {
+                return applied;
+            }
+        }
+
         events.Publish(new DocumentIssued(
             document.Id,
             Store,

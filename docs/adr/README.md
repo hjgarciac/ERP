@@ -34,3 +34,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0024](0024-ventas.md) | Ventas sobre el motor de documentos | Propuesto |
 | [0025](0025-notas-devoluciones-y-anulacion.md) | Notas crédito y débito, devoluciones y anulación de ventas | Propuesto |
 | [0026](0026-compras.md) | Compras sobre el motor de documentos | Propuesto |
+| [0027](0027-cartera-y-cuentas-por-pagar.md) | Cartera, cuentas por pagar, diferencia en cambio y exportación contable | Propuesto |
