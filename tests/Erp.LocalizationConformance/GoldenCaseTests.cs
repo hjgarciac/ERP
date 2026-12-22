@@ -14,9 +14,7 @@ public sealed class GoldenCaseTests(ConformanceApi api)
     public async Task Golden_case(string file)
     {
         var golden = GoldenFiles.Cases[file];
-        var company = golden is { Company: null, Party: null }
-            ? await api.CompanyAsync(golden.Package)
-            : await ConformanceCompany.CreateAsync(api, golden.Package, golden.Company, golden.Party);
+        var company = await api.CompanyAsync(golden.Package, golden.Company, golden.Party);
         var currency = golden.Currency ?? company.Currency;
         currency.ShouldBe(company.Currency, "Los casos en otra moneda necesitan una tasa: aún no se admiten.");
 
@@ -47,6 +45,7 @@ public sealed class GoldenCaseTests(ConformanceApi api)
             document.AddLine(new DocumentLineData("Artículo", line.Quantity, "unit", line.Quantity, line.UnitPrice)
             {
                 TaxCategory = line.TaxCategory, DiscountPercent = line.DiscountPercent, PriceIncludesTax = line.PriceIncludesTax,
+                WithholdingCategory = line.WithholdingCategory,
             }).IsSuccess.ShouldBeTrue();
         }
 

@@ -1,8 +1,8 @@
 {
-  // Antes de la 1.0.0 un paquete está en construcción: sin datos fiscales no se exigen casos dorados.
+  // Antes de la 1.0.0 un paquete está en construcción. Se queda en 0.x hasta que un contador valide docs/localization/CO-pendientes.md.
   "code": "co",
   "country": "CO",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minCoreVersion": "1.0.0",
   "dependencies": [],
   "formats": {

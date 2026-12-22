@@ -7,6 +7,11 @@
   "catalog.tax_categories.xx.standard": "Standard rate (template)",
   "catalog.tax_categories.xx.reduced": "Reduced rate (template)",
   "catalog.tax_categories.xx.exempt": "Exempt (template)",
+  "catalog.withholding_categories.xx.goods": "Goods (template)",
+  "catalog.withholding_categories.xx.services": "Services (template)",
+  "organization.fiscal_attributes.xx.company_regime": "Company regime (template)",
+  "organization.fiscal_attributes.xx.company_regime.options.general": "General",
+  "organization.fiscal_attributes.xx.company_regime.options.simplified": "Simplified",
   "localization.obligations.xx.sales_tax": "Monthly return (template)",
   "localization.reports.xx.sales_ledger": "Sales ledger (template)",
   "localization.xx.legend": "Sample document with no fiscal validity"

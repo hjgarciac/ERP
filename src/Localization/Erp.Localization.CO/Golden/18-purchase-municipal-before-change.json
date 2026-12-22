@@ -1,0 +1,23 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Compra de servicios en Bogotá con las tres retenciones, el último día de la tarifa municipal anterior",
+  "documentType": "purchasing.invoice",
+  "date": "2026-06-30",
+  "company": { "ext": { "co.withholding_agent": "yes", "co.taxpayer_class": "large" }, "municipality": "11001" },
+  "party": { "attributes": { "co.activity": "6201" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 1000000, "withholdingCategory": "co.services" }],
+  "expected": {
+    "net": 1000000,
+    "tax": 190000,
+    "withholding": 77500,
+    "total": 1190000,
+    "payable": 1112500,
+    "taxes": [
+      { "code": "iva", "rate": 19, "base": 1000000, "amount": 190000 },
+      { "code": "retefuente", "rate": 4, "base": 1000000, "amount": 40000, "withholding": true },
+      { "code": "reteiva", "rate": 15, "base": 190000, "amount": 28500, "withholding": true },
+      { "code": "reteica", "rate": 0.9, "base": 1000000, "amount": 9000, "withholding": true }
+    ]
+  }
+}

@@ -1,13 +1,19 @@
 using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.CO.Documents;
+using Erp.Localization.CO.Fiscal;
 using Erp.Localization.CO.Parties;
 
 namespace Erp.Localization.CO;
 
 /// <summary>
-/// Paquete de Colombia (ADR-0008, ADR-0028). En construcción: de momento solo trae los tipos de identificación; una empresa
-/// que lo active sigue usando las reglas de impuestos que escriba el tenant.
+/// Paquete de Colombia (ADR-0008, ADR-0028, ADR-0029). En construcción: impuestos y retenciones con valores de ejemplo sin validar
+/// (<c>docs/localization/CO-pendientes.md</c>) y sin transmisión real de documentos electrónicos.
 /// </summary>
 public sealed class ColombiaModule : LocalizationPackageModule
 {
-    protected override void Configure(LocalizationPackageBuilder package) => package.AddPartyIdValidator<ColombianPartyIdValidator>();
+    protected override void Configure(LocalizationPackageBuilder package) => package
+        .AddPartyIdValidator<ColombianPartyIdValidator>()
+        .UseDocumentStates<ColombianDocumentStates>()
+        .UseAnnulmentPolicy<ColombianAnnulmentPolicy>()
+        .UseFiscalAdapter<ProvisionalFiscalAdapter>();
 }

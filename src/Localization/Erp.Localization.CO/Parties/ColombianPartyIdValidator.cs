@@ -8,8 +8,8 @@ namespace Erp.Localization.CO.Parties;
 /// calcula si no se escribe y se comprueba si se escribe.
 /// </summary>
 /// <remarks>
-/// TODO-LEGAL: lista de tipos y reglas de ejemplo, sin confirmar contra la norma vigente. Falta, entre otros, la equivalencia con
-/// los códigos de tipo de documento que exige la facturación electrónica.
+/// TODO-LEGAL: lista de tipos y reglas de ejemplo, sin confirmar contra la norma vigente. Sus códigos legales
+/// están en <c>id-types.json</c>.
 /// </remarks>
 internal sealed class ColombianPartyIdValidator : IPartyIdValidator
 {
@@ -18,6 +18,7 @@ internal sealed class ColombianPartyIdValidator : IPartyIdValidator
     public const string IdentityCard = "co_ti";
     public const string CivilRegistry = "co_rc";
     public const string Nit = "co_nit";
+    public const string Passport = "co_passport";
     public const string SpecialPermit = "co_pep";
     public const string ProtectionPermit = "co_ppt";
 
@@ -34,6 +35,7 @@ internal sealed class ColombianPartyIdValidator : IPartyIdValidator
         new(ForeignerId) { Kinds = [PartyKind.Person] },
         new(IdentityCard) { Kinds = [PartyKind.Person], DigitsOnly = true },
         new(CivilRegistry) { Kinds = [PartyKind.Person], DigitsOnly = true },
+        new(Passport) { Kinds = [PartyKind.Person] },
         new(SpecialPermit) { Kinds = [PartyKind.Person] },
         new(ProtectionPermit) { Kinds = [PartyKind.Person] },
     ];

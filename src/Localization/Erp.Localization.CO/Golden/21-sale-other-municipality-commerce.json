@@ -1,0 +1,18 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "La misma actividad en Medellín tiene otra tarifa",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.activity": "4711" }, "municipality": "05001" },
+  "party": { "attributes": { "co.withholding_agent": "yes" } },
+  "lines": [{ "taxCategory": "co.excluded", "quantity": 1, "unitPrice": 300000 }],
+  "expected": {
+    "net": 300000,
+    "tax": 0,
+    "withholding": 2100,
+    "total": 300000,
+    "payable": 297900,
+    "taxes": [{ "code": "reteica", "rate": 0.7, "base": 300000, "amount": 2100, "withholding": true }]
+  }
+}

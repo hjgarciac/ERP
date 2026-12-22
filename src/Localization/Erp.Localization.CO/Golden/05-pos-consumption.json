@@ -1,0 +1,16 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Impuesto al consumo en un documento de punto de venta: sin IVA",
+  "documentType": "sales.pos_ticket",
+  "date": "2026-08-15",
+  "lines": [{ "taxCategory": "co.consumption", "quantity": 1, "unitPrice": 50000 }],
+  "expected": {
+    "net": 50000,
+    "tax": 4000,
+    "withholding": 0,
+    "total": 54000,
+    "payable": 54000,
+    "taxes": [{ "code": "consumo", "rate": 8, "base": 50000, "amount": 4000 }]
+  }
+}

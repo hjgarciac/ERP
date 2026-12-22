@@ -1,0 +1,11 @@
+// TODO-LEGAL: códigos por confirmar con el anexo técnico de facturación electrónica.
+[
+  { "code": "co_rc", "legalCode": "11" },
+  { "code": "co_ti", "legalCode": "12" },
+  { "code": "co_cc", "legalCode": "13" },
+  { "code": "co_ce", "legalCode": "22" },
+  { "code": "co_nit", "legalCode": "31" },
+  { "code": "co_passport", "legalCode": "41" },
+  { "code": "co_pep", "legalCode": "47" },
+  { "code": "co_ppt", "legalCode": "48" }
+]

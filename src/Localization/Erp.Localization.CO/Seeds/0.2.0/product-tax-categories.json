@@ -1,0 +1,11 @@
+// TODO-LEGAL: qué producto va en cada una lo define el contador. Exento (tarifa 0) y excluido (sin IVA) son distintos.
+[
+  { "code": "co.general" },
+  { "code": "co.reduced" },
+  { "code": "co.exempt" },
+  { "code": "co.excluded" },
+  { "code": "co.consumption" },
+  { "code": "co.ultra_processed" },
+  { "code": "co.sugary_drink" },
+  { "code": "co.plastic_bag" }
+]

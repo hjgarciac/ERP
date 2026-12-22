@@ -1,0 +1,18 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "A un autorretenedor no se le retiene",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.withholding_agent": "yes" } },
+  "party": { "attributes": { "co.self_withholding": "yes" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 1000000, "withholdingCategory": "co.goods" }],
+  "expected": {
+    "net": 1000000,
+    "tax": 190000,
+    "withholding": 0,
+    "total": 1190000,
+    "payable": 1190000,
+    "taxes": [{ "code": "iva", "rate": 19, "base": 1000000, "amount": 190000 }]
+  }
+}

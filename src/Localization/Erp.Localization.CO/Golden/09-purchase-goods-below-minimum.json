@@ -1,0 +1,17 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Un peso por debajo de la base mínima no se retiene",
+  "documentType": "purchasing.invoice",
+  "date": "2026-07-01",
+  "company": { "ext": { "co.withholding_agent": "yes" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 523739, "withholdingCategory": "co.goods" }],
+  "expected": {
+    "net": 523739,
+    "tax": 99510.41,
+    "withholding": 0,
+    "total": 623249.41,
+    "payable": 623249.41,
+    "taxes": [{ "code": "iva", "rate": 19, "base": 523739, "amount": 99510.41 }]
+  }
+}

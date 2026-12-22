@@ -51,9 +51,13 @@ public sealed class ConformanceApi : IAsyncLifetime
         await Database.DisposeAsync();
     }
 
-    /// <summary>La empresa del perfil del paquete, ya con series, un producto y existencias.</summary>
-    internal Task<ConformanceCompany> CompanyAsync(string code) => _companies.GetOrAdd(
-        code, c => new Lazy<Task<ConformanceCompany>>(() => ConformanceCompany.CreateAsync(this, c))).Value;
+    /// <summary>
+    /// La empresa del perfil del paquete, con lo que cambie el caso, ya con series, un producto y existencias. Los casos que piden lo
+    /// mismo la comparten: solo calculan.
+    /// </summary>
+    internal Task<ConformanceCompany> CompanyAsync(string code, SampleCompany? company = null, SampleParty? party = null) => _companies.GetOrAdd(
+        JsonSerializer.Serialize(new { code, company, party }),
+        _ => new Lazy<Task<ConformanceCompany>>(() => ConformanceCompany.CreateAsync(this, code, company, party))).Value;
 
     /// <summary>El de la petición o, fuera de ella, uno fijo como el del worker.</summary>
     private sealed class RequestOrWorkerUser(IHttpContextAccessor accessor) : ICurrentUser
@@ -185,6 +189,11 @@ internal sealed class ConformanceCompany : IDisposable
             isActive = true,
             rowVersion = stored.GetProperty("rowVersion").GetUInt32(),
         });
+        if ((changes?.Municipality ?? Profile.Company.Municipality) is { } municipality)
+        {
+            await Stock.ScalarAsync<int>(
+                "UPDATE organization.branch SET municipality_code = @municipality WHERE id = @Branch RETURNING 1", new { municipality, Branch });
+        }
     }
 
     private async Task SeedAsync()

@@ -1,0 +1,10 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Una empresa no responsable de IVA no lo cobra",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.vat_regime": "non_responsible" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 100000 }],
+  "expected": { "net": 100000, "tax": 0, "withholding": 0, "total": 100000, "payable": 100000, "taxes": [] }
+}

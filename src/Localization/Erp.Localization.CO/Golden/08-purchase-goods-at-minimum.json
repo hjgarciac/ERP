@@ -1,0 +1,20 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Compra a un declarante justo en la base mínima de 10 UVT: se retiene",
+  "documentType": "purchasing.invoice",
+  "date": "2026-07-01",
+  "company": { "ext": { "co.withholding_agent": "yes" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 523740, "withholdingCategory": "co.goods" }],
+  "expected": {
+    "net": 523740,
+    "tax": 99510.6,
+    "withholding": 13093.5,
+    "total": 623250.6,
+    "payable": 610157.1,
+    "taxes": [
+      { "code": "iva", "rate": 19, "base": 523740, "amount": 99510.6 },
+      { "code": "retefuente", "rate": 2.5, "base": 523740, "amount": 13093.5, "withholding": true }
+    ]
+  }
+}

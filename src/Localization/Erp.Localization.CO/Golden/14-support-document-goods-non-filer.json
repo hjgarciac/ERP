@@ -1,0 +1,18 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Compra de bienes a un no declarante",
+  "documentType": "purchasing.support_document",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.withholding_agent": "yes" } },
+  "party": { "attributes": { "co.vat_regime": "non_responsible", "co.income_regime": "non_filer" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 1000000, "withholdingCategory": "co.goods" }],
+  "expected": {
+    "net": 1000000,
+    "tax": 0,
+    "withholding": 35000,
+    "total": 1000000,
+    "payable": 965000,
+    "taxes": [{ "code": "retefuente", "rate": 3.5, "base": 1000000, "amount": 35000, "withholding": true }]
+  }
+}

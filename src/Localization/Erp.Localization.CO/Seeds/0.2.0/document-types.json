@@ -1,0 +1,8 @@
+// TODO-LEGAL: códigos por confirmar con el anexo técnico. La nota de ajuste del documento soporte está pendiente.
+[
+  { "code": "01", "documentType": "sales.invoice", "validFrom": "2026-01-01" },
+  { "code": "91", "documentType": "sales.credit_note", "validFrom": "2026-01-01" },
+  { "code": "92", "documentType": "sales.debit_note", "validFrom": "2026-01-01" },
+  { "code": "20", "documentType": "sales.pos_ticket", "validFrom": "2026-01-01" },
+  { "code": "05", "documentType": "purchasing.support_document", "validFrom": "2026-01-01" }
+]

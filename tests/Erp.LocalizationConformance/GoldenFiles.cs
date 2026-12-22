@@ -20,6 +20,9 @@ public sealed record SampleCompany
 
     public string? TaxId { get; init; }
 
+    /// <summary>Municipio de la sucursal que emite.</summary>
+    public string? Municipality { get; init; }
+
     public IReadOnlyDictionary<string, string> Ext { get; init; } = new Dictionary<string, string>();
 }
 
@@ -50,7 +53,8 @@ public sealed record GoldenCase(
     string? Currency = null);
 
 public sealed record GoldenLine(
-    decimal Quantity, decimal UnitPrice, string? TaxCategory = null, decimal DiscountPercent = 0, bool PriceIncludesTax = false);
+    decimal Quantity, decimal UnitPrice, string? TaxCategory = null, decimal DiscountPercent = 0, bool PriceIncludesTax = false,
+    string? WithholdingCategory = null);
 
 /// <param name="Taxes">En cualquier orden.</param>
 public sealed record GoldenResult(

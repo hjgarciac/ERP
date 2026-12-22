@@ -1,0 +1,18 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Documento soporte de servicios a un no responsable de IVA que no declara renta: sin IVA y con la tarifa mayor",
+  "documentType": "purchasing.support_document",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.withholding_agent": "yes" } },
+  "party": { "attributes": { "co.vat_regime": "non_responsible", "co.income_regime": "non_filer" } },
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 200000, "withholdingCategory": "co.services" }],
+  "expected": {
+    "net": 200000,
+    "tax": 0,
+    "withholding": 12000,
+    "total": 200000,
+    "payable": 188000,
+    "taxes": [{ "code": "retefuente", "rate": 6, "base": 200000, "amount": 12000, "withholding": true }]
+  }
+}

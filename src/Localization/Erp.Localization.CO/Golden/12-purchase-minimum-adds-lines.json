@@ -1,0 +1,24 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "La base mínima se compara con la suma del concepto, no con cada línea",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.withholding_agent": "yes" } },
+  "lines": [
+    { "taxCategory": "co.general", "quantity": 1, "unitPrice": 300000, "withholdingCategory": "co.goods" },
+    { "taxCategory": "co.general", "quantity": 1, "unitPrice": 300000, "withholdingCategory": "co.goods" },
+    { "taxCategory": "co.general", "quantity": 1, "unitPrice": 50000, "withholdingCategory": "co.services" }
+  ],
+  "expected": {
+    "net": 650000,
+    "tax": 123500,
+    "withholding": 15000,
+    "total": 773500,
+    "payable": 758500,
+    "taxes": [
+      { "code": "iva", "rate": 19, "base": 650000, "amount": 123500 },
+      { "code": "retefuente", "rate": 2.5, "base": 600000, "amount": 15000, "withholding": true }
+    ]
+  }
+}

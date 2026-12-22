@@ -7,6 +7,11 @@
   "catalog.tax_categories.xx.standard": "Tarifa general (plantilla)",
   "catalog.tax_categories.xx.reduced": "Tarifa reducida (plantilla)",
   "catalog.tax_categories.xx.exempt": "Exento (plantilla)",
+  "catalog.withholding_categories.xx.goods": "Bienes (plantilla)",
+  "catalog.withholding_categories.xx.services": "Servicios (plantilla)",
+  "organization.fiscal_attributes.xx.company_regime": "Régimen de la empresa (plantilla)",
+  "organization.fiscal_attributes.xx.company_regime.options.general": "General",
+  "organization.fiscal_attributes.xx.company_regime.options.simplified": "Simplificado",
   "localization.obligations.xx.sales_tax": "Declaración mensual (plantilla)",
   "localization.reports.xx.sales_ledger": "Libro de ventas (plantilla)",
   "localization.xx.legend": "Documento de ejemplo sin validez fiscal"

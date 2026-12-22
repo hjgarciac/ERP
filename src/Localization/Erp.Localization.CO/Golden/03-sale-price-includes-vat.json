@@ -1,0 +1,16 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Precio con IVA incluido: se saca la base",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [{ "taxCategory": "co.general", "quantity": 1, "unitPrice": 119000, "priceIncludesTax": true }],
+  "expected": {
+    "net": 100000,
+    "tax": 19000,
+    "withholding": 0,
+    "total": 119000,
+    "payable": 119000,
+    "taxes": [{ "code": "iva", "rate": 19, "base": 100000, "amount": 19000 }]
+  }
+}
