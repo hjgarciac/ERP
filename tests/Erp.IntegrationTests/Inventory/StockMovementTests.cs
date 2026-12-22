@@ -141,6 +141,51 @@ public sealed class StockMovementTests(PostgresFixture fixture) : IAsyncLifetime
         (await _stock.FindMismatchesAsync()).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// Dos entradas estrenan el mismo producto mientras otras confirman los costos de los demás: una los ve ya creados y la
+    /// otra no. Las dos tienen que tomarlos en el mismo orden.
+    /// </summary>
+    [Fact]
+    public async Task Receipts_that_share_new_products_do_not_deadlock_when_only_one_of_them_sees_their_costs()
+    {
+        Product[] products =
+        [
+            .. new[] { await _stock.CreateProductAsync("N1"), await _stock.CreateProductAsync("N2"), await _stock.CreateProductAsync("N3") }
+                .OrderBy(p => p.Id),
+        ];
+        var shelves = new StockPlace[2];
+        for (var i = 0; i < shelves.Length; i++)
+        {
+            var shelf = Location.Create(_stock.Structure.WarehouseA, null, [], $"N{i}", "Estante", true).Value;
+            await OrganizationTestData.SaveAsync(fixture.AppServices, _stock.TenantId, shelf);
+            shelves[i] = new(_stock.Structure.WarehouseA, shelf.Id);
+        }
+
+        // Cada una en su lugar: solo comparten las filas de costo.
+        await using var second = await OpenReceiptAsync(Line(products[1], _stock.A, 1));
+        await using var third = await OpenReceiptAsync(Line(products[2], _stock.A, 1));
+        await second.Moved;
+        await third.Moved;
+
+        // Crea el costo del primero y espera los otros dos, que no ve.
+        await using var all = await OpenReceiptAsync([.. products.Select(p => Line(p, shelves[0], 1))]);
+        await WaitUntilBlockedAsync(all, by: second);
+        await second.CommitAsync();
+        await WaitUntilBlockedAsync(all, by: third);
+
+        // Ve el costo del segundo, ya confirmado, y espera el del primero.
+        await using var some = await OpenReceiptAsync(Line(products[0], shelves[1], 1), Line(products[1], shelves[1], 1));
+        await WaitUntilBlockedAsync(some, by: all);
+        await third.CommitAsync();
+
+        await all.CommitAsync();
+        await some.CommitAsync();
+        (await _stock.CostAsync(products[0])).Quantity.ShouldBe(2);
+        (await _stock.CostAsync(products[1])).Quantity.ShouldBe(3);
+        (await _stock.CostAsync(products[2])).Quantity.ShouldBe(2);
+        (await _stock.FindMismatchesAsync()).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task If_one_line_is_not_enough_none_moves_even_if_the_caller_commits_by_mistake()
     {
@@ -380,4 +425,55 @@ public sealed class StockMovementTests(PostgresFixture fixture) : IAsyncLifetime
         return await scope.GetRequiredService<Erp.Modules.Catalog.Application.ProductAdministration>().UpdateAsync(
             product.Id, new ProductData(current.Sku, current.Name, TracksLots: true), repository.GetRowVersion(current), ct);
     });
+
+    /// <summary>Empieza una entrada y deja su transacción abierta hasta <see cref="OpenReceipt.CommitAsync"/>.</summary>
+    private async Task<OpenReceipt> OpenReceiptAsync(params StockLine[] lines)
+    {
+        var prepared = (await _stock.PrepareAsync(Receive(lines))).Value;
+        var process = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var moved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var commit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var receipt = Task.Run(
+            () => _stock.InTransactionAsync(async (api, transaction, ct) =>
+            {
+                process.SetResult(transaction.Connection!.ProcessID);
+                var result = await api.ReceiveAsync(prepared, transaction, ct);
+                moved.SetResult();
+                await commit.Task.WaitAsync(TimeSpan.FromMinutes(1), ct);
+                return result;
+            }),
+            Ct);
+        return new OpenReceipt(await process.Task.WaitAsync(TimeSpan.FromMinutes(1), Ct), moved.Task, commit, receipt);
+    }
+
+    private async Task WaitUntilBlockedAsync(OpenReceipt waiting, OpenReceipt by)
+    {
+        for (var attempt = 0; attempt < 600; attempt++)
+        {
+            if (await _stock.ScalarAsync<bool>("SELECT @Holder = ANY(pg_blocking_pids(@Waiting))", new { Holder = by.ProcessId, Waiting = waiting.ProcessId }))
+            {
+                return;
+            }
+
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.Fail("La entrada debía estar esperando a la otra.");
+    }
+
+    private sealed record OpenReceipt(int ProcessId, Task Moved, TaskCompletionSource Commit, Task<Result<StockMoved>> Receipt) : IAsyncDisposable
+    {
+        public async Task CommitAsync()
+        {
+            Commit.TrySetResult();
+            (await Receipt).IsSuccess.ShouldBeTrue();
+        }
+
+        /// <summary>Si la prueba falla a medias, no deja la transacción abierta.</summary>
+        public async ValueTask DisposeAsync()
+        {
+            Commit.TrySetResult();
+            await Task.WhenAny(Receipt);
+        }
+    }
 }

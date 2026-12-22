@@ -375,29 +375,22 @@ internal sealed class LedgerTransaction(
     /// Bloquea las llaves de costo, creando las que falten, siempre en el orden de PostgreSQL: así lo hacen también el
     /// recálculo y los demás documentos. Va con los saldos ya bloqueados: un solo viaje a la base en el caso normal.
     /// </summary>
+    /// <remarks>
+    /// Quien crea una llave no puede tener bloqueada ninguna que ya existía: otro documento que las vea de otra forma las
+    /// tomaría al revés. Por eso no se bloquea nada hasta que estén todas.
+    /// </remarks>
     public async Task<Dictionary<CostKey, CostRow>> LockCostsAsync(IReadOnlyList<CostKey> keys)
     {
+        CostKey[] distinct = [.. keys.Distinct()];
         var parameters = new
         {
-            Tenant = tenantId, Now = now, User = userId,
-            Ids = keys.Select(_ => Guid.CreateVersion7()).ToArray(), Products = keys.Select(k => k.ProductId).ToArray(),
-            Companies = keys.Select(k => k.CompanyId).ToArray(), Warehouses = keys.Select(k => k.WarehouseId).ToArray(),
+            Tenant = tenantId, Now = now, User = userId, Count = distinct.Length,
+            Ids = distinct.Select(_ => Guid.CreateVersion7()).ToArray(), Products = distinct.Select(k => k.ProductId).ToArray(),
+            Companies = distinct.Select(k => k.CompanyId).ToArray(), Warehouses = distinct.Select(k => k.WarehouseId).ToArray(),
         };
 
-        // Las nuevas las devuelve el INSERT (son nuestras); las existentes, el SELECT ... FOR UPDATE.
-        var found = await ReadCostsAsync(
-            $"""
-            WITH created AS (
-                {InsertCostsSql}
-                RETURNING {CostColumns}),
-            locked AS (
-                {LockCostsSql})
-            SELECT * FROM locked UNION ALL SELECT * FROM created
-            """,
-            parameters);
-
-        // Otra transacción la creó después de que empezó la sentencia: no la vio ninguna de las dos partes.
-        if (found.Count < keys.Distinct().Count())
+        var found = await ReadCostsAsync(LockCostsSql, parameters);
+        if (found.Count < distinct.Length)
         {
             await ExecuteAsync(InsertCostsSql, parameters);
             found = await ReadCostsAsync(LockCostsSql, parameters);
@@ -410,9 +403,6 @@ internal sealed class LedgerTransaction(
                 c.LastPostingDate, c.RecostFrom));
     }
 
-    private const string CostColumns =
-        "id, product_id, company_id, warehouse_id, quantity, value, average_cost, last_cost, last_posting_date, recost_from";
-
     private const string InsertCostsSql =
         """
         INSERT INTO inventory.product_cost
@@ -423,14 +413,19 @@ internal sealed class LedgerTransaction(
         ON CONFLICT (tenant_id, product_id, company_id, warehouse_id) DO NOTHING
         """;
 
+    /// <summary>Todas o ninguna: si alguna no se ve todavía, no devuelve ni bloquea las demás.</summary>
     private const string LockCostsSql =
         """
+        WITH visible AS (
+            SELECT c.id
+              FROM inventory.product_cost AS c
+              JOIN unnest(@Products, @Companies, @Warehouses) AS k(product_id, company_id, warehouse_id)
+                ON c.product_id = k.product_id AND c.company_id = k.company_id AND c.warehouse_id IS NOT DISTINCT FROM k.warehouse_id
+             WHERE c.tenant_id = @Tenant)
         SELECT c.id, c.product_id, c.company_id, c.warehouse_id, c.quantity, c.value, c.average_cost, c.last_cost,
                c.last_posting_date, c.recost_from
           FROM inventory.product_cost AS c
-          JOIN unnest(@Products, @Companies, @Warehouses) AS k(product_id, company_id, warehouse_id)
-            ON c.product_id = k.product_id AND c.company_id = k.company_id AND c.warehouse_id IS NOT DISTINCT FROM k.warehouse_id
-         WHERE c.tenant_id = @Tenant
+         WHERE c.tenant_id = @Tenant AND c.id IN (SELECT v.id FROM visible AS v) AND (SELECT count(*) FROM visible) = @Count
          ORDER BY c.product_id, c.company_id, c.warehouse_id NULLS FIRST
            FOR UPDATE OF c
         """;
