@@ -416,7 +416,9 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
             .ShouldBe("catalog.product.category_not_found");
         (await CodeAsync("POST", Products, HttpStatusCode.BadRequest, New("A", "A", "ghost"))).ShouldBe("validation.failed");
         var categories = await GetAsync<TaxCategoriesResponse>(CatalogEndpoints.RoutePrefix + "/tax-categories");
-        (categories.Items.Single().Name, categories.WithholdingItems.Single().Name).ShouldBe(("General (ejemplo)", "Compras generales (ejemplo)"));
+        categories.Items.Single(c => c.Key == "sample.general").Name.ShouldBe("General (ejemplo)");
+        categories.WithholdingItems.Select(c => c.Name).ShouldContain("Compras generales (ejemplo)");
+        categories.WithholdingItems.Select(c => c.Key).ShouldContain("co.goods", "También los de los paquetes de país instalados.");
 
         var created = await CreateProductAsync("A", "A", taxCategory: "sample.general");
         created.TaxCategory.ShouldBe("sample.general");

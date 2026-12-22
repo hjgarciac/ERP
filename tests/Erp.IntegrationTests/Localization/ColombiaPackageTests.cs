@@ -64,6 +64,20 @@ public sealed class ColombiaPackageTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task The_company_form_gets_what_the_package_asks_for_with_its_names()
+    {
+        var package = (await SendAsync("GET", "/api/v1/organization/options", null)).GetProperty("localizationPackages").EnumerateArray().Single();
+
+        package.GetProperty("taxIdTypes").EnumerateArray().Select(t => t.GetProperty("code").GetString()).ShouldContain("co_nit");
+        var attributes = package.GetProperty("companyAttributes").EnumerateArray().ToList();
+        attributes.Where(a => a.GetProperty("required").GetBoolean()).Select(a => a.GetProperty("code").GetString())
+            .ShouldBe(["co.vat_regime", "co.income_regime", "co.withholding_agent"], ignoreOrder: true);
+        var regime = attributes.Single(a => a.GetProperty("code").GetString() == "co.vat_regime");
+        regime.GetProperty("name").GetString().ShouldBe("Régimen de IVA");
+        regime.GetProperty("options")[0].GetProperty("name").GetString().ShouldBe("Responsable de IVA");
+    }
+
+    [Fact]
     public async Task The_simulator_shows_how_the_same_purchase_changes_between_two_withholding_periods()
     {
         await SendAsync("PUT", CompanyRoute, await CompanyAsync(Fiscal));

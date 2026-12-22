@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.BuildingBlocks.Translations;
 using Erp.BuildingBlocks.Validation;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Organization.Application;
@@ -114,13 +115,18 @@ internal static class OrganizationEndpoints
     }
 
     private static async Task<Ok<OrganizationOptionsResponse>> GetOptionsAsync(
-        ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, InstalledPackages packages,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(new OrganizationOptionsResponse(
+        HttpRequest request, ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, InstalledPackages packages,
+        TranslationCatalog translations, CancellationToken cancellationToken)
+    {
+        var language = translations.Resolve(
+            request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1).Select(l => l.Value.Value));
+        string TextOf(string key) => translations.Find(language, key) ?? key;
+        return TypedResults.Ok(new OrganizationOptionsResponse(
             packages.Countries,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             documentTypes.Codes,
-            [.. packages.All.Select(p => new LocalizationPackageResponse(p.Code, p.Version, p.Country))]));
+            [.. packages.All.Select(p => LocalizationPackageResponse.From(p, TextOf))]));
+    }
 
     private static async Task<Ok<CursorPage<CompanyResponse>>> ListCompaniesAsync(
         [AsParameters] PageRequest page, OrganizationQueries queries, IStructureRepository structure, CancellationToken cancellationToken) =>

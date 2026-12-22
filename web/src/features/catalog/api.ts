@@ -57,13 +57,19 @@ export function useCategories() {
   });
 }
 
-export function useTaxCategories() {
+function useTaxCategoryLists<T>(select: (lists: Schemas['TaxCategoriesResponse']) => T) {
   const { i18n } = useTranslation();
   return useQuery({
     queryKey: [...catalogKey, 'tax-categories', i18n.language],
-    queryFn: async ({ signal }) => (await unwrap(api.GET('/api/v1/catalog/tax-categories', { signal }))).items,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/catalog/tax-categories', { signal })),
+    select,
   });
 }
+
+export const useTaxCategories = () => useTaxCategoryLists((lists) => lists.items);
+
+/** Conceptos por los que se retiene al comprar o vender el producto. */
+export const useWithholdingCategories = () => useTaxCategoryLists((lists) => lists.withholdingItems);
 
 const defined = (values: Record<string, string | undefined>): Record<string, string> =>
   Object.fromEntries(Object.entries(values).filter((e): e is [string, string] => Boolean(e[1])));

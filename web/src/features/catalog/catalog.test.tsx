@@ -51,6 +51,7 @@ const shirt: Product = {
   isWeighable: false,
   costingMethod: 'average',
   taxCategory: null,
+  withholdingCategory: null,
   isActive: true,
   attributes: [],
   rowVersion: 5,
@@ -101,7 +102,7 @@ const page = (...items: unknown[]): [number, unknown] => [200, { items, nextCurs
 const routes = (extra: Record<string, Handler> = {}): Record<string, Handler> => ({
   'GET /catalog/uoms': () => [200, { items: units, categories: ['unit', 'weight', 'volume', 'length'] }],
   'GET /catalog/categories': () => [200, { items: [{ id: 'c-1', name: 'Ropa', isActive: true, rowVersion: 1 }] }],
-  'GET /catalog/tax-categories': () => [200, { items: [] }],
+  'GET /catalog/tax-categories': () => [200, { items: [], withholdingItems: [{ key: 'xx.goods', name: 'Compras' }] }],
   'GET /catalog/products': () => page({ ...shirt, categoryId: 'c-1' }, medium),
   'GET /catalog/products/p-1': () => [200, detail],
   'GET /catalog/price-lists': () => [200, { items: [list], currencies: ['COP', 'USD'] }],
@@ -176,6 +177,7 @@ describe('lista de productos', () => {
     const dialog = await screen.findByRole('dialog');
     await user.type(await within(dialog).findByLabelText('SKU'), 'QUE');
     await user.type(within(dialog).getByLabelText('Nombre'), 'Queso');
+    await user.selectOptions(within(dialog).getByLabelText('Concepto de retención'), 'Compras');
     expect(within(dialog).getByLabelText('Pesable')).toBeDisabled();
     await user.click(within(dialog).getByLabelText('Números de serie'));
     await user.selectOptions(within(dialog).getByLabelText('Unidad base'), 'Kilogramo');
@@ -196,6 +198,7 @@ describe('lista de productos', () => {
         name: 'Queso',
         categoryId: null,
         taxCategory: null,
+        withholdingCategory: 'xx.goods',
         costingMethod: 'average',
         tracksLots: true,
         tracksSerials: false,

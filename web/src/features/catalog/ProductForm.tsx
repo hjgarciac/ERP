@@ -7,6 +7,7 @@ import {
   useTaxCategories,
   useUnits,
   useUpdateProduct,
+  useWithholdingCategories,
   type Category,
   type Product,
   type Unit,
@@ -28,10 +29,61 @@ export function ProductForm(props: Props) {
   const units = useUnits();
   const categories = useCategories();
   const taxCategories = useTaxCategories();
-  const failed = [units, categories, taxCategories].find((q) => q.isError);
+  const withholdingCategories = useWithholdingCategories();
+  const failed = [units, categories, taxCategories, withholdingCategories].find((q) => q.isError);
   if (failed) return <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />;
-  if (!units.data || !categories.data || !taxCategories.data) return <Spinner label={t('common:table.loading')} />;
-  return <Fields {...props} units={units.data.items} categories={categories.data} taxCategories={taxCategories.data} />;
+  if (!units.data || !categories.data || !taxCategories.data || !withholdingCategories.data) return <Spinner label={t('common:table.loading')} />;
+  return (
+    <Fields
+      {...props}
+      units={units.data.items}
+      categories={categories.data}
+      taxCategories={taxCategories.data}
+      withholdingCategories={withholdingCategories.data}
+    />
+  );
+}
+
+interface TaxCategory {
+  key: string;
+  name: string;
+}
+
+/** La asignada se sigue viendo aunque su paquete ya no esté instalado. */
+const withAssigned = (options: TaxCategory[], assigned: string | null | undefined) =>
+  !assigned || options.some((c) => c.key === assigned) ? options : [...options, { key: assigned, name: assigned }];
+
+function TaxCategorySelect({
+  label,
+  help,
+  empty,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  help: string;
+  /** Texto de la opción vacía. */
+  empty: string;
+  options: TaxCategory[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation('catalog');
+  return (
+    <Field label={label} help={options.length > 0 ? help : t('products.noTaxCategories')}>
+      {(c) => (
+        <NativeSelect {...c} disabled={options.length === 0} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{empty}</option>
+          {options.map((category) => (
+            <option key={category.key} value={category.key}>
+              {category.name}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+    </Field>
+  );
 }
 
 function Fields({
@@ -40,7 +92,8 @@ function Fields({
   units,
   categories,
   taxCategories,
-}: Props & { units: Unit[]; categories: Category[]; taxCategories: { key: string; name: string }[] }) {
+  withholdingCategories,
+}: Props & { units: Unit[]; categories: Category[]; taxCategories: TaxCategory[]; withholdingCategories: TaxCategory[] }) {
   const { t } = useTranslation('catalog');
   const create = useCreateProduct();
   const update = useUpdateProduct();
@@ -51,6 +104,7 @@ function Fields({
     name: existing?.name ?? '',
     categoryId: existing?.categoryId ?? '',
     taxCategory: existing?.taxCategory ?? '',
+    withholdingCategory: existing?.withholdingCategory ?? '',
     costingMethod: existing?.costingMethod ?? 'average',
     tracksLots: existing?.tracksLots ?? false,
     tracksSerials: existing?.tracksSerials ?? false,
@@ -64,11 +118,6 @@ function Fields({
   const isStockable = form.type === 'stockable';
   const isWhole = unit?.decimals === 0;
   const isWeight = unit?.category === 'weight';
-  // La asignada se sigue viendo aunque su paquete ya no esté instalado.
-  const taxOptions = [...taxCategories];
-  if (existing?.taxCategory && taxOptions.every((c) => c.key !== existing.taxCategory)) {
-    taxOptions.push({ key: existing.taxCategory, name: existing.taxCategory });
-  }
 
   const submit = () => {
     const tracksLots = isStockable && form.tracksLots;
@@ -77,6 +126,7 @@ function Fields({
       name: form.name,
       categoryId: form.categoryId || null,
       taxCategory: form.taxCategory || null,
+      withholdingCategory: form.withholdingCategory || null,
       costingMethod: form.costingMethod,
       tracksLots,
       tracksSerials: isStockable && isWhole && form.tracksSerials,
@@ -129,38 +179,37 @@ function Fields({
           </Field>
         </div>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('fields.category')}>
-          {(c) => (
-            <NativeSelect {...c} value={form.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
-              <option value="">{t('products.noCategory')}</option>
-              {categories
-                .filter((category) => category.isActive || category.id === existing?.categoryId)
-                .map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-            </NativeSelect>
-          )}
-        </Field>
-        <Field label={t('fields.taxCategory')} help={t(taxOptions.length > 0 ? 'products.taxCategoryHelp' : 'products.noTaxCategories')}>
-          {(c) => (
-            <NativeSelect
-              {...c}
-              disabled={taxOptions.length === 0}
-              value={form.taxCategory}
-              onChange={(e) => set({ taxCategory: e.target.value })}
-            >
-              <option value="">{t('products.noTaxCategory')}</option>
-              {taxOptions.map((category) => (
-                <option key={category.key} value={category.key}>
+      <Field label={t('fields.category')}>
+        {(c) => (
+          <NativeSelect {...c} value={form.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
+            <option value="">{t('products.noCategory')}</option>
+            {categories
+              .filter((category) => category.isActive || category.id === existing?.categoryId)
+              .map((category) => (
+                <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
               ))}
-            </NativeSelect>
-          )}
-        </Field>
+          </NativeSelect>
+        )}
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TaxCategorySelect
+          label={t('fields.taxCategory')}
+          help={t('products.taxCategoryHelp')}
+          empty={t('products.noTaxCategory')}
+          options={withAssigned(taxCategories, existing?.taxCategory)}
+          value={form.taxCategory}
+          onChange={(taxCategory) => set({ taxCategory })}
+        />
+        <TaxCategorySelect
+          label={t('fields.withholdingCategory')}
+          help={t('products.withholdingCategoryHelp')}
+          empty={t('products.noWithholdingCategory')}
+          options={withAssigned(withholdingCategories, existing?.withholdingCategory)}
+          value={form.withholdingCategory}
+          onChange={(withholdingCategory) => set({ withholdingCategory })}
+        />
       </div>
       {isStockable ? (
         <>

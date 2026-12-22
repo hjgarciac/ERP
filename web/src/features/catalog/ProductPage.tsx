@@ -2,7 +2,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { permissions, useCategories, useProduct, useTaxCategories, useUnitName, type Product, type ProductDetail } from './api';
+import { permissions, useCategories, useProduct, useTaxCategories, useUnitName, useWithholdingCategories, type Product, type ProductDetail } from './api';
 import { KitComponents } from './KitComponents';
 import { ProductForm } from './ProductForm';
 import { ProductPrices } from './ProductPrices';
@@ -135,6 +135,8 @@ function General({ detail: { product, parent } }: { detail: ProductDetail }) {
   const unitName = useUnitName();
   const category = useCategories().data?.find((c) => c.id === product.categoryId)?.name;
   const taxCategory = useTaxCategories().data?.find((c) => c.key === product.taxCategory)?.name ?? product.taxCategory;
+  const withholdingCategory =
+    useWithholdingCategories().data?.find((c) => c.key === product.withholdingCategory)?.name ?? product.withholdingCategory;
   const tracking = trackingOf(product).map((key) => t(`fields.${key}`));
   return (
     <Card>
@@ -159,6 +161,7 @@ function General({ detail: { product, parent } }: { detail: ProductDetail }) {
         <Row label={t('fields.baseUnit')}>{unitName(product.baseUnit)}</Row>
         <Row label={t('fields.category')}>{category ?? '—'}</Row>
         <Row label={t('fields.taxCategory')}>{taxCategory ?? '—'}</Row>
+        <Row label={t('fields.withholdingCategory')}>{withholdingCategory ?? '—'}</Row>
         {product.type === 'stockable' ? (
           <>
             <Row label={t('fields.costingMethod')}>{t(`costing.${product.costingMethod}`, { defaultValue: product.costingMethod })}</Row>

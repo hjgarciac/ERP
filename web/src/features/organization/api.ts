@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema.gen';
 import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
@@ -7,6 +8,7 @@ import type { CursorPage, DataTableQuery } from '@/shared/ui/data-table/types';
 
 type Schemas = components['schemas'];
 export type Company = Schemas['CompanyResponse'];
+export type CompanyAttribute = Schemas['CompanyAttributeResponse'];
 export type Branch = Schemas['BranchResponse'];
 export type Warehouse = Schemas['WarehouseResponse'];
 export type Location = Schemas['LocationResponse'];
@@ -36,9 +38,10 @@ export const keys = {
 type Page = Pick<DataTableQuery, 'cursor' | 'limit'>;
 const paging = ({ cursor, limit }: Page) => ({ Limit: limit, ...(cursor ? { Cursor: cursor } : {}) });
 
-/** Listas para los formularios: países, monedas habilitadas, tipos de documento y paquetes de país. */
+/** Listas para los formularios: países, monedas habilitadas, tipos de documento y paquetes de país, con nombres en el idioma del usuario. */
 export function useOrganizationOptions() {
-  return useQuery({ queryKey: keys.options, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/organization/options', { signal })) });
+  const { i18n } = useTranslation();
+  return useQuery({ queryKey: [...keys.options, i18n.language], queryFn: ({ signal }) => unwrap(api.GET('/api/v1/organization/options', { signal })) });
 }
 
 export const fetchCompanies = (page: DataTableQuery, signal: AbortSignal): Promise<CursorPage<Company>> =>

@@ -73,16 +73,21 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
     [Fact]
     public async Task Activating_a_localization_package_or_changing_its_version_is_announced_once()
     {
-        var company = await CreateCompanyAsync(new { localizationPackage = "co", localizationVersion = "0.1.0" });
-        (company.LocalizationPackage, company.LocalizationVersion).ShouldBe(("co", "0.1.0"));
+        const string Version = "0.2.0";
+        var ext = new Dictionary<string, string>
+        {
+            ["co.vat_regime"] = "responsible", ["co.income_regime"] = "filer", ["co.withholding_agent"] = "yes",
+        };
+        var company = await CreateCompanyAsync(new { localizationPackage = "co", localizationVersion = Version, ext });
+        (company.LocalizationPackage, company.LocalizationVersion).ShouldBe(("co", Version));
 
         var route = $"{OrganizationEndpoints.CompaniesRoute}/{company.Id}";
         await OkAsync<CompanyResponse>("PUT", route, Company(new
         {
-            legalName = "Otro nombre", localizationPackage = "co", localizationVersion = "0.1.0", rowVersion = company.RowVersion,
+            legalName = "Otro nombre", localizationPackage = "co", localizationVersion = Version, ext, rowVersion = company.RowVersion,
         }));
 
-        _api.Published.Events.OfType<CompanyLocalizationChanged>().ShouldBe([new CompanyLocalizationChanged(company.Id, "co", "0.1.0")]);
+        _api.Published.Events.OfType<CompanyLocalizationChanged>().ShouldBe([new CompanyLocalizationChanged(company.Id, "co", Version)]);
     }
 
     [Fact]

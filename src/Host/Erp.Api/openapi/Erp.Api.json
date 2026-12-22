@@ -5815,6 +5815,36 @@
         }
       }
     },
+    "/api/v1/purchasing/support-documents/from-receipts": {
+      "post": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "CreatePurchaseSupportDocumentFromReceipts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportDocumentFromReceiptsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/purchasing/returns/from-receipt": {
       "post": {
         "tags": [
@@ -6737,6 +6767,247 @@
           "Purchasing"
         ],
         "operationId": "IssuePurchaseInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssuePurchaseDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/support-documents": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "ListPurchaseSupportDocuments",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "supplierId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfPurchaseDocumentSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "CreatePurchaseSupportDocument",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/support-documents/{id}": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "GetPurchaseSupportDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "DeletePurchaseSupportDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "ReplacePurchaseSupportDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacePurchaseDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/support-documents/{id}/issue": {
+      "post": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "IssuePurchaseSupportDocument",
         "parameters": [
           {
             "name": "id",
@@ -9833,6 +10104,325 @@
         }
       }
     },
+    "/api/v1/sales/pos-tickets": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "ListPosTickets",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "partyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfSalesDocumentSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "CreatePosTicket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/pos-tickets/{id}": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "GetPosTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "ReplacePosTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceSalesDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "DeletePosTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/sales/pos-tickets/calculate": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "CalculatePosTicket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/pos-tickets/{id}/issue": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "IssuePosTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSalesDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/pos-tickets/{id}/approvals": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "RequestPosTicketApproval",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/credit-notes": {
       "get": {
         "tags": [
@@ -10540,6 +11130,47 @@
         }
       }
     },
+    "/api/v1/sales/pos-tickets/{id}/void": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "VoidPosTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidSalesDocumentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesDocumentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/credit-notes/{id}/void": {
       "post": {
         "tags": [
@@ -10718,6 +11349,40 @@
           "Sales"
         ],
         "operationId": "GetInvoiceReturnable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkedLineResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/pos-tickets/{id}/returnable": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "GetPosTicketReturnable",
         "parameters": [
           {
             "name": "id",
@@ -12824,6 +13489,7 @@
           "code",
           "name",
           "address",
+          "municipalityCode",
           "timeZone",
           "isActive",
           "rowVersion"
@@ -12845,6 +13511,12 @@
             "type": "string"
           },
           "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "municipalityCode": {
             "type": [
               "null",
               "string"
@@ -13139,6 +13811,32 @@
               "string"
             ],
             "format": "uint32"
+          }
+        }
+      },
+      "CompanyAttributeResponse": {
+        "required": [
+          "code",
+          "name",
+          "required",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCodeResponse"
+            }
           }
         }
       },
@@ -13779,6 +14477,7 @@
           "code",
           "name",
           "address",
+          "municipalityCode",
           "timeZone",
           "isActive"
         ],
@@ -13804,6 +14503,12 @@
             ]
           },
           "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "municipalityCode": {
             "type": [
               "null",
               "string"
@@ -14082,7 +14787,8 @@
           "tracksExpiry",
           "isWeighable",
           "costingMethod",
-          "taxCategory"
+          "taxCategory",
+          "withholdingCategory"
         ],
         "type": "object",
         "properties": {
@@ -14148,6 +14854,12 @@
             ]
           },
           "taxCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withholdingCategory": {
             "type": [
               "null",
               "string"
@@ -15362,6 +16074,12 @@
             "format": "double"
           },
           "taxCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withholdingCategory": {
             "type": [
               "null",
               "string"
@@ -17177,7 +17895,9 @@
         "required": [
           "code",
           "version",
-          "country"
+          "country",
+          "taxIdTypes",
+          "companyAttributes"
         ],
         "type": "object",
         "properties": {
@@ -17189,6 +17909,18 @@
           },
           "country": {
             "type": "string"
+          },
+          "taxIdTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCodeResponse"
+            }
+          },
+          "companyAttributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyAttributeResponse"
+            }
           }
         }
       },
@@ -17417,6 +18149,21 @@
             "items": {
               "$ref": "#/components/schemas/UsageMonthResponse"
             }
+          }
+        }
+      },
+      "NamedCodeResponse": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -19653,6 +20400,7 @@
           "isWeighable",
           "costingMethod",
           "taxCategory",
+          "withholdingCategory",
           "isActive",
           "attributes",
           "rowVersion"
@@ -19705,6 +20453,12 @@
             "type": "string"
           },
           "taxCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withholdingCategory": {
             "type": [
               "null",
               "string"
@@ -19974,7 +20728,10 @@
             "format": "uuid"
           },
           "supplierNumber": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "supplierDate": {
             "type": [
@@ -20491,6 +21248,7 @@
           "taxTotal",
           "total",
           "taxCategory",
+          "withholdingCategory",
           "warehouseId",
           "locationId",
           "lotNumber",
@@ -20591,6 +21349,12 @@
             "format": "double"
           },
           "taxCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withholdingCategory": {
             "type": [
               "null",
               "string"
@@ -22983,6 +23747,7 @@
           "taxTotal",
           "total",
           "taxCategory",
+          "withholdingCategory",
           "warehouseId",
           "sourceLineId",
           "kitComponents",
@@ -23118,6 +23883,12 @@
             "format": "double"
           },
           "taxCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withholdingCategory": {
             "type": [
               "null",
               "string"
@@ -24486,6 +25257,55 @@
         "type": "string",
         "format": "binary"
       },
+      "SupportDocumentFromReceiptsRequest": {
+        "required": [
+          "receiptIds",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "receiptIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "lines": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceLineRequest"
+            }
+          },
+          "supplierNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "documentDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "issue": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "TaxAttributeDefinitionResponse": {
         "required": [
           "key",
@@ -24525,11 +25345,18 @@
       },
       "TaxCategoriesResponse": {
         "required": [
-          "items"
+          "items",
+          "withholdingItems"
         ],
         "type": "object",
         "properties": {
           "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxCategoryResponse"
+            }
+          },
+          "withholdingItems": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TaxCategoryResponse"
@@ -25143,6 +25970,7 @@
           "code",
           "name",
           "address",
+          "municipalityCode",
           "timeZone",
           "isActive",
           "rowVersion"
@@ -25162,6 +25990,12 @@
             ]
           },
           "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "municipalityCode": {
             "type": [
               "null",
               "string"
@@ -25402,6 +26236,7 @@
           "isWeighable",
           "costingMethod",
           "taxCategory",
+          "withholdingCategory",
           "isActive",
           "rowVersion"
         ],
@@ -25457,6 +26292,12 @@
             ]
           },
           "taxCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withholdingCategory": {
             "type": [
               "null",
               "string"
