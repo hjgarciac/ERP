@@ -123,19 +123,27 @@ public sealed record AdjustmentResponse(
     IReadOnlyList<AdjustmentLineResponse> Lines,
     uint RowVersion)
 {
-    internal static AdjustmentResponse From(StockAdjustment a, uint rowVersion) => new(
+    internal static AdjustmentResponse From(
+        StockAdjustment a, uint rowVersion, IReadOnlyDictionary<Guid, ProductDto>? products = null,
+        IReadOnlyDictionary<Guid, LocationDto>? locations = null) => new(
         a.Id, a.CompanyId, a.WarehouseId, InventoryNames.AdjustmentReasons.Of(a.Reason), a.Notes, InventoryNames.AdjustmentStatuses.Of(a.Status),
         a.PostingDate, a.SourceType, a.SourceId, a.RequestedBy, a.ReviewedBy, a.ReviewedAt, a.RejectionReason, a.PostedValue,
         [.. a.Lines.OrderBy(l => l.LineNo).Select(l => new AdjustmentLineResponse(
-            l.Id, l.LineNo, l.ProductId, l.LocationId, l.LotNumber, l.ExpiresOn, l.Quantity, l.Unit, l.UnitCost, l.Value))],
+            l.Id, l.LineNo, l.ProductId, products?.GetValueOrDefault(l.ProductId)?.Sku, products?.GetValueOrDefault(l.ProductId)?.Name,
+            l.LocationId, l.LocationId is { } location ? locations?.GetValueOrDefault(location)?.Code : null,
+            l.LotNumber, l.ExpiresOn, l.Quantity, l.Unit, l.UnitCost, l.Value))],
         rowVersion);
 }
 
+/// <param name="Sku">Con el nombre y la ubicación, solo al consultar un ajuste; <c>null</c> en las listas.</param>
 public sealed record AdjustmentLineResponse(
     Guid Id,
     int LineNo,
     Guid ProductId,
+    string? Sku,
+    string? ProductName,
     Guid? LocationId,
+    string? LocationCode,
     string? LotNumber,
     DateOnly? ExpiresOn,
     [property: JsonNumberHandling(Json.Decimal)] decimal Quantity,

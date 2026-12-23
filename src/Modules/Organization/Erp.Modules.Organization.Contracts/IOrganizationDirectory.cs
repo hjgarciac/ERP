@@ -18,6 +18,9 @@ public interface IOrganizationDirectory
     /// <summary>Almacenes con esos códigos, de cualquier sucursal (para importaciones; puede haber varios por código).</summary>
     Task<IReadOnlyList<WarehouseDto>> FindWarehousesByCodeAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken);
 
+    /// <summary>Almacenes de la sucursal, activos o no; vacío si no existe.</summary>
+    Task<IReadOnlyList<Guid>> ListBranchWarehousesAsync(Guid branchId, CancellationToken cancellationToken);
+
     /// <summary>Ubicaciones de esos almacenes.</summary>
     Task<IReadOnlyList<LocationDto>> ListLocationsAsync(IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken);
 

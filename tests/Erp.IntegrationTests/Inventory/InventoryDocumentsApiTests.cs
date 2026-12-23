@@ -120,6 +120,47 @@ public sealed class InventoryDocumentsApiTests(PostgresFixture fixture) : IAsync
     }
 
     [Fact]
+    public async Task Adjustments_are_listed_by_the_branch_of_their_warehouse()
+    {
+        var product = await _stock.CreateProductAsync("POR-SUCURSAL");
+        async Task<Guid> AdjustAsync(StockPlace place) => (await OkAsync<AdjustmentResponse>("POST", $"{Route}/adjustments", new
+        {
+            warehouseId = place.WarehouseId, reason = "correction",
+            lines = new[] { new { productId = product.Id, quantity = "2", unit = "unit", unitCost = "100" } },
+        })).Id;
+        var (inA, inTransitOfA, inB) = (await AdjustAsync(_stock.A), await AdjustAsync(_stock.Transit), await AdjustAsync(_stock.B));
+        async Task<IEnumerable<Guid>> ListAsync(string filter, HttpClient? client = null) =>
+            (await GetAsync<CursorPage<AdjustmentResponse>>($"{Route}/adjustments{filter}", client)).Items.Select(a => a.Id);
+
+        (await ListAsync($"?branchId={_stock.Structure.BranchA}")).ShouldBe([inTransitOfA, inA], "Todos los almacenes de la sucursal.");
+        (await ListAsync($"?branchId={_stock.Structure.BranchB}")).ShouldBe([inB]);
+        (await ListAsync($"?branchId={_stock.Structure.BranchA}&warehouseId={_stock.B.WarehouseId}")).ShouldBeEmpty();
+        (await ListAsync($"?branchId={Guid.CreateVersion7()}")).ShouldBeEmpty("Una sucursal que no existe no tiene ajustes.");
+        (await ListAsync(string.Empty)).ShouldBe([inB, inTransitOfA, inA], "Sin sucursal, todo lo que alcanza.");
+
+        using var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
+            fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true));
+        (await ListAsync($"?branchId={_stock.Structure.BranchA}", intruder)).ShouldBeEmpty("La sucursal de otro tenant no muestra nada.");
+    }
+
+    [Fact]
+    public async Task An_adjustment_read_on_its_own_names_its_products()
+    {
+        var product = await _stock.CreateProductAsync("CON-NOMBRE");
+        var created = await OkAsync<AdjustmentResponse>("POST", $"{Route}/adjustments", new
+        {
+            warehouseId = _stock.A.WarehouseId, reason = "correction", notes = "Sobrante",
+            lines = new[] { new { productId = product.Id, quantity = "2", unit = "unit", unitCost = "100" } },
+        });
+
+        var found = await GetAsync<AdjustmentResponse>($"{Route}/adjustments/{created.Id}");
+
+        var line = found.Lines.ShouldHaveSingleItem();
+        (line.Sku, line.ProductName, line.Quantity, line.Value, line.LocationCode).ShouldBe(("CON-NOMBRE", "Producto CON-NOMBRE", 2m, 200m, null));
+        (found.Notes, found.PostedValue).ShouldBe(("Sobrante", 200m));
+    }
+
+    [Fact]
     public async Task A_closed_period_rejects_documents_dated_in_it_and_the_kardex_starts_from_its_snapshot()
     {
         var product = await _stock.CreateProductAsync("CIERRE");

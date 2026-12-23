@@ -2642,6 +2642,14 @@
         "operationId": "ListAdjustments",
         "parameters": [
           {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "warehouseId",
             "in": "query",
             "schema": {
@@ -12723,7 +12731,10 @@
           "id",
           "lineNo",
           "productId",
+          "sku",
+          "productName",
           "locationId",
+          "locationCode",
           "lotNumber",
           "expiresOn",
           "quantity",
@@ -12749,12 +12760,30 @@
             "type": "string",
             "format": "uuid"
           },
+          "sku": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "productName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "locationId": {
             "type": [
               "null",
               "string"
             ],
             "format": "uuid"
+          },
+          "locationCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "lotNumber": {
             "type": [

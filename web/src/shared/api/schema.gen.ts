@@ -4233,8 +4233,11 @@ export interface components {
             lineNo: number | string;
             /** Format: uuid */
             productId: string;
+            sku: null | string;
+            productName: null | string;
             /** Format: uuid */
             locationId: null | string;
+            locationCode: null | string;
             lotNumber: null | string;
             /** Format: date */
             expiresOn: null | string;
@@ -9271,6 +9274,7 @@ export interface operations {
     ListAdjustments: {
         parameters: {
             query?: {
+                branchId?: string;
                 warehouseId?: string;
                 status?: string;
                 Cursor?: string;

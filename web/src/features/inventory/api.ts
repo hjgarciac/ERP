@@ -108,8 +108,22 @@ export function useAcknowledgeAlert() {
 
 // ---------- Ajustes ----------
 
-export const fetchAdjustments = (status: string, query: DataTableQuery, signal: AbortSignal): Promise<CursorPage<Adjustment>> =>
-  unwrap(api.GET(`${base}/adjustments`, { signal, params: { query: { ...(status ? { status } : {}), ...page(query) } } }));
+export const fetchAdjustments = (
+  branchId: string,
+  status: string,
+  query: DataTableQuery,
+  signal: AbortSignal,
+): Promise<CursorPage<Adjustment>> =>
+  unwrap(
+    api.GET(`${base}/adjustments`, {
+      signal,
+      params: { query: { branchId, ...(status ? { status } : {}), ...page(query) } },
+    }),
+  );
+
+/** A diferencia de la lista, trae el nombre de los productos y las ubicaciones. */
+export const fetchAdjustment = (id: string, signal: AbortSignal): Promise<Adjustment> =>
+  unwrap(api.GET(`${base}/adjustments/{adjustmentId}`, { signal, params: { path: { adjustmentId: id } } }));
 
 export function useCreateAdjustment() {
   const client = useQueryClient();

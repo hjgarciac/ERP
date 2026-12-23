@@ -130,8 +130,8 @@ internal static class DocumentEndpoints
     // ---------- Ajustes ----------
 
     private static async Task<Results<Ok<CursorPage<AdjustmentResponse>>, ProblemHttpResult>> ListAdjustmentsAsync(
-        Guid? warehouseId, string? status, [AsParameters] PageRequest page, DocumentQueries queries, IInventoryDocuments documents,
-        CancellationToken cancellationToken)
+        Guid? branchId, Guid? warehouseId, string? status, [AsParameters] PageRequest page, DocumentQueries queries,
+        IInventoryDocuments documents, CancellationToken cancellationToken)
     {
         var wanted = InventoryNames.AdjustmentStatuses.TryRead(status);
         if (status is not null && wanted is null)
@@ -139,12 +139,13 @@ internal static class DocumentEndpoints
             return CommonErrors.InvalidRequest.ToTypedProblem();
         }
 
-        var found = await queries.ListAdjustmentsAsync(warehouseId, wanted, page, cancellationToken);
+        var found = await queries.ListAdjustmentsAsync(branchId, warehouseId, wanted, page, cancellationToken);
         return TypedResults.Ok(found.Map(a => AdjustmentResponse.From(a, documents.GetRowVersion(a))));
     }
 
     private static async Task<Results<Ok<AdjustmentResponse>, ProblemHttpResult>> GetAdjustmentAsync(
-        Guid adjustmentId, IInventoryDocuments documents, IAccessControl access, CancellationToken cancellationToken)
+        Guid adjustmentId, IInventoryDocuments documents, IAccessControl access, ICatalogProductsApi catalog,
+        IOrganizationDirectory organization, CancellationToken cancellationToken)
     {
         var adjustment = await documents.FindAdjustmentAsync(adjustmentId, cancellationToken);
         if (adjustment is null || !await CanSeeAsync(
@@ -153,7 +154,9 @@ internal static class DocumentEndpoints
             return InventoryDocumentErrors.AdjustmentNotFound.ToTypedProblem();
         }
 
-        return TypedResults.Ok(AdjustmentResponse.From(adjustment, documents.GetRowVersion(adjustment)));
+        var products = await catalog.FindManyAsync([.. adjustment.Lines.Select(l => l.ProductId).Distinct()], cancellationToken);
+        var locations = await FindLocationsAsync(organization, adjustment.Lines.Select(l => l.LocationId), cancellationToken);
+        return TypedResults.Ok(AdjustmentResponse.From(adjustment, documents.GetRowVersion(adjustment), products, locations));
     }
 
     private static async Task<Results<Created<AdjustmentResponse>, ProblemHttpResult>> CreateAdjustmentAsync(
@@ -271,11 +274,15 @@ internal static class DocumentEndpoints
     {
         var products = await catalog.FindManyAsync([.. count.Lines.Select(l => l.ProductId).Distinct()], cancellationToken);
         var lots = await documents.ReadLotNumbersAsync([.. count.Lines.Where(l => l.LotId is not null).Select(l => l.LotId!.Value)], cancellationToken);
-        var locationIds = count.Lines.Where(l => l.LocationId is not null).Select(l => l.LocationId!.Value).Distinct().ToList();
-        var locations = locationIds.Count == 0
-            ? new Dictionary<Guid, LocationDto>()
-            : await organization.FindLocationsAsync(locationIds, cancellationToken);
+        var locations = await FindLocationsAsync(organization, count.Lines.Select(l => l.LocationId), cancellationToken);
         return CountResponse.From(count, documents.GetRowVersion(count), products, lots, locations);
+    }
+
+    private static async Task<IReadOnlyDictionary<Guid, LocationDto>> FindLocationsAsync(
+        IOrganizationDirectory organization, IEnumerable<Guid?> locationIds, CancellationToken cancellationToken)
+    {
+        var wanted = locationIds.OfType<Guid>().Distinct().ToList();
+        return wanted.Count == 0 ? new Dictionary<Guid, LocationDto>() : await organization.FindLocationsAsync(wanted, cancellationToken);
     }
 
     // ---------- Transferencias ----------
