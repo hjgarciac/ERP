@@ -296,6 +296,23 @@ describe('Ajustes', () => {
     setOrgSelection({ companyId: 'c-1', branchId: 'b-1' });
   });
 
+  it('un ajuste nuevo solo ofrece los almacenes de la sucursal elegida', async () => {
+    mockApi(me, { ...twoBranches, 'GET /inventory/adjustments': () => [200, { items: [], nextCursor: null }], 'GET /catalog/products': () => [200, { items: [], nextCursor: null }] });
+    const user = userEvent.setup();
+    renderApp('/inventory/adjustments');
+    const offered = () => within(screen.getByLabelText('Almacén')).getAllByRole('option').slice(1).map((o) => o.textContent);
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo ajuste' }));
+    expect(offered()).toEqual(['A1 · A1']);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await user.click(screen.getByRole('button', { name: /empresa y sucursal/i }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Cali' }));
+    await user.click(await screen.findByRole('button', { name: 'Nuevo ajuste' }));
+    expect(offered()).toEqual(['C1 · C1']);
+    setOrgSelection({ companyId: 'c-1', branchId: 'b-1' });
+  });
+
   it('con una empresa sin sucursales no muestra los ajustes de las demás', async () => {
     const calls = mockApi(me, {
       ...context,
@@ -308,6 +325,7 @@ describe('Ajustes', () => {
 
     expect(await screen.findByText(/no tiene sucursales activas/)).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nuevo ajuste' })).not.toBeInTheDocument();
     expect(calls.filter((c) => c.startsWith('GET /inventory/adjustments'))).toEqual([]);
   });
 

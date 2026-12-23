@@ -120,7 +120,7 @@ export function AdjustmentsPage() {
         title={t('adjustments.title')}
         description={t('adjustments.description')}
         actions={
-          can(permissions.adjustmentCreate) ? (
+          branchId && can(permissions.adjustmentCreate) ? (
             <Button onClick={() => setCreating(true)}>
               <Plus aria-hidden />
               {t('adjustments.new')}
@@ -153,7 +153,7 @@ export function AdjustmentsPage() {
         {open ? <AdjustmentDetail id={open} /> : null}
       </FormDialog>
       <FormDialog open={creating} wide title={t('adjustments.new')} description={t('adjustments.newDescription')} onClose={() => setCreating(false)}>
-        <AdjustmentForm onDone={() => setCreating(false)} />
+        {branchId ? <AdjustmentForm branchId={branchId} onDone={() => setCreating(false)} /> : null}
       </FormDialog>
       <FormDialog open={rejecting !== null} title={t('adjustments.reject')} description={t('adjustments.rejectDescription')} onClose={() => setRejecting(null)}>
         {rejecting ? <RejectForm adjustment={rejecting} onDone={() => setRejecting(null)} /> : null}
@@ -248,10 +248,11 @@ const newLine = (): DraftLine => ({ key: crypto.randomUUID(), product: null, qua
 const asksLot = (line: DraftLine) => line.product?.tracksLots === true;
 const asksExpiry = (line: DraftLine) => asksLot(line) && line.product?.tracksExpiry === true && Number(line.quantity) > 0;
 
-function AdjustmentForm({ onDone }: { onDone: () => void }) {
+/** Solo ofrece los almacenes de la sucursal: el ajuste creado debe aparecer en la lista que se está viendo. */
+function AdjustmentForm({ branchId, onDone }: { branchId: string; onDone: () => void }) {
   const { t } = useTranslation('inventory');
   const unitName = useUnitName();
-  const warehouses = useWarehouses().filter((w) => w.isActive);
+  const warehouses = useWarehouses().filter((w) => w.isActive && w.branchId === branchId);
   const create = useCreateAdjustment();
   const [warehouseId, setWarehouseId] = useState('');
   const [reason, setReason] = useState<string>('correction');
