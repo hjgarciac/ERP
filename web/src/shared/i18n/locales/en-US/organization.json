@@ -154,6 +154,10 @@
       "support_document": "Support document",
       "return": "Return to supplier",
       "credit_note": "Supplier credit note"
+    },
+    "receivables": {
+      "receipt": "Cash receipt",
+      "disbursement": "Disbursement"
     }
   }
 }

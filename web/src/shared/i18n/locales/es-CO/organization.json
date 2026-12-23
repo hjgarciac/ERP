@@ -154,6 +154,10 @@
       "support_document": "Documento soporte",
       "return": "Devolución a proveedor",
       "credit_note": "Nota crédito de proveedor"
+    },
+    "receivables": {
+      "receipt": "Recibo de caja",
+      "disbursement": "Comprobante de egreso"
     }
   }
 }
