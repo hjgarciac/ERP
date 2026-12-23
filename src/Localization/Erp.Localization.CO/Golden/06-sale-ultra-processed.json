@@ -1,0 +1,19 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Ultraprocesado: impuesto saludable e IVA, ambos sobre el neto",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [{ "taxCategory": "co.ultra_processed", "quantity": 10, "unitPrice": 5000 }],
+  "expected": {
+    "net": 50000,
+    "tax": 19500,
+    "withholding": 0,
+    "total": 69500,
+    "payable": 69500,
+    "taxes": [
+      { "code": "iva", "rate": 19, "base": 50000, "amount": 9500 },
+      { "code": "ultraprocesados", "rate": 20, "base": 50000, "amount": 10000 }
+    ]
+  }
+}

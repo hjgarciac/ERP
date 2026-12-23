@@ -24,6 +24,13 @@ public static class SalesPermissions
     /// <summary>Anular facturas emitidas no transmitidas, sin pagos ni notas (con motivo).</summary>
     public const string InvoiceVoid = "sales.invoice.void";
 
+    public const string PosTicketRead = "sales.pos_ticket.read";
+
+    /// <summary>Crear, editar, emitir y eliminar borradores de tiquetes de mostrador.</summary>
+    public const string PosTicketCreate = "sales.pos_ticket.create";
+
+    public const string PosTicketVoid = "sales.pos_ticket.void";
+
     public const string CreditNoteRead = "sales.credit_note.read";
 
     /// <summary>Crear y emitir notas crédito sobre facturas (devoluciones totales o parciales).</summary>

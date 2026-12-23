@@ -16,7 +16,8 @@ internal sealed record ProductData(
     bool IsWeighable = false,
     CostingMethod CostingMethod = CostingMethod.Average,
     string? TaxCategory = null,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? WithholdingCategory = null);
 
 /// <summary>
 /// Lo que se compra, vende o almacena. Una variante es otro producto, con su SKU, que copia del principal todo lo demás: así
@@ -63,6 +64,9 @@ public sealed class Product : TenantOwnedAggregateRoot<Guid>
     /// <summary>Clave que usan las reglas de impuestos.</summary>
     public string? TaxCategory { get; private set; }
 
+    /// <summary>Concepto de retención que usan las reglas de impuestos.</summary>
+    public string? WithholdingCategory { get; private set; }
+
     public bool IsActive { get; private set; } = true;
 
     /// <summary>Solo en las variantes, en el mismo orden en todas las de un producto.</summary>
@@ -101,6 +105,7 @@ public sealed class Product : TenantOwnedAggregateRoot<Guid>
         }
 
         (CategoryId, TaxCategory, CostingMethod, IsActive) = (data.CategoryId, data.TaxCategory, data.CostingMethod, data.IsActive);
+        WithholdingCategory = data.WithholdingCategory;
         (TracksLots, TracksSerials, TracksExpiry, IsWeighable) =
             (data.TracksLots, data.TracksSerials, data.TracksExpiry, data.IsWeighable);
         return Result.Success();
@@ -162,6 +167,7 @@ public sealed class Product : TenantOwnedAggregateRoot<Guid>
     internal Result InheritFrom(Product parent)
     {
         (CategoryId, TaxCategory, CostingMethod) = (parent.CategoryId, parent.TaxCategory, parent.CostingMethod);
+        WithholdingCategory = parent.WithholdingCategory;
         (TracksLots, TracksSerials, TracksExpiry, IsWeighable) =
             (parent.TracksLots, parent.TracksSerials, parent.TracksExpiry, parent.IsWeighable);
         return Rename($"{parent.Name} {string.Join(" / ", Attributes.Select(a => a.Value))}");

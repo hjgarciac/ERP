@@ -39,11 +39,11 @@ const company: Company = {
   taxIdCheckDigit: '7',
   localizationPackage: null,
   localizationVersion: null,
-  ext: { regime: 'x' },
+  ext: {},
   isActive: true,
   rowVersion: 5,
 };
-const branch: Branch = { ...context.branches[0]!, address: null, rowVersion: 3 };
+const branch: Branch = { ...context.branches[0]!, address: null, municipalityCode: null, rowVersion: 3 };
 const warehouse: Warehouse = {
   id: 'w-1',
   branchId: 'b-1',
@@ -99,20 +99,24 @@ const routes = (extra: Record<string, Handler> = {}): Record<string, Handler> =>
   'GET /organization/warehouses': () => page(warehouse),
   'GET /organization/numbering-series/alerts': () => [200, { items: [series] }],
   'GET /organization/numbering-series': () => page(series),
+  // Van primero, que es como se buscan, y sustituyen a las de siempre.
+  ...extra,
 });
 
 beforeEach(() => localStorage.clear());
 
 describe('empresas y sucursales', () => {
-  it('edita una empresa sin perder los datos del país y explica por qué no se puede', async () => {
+  it('edita una empresa con una versión anterior del paquete sin perder sus datos y explica por qué no se puede', async () => {
     const sent: unknown[] = [];
+    const older: Company = { ...company, localizationPackage: 'xx', localizationVersion: '0.9.0', ext: { regime: 'x' } };
     mockApi(
       me,
       routes({
         'PUT /organization/companies/c-1': ({ body }) => {
           sent.push(body);
-          return sent.length === 1 ? problem(409, 'organization.company.in_use') : [200, company];
+          return sent.length === 1 ? problem(409, 'organization.company.in_use') : [200, older];
         },
+        'GET /organization/companies': () => page(older),
       }),
     );
     renderApp('/admin/companies');
@@ -120,16 +124,80 @@ describe('empresas y sucursales', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Editar Empresa Uno' }, { timeout: 5000 }));
     const dialog = within(screen.getByRole('dialog'));
-    await user.selectOptions(await dialog.findByLabelText('País'), 'Venezuela');
+    await user.selectOptions(await dialog.findByLabelText('Moneda base'), 'USD');
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
     expect(await dialog.findByRole('alert')).toHaveTextContent('La empresa ya emitió documentos');
 
-    await user.selectOptions(dialog.getByLabelText('País'), 'Colombia');
+    await user.selectOptions(dialog.getByLabelText('Moneda base'), 'COP');
     await user.clear(dialog.getByLabelText('Dígito de verificación'));
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const { id: _, ...fields } = company;
+    const { id: _, ...fields } = older;
     expect(sent[1]).toEqual({ ...fields, taxIdCheckDigit: null });
+  });
+
+  it('pide los datos fiscales del paquete de país y guarda los que cambian con sus fechas', async () => {
+    let sent: { ext?: unknown; taxIdType?: string } = {};
+    const yesNo = [
+      { code: 'yes', name: 'Sí' },
+      { code: 'no', name: 'No' },
+    ];
+    mockApi(me, {
+      'PUT /organization/companies/c-1': ({ body }) => {
+        sent = body as typeof sent;
+        return [200, company];
+      },
+      'GET /organization/options': () => [
+        200,
+        {
+          countries: ['CO'],
+          currencies: ['COP'],
+          documentTypes: [],
+          localizationPackages: [
+            {
+              code: 'xx',
+              version: '1.0.0',
+              country: 'CO',
+              taxIdTypes: [{ code: 'xx_tax', name: 'Número tributario' }],
+              companyAttributes: [
+                { code: 'xx.agent', name: 'Agente', required: true, options: yesNo },
+                { code: 'xx.activity', name: 'Actividad', required: false, options: [] },
+                { code: 'xx.note', name: 'Nota', required: false, options: [] },
+              ],
+            },
+          ],
+        },
+      ],
+      'GET /organization/context': () => [200, context],
+      'GET /organization/companies': () => page({ ...company, ext: { 'xx.activity': '4711', old: 'x' } }),
+      'GET /organization/branches': () => page(branch),
+    });
+    renderApp('/admin/companies');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar Empresa Uno' }, { timeout: 5000 }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.selectOptions(await dialog.findByLabelText('Paquete de localización'), 'xx 1.0.0');
+    await user.selectOptions(dialog.getByLabelText('Tipo de identificación fiscal'), 'Número tributario');
+    expect(dialog.getByLabelText('Actividad')).toHaveValue('4711');
+    expect(dialog.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+
+    await user.selectOptions(dialog.getByLabelText('Agente'), 'Sí');
+    await user.click(dialog.getByRole('button', { name: 'Agregar un cambio con fecha a Agente' }));
+    await user.type(dialog.getByLabelText('Agente (1): hasta'), '2026-06-30');
+    await user.selectOptions(dialog.getByLabelText('Agente (2)'), 'No');
+    await user.type(dialog.getByLabelText('Agente (2): desde'), '2026-07-01');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(sent.taxIdType).toBe('xx_tax');
+    expect(sent.ext).toEqual({
+      'xx.agent': [
+        { value: 'yes', from: null, to: '2026-06-30' },
+        { value: 'no', from: '2026-07-01', to: null },
+      ],
+      'xx.activity': '4711',
+    });
   });
 
   it('crea una sucursal en la empresa de la cabecera', async () => {
@@ -151,10 +219,19 @@ describe('empresas y sucursales', () => {
     expect(dialog.getByLabelText('Empresa')).toHaveValue('c-1');
     await user.type(dialog.getByLabelText('Código'), 'OCC');
     await user.type(dialog.getByLabelText('Nombre'), 'Occidente');
+    await user.type(dialog.getByLabelText('Código del municipio'), '11001');
     await user.selectOptions(dialog.getByLabelText('Zona horaria'), 'America/Caracas');
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
-      expect(sent).toEqual({ companyId: 'c-1', code: 'OCC', name: 'Occidente', address: null, timeZone: 'America/Caracas', isActive: true }),
+      expect(sent).toEqual({
+        companyId: 'c-1',
+        code: 'OCC',
+        name: 'Occidente',
+        address: null,
+        municipalityCode: '11001',
+        timeZone: 'America/Caracas',
+        isActive: true,
+      }),
     );
   });
 

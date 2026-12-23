@@ -24,7 +24,7 @@ using NumberedType = Erp.Modules.Organization.Contracts.DocumentTypeDefinition;
 namespace Erp.Modules.Purchasing;
 
 /// <summary>
-/// Solicitudes, órdenes, recepciones, facturas, devoluciones y notas crédito de proveedor sobre el motor de documentos
+/// Solicitudes, órdenes, recepciones, facturas, documentos soporte, devoluciones y notas crédito de proveedor sobre el motor de documentos
 /// (ADR-0022, ADR-0026).
 /// </summary>
 public sealed class PurchasingModule : IModule
@@ -56,6 +56,7 @@ public sealed class PurchasingModule : IModule
             .RequireParty()
             .TaxRulesFromSource(DocumentLinkKinds.Fulfill));
         services.AddDocumentType(Name, PurchasingDocumentTypes.Invoice, type => type.RequireParty());
+        services.AddDocumentType(Name, PurchasingDocumentTypes.SupportDocument, type => type.RequireParty());
         services.AddDocumentType(Name, PurchasingDocumentTypes.Return, type => type
             .RequireParty()
             .TaxRulesFromSource(DocumentLinkKinds.Return));
@@ -84,6 +85,7 @@ public sealed class PurchasingModule : IModule
         services.AddDocumentAccounting<PurchasingDbContext>(
             Name,
             new DocumentPostingProfile(PurchasingDocumentTypes.Invoice, PartyIsDebit: false, "purchasing", "expense", "payables.supplier"),
+            new DocumentPostingProfile(PurchasingDocumentTypes.SupportDocument, PartyIsDebit: false, "purchasing", "expense", "payables.supplier"),
             new DocumentPostingProfile(PurchasingDocumentTypes.CreditNote, PartyIsDebit: true, "purchasing", "returns", "payables.supplier"));
 
         services.AddParameters(Name, PurchasingParameters.All);
@@ -100,6 +102,8 @@ public sealed class PurchasingModule : IModule
             Permission(PurchasingPermissions.ReceiptCreate, DefaultRoles.WarehouseKeeper),
             Permission(PurchasingPermissions.InvoiceRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(PurchasingPermissions.InvoiceCreate, DefaultRoles.Accountant),
+            Permission(PurchasingPermissions.SupportDocumentRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+            Permission(PurchasingPermissions.SupportDocumentCreate, DefaultRoles.Accountant),
             Permission(PurchasingPermissions.ReturnRead, DefaultRoles.Purchasing, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
             Permission(PurchasingPermissions.ReturnCreate, DefaultRoles.WarehouseKeeper),
             Permission(PurchasingPermissions.CreditNoteRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),

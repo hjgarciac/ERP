@@ -15,6 +15,11 @@ public static class PurchasingDocumentTypes
     /// <summary>Factura del proveedor contra recepciones (conciliación de 3 vías) o directa, solo de servicios.</summary>
     public const string Invoice = "purchasing.invoice";
 
+    /// <summary>
+    /// Documento con el que la empresa soporta una compra a quien no expide factura: lo numera ella. En lo demás, como una factura.
+    /// </summary>
+    public const string SupportDocument = "purchasing.support_document";
+
     /// <summary>Devolución al proveedor de mercancía recibida: sale de inventario.</summary>
     public const string Return = "purchasing.return";
 
@@ -24,5 +29,8 @@ public static class PurchasingDocumentTypes
     /// <summary>Esquema donde se guardan: el <c>Store</c> de los eventos de documentos.</summary>
     public const string Store = "purchasing";
 
-    public static IReadOnlyList<string> All { get; } = [Requisition, Order, Receipt, Invoice, Return, CreditNote];
+    public static IReadOnlyList<string> All { get; } = [Requisition, Order, Receipt, Invoice, SupportDocument, Return, CreditNote];
+
+    /// <summary>Lo que hace deber al proveedor: su factura o el documento que la reemplaza.</summary>
+    public static bool IsBill(string type) => type is Invoice or SupportDocument;
 }

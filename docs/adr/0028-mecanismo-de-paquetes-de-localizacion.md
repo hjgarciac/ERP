@@ -34,7 +34,8 @@ activa, cómo llegan sus datos a cada empresa y cómo se comprueba que funciona.
   * Agregar un país es copiar `_Template`; las pruebas de arquitectura y de conformidad dicen si falta algo.
   * Un cambio de tarifa es una carpeta de semillas, sin código.
 * Negativas:
-  * Las reglas admiten un solo régimen del tercero y uno de la empresa. Un país que cruce varios necesitará más datos en `documents.taxes`.
+  * Las reglas admiten un solo régimen del tercero y uno de la empresa. Un país que cruce varios necesitará más datos en `documents.taxes`
+    (resuelto en el [ADR-0029](0029-paquete-colombia.md)).
   * `party.country` está declarado para las reglas pero ningún módulo lo entrega todavía.
   * Las reglas pendientes por un borrador abierto se reintentan en el siguiente `up` o activación, no al publicar el borrador.
   * `IFiscalDocumentAdapter`, `IFiscalCalendar` e `ILegalReport` aún no tienen quién los llame en producción: su worker y sus pantallas

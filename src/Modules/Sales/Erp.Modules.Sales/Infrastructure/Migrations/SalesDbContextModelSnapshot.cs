@@ -499,6 +499,11 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                         .HasColumnType("numeric(19,4)")
                         .HasColumnName("withholding_amount");
 
+                    b.Property<string>("WithholdingCategory")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("withholding_category");
+
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1248,6 +1253,11 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("unit");
+
+                    b.Property<string>("WithholdingCategory")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("withholding_category");
 
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")

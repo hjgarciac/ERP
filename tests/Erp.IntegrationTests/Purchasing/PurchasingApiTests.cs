@@ -41,7 +41,8 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         foreach (var (type, code) in new[]
                  {
                      (PurchasingDocumentTypes.Requisition, "SOL"), (PurchasingDocumentTypes.Order, "OC"), (PurchasingDocumentTypes.Receipt, "REC"),
-                     (PurchasingDocumentTypes.Invoice, "FP"), (PurchasingDocumentTypes.Return, "DP"), (PurchasingDocumentTypes.CreditNote, "NCP"),
+                     (PurchasingDocumentTypes.Invoice, "FP"), (PurchasingDocumentTypes.SupportDocument, "DS"),
+                     (PurchasingDocumentTypes.Return, "DP"), (PurchasingDocumentTypes.CreditNote, "NCP"),
                  })
         {
             var series = NumberingSeries.Create(
@@ -211,6 +212,62 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         (await _stock.BalanceAsync(product)).OnHand.ShouldBe(6m, "Entró con la recepción; la factura solo la concilia.");
         (await _stock.CostAsync(product)).ShouldBe((6m, 6000m, 1000m));
+    }
+
+    [Fact]
+    public async Task A_support_document_replaces_the_invoice_of_a_supplier_without_one_and_a_credit_note_corrects_it()
+    {
+        var product = await _stock.CreateProductAsync("SOPORTE");
+        var order = await OrderAsync(Line(product, "4", "1000"));
+        var receipt = await ReceiveAsync(order, (order.Lines.Single().Id, "4"));
+        var receiptLine = receipt.Lines.Single().Id;
+        object Support(string unitPrice) => new
+        {
+            receiptIds = new[] { receipt.Header.Id }, lines = new[] { new { receiptLineId = receiptLine, quantity = "4", unitPrice } }, issue = true,
+        };
+
+        (await CodeAsync("POST", $"{Route}/support-documents/from-receipts", HttpStatusCode.Conflict, Support("1500")))
+            .ShouldBe("purchasing.invoice.match_failed", "Se concilia con lo recibido como una factura.");
+        var support = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/support-documents/from-receipts", Support("1000"));
+        (support.Header.Status, support.Header.Number, support.SupplierNumber).ShouldBe(("issued", "DS-1", null), "Lo numera la empresa.");
+        support.Lines.Single().Match.ShouldNotBeNull();
+        (await _stock.BalanceAsync(product)).OnHand.ShouldBe(4m, "Entró con la recepción.");
+        (await _stock.ScalarAsync<decimal>("SELECT amount FROM receivables.open_item WHERE source_id = @Id", new { support.Header.Id }))
+            .ShouldBe(4000m, "Queda por pagar al proveedor.");
+        (await CodeAsync("POST", $"{Route}/invoices/from-receipts", HttpStatusCode.Conflict, Invoice(receipt, "S-1", receiptLine, "4", null)))
+            .ShouldBe("purchasing.line.exceeds_pending", "Lo que ya tiene documento soporte no se factura otra vez.");
+
+        var note = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/credit-notes/from-invoice", new
+        {
+            invoiceId = support.Header.Id, reason = "Rebaja",
+            lines = new[] { new { invoiceLineId = support.Lines.Single().Id, quantity = "4", unitPrice = "100" } }, issue = true,
+        });
+        (note.Header.Status, note.SupplierNumber, note.CorrectedDocumentId).ShouldBe(("issued", null, support.Header.Id));
+    }
+
+    [Fact]
+    public async Task A_direct_support_document_brings_the_goods_in()
+    {
+        var product = await _stock.CreateProductAsync("SOPORTEDIRECTO");
+
+        var support = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/support-documents", Order(Line(product, "3", "700"), issue: true));
+
+        support.Header.Status.ShouldBe("issued");
+        (await _stock.CostAsync(product)).ShouldBe((3m, 2100m, 700m));
+        (await CodeAsync("GET", $"{Route}/invoices/{support.Header.Id}", HttpStatusCode.NotFound, null)).ShouldBe("purchasing.document.not_found", "No es una factura.");
+    }
+
+    [Fact]
+    public async Task A_credit_note_on_a_supplier_invoice_still_needs_the_supplier_number()
+    {
+        var service = await _stock.CreateProductAsync("SINNUMERO", type: Erp.Modules.Catalog.Contracts.Products.ProductType.Service);
+        var invoice = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/invoices", new
+        {
+            branchId = _stock.Structure.BranchA, supplierId = _supplier, supplierNumber = "SN-1", lines = new[] { Line(service, "1", "500") }, issue = true,
+        });
+
+        (await CodeAsync("POST", $"{Route}/credit-notes/from-invoice", HttpStatusCode.BadRequest, new { invoiceId = invoice.Header.Id, reason = "x" }))
+            .ShouldBe("purchasing.invoice.supplier_number_required");
     }
 
     [Fact]
@@ -390,16 +447,17 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         {
             ("POST", $"{Route}/orders/from-requisition"), ("POST", $"{Route}/orders/{id}/close"), ("POST", $"{Route}/orders/{id}/cancel"),
             ("POST", $"{Route}/orders/{id}/approvals"), ("POST", $"{Route}/receipts/from-order"), ("POST", $"{Route}/invoices/from-receipts"),
+            ("POST", $"{Route}/support-documents/from-receipts"),
             ("POST", $"{Route}/returns/from-receipt"), ("POST", $"{Route}/credit-notes/from-invoice"),
             ("POST", $"{Route}/approvals/{id}/approve"), ("POST", $"{Route}/approvals/{id}/reject"),
         };
-        foreach (var kind in new[] { "requisitions", "orders", "receipts", "invoices", "returns", "credit-notes" })
+        foreach (var kind in new[] { "requisitions", "orders", "receipts", "invoices", "support-documents", "returns", "credit-notes" })
         {
             reads.AddRange([$"{Route}/{kind}", $"{Route}/{kind}/{id}"]);
             writes.AddRange([("POST", $"{Route}/{kind}/{id}/issue"), ("DELETE", $"{Route}/{kind}/{id}")]);
         }
 
-        foreach (var kind in new[] { "requisitions", "orders", "invoices" })
+        foreach (var kind in new[] { "requisitions", "orders", "invoices", "support-documents" })
         {
             writes.AddRange([("POST", $"{Route}/{kind}"), ("PUT", $"{Route}/{kind}/{id}")]);
         }
@@ -440,12 +498,15 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
         var product = await _stock.CreateProductAsync("AJENOCOMPRA");
         var order = await OrderAsync(Line(product, "5", "100"));
         var receipt = await ReceiveAsync(order, (order.Lines.Single().Id, "2"));
+        var support = await OkAsync<PurchaseDocumentResponse>(
+            "POST", $"{Route}/support-documents/from-receipts", new { receiptIds = new[] { receipt.Header.Id } });
         using var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
             fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true));
 
         (await GetAsync<CursorPage<PurchaseDocumentSummary>>($"{Route}/orders", intruder)).Items.ShouldBeEmpty();
         (await GetAsync<CursorPage<PurchaseDocumentSummary>>($"{Route}/orders/pending-receipts", intruder)).Items.ShouldBeEmpty();
         (await GetAsync<CursorPage<PurchaseDocumentSummary>>($"{Route}/receipts", intruder)).Items.ShouldBeEmpty();
+        (await GetAsync<CursorPage<PurchaseDocumentSummary>>($"{Route}/support-documents", intruder)).Items.ShouldBeEmpty();
         foreach (var (method, route, body) in new (string, string, object?)[]
                  {
                      ("GET", $"{Route}/orders/{order.Header.Id}", null),
@@ -455,6 +516,11 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
                      ("POST", $"{Route}/receipts/from-order", new { orderId = order.Header.Id }),
                      ("GET", $"{Route}/receipts/{receipt.Header.Id}", null),
                      ("POST", $"{Route}/invoices/from-receipts", new { receiptIds = new[] { receipt.Header.Id }, supplierNumber = "X" }),
+                     ("POST", $"{Route}/support-documents/from-receipts", new { receiptIds = new[] { receipt.Header.Id } }),
+                     ("GET", $"{Route}/support-documents/{support.Header.Id}", null),
+                     ("POST", $"{Route}/support-documents/{support.Header.Id}/issue", new { }),
+                     ("DELETE", $"{Route}/support-documents/{support.Header.Id}", null),
+                     ("POST", $"{Route}/credit-notes/from-invoice", new { invoiceId = support.Header.Id, reason = "x" }),
                      ("POST", $"{Route}/returns/from-receipt", new { receiptId = receipt.Header.Id, reason = "x" }),
                  })
         {

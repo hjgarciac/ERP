@@ -37,7 +37,10 @@ public sealed record CategoryResponse(Guid Id, string Name, bool IsActive, uint 
     internal static CategoryResponse From(ProductCategory category, uint rowVersion) => new(category.Id, category.Name, category.IsActive, rowVersion);
 }
 
-public sealed record TaxCategoriesResponse(IReadOnlyList<TaxCategoryResponse> Items);
+/// <summary>Lo que los paquetes de localización instalados permiten asignar a un producto.</summary>
+/// <param name="Items">Categorías para los impuestos que se suman.</param>
+/// <param name="WithholdingItems">Conceptos de retención.</param>
+public sealed record TaxCategoriesResponse(IReadOnlyList<TaxCategoryResponse> Items, IReadOnlyList<TaxCategoryResponse> WithholdingItems);
 
 /// <summary>Categoría fiscal que define un paquete de localización instalado.</summary>
 public sealed record TaxCategoryResponse(string Key, string Name);
@@ -81,6 +84,7 @@ public sealed record ProductResponse(
     bool IsWeighable,
     string CostingMethod,
     string? TaxCategory,
+    string? WithholdingCategory,
     bool IsActive,
     IReadOnlyList<VariantAttributeDto> Attributes,
     uint RowVersion)
@@ -88,7 +92,7 @@ public sealed record ProductResponse(
     internal static ProductResponse From(Product product, uint rowVersion) => new(
         product.Id, product.ParentId, product.Sku, product.Name, product.CategoryId, ProductNames.Of(product.Type), product.BaseUnit,
         product.TracksLots, product.TracksSerials, product.TracksExpiry, product.IsWeighable, ProductNames.Of(product.CostingMethod),
-        product.TaxCategory, product.IsActive, [.. product.Attributes.Select(a => new VariantAttributeDto(a.Name, a.Value))], rowVersion);
+        product.TaxCategory, product.WithholdingCategory, product.IsActive, [.. product.Attributes.Select(a => new VariantAttributeDto(a.Name, a.Value))], rowVersion);
 }
 
 /// <summary>Lo que distingue a una variante: «Talla» = «M».</summary>
@@ -160,11 +164,13 @@ public sealed record CreateProductRequest(
     bool? TracksExpiry,
     bool? IsWeighable,
     string? CostingMethod,
-    string? TaxCategory)
+    string? TaxCategory,
+    string? WithholdingCategory)
 {
     internal ProductData ToData() => new(
         Sku, Name, CategoryId, TracksLots ?? false, TracksSerials ?? false, TracksExpiry ?? false, IsWeighable ?? false,
-        CostingMethod is null ? Contracts.Products.CostingMethod.Average : ProductNames.ReadCosting(CostingMethod), TaxCategory);
+        CostingMethod is null ? Contracts.Products.CostingMethod.Average : ProductNames.ReadCosting(CostingMethod), TaxCategory,
+        WithholdingCategory: WithholdingCategory);
 }
 
 public sealed record UpdateProductRequest(
@@ -177,12 +183,13 @@ public sealed record UpdateProductRequest(
     bool? IsWeighable,
     string? CostingMethod,
     string? TaxCategory,
+    string? WithholdingCategory,
     bool? IsActive,
     uint? RowVersion)
 {
     internal ProductData ToData() => new(
         Sku, Name, CategoryId, TracksLots!.Value, TracksSerials!.Value, TracksExpiry!.Value, IsWeighable!.Value,
-        ProductNames.ReadCosting(CostingMethod!), TaxCategory, IsActive!.Value);
+        ProductNames.ReadCosting(CostingMethod!), TaxCategory, IsActive!.Value, WithholdingCategory);
 }
 
 /// <summary>Cómo queda una unidad alterna.</summary>

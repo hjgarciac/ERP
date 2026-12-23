@@ -22,8 +22,10 @@ public sealed record CreditNoteLineInput(Guid InvoiceLineId, decimal Quantity, R
 /// <param name="Quantity">En un ajuste, en la unidad de la línea y sin pasar de lo facturado.</param>
 /// <param name="UnitPrice">Lo que se cobra de más por unidad, en la moneda de la factura.</param>
 /// <param name="TaxCategory">Solo en un cargo libre: categoría fiscal para las reglas de impuestos.</param>
+/// <param name="WithholdingCategory">Solo en un cargo libre: concepto de retención.</param>
 public sealed record DebitNoteLineInput(
-    Guid? InvoiceLineId, string? Description, decimal Quantity, decimal UnitPrice, string? TaxCategory = null);
+    Guid? InvoiceLineId, string? Description, decimal Quantity, decimal UnitPrice, string? TaxCategory = null,
+    string? WithholdingCategory = null);
 
 /// <summary>Línea de nota crédito que se recibe en el almacén.</summary>
 /// <param name="Quantity">En la unidad de la línea de la nota.</param>
@@ -168,13 +170,17 @@ internal sealed class SalesCorrections(
             }
 
             var data = from is null
-                ? new DocumentLineData(description, request.Quantity, "unit", request.Quantity, request.UnitPrice) { TaxCategory = request.TaxCategory }
+                ? new DocumentLineData(description, request.Quantity, "unit", request.Quantity, request.UnitPrice)
+                {
+                    TaxCategory = request.TaxCategory, WithholdingCategory = request.WithholdingCategory,
+                }
                 : new DocumentLineData(description, request.Quantity, from.Unit, SalesDocuments.BaseOf(from, request.Quantity), request.UnitPrice)
                 {
                     ProductId = from.ProductId,
                     VariantId = from.VariantId,
                     PriceIncludesTax = from.PriceIncludesTax,
                     TaxCategory = from.TaxCategory,
+                    WithholdingCategory = from.WithholdingCategory,
                 };
             lines.Add((data, from));
         }
@@ -288,7 +294,7 @@ internal sealed class SalesCorrections(
     private async Task<Result<Document>> InvoiceAsync(Guid invoiceId, CancellationToken cancellationToken)
     {
         var invoice = await documents.FindAsync(invoiceId, cancellationToken);
-        return invoice is { DocumentType: SalesDocumentTypes.Invoice, IsEditable: false, IsVoided: false }
+        return invoice is { IsEditable: false, IsVoided: false } && SalesDocumentTypes.IsBill(invoice.DocumentType)
             ? Result.Success(invoice)
             : Result.Failure<Document>(SalesErrors.CorrectedInvoiceInvalid);
     }

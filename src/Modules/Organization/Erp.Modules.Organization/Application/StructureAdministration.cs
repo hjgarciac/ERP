@@ -10,7 +10,7 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Organization.Application;
 
-internal sealed record BranchDetails(string? Code, string? Name, string? Address, string? TimeZone, bool IsActive);
+internal sealed record BranchDetails(string? Code, string? Name, string? Address, string? TimeZone, bool IsActive, string? MunicipalityCode);
 
 internal sealed record WarehouseDetails(string? Code, string? Name, WarehouseType Type, bool AllowsNegativeStock, bool IsActive);
 
@@ -90,7 +90,7 @@ internal sealed class StructureAdministration(
                 _ => details.IsActive ? await CheckBranchLimitAsync(ct) : null,
             },
             async ct => await CheckTimeZoneAsync(
-                Branch.Create(companyId, details.Code, details.Name, details.Address, details.TimeZone, details.IsActive), ct),
+                Branch.Create(companyId, details.Code, details.Name, details.Address, details.TimeZone, details.IsActive, details.MunicipalityCode), ct),
             cancellationToken);
 
     public Task<Result<Branch>> UpdateBranchAsync(Guid id, BranchDetails details, uint? rowVersion, CancellationToken cancellationToken) =>
@@ -117,7 +117,8 @@ internal sealed class StructureAdministration(
                     return Result.Failure(error);
                 }
 
-                var changed = branch.Change(details.Code, details.Name, details.Address, details.TimeZone, details.IsActive);
+                var changed = branch.Change(
+                    details.Code, details.Name, details.Address, details.TimeZone, details.IsActive, details.MunicipalityCode);
                 return changed.IsFailure || await repository.TimeZoneExistsAsync(branch.TimeZone, ct)
                     ? changed
                     : Result.Failure(OrganizationErrors.TimeZoneInvalid);

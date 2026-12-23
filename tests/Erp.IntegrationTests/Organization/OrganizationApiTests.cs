@@ -57,8 +57,8 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
         (await ListAsync<LocationResponse>($"{LocationsOf(warehouse.Id)}?parentId={zone.Id}")).Select(l => (l.Code, l.HasChildren)).ShouldBe([("E1", false)]);
 
         var route = $"{OrganizationEndpoints.BranchesRoute}/{branch.Id}";
-        var changed = await OkAsync<BranchResponse>("PUT", route, Branch("BOG", "America/Caracas", rowVersion: branch.RowVersion));
-        changed.TimeZone.ShouldBe("America/Caracas");
+        var changed = await OkAsync<BranchResponse>("PUT", route, Branch("BOG", "America/Caracas", rowVersion: branch.RowVersion, municipalityCode: " 11001 "));
+        (branch.MunicipalityCode, changed.MunicipalityCode, changed.TimeZone).ShouldBe((null, "11001", "America/Caracas"));
         (await CodeAsync("PUT", route, HttpStatusCode.Conflict, Branch("BOG", rowVersion: branch.RowVersion))).ShouldBe(Conflict);
         (await CodeAsync("PUT", route, HttpStatusCode.Conflict, Branch("BOG"))).ShouldBe(Conflict);
 
@@ -66,23 +66,28 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
         context.Branches.Single().ShouldBe(new ContextBranchResponse(branch.Id, company.Id, "BOG", "Sucursal BOG", "America/Caracas", true));
         var options = await GetAsync<OrganizationOptionsResponse>(OrganizationEndpoints.Route + "/options");
         (options.Currencies.Single(), options.DocumentTypes.Count, options.LocalizationPackages.Count).ShouldBe(
-            ("COP", 15, 1),
-            "Las dos de la prueba, cotización, pedido, nota crédito, nota débito y devolución de ventas, los seis de compras, y recibo y egreso de cartera.");
+            ("COP", 17, 1),
+            "Los dos de la prueba, los siete de ventas, los siete de compras menos la factura de la prueba, y recibo y egreso de cartera.");
     }
 
     [Fact]
     public async Task Activating_a_localization_package_or_changing_its_version_is_announced_once()
     {
-        var company = await CreateCompanyAsync(new { localizationPackage = "co", localizationVersion = "0.1.0" });
-        (company.LocalizationPackage, company.LocalizationVersion).ShouldBe(("co", "0.1.0"));
+        const string Version = "0.2.0";
+        var ext = new Dictionary<string, string>
+        {
+            ["co.vat_regime"] = "responsible", ["co.income_regime"] = "filer", ["co.withholding_agent"] = "yes",
+        };
+        var company = await CreateCompanyAsync(new { localizationPackage = "co", localizationVersion = Version, ext });
+        (company.LocalizationPackage, company.LocalizationVersion).ShouldBe(("co", Version));
 
         var route = $"{OrganizationEndpoints.CompaniesRoute}/{company.Id}";
         await OkAsync<CompanyResponse>("PUT", route, Company(new
         {
-            legalName = "Otro nombre", localizationPackage = "co", localizationVersion = "0.1.0", rowVersion = company.RowVersion,
+            legalName = "Otro nombre", localizationPackage = "co", localizationVersion = Version, ext, rowVersion = company.RowVersion,
         }));
 
-        _api.Published.Events.OfType<CompanyLocalizationChanged>().ShouldBe([new CompanyLocalizationChanged(company.Id, "co", "0.1.0")]);
+        _api.Published.Events.OfType<CompanyLocalizationChanged>().ShouldBe([new CompanyLocalizationChanged(company.Id, "co", Version)]);
     }
 
     [Fact]
@@ -102,6 +107,8 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
             .ShouldBe("organization.structure.code_taken");
         (await CodeAsync("POST", OrganizationEndpoints.BranchesRoute, HttpStatusCode.BadRequest, Branch("X", "America/Macondo", company.Id)))
             .ShouldBe("organization.branch.time_zone_invalid");
+        (await CodeAsync("POST", OrganizationEndpoints.BranchesRoute, HttpStatusCode.BadRequest, Branch("X", companyId: company.Id, municipalityCode: new string('1', 21))))
+            .ShouldBe("validation.failed");
         (await CodeAsync("POST", OrganizationEndpoints.BranchesRoute, HttpStatusCode.NotFound, Branch("X", companyId: Guid.NewGuid())))
             .ShouldBe("organization.company.not_found");
         (await CodeAsync(
@@ -341,8 +348,9 @@ public sealed class OrganizationApiTests(PostgresFixture fixture) : IAsyncLifeti
     }
 
     private static object Branch(
-        string code, string timeZone = "America/Bogota", Guid? companyId = null, uint? rowVersion = null, bool isActive = true) =>
-        new { companyId, code, name = $"Sucursal {code}", timeZone, isActive, rowVersion };
+        string code, string timeZone = "America/Bogota", Guid? companyId = null, uint? rowVersion = null, bool isActive = true,
+        string? municipalityCode = null) =>
+        new { companyId, code, name = $"Sucursal {code}", municipalityCode, timeZone, isActive, rowVersion };
 
     private static object Warehouse(Guid branchId, string code, string type = "normal", bool negative = false) =>
         new { branchId, code, name = code, type, allowsNegativeStock = negative, isActive = true, rowVersion = 1 };

@@ -27,6 +27,14 @@
     "localization": "Paquete de localización",
     "localizationHelp": "Trae las reglas y los formatos del país.",
     "noLocalization": "Ninguno",
+    "fiscalData": "Datos fiscales",
+    "fiscalDataHelp": "Las reglas de impuestos usan los que rigen en la fecha de cada documento.",
+    "fiscalFrom": "{{name}}: desde",
+    "fiscalTo": "{{name}}: hasta",
+    "fiscalNumbered": "{{name}} ({{number}})",
+    "addFiscalPeriod": "Cambia en una fecha",
+    "addFiscalPeriodFor": "Agregar un cambio con fecha a {{name}}",
+    "removeFiscalPeriod": "Quitar el periodo {{number}} de {{name}}",
     "needCurrency": "Antes de crear una empresa, habilita la moneda con la que llevará su contabilidad.",
     "goToCurrencies": "Ir a monedas",
     "activeHelp": "Para desactivarla, desactiva antes sus sucursales.",
@@ -40,6 +48,8 @@
     "company": "Empresa",
     "allCompanies": "Todas las empresas",
     "address": "Dirección",
+    "municipality": "Código del municipio",
+    "municipalityHelp": "El oficial del país. Decide los impuestos municipales de sus documentos.",
     "timeZone": "Zona horaria",
     "timeZoneHelp": "Decide la fecha de los documentos que emite.",
     "activeHelp": "Para desactivarla, desactiva antes sus almacenes y series.",
@@ -131,9 +141,19 @@
       "quote": "Cotización",
       "order": "Pedido",
       "invoice": "Factura",
+      "pos_ticket": "Documento de punto de venta",
       "credit_note": "Nota crédito",
       "debit_note": "Nota débito",
       "return": "Devolución"
+    },
+    "purchasing": {
+      "requisition": "Solicitud de compra",
+      "order": "Orden de compra",
+      "receipt": "Recepción",
+      "invoice": "Factura de proveedor",
+      "support_document": "Documento soporte",
+      "return": "Devolución a proveedor",
+      "credit_note": "Nota crédito de proveedor"
     }
   }
 }

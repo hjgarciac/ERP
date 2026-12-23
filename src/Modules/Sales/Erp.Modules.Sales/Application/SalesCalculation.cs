@@ -161,7 +161,7 @@ internal sealed class KitTaxSplitter(ISalesStore details) : ITaxLineSplitter
                 split[line.Index] =
                 [
                     .. components.Select(c => new TaxLinePart(
-                        c.TaxCategory, c.Share, decimal.Round(line.Line.QuantityBase * c.QuantityPerKit, 6))),
+                        c.TaxCategory, c.Share, decimal.Round(line.Line.QuantityBase * c.QuantityPerKit, 6), c.WithholdingCategory)),
                 ];
             }
         }

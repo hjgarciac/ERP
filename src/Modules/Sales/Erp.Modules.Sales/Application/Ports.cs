@@ -63,6 +63,9 @@ internal interface ISalesStore
 
     Task<List<DocumentLink>> LinksAsync(Guid documentId, CancellationToken cancellationToken);
 
+    /// <summary>Tipo de un documento del esquema; <c>null</c> si no existe.</summary>
+    Task<string?> TypeOfAsync(Guid documentId, CancellationToken cancellationToken);
+
     Task<List<OrderReservation>> ReservationsAsync(Guid orderId, CancellationToken cancellationToken);
 
     Task<List<OrderReservation>> ReservationsOfLinesAsync(IReadOnlyCollection<Guid> lineIds, CancellationToken cancellationToken);

@@ -86,6 +86,13 @@ public static class DocumentErrors
     public static readonly Error TaxRulesMismatch = Error.Conflict(
         "documents.tax_rules_mismatch", "Los documentos de origen se calcularon con versiones distintas de las reglas de impuestos.");
 
+    /// <summary>
+    /// Una regla de impuestos pide algo que solo puede pedir una retención: depender de un importe o calcularse sobre otro impuesto.
+    /// Con <c>rule</c>.
+    /// </summary>
+    public static readonly Error TaxRuleInvalid = Error.Conflict(
+        "documents.tax_rule_invalid", "Una regla de impuestos depende de un importe o de otro impuesto y no es una retención.");
+
     /// <summary>El cálculo dio un importe fuera de los límites de almacenamiento.</summary>
     public static readonly Error AmountOutOfRange = Error.Validation(
         "documents.amount_out_of_range", "Un importe del documento es demasiado grande.");

@@ -409,7 +409,8 @@ internal sealed class SalesDocuments(
             {
                 var part = line.Kit[i];
                 details.Add(SalesLineComponent.Create(
-                    document.Id, added.Value.Id, i + 1, part.ComponentId, part.Unit, part.QuantityPerKit, part.TaxCategory, part.Share));
+                    document.Id, added.Value.Id, i + 1, part.ComponentId, part.Unit, part.QuantityPerKit, part.TaxCategory, part.WithholdingCategory,
+                    part.Share));
             }
         }
 
@@ -594,6 +595,7 @@ internal static class SalesLineCopy
             DiscountPercent = line.DiscountPercent,
             DiscountAmount = decimal.Round(line.DiscountAmount * quantityInUnit / line.Quantity, 4, MidpointRounding.ToZero),
             TaxCategory = line.TaxCategory,
+            WithholdingCategory = line.WithholdingCategory,
             WarehouseId = line.WarehouseId,
             LocationId = line.LocationId,
             LotNumber = line.LotNumber,

@@ -26,6 +26,7 @@ internal sealed class ProductImport(CatalogDbContext db, IProductRepository prod
             ImportField.Boolean("is_weighable"),
             ImportField.Choice("costing_method", ["average", "fifo"]) with { Example = "average" },
             ImportField.Text("tax_category", 50),
+            ImportField.Text("withholding_category", 50),
             ImportField.Boolean("is_active"),
         ])
     {
@@ -45,6 +46,7 @@ internal sealed class ProductImport(CatalogDbContext db, IProductRepository prod
         "catalog.uom.unknown" => "base_unit",
         "catalog.product.category_not_found" => "category",
         "catalog.product.tax_category_unknown" => "tax_category",
+        "catalog.product.withholding_category_unknown" => "withholding_category",
         "catalog.product.costing_not_available" => "costing_method",
         "catalog.product.expiry_needs_lots" => "tracks_expiry",
         "catalog.product.serials_need_whole_units" => "tracks_serials",
@@ -91,7 +93,8 @@ internal sealed class ProductImport(CatalogDbContext db, IProductRepository prod
                     row.Boolean("is_weighable") ?? false,
                     row.Text("costing_method") == "fifo" ? CostingMethod.Fifo : CostingMethod.Average,
                     row.Text("tax_category"),
-                    row.Boolean("is_active") ?? true);
+                    row.Boolean("is_active") ?? true,
+                    row.Text("withholding_category"));
                 return await administration.CreateAsync(type, row.Text("base_unit"), data, ct);
             },
             FieldOf,

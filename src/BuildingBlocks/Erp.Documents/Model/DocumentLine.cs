@@ -41,6 +41,9 @@ public sealed record DocumentLineData(string Description, decimal Quantity, stri
     /// <summary>Categoría fiscal del producto: la usan las reglas de impuestos.</summary>
     public string? TaxCategory { get; init; }
 
+    /// <summary>Concepto de retención del producto: lo usan las reglas de impuestos.</summary>
+    public string? WithholdingCategory { get; init; }
+
     /// <summary>De dónde sale o a dónde entra la mercancía, si el documento mueve existencias.</summary>
     public Guid? WarehouseId { get; init; }
 
@@ -95,6 +98,8 @@ public sealed class DocumentLine : TenantOwnedEntity<Guid>
     public decimal DiscountAmount { get; private set; }
 
     public string? TaxCategory { get; private set; }
+
+    public string? WithholdingCategory { get; private set; }
 
     public Guid? WarehouseId { get; private set; }
 
@@ -181,7 +186,8 @@ public sealed class DocumentLine : TenantOwnedEntity<Guid>
             return Fail(DocumentErrors.DiscountInvalid);
         }
 
-        if (data.TaxCategory is { Length: > TaxCategoryMaxLength } || data.LotNumber is { Length: > LotNumberMaxLength })
+        if (data.TaxCategory is { Length: > TaxCategoryMaxLength } || data.WithholdingCategory is { Length: > TaxCategoryMaxLength } ||
+            data.LotNumber is { Length: > LotNumberMaxLength })
         {
             return Fail(DocumentErrors.FieldTooLong);
         }
@@ -202,6 +208,7 @@ public sealed class DocumentLine : TenantOwnedEntity<Guid>
         DiscountPercent = data.DiscountPercent;
         DiscountAmount = data.DiscountAmount;
         TaxCategory = string.IsNullOrWhiteSpace(data.TaxCategory) ? null : data.TaxCategory;
+        WithholdingCategory = string.IsNullOrWhiteSpace(data.WithholdingCategory) ? null : data.WithholdingCategory;
         WarehouseId = data.WarehouseId;
         LocationId = data.LocationId;
         LotNumber = string.IsNullOrWhiteSpace(data.LotNumber) ? null : data.LotNumber;

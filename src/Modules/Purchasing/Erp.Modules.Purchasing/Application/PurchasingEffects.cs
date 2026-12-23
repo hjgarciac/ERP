@@ -83,12 +83,12 @@ internal sealed class ReceiptStockEffect(
     IPurchasingStore store, ICatalogProductsApi catalog, IInventoryApi inventory, IEnumerable<IReceiptCostAdjuster> adjusters) : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
-        type.Code is PurchasingDocumentTypes.Receipt or PurchasingDocumentTypes.Invoice;
+        type.Code == PurchasingDocumentTypes.Receipt || PurchasingDocumentTypes.IsBill(type.Code);
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
         var parts = await store.GetAsync(document.Id, cancellationToken);
-        var fromReceipts = document.DocumentType == PurchasingDocumentTypes.Invoice
+        var fromReceipts = PurchasingDocumentTypes.IsBill(document.DocumentType)
             ? (await store.LinksAsync(document.Id, cancellationToken)).Select(l => l.LineId).ToHashSet()
             : [];
         var items = document.Lines
@@ -178,17 +178,18 @@ internal sealed class InvoiceMatchEffect(
     IPurchasingStore store, IParameters parameters) : IDocumentEffect
 {
     public bool AppliesTo(Document document, DocumentTypeDefinition type) =>
-        type.Code is PurchasingDocumentTypes.Invoice or PurchasingDocumentTypes.CreditNote;
+        PurchasingDocumentTypes.IsBill(type.Code) || type.Code == PurchasingDocumentTypes.CreditNote;
 
     public async Task<Result<IPreparedEffect>> PrepareAsync(Document document, CancellationToken cancellationToken)
     {
         var parts = await store.GetAsync(document.Id, cancellationToken);
-        if (parts.Reference?.SupplierNumber is not { } number || document.PartyId is not { } supplier)
+        var number = parts.Reference?.SupplierNumber;
+        if (document.PartyId is not { } supplier || (number is null && await NeedsSupplierNumberAsync(document, parts.Reference, cancellationToken)))
         {
             return Result.Failure<IPreparedEffect>(PurchasingErrors.SupplierNumberRequired);
         }
 
-        if (await store.SupplierNumberUsedAsync(supplier, document.DocumentType, number, document.Id, cancellationToken))
+        if (number is not null && await store.SupplierNumberUsedAsync(supplier, document.DocumentType, number, document.Id, cancellationToken))
         {
             return Result.Failure<IPreparedEffect>(PurchasingErrors.SupplierNumberDuplicated.With("number", number));
         }
@@ -250,6 +251,12 @@ internal sealed class InvoiceMatchEffect(
 
         return Result.Success<IPreparedEffect>(new Prepared(store, matches));
     }
+
+    /// <summary>Quien no expide factura tampoco numera: ni su documento soporte ni la nota que lo corrige llevan su número.</summary>
+    private async Task<bool> NeedsSupplierNumberAsync(Document document, SupplierReference? reference, CancellationToken cancellationToken) =>
+        document.DocumentType != PurchasingDocumentTypes.SupportDocument &&
+        (reference?.CorrectedDocumentId is not { } corrected ||
+         await store.TypeOfAsync(corrected, cancellationToken) != PurchasingDocumentTypes.SupportDocument);
 
     /// <summary>De qué línea de la orden viene cada línea de recepción.</summary>
     private async Task<List<DocumentLink>> ReceiptOrderLinksAsync(IReadOnlyCollection<Guid> receiptLineIds, CancellationToken cancellationToken)

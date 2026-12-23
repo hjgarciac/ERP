@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Organization.Application;
 using Erp.Modules.Organization.Domain;
 using Erp.Modules.Organization.Infrastructure;
@@ -39,7 +40,40 @@ public sealed record OrganizationOptionsResponse(
     IReadOnlyList<string> DocumentTypes,
     IReadOnlyList<LocalizationPackageResponse> LocalizationPackages);
 
-public sealed record LocalizationPackageResponse(string Code, string Version, string Country);
+/// <summary>Paquete de país con lo que pide a la empresa que lo activa.</summary>
+/// <param name="TaxIdTypes">Tipos de identificación de una empresa del país; ninguno = texto libre.</param>
+/// <param name="CompanyAttributes">Datos fiscales que se guardan en <c>ext</c>, con el código como nombre del campo.</param>
+public sealed record LocalizationPackageResponse(
+    string Code,
+    string Version,
+    string Country,
+    IReadOnlyList<NamedCodeResponse> TaxIdTypes,
+    IReadOnlyList<CompanyAttributeResponse> CompanyAttributes)
+{
+    internal static LocalizationPackageResponse From(InstalledPackage package, Func<string, string> textOf) => new(
+        package.Code,
+        package.Version,
+        package.Country,
+        [.. package.TaxIdTypes.Select(t => new NamedCodeResponse(t.Code, textOf(t.NameKey)))],
+        [.. package.CompanyAttributes.Select(a => CompanyAttributeResponse.From(a, textOf))]);
+}
+
+/// <summary>Código con su nombre en el idioma de quien pregunta.</summary>
+public sealed record NamedCodeResponse(string Code, string Name);
+
+/// <summary>Dato fiscal de la empresa.</summary>
+/// <param name="Required">Sin él no se activa el paquete.</param>
+/// <param name="Options">Valores admitidos; ninguno = texto libre.</param>
+public sealed record CompanyAttributeResponse(string Code, string Name, bool Required, IReadOnlyList<NamedCodeResponse> Options)
+{
+    private const string TextPrefix = "organization.fiscal_attributes.";
+
+    internal static CompanyAttributeResponse From(FiscalAttributeSeed attribute, Func<string, string> textOf) => new(
+        attribute.Code,
+        textOf(TextPrefix + attribute.Code),
+        attribute.Required,
+        [.. (attribute.Options ?? []).Select(o => new NamedCodeResponse(o, textOf($"{TextPrefix}{attribute.Code}.options.{o}")))]);
+}
 
 /// <summary>Empresa.</summary>
 /// <param name="TaxIdType">Tipo de identificación fiscal, según el país.</param>
@@ -87,17 +121,20 @@ public sealed record SaveCompanyRequest(
 }
 
 /// <summary>Sucursal.</summary>
+/// <param name="MunicipalityCode">Código oficial de su municipio, para los impuestos locales.</param>
 /// <param name="TimeZone">Nombre IANA.</param>
 public sealed record BranchResponse(
-    Guid Id, Guid CompanyId, string Code, string Name, string? Address, string TimeZone, bool IsActive, uint RowVersion)
+    Guid Id, Guid CompanyId, string Code, string Name, string? Address, string? MunicipalityCode, string TimeZone, bool IsActive, uint RowVersion)
 {
     internal static BranchResponse From(Branch branch, uint rowVersion) => new(
-        branch.Id, branch.CompanyId, branch.Code, branch.Name, branch.Address, branch.TimeZone, branch.IsActive, rowVersion);
+        branch.Id, branch.CompanyId, branch.Code, branch.Name, branch.Address, branch.MunicipalityCode, branch.TimeZone, branch.IsActive, rowVersion);
 }
 
-public sealed record CreateBranchRequest(Guid? CompanyId, string? Code, string? Name, string? Address, string? TimeZone, bool? IsActive);
+public sealed record CreateBranchRequest(
+    Guid? CompanyId, string? Code, string? Name, string? Address, string? MunicipalityCode, string? TimeZone, bool? IsActive);
 
-public sealed record UpdateBranchRequest(string? Code, string? Name, string? Address, string? TimeZone, bool? IsActive, uint? RowVersion);
+public sealed record UpdateBranchRequest(
+    string? Code, string? Name, string? Address, string? MunicipalityCode, string? TimeZone, bool? IsActive, uint? RowVersion);
 
 /// <summary>Almacén.</summary>
 /// <param name="Type"><c>normal</c>, <c>transit</c> o <c>virtual</c>.</param>
@@ -157,6 +194,7 @@ internal sealed class CreateBranchRequestValidator : AbstractValidator<CreateBra
         RuleFor(r => r.Code).NotEmpty().MaximumLength(StructureRules.CodeMaxLength);
         RuleFor(r => r.Name).NotEmpty().MaximumLength(StructureRules.NameMaxLength);
         RuleFor(r => r.Address).MaximumLength(Branch.AddressMaxLength);
+        RuleFor(r => r.MunicipalityCode).MaximumLength(Branch.MunicipalityCodeMaxLength);
         RuleFor(r => r.TimeZone).NotEmpty();
         RuleFor(r => r.IsActive).NotNull();
     }
@@ -169,6 +207,7 @@ internal sealed class UpdateBranchRequestValidator : AbstractValidator<UpdateBra
         RuleFor(r => r.Code).NotEmpty().MaximumLength(StructureRules.CodeMaxLength);
         RuleFor(r => r.Name).NotEmpty().MaximumLength(StructureRules.NameMaxLength);
         RuleFor(r => r.Address).MaximumLength(Branch.AddressMaxLength);
+        RuleFor(r => r.MunicipalityCode).MaximumLength(Branch.MunicipalityCodeMaxLength);
         RuleFor(r => r.TimeZone).NotEmpty();
         RuleFor(r => r.IsActive).NotNull();
     }

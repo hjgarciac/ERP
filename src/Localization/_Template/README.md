@@ -37,8 +37,8 @@ pruebas del organismo; libros, declaraciones y vencimientos. Lo que no esté con
    idioma, la zona horaria (IANA) y el formato de fecha del país.
 4. Agréguelo a la solución: `dotnet sln add src/Localization/Erp.Localization.EC`.
 
-Mientras la versión sea menor que `1.0.0` el paquete está *en construcción*: sus semillas se pueden editar y no se le exigen casos
-dorados. Desde la `1.0.0` una versión publicada no se edita (paso 9).
+Mientras la versión sea menor que `1.0.0` el paquete está *en construcción*: sus semillas se pueden editar. En cuanto trae reglas se le
+exigen casos dorados. Desde la `1.0.0` una versión publicada no se edita (paso 9).
 
 ### 3. Datos fiscales
 
@@ -50,11 +50,15 @@ En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido e
 | `rules.json` | Cuándo se aplica cada tarifa. `set`: `taxes` (documentos) o `payment_taxes` (pagos) |
 | `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }` |
 | `product-tax-categories.json` | Categorías fiscales de los productos |
+| `product-withholding-categories.json` | Conceptos de retención de los productos, aparte de su categoría fiscal |
 | `fiscal-attributes.json` | Datos del tercero (`party`) y de la empresa (`company`). `taxInput` los entrega a las reglas |
 
-Las condiciones de `taxes` pueden usar `document.type`, `document.currency`, `party.tax_regime`, `party.country`,
-`company.tax_regime`, `line.tax_category` y `line.has_product`; las de `payment_taxes`, `payment.kind`, `payment.method`,
-`payment.currency`, `payment.foreign_currency`, `payment.base_amount` y `branch.code`. Formato de las condiciones:
+Las condiciones de `taxes` pueden usar `document.type`, `document.currency`, `party.country`, `line.tax_category`,
+`line.withholding_category`, `line.has_product`, `branch.municipality` y, del tercero (`party.`) y de la empresa (`company.`),
+`tax_regime`, `income_regime`, `taxpayer_class`, `withholding_agent`, `self_withholding` y `activity`. Solo las retenciones pueden
+comparar `withholding.base_amount` (lo del mismo concepto en el documento) y `document.base_amount`, y calcularse sobre otro impuesto con
+`tax.base_tax`. Una comparación con un dato que falta es falsa, también `neq`: para «no es» use `not`. Las de `payment_taxes`,
+`payment.kind`, `payment.method`, `payment.currency`, `payment.foreign_currency`, `payment.base_amount` y `branch.code`. Formato de las condiciones:
 [ADR-0014](../../../docs/adr/0014-motor-de-reglas.md). Si el cálculo no cabe en reglas, implemente `ITaxRuleProvider` y regístrelo con
 `UseTaxRules`.
 
@@ -99,7 +103,7 @@ anula o acredita y exporta. Además ejecuta cada `Golden/*.json`:
 * `profile.json`: la empresa y el tercero con los que se prueba, y una categoría gravada.
 * Un archivo por caso, con el documento y el resultado exacto. `company` y `party` cambian lo que haga falta del perfil.
 
-Desde la `1.0.0`, cada tarifa necesita al menos un caso. **Los resultados esperados los calcula y valida un contador del país**, no el
+Cada tarifa necesita al menos un caso. **Los resultados esperados los calcula y valida un contador del país**, no el
 sistema: si no, el caso solo comprueba que el error es estable.
 
 ### 9. Publicar y activar

@@ -7,6 +7,7 @@ namespace Erp.Modules.Catalog.Contracts.Products;
 /// <param name="TaxCategory">Clave que usan las reglas de impuestos; <c>null</c> = sin clasificar.</param>
 /// <param name="IsActive">En una variante, también lo está su producto principal.</param>
 /// <param name="CategoryId">Categoría; una variante tiene la de su producto principal.</param>
+/// <param name="WithholdingCategory">Concepto de retención que usan las reglas de impuestos; <c>null</c> = sin clasificar.</param>
 public sealed record ProductDto(
     Guid Id,
     string Sku,
@@ -22,7 +23,8 @@ public sealed record ProductDto(
     CostingMethod CostingMethod,
     string? TaxCategory,
     bool IsActive,
-    Guid? CategoryId = null)
+    Guid? CategoryId = null,
+    string? WithholdingCategory = null)
 {
     public StockTracking Tracking => new(TracksLots, TracksSerials, TracksExpiry, HasVariants);
 }

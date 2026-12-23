@@ -36,6 +36,7 @@ internal static class PurchasingEndpoints
         ("orders", PurchasingDocumentTypes.Order, "PurchaseOrder"),
         ("receipts", PurchasingDocumentTypes.Receipt, "PurchaseReceipt"),
         ("invoices", PurchasingDocumentTypes.Invoice, "PurchaseInvoice"),
+        ("support-documents", PurchasingDocumentTypes.SupportDocument, "PurchaseSupportDocument"),
         ("returns", PurchasingDocumentTypes.Return, "PurchaseReturn"),
         ("credit-notes", PurchasingDocumentTypes.CreditNote, "PurchaseCreditNote"),
     ];
@@ -104,8 +105,12 @@ internal static class PurchasingEndpoints
         purchasing.MapGet("/receipts/{id:guid}/returnable", (Guid id, PurchasingDocuments documents, PurchaseFlows flows, IAccessControl access, CancellationToken ct) =>
                 SourcePendingAsync(id, PurchasingDocumentTypes.Receipt, PurchasingPermissions.ReceiptRead, DocumentLinkKinds.Return, documents, flows, access, ct))
             .RequirePermissionInAnyScope(PurchasingPermissions.ReceiptRead).WithName("GetPurchaseReceiptReturnable");
-        purchasing.MapPost("/invoices/from-receipts", InvoiceAsync)
+        purchasing.MapPost("/invoices/from-receipts", (InvoiceFromReceiptsRequest request, PurchasingDocuments documents, PurchaseFlows flows, PurchasingQueries queries, IAccessControl access, CancellationToken ct) =>
+                InvoiceAsync(PurchasingDocumentTypes.Invoice, "invoices", request.ToInput(), documents, flows, queries, access, ct))
             .Writes<InvoiceFromReceiptsRequest>(PurchasingPermissions.InvoiceCreate).WithName("CreatePurchaseInvoiceFromReceipts");
+        purchasing.MapPost("/support-documents/from-receipts", (SupportDocumentFromReceiptsRequest request, PurchasingDocuments documents, PurchaseFlows flows, PurchasingQueries queries, IAccessControl access, CancellationToken ct) =>
+                InvoiceAsync(PurchasingDocumentTypes.SupportDocument, "support-documents", request, documents, flows, queries, access, ct))
+            .Writes<SupportDocumentFromReceiptsRequest>(PurchasingPermissions.SupportDocumentCreate).WithName("CreatePurchaseSupportDocumentFromReceipts");
         purchasing.MapPost("/returns/from-receipt", ReturnAsync)
             .Writes<PurchaseReturnRequest>(PurchasingPermissions.ReturnCreate).WithName("CreatePurchaseReturn");
         purchasing.MapPost("/credit-notes/from-invoice", CreditAsync)
@@ -397,12 +402,13 @@ internal static class PurchasingEndpoints
     }
 
     private static async Task<Results<Created<PurchaseDocumentResponse>, ProblemHttpResult>> InvoiceAsync(
-        InvoiceFromReceiptsRequest request, PurchasingDocuments documents, PurchaseFlows flows, PurchasingQueries queries, IAccessControl access,
+        string billType, string route, SupportDocumentFromReceiptsRequest request, PurchasingDocuments documents, PurchaseFlows flows, PurchasingQueries queries, IAccessControl access,
         CancellationToken cancellationToken)
     {
         foreach (var receiptId in request.ReceiptIds.Distinct())
         {
-            var source = await FindSourceAsync(receiptId, PurchasingDocumentTypes.Receipt, PurchasingPermissions.InvoiceCreate, documents, access, cancellationToken);
+            var source = await FindSourceAsync(
+                receiptId, PurchasingDocumentTypes.Receipt, PurchasingAccess.CreatePermission(billType), documents, access, cancellationToken);
             if (source.IsFailure)
             {
                 return source.Error.ToTypedProblem();
@@ -410,6 +416,7 @@ internal static class PurchasingEndpoints
         }
 
         var created = await flows.InvoiceAsync(
+            billType,
             [.. request.ReceiptIds.Distinct()],
             request.SupplierNumber,
             request.SupplierDate,
@@ -417,7 +424,7 @@ internal static class PurchasingEndpoints
             request.DocumentDate,
             request.Issue,
             cancellationToken);
-        return await CreatedAsync("invoices", created, queries, cancellationToken);
+        return await CreatedAsync(route, created, queries, cancellationToken);
     }
 
     private static async Task<Results<Created<PurchaseDocumentResponse>, ProblemHttpResult>> ReturnAsync(
@@ -440,7 +447,10 @@ internal static class PurchasingEndpoints
         PurchaseCreditNoteRequest request, PurchasingDocuments documents, PurchaseFlows flows, PurchasingQueries queries, IAccessControl access,
         CancellationToken cancellationToken)
     {
-        var source = await FindSourceAsync(request.InvoiceId, PurchasingDocumentTypes.Invoice, PurchasingPermissions.CreditNoteCreate, documents, access, cancellationToken);
+        // La factura o el documento soporte.
+        var type = (await documents.FindAsync(request.InvoiceId, cancellationToken))?.DocumentType;
+        var source = await FindSourceAsync(
+            request.InvoiceId, type is not null && PurchasingDocumentTypes.IsBill(type) ? type : PurchasingDocumentTypes.Invoice, PurchasingPermissions.CreditNoteCreate, documents, access, cancellationToken);
         if (source.IsFailure)
         {
             return source.Error.ToTypedProblem();

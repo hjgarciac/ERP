@@ -1,0 +1,15 @@
+{
+  // Datos con los que la suite crea la empresa y el tercero. TODO-LEGAL: identificaciones inventadas.
+  "package": "co",
+  "company": {
+    "taxIdType": "co_nit",
+    "taxId": "900100200",
+    "ext": { "co.vat_regime": "responsible", "co.income_regime": "filer", "co.withholding_agent": "no" }
+  },
+  "party": {
+    "idType": "co_nit",
+    "idNumber": "900800700",
+    "attributes": { "co.vat_regime": "responsible", "co.income_regime": "filer", "co.withholding_agent": "no" }
+  },
+  "taxCategory": "co.general"
+}

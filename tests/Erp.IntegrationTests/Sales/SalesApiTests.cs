@@ -349,7 +349,7 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
             ("POST", $"{Route}/discount-approvals/{id}/approve"), ("POST", $"{Route}/discount-approvals/{id}/reject"),
             ("POST", $"{Route}/credit-approvals/{id}/approve"), ("POST", $"{Route}/credit-approvals/{id}/reject"),
         };
-        foreach (var kind in new[] { "quotes", "orders", "invoices" })
+        foreach (var kind in new[] { "quotes", "orders", "invoices", "pos-tickets" })
         {
             reads.AddRange([$"{Route}/{kind}", $"{Route}/{kind}/{id}"]);
             writes.AddRange([

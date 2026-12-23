@@ -34,6 +34,7 @@ internal static class PurchasingAccess
         PurchasingDocumentTypes.Receipt => PurchasingPermissions.ReceiptRead,
         PurchasingDocumentTypes.Return => PurchasingPermissions.ReturnRead,
         PurchasingDocumentTypes.CreditNote => PurchasingPermissions.CreditNoteRead,
+        PurchasingDocumentTypes.SupportDocument => PurchasingPermissions.SupportDocumentRead,
         _ => PurchasingPermissions.InvoiceRead,
     };
 
@@ -44,6 +45,7 @@ internal static class PurchasingAccess
         PurchasingDocumentTypes.Receipt => PurchasingPermissions.ReceiptCreate,
         PurchasingDocumentTypes.Return => PurchasingPermissions.ReturnCreate,
         PurchasingDocumentTypes.CreditNote => PurchasingPermissions.CreditNoteCreate,
+        PurchasingDocumentTypes.SupportDocument => PurchasingPermissions.SupportDocumentCreate,
         _ => PurchasingPermissions.InvoiceCreate,
     };
 

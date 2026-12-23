@@ -234,6 +234,7 @@
     "branch": {
       "not_found": "La sucursal no existe.",
       "address_too_long": "La dirección admite hasta 300 caracteres.",
+      "municipality_too_long": "El código del municipio admite hasta 20 caracteres.",
       "time_zone_invalid": "Elige una zona horaria de la lista.",
       "limit_reached": "Tu plan no admite más sucursales activas."
     },
@@ -412,6 +413,7 @@
       "name_too_long": "El nombre admite como máximo 200 caracteres.",
       "category_not_found": "La categoría no existe o está inactiva.",
       "tax_category_unknown": "Ningún paquete de localización define esa categoría fiscal.",
+      "withholding_category_unknown": "Ningún paquete de localización define ese concepto de retención.",
       "tracking_not_allowed": "Solo un producto inventariable puede llevar lotes, series o vencimiento, o ser pesable.",
       "expiry_needs_lots": "El vencimiento se lleva por lote: activa también los lotes.",
       "serials_need_whole_units": "Los números de serie necesitan una unidad base que no se parta.",
@@ -556,6 +558,7 @@
     "reason_required": "Indique el motivo del cambio de estado.",
     "amount_out_of_range": "Un valor del documento supera el máximo admitido.",
     "calculation_inconsistent": "El cálculo del documento no es consistente; revise las reglas de impuestos.",
+    "tax_rule_invalid": "Una regla de impuestos depende de un importe o de otro impuesto y no es una retención. Revise la regla {{rule}}.",
     "line": {
       "quantity_invalid": "La cantidad debe ser mayor que cero.",
       "price_invalid": "El precio no puede ser negativo.",

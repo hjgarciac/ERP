@@ -242,17 +242,43 @@
       "taxes": {
         "name": "Impuestos de documentos",
         "attributes": {
-          "document": { "type": "Tipo de documento", "currency": "Moneda del documento" },
-          "party": { "tax_regime": "Régimen tributario del tercero", "country": "País del tercero" },
-          "company": { "tax_regime": "Régimen tributario de la empresa" },
-          "line": { "tax_category": "Categoría tributaria de la línea", "has_product": "La línea es de un producto" }
+          "document": {
+            "type": "Tipo de documento",
+            "currency": "Moneda del documento",
+            "base_amount": "Base de todo el documento (solo retenciones)"
+          },
+          "party": {
+            "tax_regime": "Régimen tributario del tercero",
+            "income_regime": "Régimen de renta del tercero",
+            "taxpayer_class": "Clase de contribuyente del tercero",
+            "withholding_agent": "El tercero es agente de retención",
+            "self_withholding": "El tercero es autorretenedor",
+            "activity": "Actividad económica del tercero",
+            "country": "País del tercero"
+          },
+          "company": {
+            "tax_regime": "Régimen tributario de la empresa",
+            "income_regime": "Régimen de renta de la empresa",
+            "taxpayer_class": "Clase de contribuyente de la empresa",
+            "withholding_agent": "La empresa es agente de retención",
+            "self_withholding": "La empresa es autorretenedora",
+            "activity": "Actividad económica de la empresa"
+          },
+          "branch": { "municipality": "Municipio de la sucursal" },
+          "line": {
+            "tax_category": "Categoría tributaria de la línea",
+            "withholding_category": "Concepto de retención de la línea",
+            "has_product": "La línea es de un producto"
+          },
+          "withholding": { "base_amount": "Base del concepto de retención en el documento (solo retenciones)" }
         },
         "outcome": {
           "tax": {
             "code": "Código del impuesto",
             "rate": "Tarifa (%)",
             "withholding": "Es retención",
-            "amount_per_unit": "Valor fijo por unidad"
+            "amount_per_unit": "Valor fijo por unidad",
+            "base_tax": "Se calcula sobre este otro impuesto"
           }
         }
       }

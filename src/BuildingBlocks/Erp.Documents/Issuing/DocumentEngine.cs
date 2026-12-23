@@ -7,6 +7,7 @@ using Erp.Documents.Fiscal;
 using Erp.Documents.Model;
 using Erp.Documents.Rendering;
 using Erp.Documents.States;
+using Erp.Documents.Taxes;
 using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Documents;
 using Erp.Localization.Abstractions.Packages;
@@ -586,13 +587,14 @@ public sealed class DocumentEngine<TContext>(
 
         var scope = document.IsEditable ? type.RoundingScope : document.RoundingScope;
         var options = new CalculationOptions(
-            date,
+            pin.Value.Date ?? date,
             RoundingPolicy.For(currency.Currency, scope, currency.CashIncrement),
             RoundingPolicy.For(baseCurrency.Currency, scope),
             reference is null ? null : RoundingPolicy.For(reference.Currency, scope),
             pin.Value.RuleSetId)
         {
             WithoutTaxRules = pin.Value.WithoutRules,
+            TaxSources = pin.Value.Sources,
         };
         return await calculator.CalculateAsync(document, type, options, cancellationToken);
     }
@@ -600,18 +602,15 @@ public sealed class DocumentEngine<TContext>(
     /// <summary>
     /// Qué versión de las reglas de impuestos usa el cálculo. Un emitido, la que guardó (o ninguna, si se calculó sin reglas
     /// publicadas): recalcularlo da lo mismo aunque después se publiquen otras. Un borrador, la vigente; salvo que su tipo la
-    /// tome de sus orígenes (<see cref="DocumentTypeDefinition.TaxRulesFromLinkKind"/>), que deben tener todos la misma.
+    /// tome de sus orígenes (<see cref="DocumentTypeDefinition.TaxRulesFromLinkKind"/>), que deben tener todos la misma. En ese
+    /// caso también valen la fecha y las bases de los orígenes: una tarifa que cambió después de la factura no cambia su nota.
     /// </summary>
     private async Task<Result<TaxRulesPin>> TaxRulesPinAsync(Document document, DocumentTypeDefinition type, CancellationToken cancellationToken)
     {
-        if (!document.IsEditable)
-        {
-            return Result.Success(new TaxRulesPin(document.TaxRuleSetId, document.TaxRuleSetId is null));
-        }
-
+        var own = document.IsEditable ? new TaxRulesPin(null, false) : new TaxRulesPin(document.TaxRuleSetId, document.TaxRuleSetId is null);
         if (type.TaxRulesFromLinkKind is not { } kind)
         {
-            return Result.Success(new TaxRulesPin(null, false));
+            return Result.Success(own);
         }
 
         // Los vínculos de un borrador que aún no se guarda están solo en memoria.
@@ -619,7 +618,7 @@ public sealed class DocumentEngine<TContext>(
             .Where(e => e.State == EntityState.Added && e.Entity.DocumentId == document.Id && e.Entity.Kind == kind)
             .Select(e => e.Entity.SourceDocumentId)
             .ToList();
-        var versions = await db.ExecuteInTenantTransactionAsync(
+        var origins = await db.ExecuteInTenantTransactionAsync(
             async ct =>
             {
                 var stored = await db.Set<DocumentLink>().AsNoTracking()
@@ -627,19 +626,39 @@ public sealed class DocumentEngine<TContext>(
                     .Select(l => l.SourceDocumentId)
                     .ToListAsync(ct);
                 var sources = stored.Concat(pending).Distinct().ToArray();
-                return await db.Set<Document>().AsNoTracking()
+                return await db.Set<Document>().AsNoTracking().Include(d => d.Lines)
                     .Where(d => sources.Contains(d.Id))
-                    .Select(d => d.TaxRuleSetId)
-                    .Distinct()
+                    .OrderBy(d => d.Id)
                     .ToListAsync(ct);
             },
             cancellationToken);
-        return versions switch
+        if (origins.Count == 0)
         {
-            [] => Result.Success(new TaxRulesPin(null, false)),
-            [var only] => Result.Success(new TaxRulesPin(only, only is null)),
-            _ => Result.Failure<TaxRulesPin>(DocumentErrors.TaxRulesMismatch),
-        };
+            return Result.Success(own);
+        }
+
+        if (origins.Any(d => d.TaxRuleSetId != origins[0].TaxRuleSetId))
+        {
+            return Result.Failure<TaxRulesPin>(DocumentErrors.TaxRulesMismatch);
+        }
+
+        var taxSources = new List<TaxSource>(origins.Count);
+        foreach (var origin in origins)
+        {
+            var originType = types.Find(origin.DocumentType);
+            if (originType.IsFailure)
+            {
+                return Result.Failure<TaxRulesPin>(originType.Error);
+            }
+
+            taxSources.Add(new TaxSource(origin, originType.Value));
+        }
+
+        return Result.Success(new TaxRulesPin(origins[0].TaxRuleSetId, origins[0].TaxRuleSetId is null)
+        {
+            Date = origins.Max(d => d.DocumentDate),
+            Sources = taxSources,
+        });
     }
 
     private async Task<Result> CheckGuardsAsync(DocumentTransitionRequest request, CancellationToken cancellationToken)
@@ -698,7 +717,13 @@ public sealed class DocumentEngine<TContext>(
 
     /// <param name="RuleSetId">Versión fijada; <c>null</c> = la vigente, salvo que <paramref name="WithoutRules"/>.</param>
     /// <param name="WithoutRules">La versión fijada es «ninguna»: sin impuestos.</param>
-    private sealed record TaxRulesPin(Guid? RuleSetId, bool WithoutRules);
+    private sealed record TaxRulesPin(Guid? RuleSetId, bool WithoutRules)
+    {
+        /// <summary>Fecha con que se eligen las reglas y los atributos; <c>null</c> = la del documento.</summary>
+        public DateOnly? Date { get; init; }
+
+        public IReadOnlyList<TaxSource> Sources { get; init; } = [];
+    }
 
     private sealed record IssuePlan(DocumentTransition Transition, NumberingChoice? Numbering, DateOnly Date, IReadOnlyList<IPreparedEffect> Effects);
 }

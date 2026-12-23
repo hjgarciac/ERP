@@ -84,7 +84,8 @@ public sealed class CatalogModule : IModule
         {
             services.AddProductTaxCategories(
                 new ProductTaxCategoryDefinition("sample.general"),
-                new ProductTaxCategoryDefinition("sample.special"));
+                new ProductTaxCategoryDefinition("sample.special"),
+                new ProductTaxCategoryDefinition("sample.general", ProductTaxCategoryKind.Withholding));
         }
     }
 

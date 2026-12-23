@@ -13,6 +13,8 @@ import {
   type Location,
   type Warehouse,
 } from './api';
+import { CompanyFiscalData } from './CompanyFiscalData';
+import { hasRequiredValues, readFiscalValues, writeFiscalValues } from './company-fiscal-data';
 import { FormShell, TextField } from '@/shared/ui/form-dialog';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { useOrgContext } from '@/shared/layout/org';
@@ -51,6 +53,7 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
     localization: existing?.localizationPackage ? `${existing.localizationPackage}@${existing.localizationVersion ?? ''}` : '',
     isActive: existing?.isActive ?? true,
   });
+  const [fiscal, setFiscal] = useState(() => readFiscalValues(existing?.ext));
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change });
   const countries = useMemo(() => {
     const names = new Intl.DisplayNames([locale], { type: 'region' });
@@ -81,11 +84,16 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
     ]),
   ];
   const [localizationPackage, localizationVersion] = form.localization ? form.localization.split('@') : [];
+  const selected = options.data.localizationPackages.find((p) => `${p.code}@${p.version}` === form.localization);
+  const attributes = selected?.companyAttributes ?? [];
+  const taxIdTypes = selected?.taxIdTypes ?? [];
+  // Con una versión anterior de los datos se conservan tal cual: la instalada puede pedir otros. Sin paquete no hay ninguno.
+  const keptExt = form.localization ? (existing?.ext ?? null) : null;
   const { localization: _, ...values } = form;
   return (
     <FormShell
       error={save.error}
-      disabled={save.isPending || !form.legalName.trim() || !form.countryCode || !form.baseCurrency}
+      disabled={save.isPending || !form.legalName.trim() || !form.countryCode || !form.baseCurrency || !hasRequiredValues(attributes, fiscal)}
       onSubmit={() =>
         save.mutate(
           {
@@ -96,7 +104,7 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
             taxIdCheckDigit: orNull(form.taxIdCheckDigit),
             localizationPackage: localizationPackage ?? null,
             localizationVersion: localizationVersion ?? null,
-            ext: existing?.ext ?? null,
+            ext: selected ? writeFiscalValues(attributes, fiscal) : keptExt,
             rowVersion: existing?.rowVersion ?? null,
           },
           saved(form.legalName.trim()),
@@ -130,16 +138,6 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
           )}
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <TextField label={t('companies.taxIdType')} maxLength={20} value={form.taxIdType} onChange={(taxIdType) => set({ taxIdType })} />
-        <TextField label={t('companies.taxId')} maxLength={50} value={form.taxId} onChange={(taxId) => set({ taxId })} />
-        <TextField
-          label={t('companies.checkDigit')}
-          maxLength={5}
-          value={form.taxIdCheckDigit}
-          onChange={(taxIdCheckDigit) => set({ taxIdCheckDigit })}
-        />
-      </div>
       <Field label={t('companies.localization')} help={t('companies.localizationHelp')}>
         {(c) => (
           <NativeSelect {...c} value={form.localization} onChange={(e) => set({ localization: e.target.value })}>
@@ -152,6 +150,35 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
           </NativeSelect>
         )}
       </Field>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {taxIdTypes.length > 0 ? (
+          <Field label={t('companies.taxIdType')}>
+            {(c) => (
+              <NativeSelect {...c} value={form.taxIdType} onChange={(e) => set({ taxIdType: e.target.value })}>
+                <option value="">{t('choose')}</option>
+                {taxIdTypes.map((type) => (
+                  <option key={type.code} value={type.code}>
+                    {type.name}
+                  </option>
+                ))}
+                {form.taxIdType && taxIdTypes.every((type) => type.code !== form.taxIdType) ? (
+                  <option value={form.taxIdType}>{form.taxIdType}</option>
+                ) : null}
+              </NativeSelect>
+            )}
+          </Field>
+        ) : (
+          <TextField label={t('companies.taxIdType')} maxLength={20} value={form.taxIdType} onChange={(taxIdType) => set({ taxIdType })} />
+        )}
+        <TextField label={t('companies.taxId')} maxLength={50} value={form.taxId} onChange={(taxId) => set({ taxId })} />
+        <TextField
+          label={t('companies.checkDigit')}
+          maxLength={5}
+          value={form.taxIdCheckDigit}
+          onChange={(taxIdCheckDigit) => set({ taxIdCheckDigit })}
+        />
+      </div>
+      {attributes.length > 0 ? <CompanyFiscalData attributes={attributes} values={fiscal} onChange={setFiscal} /> : null}
       <CheckboxField label={t('active')} help={t('companies.activeHelp')} checked={form.isActive} onChange={(isActive) => set({ isActive })} />
     </FormShell>
   );
@@ -168,6 +195,7 @@ export function BranchForm({ existing, companyId, onDone }: { existing: Branch |
     code: existing?.code ?? '',
     name: existing?.name ?? '',
     address: existing?.address ?? '',
+    municipalityCode: existing?.municipalityCode ?? '',
     timeZone: existing?.timeZone ?? timeZone,
     isActive: existing?.isActive ?? true,
   });
@@ -178,7 +206,13 @@ export function BranchForm({ existing, companyId, onDone }: { existing: Branch |
       disabled={save.isPending || !form.companyId || !form.code.trim() || !form.name.trim()}
       onSubmit={() =>
         save.mutate(
-          { id: existing?.id ?? null, ...form, address: orNull(form.address), rowVersion: existing?.rowVersion ?? null },
+          {
+            id: existing?.id ?? null,
+            ...form,
+            address: orNull(form.address),
+            municipalityCode: orNull(form.municipalityCode),
+            rowVersion: existing?.rowVersion ?? null,
+          },
           saved(form.name.trim()),
         )
       }
@@ -202,6 +236,13 @@ export function BranchForm({ existing, companyId, onDone }: { existing: Branch |
         <TextField label={t('name')} required maxLength={100} value={form.name} onChange={(name) => set({ name })} />
       </div>
       <TextField label={t('branches.address')} maxLength={300} value={form.address} onChange={(address) => set({ address })} />
+      <TextField
+        label={t('branches.municipality')}
+        help={t('branches.municipalityHelp')}
+        maxLength={20}
+        value={form.municipalityCode}
+        onChange={(municipalityCode) => set({ municipalityCode })}
+      />
       <Field label={t('branches.timeZone')} help={t('branches.timeZoneHelp')}>
         {(c) => <TimeZoneSelect {...c} value={form.timeZone} onChange={(value) => set({ timeZone: value })} />}
       </Field>

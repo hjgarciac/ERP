@@ -74,6 +74,8 @@ public sealed class SalesLineComponent : TenantOwnedEntity<Guid>
 
     public string? TaxCategory { get; private set; }
 
+    public string? WithholdingCategory { get; private set; }
+
     /// <summary>Fracción del valor de la línea (las de una línea suman 1).</summary>
     public decimal Share { get; private set; }
 
@@ -81,7 +83,8 @@ public sealed class SalesLineComponent : TenantOwnedEntity<Guid>
     public int Position { get; private set; }
 
     public static SalesLineComponent Create(
-        Guid documentId, Guid lineId, int position, Guid componentId, string unit, decimal quantityPerKit, string? taxCategory, decimal share) =>
+        Guid documentId, Guid lineId, int position, Guid componentId, string unit, decimal quantityPerKit, string? taxCategory,
+        string? withholdingCategory, decimal share) =>
         new(Guid.CreateVersion7())
         {
             DocumentId = documentId,
@@ -91,11 +94,12 @@ public sealed class SalesLineComponent : TenantOwnedEntity<Guid>
             Unit = unit,
             QuantityPerKit = quantityPerKit,
             TaxCategory = taxCategory,
+            WithholdingCategory = withholdingCategory,
             Share = share,
         };
 
     public SalesLineComponent CopyTo(Guid documentId, Guid lineId) =>
-        Create(documentId, lineId, Position, ComponentId, Unit, QuantityPerKit, TaxCategory, Share);
+        Create(documentId, lineId, Position, ComponentId, Unit, QuantityPerKit, TaxCategory, WithholdingCategory, Share);
 }
 
 /// <summary>Reserva de inventario que hizo un pedido al confirmarse, por línea (y por componente, si es un kit).</summary>

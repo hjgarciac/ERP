@@ -18,14 +18,44 @@ public static class TaxRuleBaseSets
     public static string ForPackage(string baseSet, string package) => baseSet + "." + package;
 }
 
-/// <summary>Datos de las reglas de impuestos que un atributo fiscal puede alimentar.</summary>
+/// <summary>
+/// Datos de las reglas de impuestos que un atributo fiscal puede alimentar. Son textos: sus valores los define cada paquete.
+/// </summary>
 public static class TaxRuleInputs
 {
+    /// <summary>Régimen ante los impuestos que se suman.</summary>
     public const string PartyTaxRegime = "party.tax_regime";
     public const string CompanyTaxRegime = "company.tax_regime";
 
-    public static IReadOnlyList<string> For(FiscalAttributeScope scope) =>
-        scope == FiscalAttributeScope.Party ? [PartyTaxRegime] : [CompanyTaxRegime];
+    /// <summary>Situación ante el impuesto sobre los ingresos.</summary>
+    public const string PartyIncomeRegime = "party.income_regime";
+    public const string CompanyIncomeRegime = "company.income_regime";
+
+    /// <summary>Clase de contribuyente (p. ej. grandes contribuyentes).</summary>
+    public const string PartyTaxpayerClass = "party.taxpayer_class";
+    public const string CompanyTaxpayerClass = "company.taxpayer_class";
+
+    /// <summary>Practica retenciones a quien le vende.</summary>
+    public const string PartyWithholdingAgent = "party.withholding_agent";
+    public const string CompanyWithholdingAgent = "company.withholding_agent";
+
+    /// <summary>Se practica sus propias retenciones: nadie más se las hace.</summary>
+    public const string PartySelfWithholding = "party.self_withholding";
+    public const string CompanySelfWithholding = "company.self_withholding";
+
+    /// <summary>Actividad económica principal.</summary>
+    public const string PartyActivity = "party.activity";
+    public const string CompanyActivity = "company.activity";
+
+    private static readonly IReadOnlyList<string> Party =
+        [PartyTaxRegime, PartyIncomeRegime, PartyTaxpayerClass, PartyWithholdingAgent, PartySelfWithholding, PartyActivity];
+
+    private static readonly IReadOnlyList<string> Company =
+        [CompanyTaxRegime, CompanyIncomeRegime, CompanyTaxpayerClass, CompanyWithholdingAgent, CompanySelfWithholding, CompanyActivity];
+
+    public static IReadOnlyList<string> All { get; } = [.. Party, .. Company];
+
+    public static IReadOnlyList<string> For(FiscalAttributeScope scope) => scope == FiscalAttributeScope.Party ? Party : Company;
 }
 
 /// <summary>Conjunto que se debe evaluar.</summary>

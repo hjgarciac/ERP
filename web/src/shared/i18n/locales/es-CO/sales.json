@@ -180,7 +180,8 @@
     "documentTypes": {
       "quote": "Cotización",
       "order": "Pedido",
-      "invoice": "Factura"
+      "invoice": "Factura",
+      "pos_ticket": "Documento de punto de venta"
     },
     "draft": "(borrador)",
     "customer": "Cliente",

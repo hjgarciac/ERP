@@ -1,0 +1,42 @@
+// TODO-LEGAL: valores por confirmar con el contador. "responsibilities" (RUT) y "municipality" (código DANE) se guardan pero ninguna regla los usa:
+// el ReteICA toma el municipio de la sucursal del documento.
+[
+  { "code": "co.vat_regime", "scope": "party", "options": ["responsible", "non_responsible"], "taxInput": "party.tax_regime" },
+  {
+    "code": "co.income_regime",
+    "scope": "party",
+    "options": ["filer", "non_filer", "simple"],
+    "taxInput": "party.income_regime"
+  },
+  { "code": "co.taxpayer_class", "scope": "party", "options": ["large", "regular"], "taxInput": "party.taxpayer_class" },
+  { "code": "co.withholding_agent", "scope": "party", "options": ["yes", "no"], "taxInput": "party.withholding_agent" },
+  { "code": "co.self_withholding", "scope": "party", "options": ["yes", "no"], "taxInput": "party.self_withholding" },
+  { "code": "co.activity", "scope": "party", "taxInput": "party.activity" },
+  { "code": "co.responsibilities", "scope": "party" },
+  { "code": "co.municipality", "scope": "party" },
+  {
+    "code": "co.vat_regime",
+    "scope": "company",
+    "options": ["responsible", "non_responsible"],
+    "required": true,
+    "taxInput": "company.tax_regime"
+  },
+  {
+    "code": "co.income_regime",
+    "scope": "company",
+    "options": ["filer", "non_filer", "simple"],
+    "required": true,
+    "taxInput": "company.income_regime"
+  },
+  { "code": "co.taxpayer_class", "scope": "company", "options": ["large", "regular"], "taxInput": "company.taxpayer_class" },
+  {
+    "code": "co.withholding_agent",
+    "scope": "company",
+    "options": ["yes", "no"],
+    "required": true,
+    "taxInput": "company.withholding_agent"
+  },
+  { "code": "co.self_withholding", "scope": "company", "options": ["yes", "no"], "taxInput": "company.self_withholding" },
+  { "code": "co.activity", "scope": "company", "taxInput": "company.activity" },
+  { "code": "co.responsibilities", "scope": "company" }
+]

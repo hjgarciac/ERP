@@ -180,7 +180,8 @@
     "documentTypes": {
       "quote": "Quote",
       "order": "Order",
-      "invoice": "Invoice"
+      "invoice": "Invoice",
+      "pos_ticket": "Point-of-sale ticket"
     },
     "draft": "(draft)",
     "customer": "Customer",

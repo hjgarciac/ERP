@@ -157,7 +157,7 @@ public sealed record SalesTaxResponse(
 
 public sealed record KitComponentResponse(
     Guid ComponentId, string Unit, [property: JsonNumberHandling(Json.Decimal)] decimal QuantityPerKit, string? TaxCategory,
-    [property: JsonNumberHandling(Json.Decimal)] decimal Share);
+    string? WithholdingCategory, [property: JsonNumberHandling(Json.Decimal)] decimal Share);
 
 /// <param name="ReferenceUnitPrice">Precio en la moneda de referencia, si la línea es bimonetaria.</param>
 /// <param name="SourceLineId">Línea de la cotización o del pedido de donde viene.</param>
@@ -182,6 +182,7 @@ public sealed record SalesLineResponse(
     [property: JsonNumberHandling(Json.Decimal)] decimal TaxTotal,
     [property: JsonNumberHandling(Json.Decimal)] decimal Total,
     string? TaxCategory,
+    string? WithholdingCategory,
     Guid? WarehouseId,
     Guid? SourceLineId,
     IReadOnlyList<KitComponentResponse> KitComponents,
@@ -341,8 +342,9 @@ public sealed record SalesDocumentResponse(
                     return new SalesLineResponse(
                         l.Id, l.LineNumber, l.ProductId, l.VariantId, l.Description, l.Quantity, l.Unit, l.QuantityBase, l.UnitPrice,
                         detail?.ReferenceUnitPrice, l.PriceIncludesTax, detail?.IsManualPrice ?? false, l.DiscountPercent, l.DiscountAmount,
-                        l.GrossAmount, l.DiscountTotal, l.NetAmount, l.TaxAmount, l.Total, l.TaxCategory, l.WarehouseId, sources.GetValueOrDefault(l.Id) is var s && s != Guid.Empty ? s : null,
-                        [.. view.Parts.Components[l.Id].Select(c => new KitComponentResponse(c.ComponentId, c.Unit, c.QuantityPerKit, c.TaxCategory, c.Share))],
+                        l.GrossAmount, l.DiscountTotal, l.NetAmount, l.TaxAmount, l.Total, l.TaxCategory, l.WithholdingCategory, l.WarehouseId,
+                        sources.GetValueOrDefault(l.Id) is var s && s != Guid.Empty ? s : null,
+                        [.. view.Parts.Components[l.Id].Select(c => new KitComponentResponse(c.ComponentId, c.Unit, c.QuantityPerKit, c.TaxCategory, c.WithholdingCategory, c.Share))],
                         [.. lots[l.Id].Select(x => new LineLotResponse(x.ProductId, x.LotNumber, x.ExpiresOn, x.Quantity, x.Reserved))],
                         returned is null ? null : ReturnNames.Write(returned.Disposition),
                         returned?.WarehouseId);
@@ -496,7 +498,8 @@ public sealed record DebitNoteLineRequest(
     string? Description,
     [property: JsonNumberHandling(Json.Decimal)] decimal Quantity,
     [property: JsonNumberHandling(Json.Decimal)] decimal UnitPrice,
-    string? TaxCategory = null);
+    string? TaxCategory = null,
+    string? WithholdingCategory = null);
 
 /// <summary>Recepción en el almacén de lo devuelto contra una nota crédito.</summary>
 /// <param name="Lines"><c>null</c> = todo lo pendiente de recibir.</param>

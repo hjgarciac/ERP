@@ -21,6 +21,7 @@ public sealed record FiscalLine(
     decimal Net,
     decimal Total,
     string? TaxCategory,
+    string? WithholdingCategory,
     IReadOnlyList<FiscalTax> Taxes);
 
 /// <summary>Documento que este corrige (la factura de una nota).</summary>

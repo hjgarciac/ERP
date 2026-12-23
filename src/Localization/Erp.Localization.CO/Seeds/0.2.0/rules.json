@@ -1,0 +1,1042 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/CO-pendientes.md.
+// Todo empieza el 2026-01-01 porque es desde cuando se cargan datos, no porque la norma sea de esa fecha.
+// Cada retención va dos veces en su condición: lo que nos retiene un cliente (ventas) y lo que le retenemos a un proveedor (compras).
+[
+  {
+    "set": "taxes",
+    "code": "vat_general",
+    "description": "IVA a la tarifa general",
+    "priority": 10,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "line.tax_category", "values": ["co.general", "co.ultra_processed", "co.sugary_drink", "co.plastic_bag"] },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "iva", "tax.rate": 19 }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_reduced",
+    "description": "IVA a la tarifa reducida",
+    "priority": 11,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "co.reduced" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "iva", "tax.rate": 5 }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_exempt",
+    "description": "IVA exento: tarifa 0, que se informa. Lo excluido (co.excluded) no tiene regla",
+    "priority": 12,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "co.exempt" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "iva", "tax.rate": 0 }
+  },
+  {
+    "set": "taxes",
+    "code": "consumption",
+    "description": "Impuesto nacional al consumo, en lugar del IVA",
+    "priority": 20,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "co.consumption" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "consumo", "tax.rate": 8 }
+  },
+  {
+    "set": "taxes",
+    "code": "ultra_processed",
+    "description": "Impuesto saludable a los ultraprocesados, además del IVA",
+    "priority": 21,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "co.ultra_processed" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "ultraprocesados", "tax.rate": 20 }
+  },
+  {
+    "set": "taxes",
+    "code": "sugary_drink",
+    "description": "Impuesto saludable a las bebidas azucaradas: valor por unidad vendida, además del IVA",
+    "priority": 22,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "co.sugary_drink" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "bebidas_azucaradas", "tax.rate": 0, "tax.amount_per_unit": 200 }
+  },
+  {
+    "set": "taxes",
+    "code": "plastic_bag",
+    "description": "Impuesto a las bolsas plásticas: valor por bolsa, además del IVA",
+    "priority": 23,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "co.plastic_bag" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "responsible" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "responsible" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "bolsas", "tax.rate": 0, "tax.amount_per_unit": 70 }
+  },
+  {
+    "set": "taxes",
+    "code": "income_goods_filer_2026_a",
+    "description": "Retención en la fuente, compras generales, declarante: desde 10 UVT (bases del Decreto 572 de 2025)",
+    "priority": 30,
+    "validFrom": "2026-01-01",
+    "validTo": "2026-04-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 2.5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_goods_filer_2026_b",
+    "description": "Retención en la fuente, compras generales, declarante: desde 27 UVT (suspensión de las bases del Decreto 572)",
+    "priority": 30,
+    "validFrom": "2026-05-01",
+    "validTo": "2026-06-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 27, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 2.5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_goods_filer_2026_c",
+    "description": "Retención en la fuente, compras generales, declarante: desde 10 UVT (bases del Decreto 572, otra vez vigentes)",
+    "priority": 30,
+    "validFrom": "2026-07-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 2.5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_goods_non_filer_2026_a",
+    "description": "Retención en la fuente, compras generales, no declarante: desde 10 UVT (bases del Decreto 572 de 2025)",
+    "priority": 31,
+    "validFrom": "2026-01-01",
+    "validTo": "2026-04-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 3.5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_goods_non_filer_2026_b",
+    "description": "Retención en la fuente, compras generales, no declarante: desde 27 UVT (suspensión de las bases del Decreto 572)",
+    "priority": 31,
+    "validFrom": "2026-05-01",
+    "validTo": "2026-06-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 27, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 3.5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_goods_non_filer_2026_c",
+    "description": "Retención en la fuente, compras generales, no declarante: desde 10 UVT (bases del Decreto 572, otra vez vigentes)",
+    "priority": 31,
+    "validFrom": "2026-07-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 3.5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_services_filer_2026_a",
+    "description": "Retención en la fuente, servicios generales, declarante: desde 2 UVT (bases del Decreto 572 de 2025)",
+    "priority": 32,
+    "validFrom": "2026-01-01",
+    "validTo": "2026-04-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 2, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 4, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_services_filer_2026_b",
+    "description": "Retención en la fuente, servicios generales, declarante: desde 4 UVT (suspensión de las bases del Decreto 572)",
+    "priority": 32,
+    "validFrom": "2026-05-01",
+    "validTo": "2026-06-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 4, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_services_filer_2026_c",
+    "description": "Retención en la fuente, servicios generales, declarante: desde 2 UVT (bases del Decreto 572, otra vez vigentes)",
+    "priority": 32,
+    "validFrom": "2026-07-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 2, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 4, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_services_non_filer_2026_a",
+    "description": "Retención en la fuente, servicios generales, no declarante: desde 2 UVT (bases del Decreto 572 de 2025)",
+    "priority": 33,
+    "validFrom": "2026-01-01",
+    "validTo": "2026-04-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 2, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 6, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_services_non_filer_2026_b",
+    "description": "Retención en la fuente, servicios generales, no declarante: desde 4 UVT (suspensión de las bases del Decreto 572)",
+    "priority": 33,
+    "validFrom": "2026-05-01",
+    "validTo": "2026-06-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 6, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_services_non_filer_2026_c",
+    "description": "Retención en la fuente, servicios generales, no declarante: desde 2 UVT (bases del Decreto 572, otra vez vigentes)",
+    "priority": 33,
+    "validFrom": "2026-07-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.self_withholding", "value": "yes" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.income_regime", "value": "non_filer" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.self_withholding", "value": "yes" } }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 2, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "retefuente", "tax.rate": 6, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_withholding_2026_a",
+    "description": "ReteIVA que practica un gran contribuyente a quien no lo es, con las bases de la retención en la fuente (bases del Decreto 572 de 2025)",
+    "priority": 40,
+    "validFrom": "2026-01-01",
+    "validTo": "2026-04-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.taxpayer_class", "value": "large" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.taxpayer_class", "value": "large" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.taxpayer_class", "value": "large" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.taxpayer_class", "value": "large" } }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+                { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "co_uvt" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+                { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 2, "of": "co_uvt" } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "reteiva", "tax.rate": 15, "tax.withholding": true, "tax.base_tax": "iva" }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_withholding_2026_b",
+    "description": "ReteIVA que practica un gran contribuyente a quien no lo es, con las bases de la retención en la fuente (suspensión de las bases del Decreto 572)",
+    "priority": 40,
+    "validFrom": "2026-05-01",
+    "validTo": "2026-06-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.taxpayer_class", "value": "large" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.taxpayer_class", "value": "large" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.taxpayer_class", "value": "large" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.taxpayer_class", "value": "large" } }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+                { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 27, "of": "co_uvt" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+                { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "reteiva", "tax.rate": 15, "tax.withholding": true, "tax.base_tax": "iva" }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_withholding_2026_c",
+    "description": "ReteIVA que practica un gran contribuyente a quien no lo es, con las bases de la retención en la fuente (bases del Decreto 572, otra vez vigentes)",
+    "priority": 40,
+    "validFrom": "2026-07-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.taxpayer_class", "value": "large" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "company.taxpayer_class", "value": "large" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.taxpayer_class", "value": "large" },
+                { "op": "not", "condition": { "op": "eq", "attribute": "party.taxpayer_class", "value": "large" } }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "eq", "attribute": "line.withholding_category", "value": "co.goods" },
+                { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "co_uvt" } }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "eq", "attribute": "line.withholding_category", "value": "co.services" },
+                { "op": "gte", "attribute": "withholding.base_amount", "value": { "units": 2, "of": "co_uvt" } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "reteiva", "tax.rate": 15, "tax.withholding": true, "tax.base_tax": "iva" }
+  },
+  {
+    "set": "taxes",
+    "code": "ica_11001_4711",
+    "description": "ReteICA en el municipio 11001, actividad 4711: 11 por mil desde 4 UVT",
+    "priority": 50,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "branch.municipality", "value": "11001" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.activity", "value": "4711" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.activity", "value": "4711" }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "document.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "reteica", "tax.rate": 1.1, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "ica_11001_6201_a",
+    "description": "ReteICA en el municipio 11001, actividad 6201: 9 por mil desde 4 UVT",
+    "priority": 51,
+    "validFrom": "2026-01-01",
+    "validTo": "2026-06-30",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "branch.municipality", "value": "11001" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.activity", "value": "6201" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.activity", "value": "6201" }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "document.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "reteica", "tax.rate": 0.9, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "ica_11001_6201_b",
+    "description": "ReteICA en el municipio 11001, actividad 6201: 10 por mil desde 4 UVT",
+    "priority": 52,
+    "validFrom": "2026-07-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "branch.municipality", "value": "11001" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.activity", "value": "6201" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.activity", "value": "6201" }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "document.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "reteica", "tax.rate": 1, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "ica_05001_4711",
+    "description": "ReteICA en el municipio 05001, actividad 4711: 7 por mil desde 4 UVT",
+    "priority": 53,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "branch.municipality", "value": "05001" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.activity", "value": "4711" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.activity", "value": "4711" }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "document.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "reteica", "tax.rate": 0.7, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "ica_05001_6201",
+    "description": "ReteICA en el municipio 05001, actividad 6201: 8 por mil desde 4 UVT",
+    "priority": 54,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "branch.municipality", "value": "05001" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "party.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "company.activity", "value": "6201" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.support_document", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+                { "op": "eq", "attribute": "party.activity", "value": "6201" }
+              ]
+            }
+          ]
+        },
+        { "op": "gte", "attribute": "document.base_amount", "value": { "units": 4, "of": "co_uvt" } }
+      ]
+    },
+    "outcome": { "tax.code": "reteica", "tax.rate": 0.8, "tax.withholding": true }
+  }
+]

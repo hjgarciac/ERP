@@ -1,0 +1,23 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Bebida azucarada y bolsa: un valor fijo por unidad, además del IVA",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "co.sugary_drink", "quantity": 6, "unitPrice": 3000 },
+    { "taxCategory": "co.plastic_bag", "quantity": 2, "unitPrice": 500 }
+  ],
+  "expected": {
+    "net": 19000,
+    "tax": 4950,
+    "withholding": 0,
+    "total": 23950,
+    "payable": 23950,
+    "taxes": [
+      { "code": "iva", "rate": 19, "base": 19000, "amount": 3610 },
+      { "code": "bebidas_azucaradas", "rate": 0, "base": 18000, "amount": 1200 },
+      { "code": "bolsas", "rate": 0, "base": 1000, "amount": 140 }
+    ]
+  }
+}

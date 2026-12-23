@@ -17,6 +17,7 @@ internal static class SalesAccess
     {
         SalesDocumentTypes.Quote => SalesPermissions.QuoteRead,
         SalesDocumentTypes.Order => SalesPermissions.OrderRead,
+        SalesDocumentTypes.PosTicket => SalesPermissions.PosTicketRead,
         SalesDocumentTypes.CreditNote => SalesPermissions.CreditNoteRead,
         SalesDocumentTypes.DebitNote => SalesPermissions.DebitNoteRead,
         SalesDocumentTypes.Return => SalesPermissions.ReturnRead,
@@ -27,6 +28,7 @@ internal static class SalesAccess
     {
         SalesDocumentTypes.Quote => SalesPermissions.QuoteCreate,
         SalesDocumentTypes.Order => SalesPermissions.OrderCreate,
+        SalesDocumentTypes.PosTicket => SalesPermissions.PosTicketCreate,
         SalesDocumentTypes.CreditNote => SalesPermissions.CreditNoteCreate,
         SalesDocumentTypes.DebitNote => SalesPermissions.DebitNoteCreate,
         SalesDocumentTypes.Return => SalesPermissions.ReturnCreate,
@@ -35,6 +37,7 @@ internal static class SalesAccess
 
     public static string VoidPermission(string type) => type switch
     {
+        SalesDocumentTypes.PosTicket => SalesPermissions.PosTicketVoid,
         SalesDocumentTypes.CreditNote => SalesPermissions.CreditNoteVoid,
         SalesDocumentTypes.DebitNote => SalesPermissions.DebitNoteVoid,
         _ => SalesPermissions.InvoiceVoid,

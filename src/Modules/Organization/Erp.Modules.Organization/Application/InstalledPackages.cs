@@ -10,7 +10,7 @@ namespace Erp.Modules.Organization.Application;
 /// <summary>Los paquetes instalados con lo que una empresa debe cumplir para activar cada uno.</summary>
 internal sealed class InstalledPackages(LocalizationRegistry registry, IEnumerable<IPartyIdValidator> validators)
 {
-    public IReadOnlyList<IInstalledPackage> All { get; } =
+    public IReadOnlyList<InstalledPackage> All { get; } =
         [.. registry.Packages.Select(p => new InstalledPackage(p, [.. validators.Where(v => v.Country == p.Manifest.Country)]))];
 
     /// <summary>Los de ISO 3166 más los que declaren los paquetes.</summary>
@@ -25,6 +25,13 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
     public string Version => package.Manifest.Version.ToString();
 
     public string Country => package.Manifest.Country;
+
+    /// <summary>Tipos de identificación que puede tener una empresa del país.</summary>
+    public IReadOnlyList<PartyIdType> TaxIdTypes { get; } =
+        [.. validators.SelectMany(v => v.Types).Where(t => t.Kinds.Contains(PartyKind.Organization))];
+
+    /// <summary>Datos fiscales de la empresa en la versión instalada, por código.</summary>
+    public IReadOnlyList<FiscalAttributeSeed> CompanyAttributes => CompanyAttributesAt(package.Manifest.Version);
 
     public Result<CompanyFiscalData> Validate(CompanyFiscalData data, string version)
     {
@@ -57,17 +64,15 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
             : Result.Failure<CompanyFiscalData>(valid.Error);
     }
 
-    /// <summary>Solo los atributos de empresa que declara el paquete, con sus valores admitidos.</summary>
+    /// <summary>Solo los atributos de empresa que declara el paquete, con sus valores admitidos y, si cambian con el tiempo, sus fechas.</summary>
     private Error? CheckFields(string ext, SemanticVersion version)
     {
-        var declared = package.DataAt(version).FiscalAttributes.Where(a => a.Scope == FiscalAttributeScope.Company)
-            .ToDictionary(a => a.Code, StringComparer.Ordinal);
+        var declared = CompanyAttributesAt(version).ToDictionary(a => a.Code, StringComparer.Ordinal);
         using var fields = JsonDocument.Parse(ext);
         foreach (var field in fields.RootElement.EnumerateObject())
         {
-            if (!declared.Remove(field.Name, out var attribute) || field.Value.ValueKind != JsonValueKind.String ||
-                field.Value.GetString() is not { Length: > 0 } value ||
-                (attribute.Options is { Count: > 0 } options && !options.Contains(value, StringComparer.Ordinal)))
+            if (!declared.Remove(field.Name, out var attribute) || CompanyAttributePeriod.Read(field.Value) is not { } periods ||
+                (attribute.Options is { Count: > 0 } options && periods.Any(p => !options.Contains(p.Value, StringComparer.Ordinal))))
             {
                 return OrganizationErrors.FiscalAttributeInvalid.With("attribute", field.Name);
             }
@@ -77,4 +82,7 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
             ? OrganizationErrors.FiscalAttributeInvalid.With("attribute", missing.Code)
             : null;
     }
+
+    private IReadOnlyList<FiscalAttributeSeed> CompanyAttributesAt(SemanticVersion version) =>
+        [.. package.DataAt(version).FiscalAttributes.Where(a => a.Scope == FiscalAttributeScope.Company)];
 }

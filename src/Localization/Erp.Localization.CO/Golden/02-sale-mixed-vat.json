@@ -1,0 +1,25 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "General, reducida, exenta y excluida en la misma factura, con descuento: lo exento informa tarifa 0 y lo excluido nada",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "co.general", "quantity": 1, "unitPrice": 200000, "discountPercent": 50 },
+    { "taxCategory": "co.reduced", "quantity": 3, "unitPrice": 10000 },
+    { "taxCategory": "co.exempt", "quantity": 1, "unitPrice": 40000 },
+    { "taxCategory": "co.excluded", "quantity": 1, "unitPrice": 25000 }
+  ],
+  "expected": {
+    "net": 195000,
+    "tax": 20500,
+    "withholding": 0,
+    "total": 215500,
+    "payable": 215500,
+    "taxes": [
+      { "code": "iva", "rate": 19, "base": 100000, "amount": 19000 },
+      { "code": "iva", "rate": 5, "base": 30000, "amount": 1500 },
+      { "code": "iva", "rate": 0, "base": 40000, "amount": 0 }
+    ]
+  }
+}

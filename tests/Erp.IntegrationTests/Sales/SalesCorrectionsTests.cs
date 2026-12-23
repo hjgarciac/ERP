@@ -22,6 +22,7 @@ using Erp.Modules.Sales;
 using Erp.Modules.Sales.Contracts;
 using Erp.Modules.Sales.Endpoints;
 using Erp.Rules;
+using Erp.Rules.Conditions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using static Erp.IntegrationTests.Inventory.InventoryScenario;
@@ -60,7 +61,7 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         await AccessTestData.SynchronizeAsync(_api.Services);
         foreach (var (type, code) in new[]
                  {
-                     (SalesDocumentTypes.Invoice, "FAC"), (SalesDocumentTypes.CreditNote, "NC"), (SalesDocumentTypes.DebitNote, "ND"),
+                     (SalesDocumentTypes.Invoice, "FAC"), (SalesDocumentTypes.PosTicket, "POS"), (SalesDocumentTypes.CreditNote, "NC"), (SalesDocumentTypes.DebitNote, "ND"),
                      (SalesDocumentTypes.Return, "DEV"),
                  })
         {
@@ -145,6 +146,25 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
     }
 
     [Fact]
+    public async Task Partial_credit_notes_give_back_the_withholding_of_the_invoice_even_below_its_minimum_base()
+    {
+        var product = await ProductAsync("RETENCION", price: "1000", stock: 10);
+        await PublishTaxAsync(10m, withheld: (2.5m, 3000m));
+        var invoice = await InvoiceAsync(Line(product, "3"));
+        invoice.Header.WithholdingTotal.ShouldBe(75m);
+        await PublishTaxAsync(10m, withheld: (4m, 9000m));
+
+        var notes = new List<SalesDocumentResponse>();
+        for (var i = 0; i < 3; i++)
+        {
+            notes.Add(await CreditNoteAsync(invoice, (invoice.Lines.Single().Id, "1", "restock")));
+        }
+
+        notes.Select(n => n.Header.WithholdingTotal).ShouldAllBe(w => w == 25m, "Cada nota sola no llega a la base, pero la factura sí llegó.");
+        (await InvoiceAsync(Line(product, "2"))).Header.WithholdingTotal.ShouldBe(0m, "Una venta nueva sí se compara con la base vigente.");
+    }
+
+    [Fact]
     public async Task The_last_partial_credit_note_takes_the_rounding_left_so_the_notes_add_up_to_the_invoice()
     {
         var product = await ProductAsync("CENTAVOS", price: "333.33", stock: 10);
@@ -186,6 +206,28 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         (await ReceivableAsync(note)).ShouldBe((2m, 2m, 0m));
         (await CodeAsync("POST", $"{Route}/returns/from-credit-note", HttpStatusCode.Conflict, new { creditNoteId = note.Header.Id }))
             .ShouldBe("sales.nothing_pending");
+    }
+
+    [Fact]
+    public async Task A_pos_ticket_sells_like_an_invoice_with_its_own_number_and_is_corrected_the_same_way()
+    {
+        var product = await ProductAsync("TIQUETE", price: "1000", stock: 10);
+
+        var ticket = await SaleAsync("pos-tickets", Line(product, "4"));
+        (ticket.Header.Status, ticket.Header.Number, ticket.Header.Total).ShouldBe(("issued", "POS-1", 4000m));
+        (await OnHandAsync(product, _stock.A)).ShouldBe(6m, "Entrega la mercancía al emitirse.");
+        (await _stock.ScalarAsync<decimal>("SELECT amount FROM receivables.open_item WHERE source_id = @Id", new { ticket.Header.Id })).ShouldBe(4000m);
+        (await CodeAsync("GET", $"{Route}/invoices/{ticket.Header.Id}", HttpStatusCode.NotFound, null)).ShouldBe("sales.document.not_found", "No es una factura.");
+
+        var note = await CreditNoteAsync(ticket, (ticket.Lines.Single().Id, "1", "restock"));
+        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/returns/from-credit-note", new { creditNoteId = note.Header.Id, issue = true });
+        (await OnHandAsync(product, _stock.A)).ShouldBe(7m, "La devolución encuentra lo que salió con el tiquete.");
+        (await CodeAsync("POST", $"{Route}/pos-tickets/{ticket.Header.Id}/void", HttpStatusCode.Conflict, new { reason = "Error" }))
+            .ShouldBe("sales.invoice.has_corrections");
+
+        var other = await SaleAsync("pos-tickets", Line(product, "2"));
+        (await OkAsync<SalesDocumentResponse>("POST", $"{Route}/pos-tickets/{other.Header.Id}/void", new { reason = "Error" })).Header.Status.ShouldBe("voided");
+        (await OnHandAsync(product, _stock.A)).ShouldBe(7m);
     }
 
     [Fact]
@@ -373,11 +415,11 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         using var member = _api.ClientFor(await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId));
         using var anonymous = _api.CreateClient();
         var id = Guid.NewGuid();
-        var reads = new List<string> { $"{Route}/invoices/{id}/returnable", $"{Route}/credit-notes/{id}/receivable" };
+        var reads = new List<string> { $"{Route}/invoices/{id}/returnable", $"{Route}/pos-tickets/{id}/returnable", $"{Route}/credit-notes/{id}/receivable" };
         var writes = new List<(string Method, string Route)>
         {
             ("POST", $"{Route}/credit-notes/from-invoice"), ("POST", $"{Route}/debit-notes/from-invoice"), ("POST", $"{Route}/returns/from-credit-note"),
-            ("POST", $"{Route}/invoices/{id}/void"), ("POST", $"{Route}/credit-notes/{id}/void"), ("POST", $"{Route}/debit-notes/{id}/void"),
+            ("POST", $"{Route}/invoices/{id}/void"), ("POST", $"{Route}/pos-tickets/{id}/void"), ("POST", $"{Route}/credit-notes/{id}/void"), ("POST", $"{Route}/debit-notes/{id}/void"),
         };
         foreach (var kind in new[] { "credit-notes", "debit-notes", "returns" })
         {
@@ -420,10 +462,12 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         var product = await ProductAsync("AJENA", price: "1000", stock: 10);
         var invoice = await InvoiceAsync(Line(product, "2"));
         var note = await CreditNoteAsync(invoice, (invoice.Lines.Single().Id, "1", "restock"));
+        var ticket = await SaleAsync("pos-tickets", Line(product, "1"));
         using var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
             fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true));
 
         (await GetAsync<Erp.BuildingBlocks.Pagination.CursorPage<SalesDocumentSummary>>($"{Route}/credit-notes", intruder)).Items.ShouldBeEmpty();
+        (await GetAsync<Erp.BuildingBlocks.Pagination.CursorPage<SalesDocumentSummary>>($"{Route}/pos-tickets", intruder)).Items.ShouldBeEmpty();
         foreach (var (method, route, body) in new (string, string, object?)[]
         {
             ("GET", $"{Route}/credit-notes/{note.Header.Id}", null),
@@ -433,6 +477,10 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
             ("POST", $"{Route}/debit-notes/from-invoice", new { invoiceId = invoice.Header.Id, reason = "x", lines = new[] { new { description = "x", quantity = "1", unitPrice = "1" } } }),
             ("POST", $"{Route}/returns/from-credit-note", new { creditNoteId = note.Header.Id }),
             ("POST", $"{Route}/invoices/{invoice.Header.Id}/void", new { reason = "x" }),
+            ("GET", $"{Route}/pos-tickets/{ticket.Header.Id}", null),
+            ("GET", $"{Route}/pos-tickets/{ticket.Header.Id}/returnable", null),
+            ("POST", $"{Route}/pos-tickets/{ticket.Header.Id}/void", new { reason = "x" }),
+            ("POST", $"{Route}/credit-notes/from-invoice", new { invoiceId = ticket.Header.Id, reason = "x", disposition = "restock" }),
             ("POST", $"{Route}/credit-notes/{note.Header.Id}/void", new { reason = "x" }),
         })
         {
@@ -442,8 +490,10 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         (await GetAsync<SalesDocumentResponse>($"{Route}/invoices/{invoice.Header.Id}")).Header.Status.ShouldBe("issued");
     }
 
-    private async Task<SalesDocumentResponse> InvoiceAsync(params object[] lines) =>
-        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", new
+    private Task<SalesDocumentResponse> InvoiceAsync(params object[] lines) => SaleAsync("invoices", lines);
+
+    private async Task<SalesDocumentResponse> SaleAsync(string kind, params object[] lines) =>
+        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/{kind}", new
         {
             branchId = _stock.Structure.BranchA,
             partyId = _customer,
@@ -497,7 +547,9 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
         _stock.ScalarAsync<Guid?>("SELECT tax_rule_set_id FROM sales.document WHERE id = @Id", new { Id = documentId });
 
     /// <summary>Publica una versión nueva de las reglas de impuestos con una tarifa general.</summary>
-    private async Task<Guid> PublishTaxAsync(decimal rate)
+    /// <param name="rate">Tarifa del impuesto.</param>
+    /// <param name="withheld">Retención con su tarifa y su base mínima.</param>
+    private async Task<Guid> PublishTaxAsync(decimal rate, (decimal Rate, decimal Minimum)? withheld = null)
     {
         // Servicios propios con un publicador de prueba, como en DocumentScenario: el del fixture no tiene mensajería.
         var configuration = ErpServices.Configuration(new Dictionary<string, string?>
@@ -514,11 +566,28 @@ public sealed class SalesCorrectionsTests(PostgresFixture fixture) : IAsyncLifet
             var draft = await sets.FindCurrentAsync(TaxRules.RuleSetCode, ct) is { } current
                 ? current.NewDraft().Value
                 : RuleSet.Create(TaxRules.RuleSetCode, "Impuestos de prueba", TaxRules.Definition).Value;
-            // TODO-LEGAL: código y tarifa inventados para la prueba.
-            var rule = new Rule(
-                "general", 10, RuleCombination.Cumulative, new DateOnly(2026, 1, 1), null, null,
-                new Dictionary<string, RuleValue> { [TaxRules.TaxCode] = RuleValue.From("TAX_A"), [TaxRules.TaxRate] = RuleValue.From(rate) });
-            draft.SaveRule(draft.Rules.SingleOrDefault()?.Id, rule, null, TaxRules.Definition, ValueUnitTable.Create([]).Value).IsSuccess.ShouldBeTrue();
+            // TODO-LEGAL: códigos, tarifas y bases inventados para la prueba.
+            Save("general", null, "TAX_A", rate, withholding: false);
+            if (withheld is { } held)
+            {
+                var reached = new ComparisonCondition(
+                    TaxRules.WithholdingBaseAmount, RuleOperator.GreaterThanOrEqual, [new LiteralOperand(RuleValue.From(held.Minimum))]);
+                Save("held", reached, "HELD", held.Rate, withholding: true);
+            }
+
+            void Save(string code, RuleCondition? condition, string tax, decimal percent, bool withholding)
+            {
+                var rule = new Rule(
+                    code, 10, RuleCombination.Cumulative, new DateOnly(2026, 1, 1), null, condition,
+                    new Dictionary<string, RuleValue>
+                    {
+                        [TaxRules.TaxCode] = RuleValue.From(tax), [TaxRules.TaxRate] = RuleValue.From(percent),
+                        [TaxRules.Withholding] = RuleValue.From(withholding),
+                    });
+                draft.SaveRule(draft.Rules.SingleOrDefault(r => r.Code == code)?.Id, rule, null, TaxRules.Definition, ValueUnitTable.Create([]).Value)
+                    .IsSuccess.ShouldBeTrue();
+            }
+
             sets.Add(draft);
             await sets.SaveChangesAsync(ct);
             var published = await services.GetRequiredService<RuleSetPublisher>().PublishAsync(draft.Id, "Prueba", sets.GetRowVersion(draft), ct);

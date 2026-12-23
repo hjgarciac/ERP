@@ -1,0 +1,5 @@
+// TODO-LEGAL: conceptos de retención inventados. Un producto tiene una categoría fiscal y, aparte, un concepto.
+[
+  { "code": "xx.goods" },
+  { "code": "xx.services" }
+]

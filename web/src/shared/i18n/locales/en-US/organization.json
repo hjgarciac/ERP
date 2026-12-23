@@ -27,6 +27,14 @@
     "localization": "Localization package",
     "localizationHelp": "Brings the country's rules and formats.",
     "noLocalization": "None",
+    "fiscalData": "Tax details",
+    "fiscalDataHelp": "Tax rules use the ones in force on each document's date.",
+    "fiscalFrom": "{{name}}: from",
+    "fiscalTo": "{{name}}: to",
+    "fiscalNumbered": "{{name}} ({{number}})",
+    "addFiscalPeriod": "Changes on a date",
+    "addFiscalPeriodFor": "Add a dated change to {{name}}",
+    "removeFiscalPeriod": "Remove period {{number}} of {{name}}",
     "needCurrency": "Before creating a company, enable the currency it will keep its books in.",
     "goToCurrencies": "Go to currencies",
     "activeHelp": "To deactivate it, deactivate its branches first.",
@@ -40,6 +48,8 @@
     "company": "Company",
     "allCompanies": "All companies",
     "address": "Address",
+    "municipality": "Municipality code",
+    "municipalityHelp": "The country's official one. It decides the municipal taxes of its documents.",
     "timeZone": "Time zone",
     "timeZoneHelp": "Decides the date of the documents it issues.",
     "activeHelp": "To deactivate it, deactivate its warehouses and series first.",
@@ -131,9 +141,19 @@
       "quote": "Quote",
       "order": "Order",
       "invoice": "Invoice",
+      "pos_ticket": "Point-of-sale ticket",
       "credit_note": "Credit note",
       "debit_note": "Debit note",
       "return": "Return"
+    },
+    "purchasing": {
+      "requisition": "Purchase requisition",
+      "order": "Purchase order",
+      "receipt": "Receipt",
+      "invoice": "Supplier invoice",
+      "support_document": "Support document",
+      "return": "Return to supplier",
+      "credit_note": "Supplier credit note"
     }
   }
 }

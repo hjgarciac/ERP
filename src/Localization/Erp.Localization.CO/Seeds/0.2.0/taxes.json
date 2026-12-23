@@ -1,0 +1,39 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/CO-pendientes.md.
+// Del documento de requisitos: IVA 19, 5 y 0 %. Todo lo demás (consumo, saludables, bolsas, retenciones) son valores de ejemplo.
+// El ICA se fija por mil; aquí va en porcentaje: 11 por mil = 1.1. Sus tarifas se llaman {municipio}.{actividad}.
+[
+  {
+    "code": "iva",
+    "rates": [
+      { "code": "general", "percent": 19, "validFrom": "2026-01-01" },
+      { "code": "reduced", "percent": 5, "validFrom": "2026-01-01" },
+      { "code": "exempt", "percent": 0, "validFrom": "2026-01-01" }
+    ]
+  },
+  { "code": "consumo", "rates": [{ "code": "general", "percent": 8, "validFrom": "2026-01-01" }] },
+  { "code": "ultraprocesados", "rates": [{ "code": "general", "percent": 20, "validFrom": "2026-01-01" }] },
+  { "code": "bebidas_azucaradas", "rates": [{ "code": "per_unit", "percent": 0, "validFrom": "2026-01-01" }] },
+  { "code": "bolsas", "rates": [{ "code": "per_unit", "percent": 0, "validFrom": "2026-01-01" }] },
+  {
+    "code": "retefuente",
+    "withholding": true,
+    "rates": [
+      { "code": "goods_filer", "percent": 2.5, "validFrom": "2026-01-01" },
+      { "code": "goods_non_filer", "percent": 3.5, "validFrom": "2026-01-01" },
+      { "code": "services_filer", "percent": 4, "validFrom": "2026-01-01" },
+      { "code": "services_non_filer", "percent": 6, "validFrom": "2026-01-01" }
+    ]
+  },
+  { "code": "reteiva", "withholding": true, "rates": [{ "code": "general", "percent": 15, "validFrom": "2026-01-01" }] },
+  {
+    "code": "reteica",
+    "withholding": true,
+    "rates": [
+      { "code": "11001.4711", "percent": 1.1, "validFrom": "2026-01-01" },
+      { "code": "11001.6201", "percent": 0.9, "validFrom": "2026-01-01", "validTo": "2026-06-30" },
+      { "code": "11001.6201", "percent": 1, "validFrom": "2026-07-01" },
+      { "code": "05001.4711", "percent": 0.7, "validFrom": "2026-01-01" },
+      { "code": "05001.6201", "percent": 0.8, "validFrom": "2026-01-01" }
+    ]
+  }
+]

@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Translations;
 using Erp.BuildingBlocks.Validation;
 using Erp.Modules.Catalog.Application;
+using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain.Products;
 using Erp.Modules.Catalog.Domain.Units;
 using Erp.SharedKernel.Results;
@@ -107,6 +108,8 @@ internal static class CatalogEndpoints
         HttpRequest request, TranslationCatalog translations, ProductTaxCategoryCatalog taxCategories)
     {
         var text = TextsFor(request, translations);
-        return TypedResults.Ok(new TaxCategoriesResponse([.. taxCategories.All.Select(c => new TaxCategoryResponse(c.Key, text(c.NameKey)))]));
+        IReadOnlyList<TaxCategoryResponse> Of(ProductTaxCategoryKind kind) =>
+            [.. taxCategories.Of(kind).Select(c => new TaxCategoryResponse(c.Key, text(c.NameKey)))];
+        return TypedResults.Ok(new TaxCategoriesResponse(Of(ProductTaxCategoryKind.Tax), Of(ProductTaxCategoryKind.Withholding)));
     }
 }

@@ -31,6 +31,7 @@ internal static class SalesEndpoints
         ("quotes", SalesDocumentTypes.Quote, "Quote"),
         ("orders", SalesDocumentTypes.Order, "Order"),
         ("invoices", SalesDocumentTypes.Invoice, "Invoice"),
+        ("pos-tickets", SalesDocumentTypes.PosTicket, "PosTicket"),
     ];
 
     /// <summary>Se crean desde la factura o la nota que corrigen (no con líneas libres), y se leen, emiten y eliminan igual.</summary>
@@ -130,6 +131,7 @@ internal static class SalesEndpoints
         foreach (var (route, type, name) in new[]
                  {
                      ("invoices", SalesDocumentTypes.Invoice, "Invoice"),
+                     ("pos-tickets", SalesDocumentTypes.PosTicket, "PosTicket"),
                      ("credit-notes", SalesDocumentTypes.CreditNote, "CreditNote"),
                      ("debit-notes", SalesDocumentTypes.DebitNote, "DebitNote"),
                  })
@@ -142,19 +144,33 @@ internal static class SalesEndpoints
         sales.MapPost("/credit-notes/from-invoice", CreateCreditNoteAsync).Writes<CreditNoteRequest>(SalesPermissions.CreditNoteCreate).WithName("CreateCreditNote");
         sales.MapPost("/debit-notes/from-invoice", CreateDebitNoteAsync).Writes<DebitNoteRequest>(SalesPermissions.DebitNoteCreate).WithName("CreateDebitNote");
         sales.MapPost("/returns/from-credit-note", CreateReturnAsync).Writes<ReturnRequest>(SalesPermissions.ReturnCreate).WithName("CreateReturn");
-        sales.MapGet("/invoices/{id:guid}/returnable", (Guid id, SalesDocuments documents, SalesCorrections corrections, IAccessControl access, CancellationToken ct) =>
-                LinkedAsync(id, SalesDocumentTypes.Invoice, SalesPermissions.InvoiceRead, DocumentLinkKinds.Return, documents, corrections, access, ct))
-            .RequirePermissionInAnyScope(SalesPermissions.InvoiceRead).WithName("GetInvoiceReturnable");
+        foreach (var (route, type, name) in Kinds.Where(k => SalesDocumentTypes.IsBill(k.Type)))
+        {
+            var read = SalesAccess.ReadPermission(type);
+            sales.MapGet($"/{route}/{{id:guid}}/returnable", (Guid id, SalesDocuments documents, SalesCorrections corrections, IAccessControl access, CancellationToken ct) =>
+                    LinkedAsync(id, type, read, DocumentLinkKinds.Return, documents, corrections, access, ct))
+                .RequirePermissionInAnyScope(read).WithName($"Get{name}Returnable");
+        }
+
         sales.MapGet("/credit-notes/{id:guid}/receivable", (Guid id, SalesDocuments documents, SalesCorrections corrections, IAccessControl access, CancellationToken ct) =>
                 LinkedAsync(id, SalesDocumentTypes.CreditNote, SalesPermissions.CreditNoteRead, DocumentLinkKinds.Fulfill, documents, corrections, access, ct))
             .RequirePermissionInAnyScope(SalesPermissions.CreditNoteRead).WithName("GetCreditNoteReceivable");
+    }
+
+    /// <summary>La venta que se corrige: factura o tiquete.</summary>
+    private static async Task<Result<Document>> FindBillAsync(
+        Guid id, string permission, SalesDocuments documents, IAccessControl access, CancellationToken cancellationToken)
+    {
+        var type = (await documents.FindAsync(id, cancellationToken))?.DocumentType;
+        return await FindSourceAsync(
+            id, type is not null && SalesDocumentTypes.IsBill(type) ? type : SalesDocumentTypes.Invoice, permission, documents, access, cancellationToken);
     }
 
     private static async Task<Results<Created<SalesDocumentResponse>, ProblemHttpResult>> CreateCreditNoteAsync(
         CreditNoteRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries, ReferenceRates rates,
         IAccessControl access, CancellationToken cancellationToken)
     {
-        var source = await FindSourceAsync(request.InvoiceId, SalesDocumentTypes.Invoice, SalesPermissions.CreditNoteCreate, documents, access, cancellationToken);
+        var source = await FindBillAsync(request.InvoiceId, SalesPermissions.CreditNoteCreate, documents, access, cancellationToken);
         if (source.IsFailure)
         {
             return source.Error.ToTypedProblem();
@@ -170,13 +186,14 @@ internal static class SalesEndpoints
         DebitNoteRequest request, SalesDocuments documents, SalesCorrections corrections, SalesQueries queries, ReferenceRates rates,
         IAccessControl access, CancellationToken cancellationToken)
     {
-        var source = await FindSourceAsync(request.InvoiceId, SalesDocumentTypes.Invoice, SalesPermissions.DebitNoteCreate, documents, access, cancellationToken);
+        var source = await FindBillAsync(request.InvoiceId, SalesPermissions.DebitNoteCreate, documents, access, cancellationToken);
         if (source.IsFailure)
         {
             return source.Error.ToTypedProblem();
         }
 
-        var lines = request.Lines.Select(l => new DebitNoteLineInput(l.InvoiceLineId, l.Description, l.Quantity, l.UnitPrice, l.TaxCategory)).ToList();
+        var lines = request.Lines.Select(l => new DebitNoteLineInput(
+            l.InvoiceLineId, l.Description, l.Quantity, l.UnitPrice, l.TaxCategory, l.WithholdingCategory)).ToList();
         var created = await corrections.CreateDebitNoteAsync(request.InvoiceId, request.Reason, lines, request.Issue, cancellationToken);
         return await CreatedAsync("debit-notes", created, queries, rates, cancellationToken);
     }

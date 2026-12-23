@@ -18,7 +18,7 @@ internal sealed class ProductAdministration(IProductRepository repository, Produ
             return Result.Failure<Product>(UnitErrors.Unknown);
         }
 
-        data = data with { TaxCategory = CatalogText.EmptyToNull(data.TaxCategory) };
+        data = Normalize(data);
         return await CheckReferencesAsync(null, data, cancellationToken) is { } error
             ? Result.Failure<Product>(error)
             : await repository.AddAsync(Product.Create(type, unit, data), cancellationToken);
@@ -30,7 +30,7 @@ internal sealed class ProductAdministration(IProductRepository repository, Produ
             id,
             async (product, ct) =>
             {
-                data = data with { TaxCategory = CatalogText.EmptyToNull(data.TaxCategory) };
+                data = Normalize(data);
                 if (await CheckReferencesAsync(product, data, ct) is { } error)
                 {
                     return Result.Failure<Product>(error);
@@ -229,12 +229,25 @@ internal sealed class ProductAdministration(IProductRepository repository, Produ
                 : await change(product, ct),
             cancellationToken);
 
+    private static ProductData Normalize(ProductData data) => data with
+    {
+        TaxCategory = CatalogText.EmptyToNull(data.TaxCategory),
+        WithholdingCategory = CatalogText.EmptyToNull(data.WithholdingCategory),
+    };
+
     /// <summary>Lo que ya tenía se conserva aunque haya dejado de ofrecerse.</summary>
     private async Task<Error?> CheckReferencesAsync(Product? current, ProductData data, CancellationToken cancellationToken)
     {
-        if (data.TaxCategory is { } taxCategory && taxCategory != current?.TaxCategory && !taxCategories.Contains(taxCategory))
+        if (data.TaxCategory is { } taxCategory && taxCategory != current?.TaxCategory && 
+            !taxCategories.Contains(ProductTaxCategoryKind.Tax, taxCategory))
         {
             return ProductErrors.TaxCategoryUnknown;
+        }
+
+        if (data.WithholdingCategory is { } concept && concept != current?.WithholdingCategory &&
+            !taxCategories.Contains(ProductTaxCategoryKind.Withholding, concept))
+        {
+            return ProductErrors.WithholdingCategoryUnknown;
         }
 
         return data.CategoryId is { } category && category != current?.CategoryId &&

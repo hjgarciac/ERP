@@ -92,6 +92,12 @@ public sealed record ProductTaxCategorySeed(string Code) : IPackageSeed
     public string Key => Code;
 }
 
+/// <summary>Concepto de retención de producto, por el que preguntan las reglas de impuestos.</summary>
+public sealed record ProductWithholdingCategorySeed(string Code) : IPackageSeed
+{
+    public string Key => Code;
+}
+
 /// <summary>Plantilla de impresión (Liquid) de un tipo de documento.</summary>
 public sealed record TemplateSeed(string DocumentType, string Content) : IPackageSeed
 {
@@ -112,6 +118,7 @@ public static class PackageItemKinds
     public const string IdType = "id_type";
     public const string FiscalAttribute = "fiscal_attribute";
     public const string ProductTaxCategory = "product_tax_category";
+    public const string ProductWithholdingCategory = "product_withholding_category";
     public const string Template = "template";
 }
 
@@ -134,6 +141,8 @@ public sealed record PackageData
 
     public IReadOnlyList<ProductTaxCategorySeed> ProductTaxCategories { get; init; } = [];
 
+    public IReadOnlyList<ProductWithholdingCategorySeed> ProductWithholdingCategories { get; init; } = [];
+
     public IReadOnlyList<TemplateSeed> Templates { get; init; } = [];
 
     /// <summary>
@@ -151,6 +160,7 @@ public sealed record PackageData
         .. FiscalAttributes.Select(a => Item(
             PackageItemKinds.FiscalAttribute, $"{Json.Name(a.Scope)}/{a.Code}", null, null, new { a.Scope, a.Options, a.Required, a.TaxInput })),
         .. ProductTaxCategories.Select(c => Item(PackageItemKinds.ProductTaxCategory, c.Code, null, null, new { })),
+        .. ProductWithholdingCategories.Select(c => Item(PackageItemKinds.ProductWithholdingCategory, c.Code, null, null, new { })),
         .. Templates.Select(t => Item(PackageItemKinds.Template, t.DocumentType, null, null, new { t.Content })),
     ];
 

@@ -31,6 +31,7 @@
   "catalog.uom.ft": "Foot",
   "catalog.tax_categories.sample.general": "General (sample)",
   "catalog.tax_categories.sample.special": "Special (sample)",
+  "catalog.withholding_categories.sample.general": "General purchases (sample)",
   "imports.catalog.products": "Products",
   "imports.catalog.products.sku": "SKU",
   "imports.catalog.products.sku_help": "Unique product code.",
@@ -54,6 +55,8 @@
   "imports.catalog.products.costing_method_help": "average or fifo. Empty = average.",
   "imports.catalog.products.tax_category": "Tax category",
   "imports.catalog.products.tax_category_help": "Category code defined by the country package.",
+  "imports.catalog.products.withholding_category": "Withholding category",
+  "imports.catalog.products.withholding_category_help": "Category code defined by the country package.",
   "imports.catalog.products.is_active": "Active",
   "imports.catalog.products.is_active_help": "Empty = yes.",
   "imports.catalog.product_units": "Alternate units",
@@ -97,5 +100,6 @@
   "exports.catalog.products.is_weighable": "Weighable",
   "exports.catalog.products.costing_method": "Costing method",
   "exports.catalog.products.tax_category": "Tax category",
+  "exports.catalog.products.withholding_category": "Withholding category",
   "exports.catalog.products.is_active": "Active"
 }

@@ -114,6 +114,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
         builder.Property(c => c.Unit).HasMaxLength(DocumentLine.UnitMaxLength);
         builder.Property(c => c.QuantityPerKit).HasPrecision(19, 6);
         builder.Property(c => c.TaxCategory).HasMaxLength(DocumentLine.TaxCategoryMaxLength);
+        builder.Property(c => c.WithholdingCategory).HasMaxLength(DocumentLine.TaxCategoryMaxLength);
         builder.Property(c => c.Share).HasPrecision(19, KitAllocation.ShareDecimals);
         builder.BelongsToDocument(c => c.DocumentId);
         builder.HasOne<DocumentLine>().WithMany()

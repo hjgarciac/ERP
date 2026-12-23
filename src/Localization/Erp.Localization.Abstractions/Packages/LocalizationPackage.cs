@@ -127,6 +127,7 @@ public sealed class LocalizationPackage
             IdTypes = List<IdTypeSeed>("id-types"),
             FiscalAttributes = List<FiscalAttributeSeed>("fiscal-attributes"),
             ProductTaxCategories = List<ProductTaxCategorySeed>("product-tax-categories"),
+            ProductWithholdingCategories = List<ProductWithholdingCategorySeed>("product-withholding-categories"),
             Templates = [.. templates.Select(t => new TemplateSeed(t[TemplatesFolder.Length..^TemplateExtension.Length], pending[t]))],
         };
         templates.ForEach(t => pending.Remove(t));
@@ -192,6 +193,8 @@ public sealed class LocalizationPackage
             IdTypes = Apply("id-types", previous.IdTypes, seed.Changes.IdTypes),
             FiscalAttributes = Apply("fiscal-attributes", previous.FiscalAttributes, seed.Changes.FiscalAttributes),
             ProductTaxCategories = Apply("product-tax-categories", previous.ProductTaxCategories, seed.Changes.ProductTaxCategories),
+            ProductWithholdingCategories = Apply(
+                "product-withholding-categories", previous.ProductWithholdingCategories, seed.Changes.ProductWithholdingCategories),
             Templates = Apply("templates", previous.Templates, seed.Changes.Templates),
         };
         return removed.Count == 0

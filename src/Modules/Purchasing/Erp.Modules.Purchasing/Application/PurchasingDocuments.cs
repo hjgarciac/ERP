@@ -8,13 +8,13 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Purchasing.Application;
 
-/// <summary>Borrador que pide el usuario (crear o reemplazar): solicitud, orden o factura directa (servicios o compra directa).</summary>
+/// <summary>Borrador que pide el usuario (crear o reemplazar): solicitud, orden, factura directa o documento soporte (servicios o compra directa).</summary>
 /// <param name="Type">Uno de <see cref="PurchasingDocumentTypes"/> que se crean con líneas libres.</param>
 /// <param name="SupplierId">Obligatorio en órdenes y facturas; opcional en solicitudes.</param>
 /// <param name="Currency"><c>null</c> = la de la empresa.</param>
 /// <param name="WarehouseId">Almacén de las líneas que no indiquen otro.</param>
 /// <param name="Lines"><c>null</c> al reemplazar = no tocar las líneas.</param>
-/// <param name="SupplierNumber">Solo facturas: número de la factura del proveedor.</param>
+/// <param name="SupplierNumber">Número de la factura del proveedor; opcional en un documento soporte.</param>
 public sealed record PurchaseDraftInput(
     string Type,
     Guid BranchId,
@@ -44,7 +44,7 @@ internal sealed class PurchasingDocuments(
 {
     /// <summary>Los tipos que se crean con líneas libres.</summary>
     public static readonly IReadOnlyList<string> FreeTypes =
-        [PurchasingDocumentTypes.Requisition, PurchasingDocumentTypes.Order, PurchasingDocumentTypes.Invoice];
+        [PurchasingDocumentTypes.Requisition, PurchasingDocumentTypes.Order, PurchasingDocumentTypes.Invoice, PurchasingDocumentTypes.SupportDocument];
 
     public async Task<Result<Document>> CreateAsync(PurchaseDraftInput input, bool issue, CancellationToken cancellationToken)
     {
@@ -342,6 +342,9 @@ internal sealed class PurchasingDocuments(
             Notes = notes ?? source.Notes,
         };
 
+    /// <summary>Solo la factura es un documento del proveedor; el documento soporte lo numera la empresa.</summary>
+    public static bool NeedsSupplierNumber(string billType) => billType != PurchasingDocumentTypes.SupportDocument;
+
     /// <summary>Tras una falla, el motor (o este servicio) pudo descartar lo seguido: hay que volver a cargarlo.</summary>
     public T Forget<T>(T result)
     {
@@ -349,15 +352,15 @@ internal sealed class PurchasingDocuments(
         return result;
     }
 
-    /// <summary>La factura directa lleva el número del proveedor.</summary>
+    /// <summary>La factura directa lleva el número del proveedor; el documento soporte, solo si el proveedor dio alguno.</summary>
     private Result Reference(Guid documentId, PurchaseDraftInput input)
     {
-        if (input.Type != PurchasingDocumentTypes.Invoice)
+        if (!PurchasingDocumentTypes.IsBill(input.Type))
         {
             return Result.Success();
         }
 
-        var reference = SupplierReference.Create(documentId, input.SupplierNumber, input.SupplierDate, null, null, numberRequired: true, reasonRequired: false);
+        var reference = SupplierReference.Create(documentId, input.SupplierNumber, input.SupplierDate, null, null, NeedsSupplierNumber(input.Type), reasonRequired: false);
         if (reference.IsSuccess)
         {
             store.Add(reference.Value);

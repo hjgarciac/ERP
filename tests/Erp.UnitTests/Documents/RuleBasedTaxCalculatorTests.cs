@@ -40,7 +40,7 @@ public sealed class RuleBasedTaxCalculatorTests
 
         await CalculateAsync(Draft(type, Line(1, 1m), Line(1, 2m), Line(1, 3m)), type, new RuleBasedTaxCalculator(rules, new StubLocalization(), []));
 
-        rules.Requested.ShouldBe([null, OldVersion, OldVersion]);
+        rules.Requested.ShouldBe([null, .. Enumerable.Repeat<Guid?>(OldVersion, 5)], "Cada línea se evalúa dos veces: impuestos y retenciones.");
     }
 
     [Fact]

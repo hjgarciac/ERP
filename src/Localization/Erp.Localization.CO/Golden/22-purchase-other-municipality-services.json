@@ -1,0 +1,18 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas de ejemplo; falta que lo valide un contador.
+  "package": "co",
+  "description": "Servicios en Medellín",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "co.withholding_agent": "yes" }, "municipality": "05001" },
+  "party": { "attributes": { "co.activity": "6201" } },
+  "lines": [{ "taxCategory": "co.excluded", "quantity": 1, "unitPrice": 300000 }],
+  "expected": {
+    "net": 300000,
+    "tax": 0,
+    "withholding": 2400,
+    "total": 300000,
+    "payable": 297600,
+    "taxes": [{ "code": "reteica", "rate": 0.8, "base": 300000, "amount": 2400, "withholding": true }]
+  }
+}

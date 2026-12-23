@@ -27,12 +27,12 @@ public sealed class PackageDataTests(ConformanceApi api)
 
     [Theory]
     [MemberData(nameof(GoldenFiles.PackageCodes), MemberType = typeof(GoldenFiles))]
-    public void A_stable_package_brings_tax_rules_a_profile_and_golden_cases(string code)
+    public void A_package_with_tax_rules_brings_a_profile_and_golden_cases_and_a_stable_one_always_has_rules(string code)
     {
         var package = GoldenFiles.PackageOf(code);
-        if (!package.Manifest.IsStable)
+        if (!package.Manifest.IsStable && package.Data.Rules.Count == 0)
         {
-            Assert.Skip($"{code} {package.Manifest.Version} está en construcción: se exige desde la 1.0.0.");
+            Assert.Skip($"{code} {package.Manifest.Version} está en construcción y aún no trae reglas.");
         }
 
         package.Data.Rules.ShouldNotBeEmpty();
@@ -83,13 +83,18 @@ public sealed class PackageDataTests(ConformanceApi api)
         var translations = Services.GetRequiredService<TranslationCatalog>();
         var keys = validated.Select(t => "parties.id_types." + t)
             .Concat(package.Data.ProductTaxCategories.Select(c => "catalog.tax_categories." + c.Code))
-            .Concat(package.Data.FiscalAttributes.Where(a => a.Scope == FiscalAttributeScope.Party).SelectMany(a =>
-                (a.Options ?? []).Select(o => $"parties.tax_attributes.{a.Code}.options.{o}").Prepend("parties.tax_attributes." + a.Code)));
+            .Concat(package.Data.ProductWithholdingCategories.Select(c => "catalog.withholding_categories." + c.Code))
+            .Concat(package.Data.FiscalAttributes.SelectMany(a =>
+                (a.Options ?? []).Select(o => $"{Prefix(a)}{a.Code}.options.{o}").Prepend(Prefix(a) + a.Code)));
         foreach (var language in GoldenFiles.Languages)
         {
             keys.Where(k => translations.Find(language, k) is null).ShouldBeEmpty($"Textos sin traducir a {language}.");
         }
     }
+
+    /// <summary>Los de la empresa tienen los suyos: pueden llamarse igual que uno del tercero.</summary>
+    private static string Prefix(FiscalAttributeSeed attribute) =>
+        attribute.Scope == FiscalAttributeScope.Party ? "parties.tax_attributes." : "organization.fiscal_attributes.";
 
     [Theory]
     [MemberData(nameof(GoldenFiles.PackageCodes), MemberType = typeof(GoldenFiles))]

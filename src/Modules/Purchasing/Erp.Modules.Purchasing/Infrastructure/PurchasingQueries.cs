@@ -137,10 +137,10 @@ internal sealed class PurchasingQueries(
             };
         }
 
-        var costs = document.DocumentType is PurchasingDocumentTypes.Receipt or PurchasingDocumentTypes.Invoice
+        var costs = document.DocumentType == PurchasingDocumentTypes.Receipt || PurchasingDocumentTypes.IsBill(document.DocumentType)
             ? await db.ExecuteInTenantTransactionAsync(ct => db.ReceiptCosts.AsNoTracking().Where(c => c.DocumentId == document.Id).ToListAsync(ct), cancellationToken)
             : [];
-        var matches = document.DocumentType == PurchasingDocumentTypes.Invoice
+        var matches = PurchasingDocumentTypes.IsBill(document.DocumentType)
             ? await db.ExecuteInTenantTransactionAsync(ct => db.Matches.AsNoTracking().Where(m => m.DocumentId == document.Id).ToListAsync(ct), cancellationToken)
             : [];
         return new PurchasingDocumentView(

@@ -50,11 +50,13 @@
   "sources": {
     "sales": {
       "invoice": "Factura de venta",
+      "pos_ticket": "Documento de punto de venta",
       "debit_note": "Nota débito",
       "credit_note": "Nota crédito"
     },
     "purchasing": {
       "invoice": "Factura de proveedor",
+      "support_document": "Documento soporte",
       "credit_note": "Nota crédito de proveedor"
     },
     "receivables": {

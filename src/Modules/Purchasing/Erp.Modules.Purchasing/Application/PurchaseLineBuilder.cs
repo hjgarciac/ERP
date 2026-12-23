@@ -106,7 +106,7 @@ internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganiza
         }
 
         // Lo que entra al inventario con la factura (compra directa) llega con su rastro; en los demás documentos no se indica.
-        var stockable = product.Type == ProductType.Stockable && type == PurchasingDocumentTypes.Invoice;
+        var stockable = product.Type == ProductType.Stockable && PurchasingDocumentTypes.IsBill(type);
         var lot = string.IsNullOrWhiteSpace(input.LotNumber) ? null : input.LotNumber.Trim();
         var tracking = ReceiptTracking.Validate(
             stockable && product.TracksLots, stockable && product.TracksExpiry, stockable && product.TracksSerials,
@@ -127,6 +127,7 @@ internal sealed class PurchaseLineBuilder(ICatalogProductsApi catalog, IOrganiza
             VariantId = product.ParentId is null ? null : product.Id,
             DiscountPercent = input.DiscountPercent,
             TaxCategory = product.TaxCategory,
+            WithholdingCategory = product.WithholdingCategory,
             WarehouseId = warehouseId,
             LotNumber = lot,
         };
@@ -154,6 +155,7 @@ internal static class PurchaseLineCopy
             DiscountPercent = line.DiscountPercent,
             DiscountAmount = decimal.Round(line.DiscountAmount * quantityInUnit / line.Quantity, 4, MidpointRounding.ToZero),
             TaxCategory = line.TaxCategory,
+            WithholdingCategory = line.WithholdingCategory,
             WarehouseId = line.WarehouseId,
             LocationId = line.LocationId,
             LotNumber = line.LotNumber,

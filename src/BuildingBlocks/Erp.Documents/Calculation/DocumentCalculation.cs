@@ -83,6 +83,9 @@ public sealed record CalculationOptions(
     /// o una nota de un documento que no las tenía).
     /// </summary>
     public bool WithoutTaxRules { get; init; }
+
+    /// <summary>Documentos que este corrige, si sus impuestos salen de las reglas de ellos.</summary>
+    public IReadOnlyList<Taxes.TaxSource> TaxSources { get; init; } = [];
 }
 
 /// <summary>Estado compartido por los pasos del cálculo de un documento.</summary>

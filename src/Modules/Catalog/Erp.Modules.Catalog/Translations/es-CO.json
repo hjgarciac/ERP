@@ -31,6 +31,7 @@
   "catalog.uom.ft": "Pie",
   "catalog.tax_categories.sample.general": "General (ejemplo)",
   "catalog.tax_categories.sample.special": "Especial (ejemplo)",
+  "catalog.withholding_categories.sample.general": "Compras generales (ejemplo)",
   "imports.catalog.products": "Productos",
   "imports.catalog.products.sku": "SKU",
   "imports.catalog.products.sku_help": "Código único del producto.",
@@ -54,6 +55,8 @@
   "imports.catalog.products.costing_method_help": "average = promedio, fifo = PEPS. Vacío = promedio.",
   "imports.catalog.products.tax_category": "Categoría tributaria",
   "imports.catalog.products.tax_category_help": "Código de la categoría que define el paquete del país.",
+  "imports.catalog.products.withholding_category": "Concepto de retención",
+  "imports.catalog.products.withholding_category_help": "Código del concepto que define el paquete del país.",
   "imports.catalog.products.is_active": "Activo",
   "imports.catalog.products.is_active_help": "Vacío = sí.",
   "imports.catalog.product_units": "Unidades alternas",
@@ -97,5 +100,6 @@
   "exports.catalog.products.is_weighable": "Se pesa",
   "exports.catalog.products.costing_method": "Método de costeo",
   "exports.catalog.products.tax_category": "Categoría tributaria",
+  "exports.catalog.products.withholding_category": "Concepto de retención",
   "exports.catalog.products.is_active": "Activo"
 }

@@ -36,3 +36,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0026](0026-compras.md) | Compras sobre el motor de documentos | Propuesto |
 | [0027](0027-cartera-y-cuentas-por-pagar.md) | Cartera, cuentas por pagar, diferencia en cambio y exportación contable | Propuesto |
 | [0028](0028-mecanismo-de-paquetes-de-localizacion.md) | Mecanismo de paquetes de localización | Propuesto |
+| [0029](0029-paquete-colombia.md) | Paquete de Colombia y lo que exigió del núcleo | Propuesto |
