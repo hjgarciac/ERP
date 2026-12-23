@@ -37,6 +37,7 @@ public sealed record CategoryResponse(Guid Id, string Name, bool IsActive, uint 
     internal static CategoryResponse From(ProductCategory category, uint rowVersion) => new(category.Id, category.Name, category.IsActive, rowVersion);
 }
 
+/// <summary>Lo que los paquetes de localización instalados permiten asignar a un producto.</summary>
 /// <param name="Items">Categorías para los impuestos que se suman.</param>
 /// <param name="WithholdingItems">Conceptos de retención.</param>
 public sealed record TaxCategoriesResponse(IReadOnlyList<TaxCategoryResponse> Items, IReadOnlyList<TaxCategoryResponse> WithholdingItems);

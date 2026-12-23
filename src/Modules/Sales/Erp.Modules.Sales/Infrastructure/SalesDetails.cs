@@ -126,7 +126,7 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
 
     public Task<string?> TypeOfAsync(Guid documentId, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
-            ct => db.Documents.Where(d => d.Id == documentId).Select(d => (string?)d.DocumentType).FirstOrDefaultAsync(ct), cancellationToken);
+            ct => db.Documents.Where(d => d.Id == documentId).Select(d => d.DocumentType).FirstOrDefaultAsync(ct), cancellationToken);
 
     public Task<int> CorrectionsOfAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
