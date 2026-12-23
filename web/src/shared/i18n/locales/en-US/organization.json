@@ -34,6 +34,8 @@
     "fiscalNumbered": "{{name}} ({{number}})",
     "addFiscalPeriod": "Changes on a date",
     "addFiscalPeriodFor": "Add a dated change to {{name}}",
+    "addFiscalValue": "Add another",
+    "addFiscalValueFor": "Add another value to {{name}}",
     "removeFiscalPeriod": "Remove period {{number}} of {{name}}",
     "needCurrency": "Before creating a company, enable the currency it will keep its books in.",
     "goToCurrencies": "Go to currencies",

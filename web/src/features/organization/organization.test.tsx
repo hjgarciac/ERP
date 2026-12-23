@@ -160,9 +160,19 @@ describe('empresas y sucursales', () => {
               country: 'CO',
               taxIdTypes: [{ code: 'xx_tax', name: 'Número tributario' }],
               companyAttributes: [
-                { code: 'xx.agent', name: 'Agente', required: true, options: yesNo },
-                { code: 'xx.activity', name: 'Actividad', required: false, options: [] },
-                { code: 'xx.note', name: 'Nota', required: false, options: [] },
+                { code: 'xx.agent', name: 'Agente', required: true, multiple: false, options: yesNo },
+                { code: 'xx.activity', name: 'Actividad', required: false, multiple: false, options: [] },
+                { code: 'xx.note', name: 'Nota', required: false, multiple: false, options: [] },
+                {
+                  code: 'xx.duty',
+                  name: 'Responsabilidad',
+                  required: false,
+                  multiple: true,
+                  options: [
+                    { code: 'a', name: 'Una' },
+                    { code: 'b', name: 'Otra' },
+                  ],
+                },
               ],
             },
           ],
@@ -187,6 +197,9 @@ describe('empresas y sucursales', () => {
     await user.type(dialog.getByLabelText('Agente (1): hasta'), '2026-06-30');
     await user.selectOptions(dialog.getByLabelText('Agente (2)'), 'No');
     await user.type(dialog.getByLabelText('Agente (2): desde'), '2026-07-01');
+    await user.selectOptions(dialog.getByLabelText('Responsabilidad'), 'Una');
+    await user.click(dialog.getByRole('button', { name: 'Agregar otro valor a Responsabilidad' }));
+    await user.selectOptions(dialog.getByLabelText('Responsabilidad (2)'), 'Otra');
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -197,6 +210,10 @@ describe('empresas y sucursales', () => {
         { value: 'no', from: '2026-07-01', to: null },
       ],
       'xx.activity': '4711',
+      'xx.duty': [
+        { value: 'a', from: null, to: null },
+        { value: 'b', from: null, to: null },
+      ],
     });
   });
 

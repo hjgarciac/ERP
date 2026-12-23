@@ -115,6 +115,7 @@
     "register": "Register",
     "registerNamed": "Register a value for {{name}}",
     "registerDescription": "If the previous value had no end, it will end the day before.",
+    "registerAnotherDescription": "It is added to the others: there can be several at once.",
     "value": "Value",
     "validFrom": "In force from",
     "validTo": "In force until",

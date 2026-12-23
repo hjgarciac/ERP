@@ -63,6 +63,7 @@ public sealed class LocalizationPackageTests
     [InlineData("Seeds/1.0.0/rules.json", """[{ "set": "otras", "code": "a", "priority": 1, "validFrom": "2020-01-01", "outcome": {} }]""")]
     [InlineData("Seeds/1.0.0/taxes.json", """[{ "code": "a", "rates": [{ "code": "g", "percent": 1, "validFrom": "2020-01-01" }, { "code": "g", "percent": 2, "validFrom": "2021-01-01" }] }]""")]
     [InlineData("Seeds/1.0.0/fiscal-attributes.json", """[{ "code": "a.b", "scope": "party", "taxInput": "company.tax_regime" }]""")]
+    [InlineData("Seeds/1.0.0/fiscal-attributes.json", """[{ "code": "a.b", "scope": "party", "taxInput": "party.tax_regime", "multiple": true }]""")]
     [InlineData("Seeds/1.0.0/product-tax-categories.json", """[{ "code": "a.b" }, { "code": "a.b" }]""")]
     public void A_mistake_in_the_data_is_an_error_and_never_ignored(string path, string content) =>
         Should.Throw<PackageException>(() => Parse(Manifest(), (path, content)));

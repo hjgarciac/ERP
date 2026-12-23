@@ -4504,6 +4504,7 @@ export interface components {
             code: string;
             name: string;
             required: boolean;
+            multiple: boolean;
             options: components["schemas"]["NamedCodeResponse"][];
         };
         CompanyResponse: {
@@ -7143,6 +7144,7 @@ export interface components {
         TaxAttributeDefinitionResponse: {
             key: string;
             name: string;
+            multiple: boolean;
             options: components["schemas"]["TaxAttributeOptionResponse"][];
         };
         TaxAttributeOptionResponse: {

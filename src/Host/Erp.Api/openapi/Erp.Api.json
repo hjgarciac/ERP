@@ -13848,6 +13848,7 @@
           "code",
           "name",
           "required",
+          "multiple",
           "options"
         ],
         "type": "object",
@@ -13859,6 +13860,9 @@
             "type": "string"
           },
           "required": {
+            "type": "boolean"
+          },
+          "multiple": {
             "type": "boolean"
           },
           "options": {
@@ -25339,6 +25343,7 @@
         "required": [
           "key",
           "name",
+          "multiple",
           "options"
         ],
         "type": "object",
@@ -25348,6 +25353,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "multiple": {
+            "type": "boolean"
           },
           "options": {
             "type": "array",

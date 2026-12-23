@@ -33,6 +33,7 @@ const options: PartyOptions = {
     {
       key: 'sample.regime',
       name: 'Régimen',
+      multiple: false,
       options: [
         { value: 'general', name: 'General' },
         { value: 'simplified', name: 'Simplificado' },
@@ -390,6 +391,34 @@ describe('ficha de un tercero', () => {
     await user.click(timeline.getByRole('button', { name: 'Anular Simplificado' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Anular' }));
     await waitFor(() => expect(timeline.getAllByText('Anulado')).toHaveLength(2));
+  });
+
+  it('un atributo que admite varios valores los muestra todos vigentes', async () => {
+    const duties = {
+      key: 'sample.duties',
+      name: 'Responsabilidades',
+      multiple: true,
+      options: [
+        { value: 'a', name: 'Una' },
+        { value: 'b', name: 'Otra' },
+      ],
+    };
+    const history = [attribute('t-1', 'a', '2025-01-01', null), attribute('t-2', 'b', '2025-01-01', null)].map((a) => ({ ...a, key: duties.key }));
+    mockApi(
+      me,
+      routes({
+        'GET /parties/options': () => [200, { ...options, taxAttributes: [duties] }],
+        'GET /parties/p-1/tax-attributes': () => [200, { items: history }],
+      }),
+    );
+    renderApp('/parties/p-1?tab=tax');
+    const user = userEvent.setup();
+
+    const card = within(await screen.findByLabelText('Responsabilidades', {}, slow));
+    expect(card.getByText(/^Una, Otra el /)).toBeVisible();
+    expect(card.getAllByRole('listitem').filter((item) => item.hasAttribute('aria-current'))).toHaveLength(2);
+    await user.click(card.getByRole('button', { name: 'Registrar un valor de Responsabilidades' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Se suma a los demás');
   });
 
   it('quien solo consulta no ve acciones', async () => {

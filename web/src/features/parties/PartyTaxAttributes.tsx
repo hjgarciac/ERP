@@ -46,7 +46,7 @@ export function PartyTaxAttributes({ partyId }: { partyId: string }) {
   // Los de un paquete que ya no está instalado se siguen viendo, con su clave.
   const definitions: TaxAttributeDefinition[] = [...options.data.taxAttributes];
   for (const { key } of history.data) {
-    if (definitions.every((d) => d.key !== key)) definitions.push({ key, name: key, options: [] });
+    if (definitions.every((d) => d.key !== key)) definitions.push({ key, name: key, multiple: false, options: [] });
   }
   if (definitions.length === 0) return <p className="text-sm text-muted-foreground">{t('tax.noDefinitions')}</p>;
 
@@ -78,7 +78,7 @@ export function PartyTaxAttributes({ partyId }: { partyId: string }) {
       <FormDialog
         open={registered !== undefined}
         title={registered?.name ?? ''}
-        description={t('tax.registerDescription')}
+        description={t(registered?.multiple ? 'tax.registerAnotherDescription' : 'tax.registerDescription')}
         onClose={() => setRegistering(null)}
       >
         {registered ? <RegisterForm partyId={partyId} definition={registered} onDone={() => setRegistering(null)} /> : null}
@@ -113,7 +113,7 @@ const dots: Record<Validity, string> = {
   voided: 'border-border bg-background',
 };
 
-/** Los valores de un atributo, del más reciente al más antiguo, con el que rige en la fecha elegida resaltado. */
+/** Los valores de un atributo, del más reciente al más antiguo, con los que rigen en la fecha elegida resaltados (uno, salvo que admita varios). */
 function Timeline({
   definition,
   history,
@@ -137,15 +137,15 @@ function Timeline({
 }) {
   const { t } = useTranslation('parties');
   const format = useFormat();
-  const current = history.find((a) => validityOn(a, date) === 'current');
+  const current = history.filter((a) => validityOn(a, date) === 'current');
   return (
     <Card aria-label={definition.name}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="font-semibold">{definition.name}</h2>
           <p className="text-sm text-muted-foreground">
-            {current
-              ? t('tax.inForce', { value: valueOf(current), date: format.date(date) })
+            {current.length > 0
+              ? t('tax.inForce', { value: current.map(valueOf).join(', '), date: format.date(date) })
               : t('tax.notInForce', { date: format.date(date) })}
           </p>
         </div>

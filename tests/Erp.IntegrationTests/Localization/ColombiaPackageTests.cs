@@ -25,6 +25,8 @@ public sealed class ColombiaPackageTests(PostgresFixture fixture) : IAsyncLifeti
         {
             new { value = "yes", from = "2026-01-01", to = "2026-06-30" }, new { value = "no", from = "2026-07-01" },
         },
+        // Varias a la vez y sin fechas.
+        ["co.responsibilities"] = new object[] { new { value = "example_a" }, new { value = "example_b" } },
     };
 
     private IdentityApiFactory _api = null!;
@@ -72,6 +74,7 @@ public sealed class ColombiaPackageTests(PostgresFixture fixture) : IAsyncLifeti
         var attributes = package.GetProperty("companyAttributes").EnumerateArray().ToList();
         attributes.Where(a => a.GetProperty("required").GetBoolean()).Select(a => a.GetProperty("code").GetString())
             .ShouldBe(["co.vat_regime", "co.income_regime", "co.withholding_agent"], ignoreOrder: true);
+        attributes.Where(a => a.GetProperty("multiple").GetBoolean()).Select(a => a.GetProperty("code").GetString()).ShouldBe(["co.responsibilities"]);
         var regime = attributes.Single(a => a.GetProperty("code").GetString() == "co.vat_regime");
         regime.GetProperty("name").GetString().ShouldBe("Régimen de IVA");
         regime.GetProperty("options")[0].GetProperty("name").GetString().ShouldBe("Responsable de IVA");

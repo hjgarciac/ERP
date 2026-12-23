@@ -11,7 +11,9 @@ using Erp.Modules.Currencies.Endpoints;
 using Erp.Modules.Parties;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Endpoints;
+using Erp.Modules.Parties.Infrastructure;
 using Erp.Modules.Platform.Endpoints;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -25,6 +27,9 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
     private const string Conflict = "concurrency.conflict";
     private const string Taken = "parties.identification.taken";
     private const string Regime = "sample.regime";
+
+    /// <summary>Del paquete de Colombia: admite varios valores a la vez.</summary>
+    private const string Several = "co.responsibilities";
 
     private static readonly Guid Wholesale = Guid.CreateVersion7();
 
@@ -242,6 +247,41 @@ public sealed class PartiesApiTests(PostgresFixture fixture) : IAsyncLifetime
         var body = new { validTo = noEnd, rowVersion = history[1].RowVersion };
         (await OkAsync<PartyTaxAttributeResponse>("PUT", $"{route}/{general.Id}", body)).ValidTo.ShouldBeNull();
         (await CodeAsync("PUT", $"{route}/{general.Id}", HttpStatusCode.Conflict, body)).ShouldBe(Conflict);
+    }
+
+    [Fact]
+    public async Task An_attribute_that_admits_several_values_keeps_them_all_in_force()
+    {
+        var party = await CreateAsync(Organization("900", "Comercial Uno"));
+        var route = RouteOf(party.Id) + "/tax-attributes";
+        async Task<string[]> OnAsync(string date) =>
+            [.. (await GetAsync<PartyTaxAttributesResponse>($"{route}?on={date}")).Items.Select(a => a.Value).Order(StringComparer.Ordinal)];
+
+        // El mismo día: ninguno cierra al otro ni choca con él.
+        var first = await OkAsync<PartyTaxAttributeResponse>("POST", route, Attribute("example_a", "2026-01-01", key: Several));
+        await OkAsync<PartyTaxAttributeResponse>("POST", route, Attribute("example_b", "2026-01-01", key: Several));
+        (await OnAsync("2026-01-01")).ShouldBe(["example_a", "example_b"]);
+
+        // Cada uno termina por su cuenta, y repetir el mismo valor en las mismas fechas sí es un error.
+        (await OkAsync<PartyTaxAttributeResponse>("PUT", $"{route}/{first.Id}", new { validTo = "2026-06-30", rowVersion = first.RowVersion }))
+            .ValidTo.ShouldBe(new DateOnly(2026, 6, 30));
+        (await OnAsync("2026-07-01")).ShouldBe(["example_b"]);
+        (await CodeAsync("POST", route, HttpStatusCode.Conflict, Attribute("example_a", "2026-06-30", key: Several)))
+            .ShouldBe("parties.tax_attribute.validity_overlap");
+        (await CodeAsync("POST", route, HttpStatusCode.BadRequest, Attribute("typo", "2026-01-01", key: Several)))
+            .ShouldBe("parties.tax_attribute.value_invalid");
+
+        (await GetAsync<PartyOptionsResponse>($"{PartiesEndpoints.Route}/options")).TaxAttributes.Where(a => a.Multiple).Select(a => a.Key)
+            .ShouldBe([Several]);
+    }
+
+    [Fact]
+    public void Migrations_are_in_sync_with_the_model()
+    {
+        using var scope = fixture.CreateScope(tenantId: null);
+
+        scope.ServiceProvider.GetRequiredService<PartiesDbContext>().Database.HasPendingModelChanges()
+            .ShouldBeFalse("Falta generar una migración para cambios del modelo.");
     }
 
     [Fact]

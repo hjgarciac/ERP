@@ -197,7 +197,8 @@ internal sealed class PartyAdministration(
                 return valid.IsFailure
                     ? Result.Failure<PartyTaxEntry>(valid.Error)
                     : await AddAsync(
-                        PartyTaxEntry.Register(await HistoryOfAsync(partyId, key!, ct), partyId, key!, valid.Value, validFrom, validTo),
+                        PartyTaxEntry.Register(
+                            await HistoryOfAsync(partyId, key!, valid.Value, ct), partyId, key!, valid.Value, validFrom, validTo),
                         ct);
             },
             cancellationToken);
@@ -210,7 +211,7 @@ internal sealed class PartyAdministration(
             async (attribute, ct) =>
             {
                 Expect(attribute, rowVersion);
-                return attribute.End(await HistoryOfAsync(partyId, attribute.Key, ct), validTo);
+                return attribute.End(await HistoryOfAsync(partyId, attribute.Key, attribute.Value, ct), validTo);
             },
             cancellationToken);
 
@@ -277,8 +278,13 @@ internal sealed class PartyAdministration(
         return Result.Success(entity);
     }
 
-    private async Task<IReadOnlyCollection<PartyTaxEntry>> HistoryOfAsync(Guid partyId, string key, CancellationToken cancellationToken) =>
-        [.. (await repository.ListTaxAttributesAsync(partyId, cancellationToken)).Where(a => a.Key == key)];
+    /// <summary>Los valores que no pueden regir a la vez que este: todos los de la clave o, si admite varios, solo los iguales.</summary>
+    private async Task<IReadOnlyCollection<PartyTaxEntry>> HistoryOfAsync(
+        Guid partyId, string key, string value, CancellationToken cancellationToken)
+    {
+        var several = taxAttributes.AllowsSeveral(key);
+        return [.. (await repository.ListTaxAttributesAsync(partyId, cancellationToken)).Where(a => a.Key == key && (!several || a.Value == value))];
+    }
 
     private void Expect(object entity, uint? rowVersion) =>
         repository.ExpectRowVersion(entity, rowVersion ?? throw new DomainException(CommonErrors.ConcurrencyConflict));

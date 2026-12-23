@@ -53,6 +53,8 @@ ReteICA, y el ERP no avisa.
 |---|------|---------------|
 | ☐ | Tipos de identificación | RC 11, TI 12, CC 13, CE 22, NIT 31, pasaporte 41, PEP 47, PPT 48 |
 | ☐ | Tipos de documento | Factura 01, documento soporte 05, tiquete POS 20, nota crédito 91, nota débito 92 |
+| ☐ | Responsabilidades del RUT | **Inventadas** (`example_a`, `example_b`): solo sirven para probar la lista. Falta la oficial |
+| ☐ | Municipios del tercero | Solo 05001 Medellín y 11001 Bogotá, los que tienen ReteICA de ejemplo. Falta la lista DANE |
 | ☐ | Nota de ajuste del documento soporte | Sin cargar. La nota que lo corrige queda sin código oficial |
 
 ## 3. Cómo se decidió aplicar cada regla
@@ -86,8 +88,9 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 * **Más conceptos de retefuente**: honorarios, arrendamientos, transporte, rendimientos y los demás con su base y su tarifa.
 * **Exportaciones y proveedores del exterior**: no hay reglas; IVA y retenciones se comportan como con un tercero del país.
 * **Autorretención de renta**: se guarda quién es autorretenedor, pero no se calcula.
-* **Responsabilidades del RUT y municipio del tercero**: se guardan, pero ninguna regla los usa.
-* **Municipios**: no hay catálogo oficial. El código de la sucursal se escribe a mano y no se comprueba que exista. Tampoco tiene fechas: si la
+* **Responsabilidades del RUT y municipio del tercero**: se eligen de una lista de `fiscal-attributes.json`, pero ninguna regla los usa.
+* **Municipios**: no hay catálogo oficial. El código de la sucursal, que decide el ReteICA, y el de las direcciones se escriben a mano y no se
+  comprueba que existan. El de la sucursal tampoco tiene fechas: si la
   sucursal se traslada, cambia también para documentos con fecha anterior que se emitan después.
 * **Qué productos van en cada categoría** fiscal y en cada concepto de retención.
 
@@ -95,6 +98,12 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 
 Transmisión a la autoridad fiscal, XML, CUFE, QR, contingencia (P26); medios magnéticos, calendario y certificados de retención (P27); nómina,
 RADIAN, libros fiscales y NIIF, formularios, y prorrateo de IVA.
+
+## Cómo cargar las responsabilidades y los municipios
+
+En `Seeds/0.2.0/fiscal-attributes.json`, cambie las `options` de `co.responsibilities` (dos veces: tercero y empresa) y de `co.municipality`.
+Cada opción necesita su nombre en `Translations/es-CO.json` y `en-US.json`; si falta uno, la suite de conformidad dice cuál. Hágalo antes de
+registrar datos reales: lo ya guardado con un código que se quite no se borra, y la empresa no se puede guardar hasta elegir uno válido.
 
 ## Cómo corregir un valor
 

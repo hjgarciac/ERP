@@ -15,13 +15,24 @@ public sealed record ActivePackage(string Code, SemanticVersion Version);
 /// <param name="Ext">Objeto JSON con los campos del país; cada valor lo lee <see cref="CompanyAttributePeriod.Read"/>.</param>
 public sealed record CompanyFiscalData(string? TaxIdType, string? TaxId, string? TaxIdCheckDigit, string Ext)
 {
-    /// <summary>Valor de un campo en una fecha; <c>null</c> si no lo tiene o no estaba vigente.</summary>
+    /// <summary>
+    /// Valor de un campo en una fecha; <c>null</c> si no lo tiene o no estaba vigente. Si admite varios, use <see cref="AttributesOn"/>.
+    /// </summary>
     public string? AttributeOn(string code, DateOnly date)
     {
         using var fields = JsonDocument.Parse(Ext);
         return fields.RootElement.TryGetProperty(code, out var value)
             ? CompanyAttributePeriod.Read(value)?.FirstOrDefault(p => p.Includes(date))?.Value
             : null;
+    }
+
+    /// <summary>Todos los valores en una fecha de un campo que admite varios a la vez.</summary>
+    public IReadOnlyList<string> AttributesOn(string code, DateOnly date)
+    {
+        using var fields = JsonDocument.Parse(Ext);
+        return fields.RootElement.TryGetProperty(code, out var value)
+            ? [.. (CompanyAttributePeriod.Read(value, multiple: true) ?? []).Where(p => p.Includes(date)).Select(p => p.Value)]
+            : [];
     }
 }
 
@@ -37,8 +48,9 @@ public sealed record CompanyAttributePeriod(string Value, DateOnly? From = null,
     /// <summary>
     /// Lee un campo: un texto si vale siempre lo mismo, o una lista de <c>{ "value", "from", "to" }</c> si cambia con el tiempo.
     /// </summary>
+    /// <param name="multiple">Admite varios valores a la vez: solo chocan los periodos de un mismo valor.</param>
     /// <returns>Los periodos en orden; <c>null</c> si el formato no es válido o dos periodos coinciden en alguna fecha.</returns>
-    public static IReadOnlyList<CompanyAttributePeriod>? Read(JsonElement field)
+    public static IReadOnlyList<CompanyAttributePeriod>? Read(JsonElement field, bool multiple = false)
     {
         if (field.ValueKind == JsonValueKind.String)
         {
@@ -62,9 +74,14 @@ public sealed record CompanyAttributePeriod(string Value, DateOnly? From = null,
         }
 
         periods.Sort((a, b) => Nullable.Compare(a.From, b.From));
-        var overlap = periods.Zip(periods.Skip(1)).Any(p => p.First.To is not { } end || p.Second.From is not { } start || start <= end);
+        var overlap = multiple
+            ? periods.GroupBy(p => p.Value, StringComparer.Ordinal).Any(g => Overlap([.. g]))
+            : Overlap(periods);
         return periods.Count == 0 || overlap ? null : periods;
     }
+
+    private static bool Overlap(IReadOnlyList<CompanyAttributePeriod> ordered) =>
+        ordered.Zip(ordered.Skip(1)).Any(p => p.First.To is not { } end || p.Second.From is not { } start || start <= end);
 
     private static CompanyAttributePeriod? ReadPeriod(JsonElement item)
     {

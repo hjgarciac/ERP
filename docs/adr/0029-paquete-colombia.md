@@ -24,7 +24,9 @@ por producto. Nada de esto es exclusivo de un país.
 7. **Un valor que falta detiene el cálculo.** La UVT tiene fecha final: sin la del año siguiente, la retención falla en vez de usar una vencida.
 8. **Versión 0.x hasta que lo valide un contador.** Los valores están marcados `TODO-LEGAL` y listados en
    [CO-pendientes](../localization/CO-pendientes.md).
-9. La suite de conformidad exige perfil y casos dorados a **todo** paquete con reglas.
+9. **Un atributo fiscal puede admitir varios valores a la vez** (`multiple`), como las responsabilidades del RUT: dos periodos solo chocan si son del
+   mismo valor. No puede alimentar una regla de impuestos, que espera uno solo. Responsabilidades y municipio se eligen de una lista del paquete.
+10. La suite de conformidad exige perfil y casos dorados a **todo** paquete con reglas.
 
 ## Consecuencias
 * Positivas:

@@ -123,6 +123,26 @@ public sealed class LocalizationExtensionsTests
         }
     }
 
+    [Fact]
+    public void A_company_attribute_with_several_values_only_rejects_a_repeated_one()
+    {
+        const string Several = """[{ "value": "x" }, { "value": "y", "from": "2026-07-01" }]""";
+        var package = Parse(
+            Manifest(), ("Seeds/1.0.0/fiscal-attributes.json", """[{ "code": "aa.duties", "scope": "company", "options": ["x", "y"], "multiple": true }]"""));
+        var installed = new InstalledPackages(new LocalizationRegistry([package], []), []).All.ShouldHaveSingleItem();
+        static CompanyFiscalData Data(string value) => new(null, null, null, $$"""{ "aa.duties": {{value}} }""");
+
+        installed.Validate(Data(Several), "1.0.0").IsSuccess.ShouldBeTrue();
+        Data(Several).AttributesOn("aa.duties", new DateOnly(2026, 6, 30)).ShouldBe(["x"]);
+        Data(Several).AttributesOn("aa.duties", new DateOnly(2026, 7, 1)).ShouldBe(["x", "y"]);
+        Data("\"x\"").AttributesOn("aa.duties", DateOnly.MinValue).ShouldBe(["x"]);
+        Data(Several).AttributesOn("aa.other", new DateOnly(2026, 7, 1)).ShouldBeEmpty();
+        foreach (var wrong in new[] { """[{ "value": "x" }, { "value": "x", "from": "2026-07-01" }]""", """[{ "value": "x" }, { "value": "z" }]""", "[]" })
+        {
+            installed.Validate(Data(wrong), "1.0.0").Error.Code.ShouldBe(OrganizationErrors.FiscalAttributeInvalid.Code, wrong);
+        }
+    }
+
     private sealed class AlwaysVoid : IAnnulmentPolicy
     {
         public Task<AnnulmentDecision> DecideAsync(AnnulmentRequest request, CancellationToken cancellationToken) =>

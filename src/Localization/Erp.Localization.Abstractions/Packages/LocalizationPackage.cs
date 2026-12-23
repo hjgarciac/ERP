@@ -237,6 +237,7 @@ public sealed class LocalizationPackage
         {
             var allowed = attribute.TaxInput is null || Taxes.TaxRuleInputs.For(attribute.Scope).Contains(attribute.TaxInput, StringComparer.Ordinal);
             Ensure(allowed, $"'{attribute.Code}' no puede alimentar '{attribute.TaxInput}'.");
+            Ensure(!attribute.Multiple || attribute.TaxInput is null, $"'{attribute.Code}' admite varios valores: no puede alimentar una regla.");
         }
 
         foreach (var input in data.FiscalAttributes.Where(a => a.TaxInput is not null).GroupBy(a => a.TaxInput, StringComparer.Ordinal))

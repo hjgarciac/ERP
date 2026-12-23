@@ -33,6 +33,7 @@ services.AddSingleton<IPartyIdValidator, ...>();       // tipos de identificaci√
 services.AddSingleton<IMunicipalityDirectory, ...>();  // c√≥digos de municipio
 services.AddPartyTaxAttributes(
     new PartyTaxAttributeDefinition("grupo.con_opciones", "una", "otra"),
+    new PartyTaxAttributeDefinition("grupo.varios_a_la_vez", "una", "otra") { Multiple = true },
     new PartyTaxAttributeDefinition("grupo.texto_libre"));
 services.AddTranslations(typeof(...).Assembly);        // parties.id_types.*, parties.tax_attributes.*
 ```

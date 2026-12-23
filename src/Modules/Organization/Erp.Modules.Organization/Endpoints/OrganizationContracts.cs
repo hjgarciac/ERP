@@ -63,8 +63,9 @@ public sealed record NamedCodeResponse(string Code, string Name);
 
 /// <summary>Dato fiscal de la empresa.</summary>
 /// <param name="Required">Sin él no se activa el paquete.</param>
+/// <param name="Multiple">Puede tener varios valores a la vez.</param>
 /// <param name="Options">Valores admitidos; ninguno = texto libre.</param>
-public sealed record CompanyAttributeResponse(string Code, string Name, bool Required, IReadOnlyList<NamedCodeResponse> Options)
+public sealed record CompanyAttributeResponse(string Code, string Name, bool Required, bool Multiple, IReadOnlyList<NamedCodeResponse> Options)
 {
     private const string TextPrefix = "organization.fiscal_attributes.";
 
@@ -72,6 +73,7 @@ public sealed record CompanyAttributeResponse(string Code, string Name, bool Req
         attribute.Code,
         textOf(TextPrefix + attribute.Code),
         attribute.Required,
+        attribute.Multiple,
         [.. (attribute.Options ?? []).Select(o => new NamedCodeResponse(o, textOf($"{TextPrefix}{attribute.Code}.options.{o}")))]);
 }
 

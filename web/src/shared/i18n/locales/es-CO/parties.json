@@ -115,6 +115,7 @@
     "register": "Registrar",
     "registerNamed": "Registrar un valor de {{name}}",
     "registerDescription": "Si el valor anterior no tenía fin, terminará el día antes.",
+    "registerAnotherDescription": "Se suma a los demás: puede tener varios a la vez.",
     "value": "Valor",
     "validFrom": "Rige desde",
     "validTo": "Rige hasta",

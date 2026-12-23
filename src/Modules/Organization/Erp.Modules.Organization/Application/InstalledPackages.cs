@@ -71,7 +71,7 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
         using var fields = JsonDocument.Parse(ext);
         foreach (var field in fields.RootElement.EnumerateObject())
         {
-            if (!declared.Remove(field.Name, out var attribute) || CompanyAttributePeriod.Read(field.Value) is not { } periods ||
+            if (!declared.Remove(field.Name, out var attribute) || CompanyAttributePeriod.Read(field.Value, attribute.Multiple) is not { } periods ||
                 (attribute.Options is { Count: > 0 } options && periods.Any(p => !options.Contains(p.Value, StringComparer.Ordinal))))
             {
                 return OrganizationErrors.FiscalAttributeInvalid.With("attribute", field.Name);
