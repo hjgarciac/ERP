@@ -19,8 +19,8 @@ por producto. Nada de esto es exclusivo de un país.
    fecha fiscal del documento. Los del tercero ya las tenían.
 5. **Documento soporte y tiquete de punto de venta son tipos propios** de compras y ventas, con sus permisos y su numeración, y comparten el flujo
    de la factura.
-6. **Emitido no es validado.** El paquete declara los estados fiscales emitido, validado, rechazado y entregado. Hasta que exista la transmisión
-   real, su adaptador solo responde en el ambiente simulado; en los demás devuelve `localization.co.transmission_not_available`.
+6. **Emitido no es validado.** El paquete declara los estados fiscales emitido, validado, rechazado, entregado y contingencia. Hasta que se
+   integre un proveedor real, solo transmite con el simulado ([ADR-0030](0030-proveedor-fiscal-por-empresa.md)).
 7. **Un valor que falta detiene el cálculo.** La UVT tiene fecha final: sin la del año siguiente, la retención falla en vez de usar una vencida.
 8. **Versión 0.x hasta que lo valide un contador.** Los valores están marcados `TODO-LEGAL` y listados en
    [CO-pendientes](../localization/CO-pendientes.md).
