@@ -67,5 +67,9 @@
   "localization.fiscal.fields.scenario.options.delay": "Delays the answer",
   "localization.fiscal.fields.scenario.options.lost_response": "Receives it, but the answer is lost",
   "localization.fiscal.fields.scenario.options.outage": "Is unavailable",
-  "localization.fiscal.fields.outage_minutes": "Minutes down since issue"
+  "localization.fiscal.fields.outage_minutes": "Minutes down since issue",
+  "errors.localization.co.provider_unknown": "The connection's provider does not exist or does not work in that environment.",
+  "errors.localization.co.document_invalid": "The document has no legal type or party: it cannot be transmitted.",
+  "errors.localization.co.cancel_not_supported": "A transmitted document is not voided: it is corrected with a note.",
+  "errors.localization.co.simulator_scenario_invalid": "The minutes down must be a number between 1 and 1440."
 }

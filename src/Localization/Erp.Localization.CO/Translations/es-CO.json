@@ -67,5 +67,9 @@
   "localization.fiscal.fields.scenario.options.delay": "Demora la respuesta",
   "localization.fiscal.fields.scenario.options.lost_response": "Lo recibe, pero la respuesta se pierde",
   "localization.fiscal.fields.scenario.options.outage": "No está disponible",
-  "localization.fiscal.fields.outage_minutes": "Minutos caído desde la emisión"
+  "localization.fiscal.fields.outage_minutes": "Minutos caído desde la emisión",
+  "errors.localization.co.provider_unknown": "El proveedor de la conexión no existe o no funciona en ese ambiente.",
+  "errors.localization.co.document_invalid": "Al documento le falta el tipo legal o el tercero: no se puede transmitir.",
+  "errors.localization.co.cancel_not_supported": "Un documento transmitido no se anula: se corrige con una nota.",
+  "errors.localization.co.simulator_scenario_invalid": "Los minutos de caída deben ser un número entre 1 y 1440."
 }

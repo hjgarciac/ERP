@@ -23,6 +23,9 @@
     <ProjectReference Include="..\..\Rules\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />
     <InternalsVisibleTo Include="Erp.IntegrationTests" />
     <InternalsVisibleTo Include="Erp.LocalizationConformance" />

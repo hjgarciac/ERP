@@ -365,6 +365,10 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempts");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("company_id");
@@ -498,6 +502,9 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
 
                     b.HasIndex("TenantId", "ConnectionId")
                         .HasDatabaseName("ix_fiscal_submission_tenant_id_connection_id");
+
+                    b.HasIndex(new[] { "TenantId", "BranchId", "Id" }, "ix_fiscal_submission_branch")
+                        .HasDatabaseName("ix_fiscal_submission_branch");
 
                     b.HasIndex(new[] { "TenantId", "DocumentId", "Round" }, "ix_fiscal_submission_document")
                         .IsUnique()

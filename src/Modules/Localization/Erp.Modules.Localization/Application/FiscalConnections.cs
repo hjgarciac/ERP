@@ -29,6 +29,29 @@ internal sealed class FiscalConnections(
 {
     private const int ValueMaxLength = 2000;
 
+    /// <summary>Los proveedores del país de la empresa, solo con los ambientes que puede usar.</summary>
+    /// <returns><c>null</c> si la empresa no existe.</returns>
+    public async Task<IReadOnlyList<FiscalProvider>?> ListProvidersAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        if (await extensions.FindCompanyAsync(companyId, cancellationToken) is not { } company)
+        {
+            return null;
+        }
+
+        if (company.Package is null)
+        {
+            return [];
+        }
+
+        var simulates = (await opener.CheckEnvironmentAsync(FiscalEnvironment.Simulated, cancellationToken)).IsSuccess;
+        return
+        [
+            .. Adapter(company).Providers
+                .Select(p => p with { Environments = [.. p.Environments.Where(e => simulates || e != FiscalEnvironment.Simulated)] })
+                .Where(p => p.Environments.Count > 0),
+        ];
+    }
+
     public async Task<Result<CompanyFiscalConnection>> CreateAsync(
         Guid companyId, NewFiscalConnection data, CancellationToken cancellationToken)
     {
@@ -68,8 +91,10 @@ internal sealed class FiscalConnections(
     }
 
     /// <param name="secrets">Solo las que cambian; las demás se conservan, porque nadie puede leerlas para repetirlas.</param>
+    /// <param name="version">La que vio el usuario; <c>null</c> = la actual.</param>
     public Task<Result> ConfigureAsync(
-        Guid id, IReadOnlyDictionary<string, string> settings, IReadOnlyDictionary<string, string> secrets, CancellationToken cancellationToken) =>
+        Guid id, IReadOnlyDictionary<string, string> settings, IReadOnlyDictionary<string, string> secrets, CancellationToken cancellationToken,
+        uint? version = null) =>
         ChangeAsync(
             id,
             async (connection, ct) =>
@@ -78,6 +103,11 @@ internal sealed class FiscalConnections(
                     FiscalConnectionOpener.Find(Adapter(company), connection.Provider, connection.Environment) is not { } provider)
                 {
                     return Result.Failure(FiscalErrors.ProviderUnknown);
+                }
+
+                if (version is { } seen)
+                {
+                    store.ExpectVersion(connection, seen);
                 }
 
                 var valid = Validate(provider, connection.Contract, settings, secrets);

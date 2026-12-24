@@ -1,4 +1,6 @@
+using Erp.BuildingBlocks.Messaging;
 using Erp.Documents.Fiscal;
+using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.Abstractions.Packages;
@@ -9,7 +11,7 @@ namespace Erp.Modules.Localization.Application;
 
 /// <summary>Pone documentos emitidos en la fila de transmisión. Aquí no se llama a ningún proveedor.</summary>
 internal sealed class FiscalSubmissions(
-    IFiscalStore store, IssuedDocuments documents, ILocalizationExtensions extensions, TimeProvider clock)
+    IFiscalStore store, IssuedDocuments documents, ILocalizationExtensions extensions, IIntegrationEventPublisher events, TimeProvider clock)
 {
     /// <summary>Pide transmitir un documento recién emitido. Repetirlo no lo pone dos veces.</summary>
     /// <returns><c>null</c> si no se transmite: no lo pide el país o se anuló antes.</returns>
@@ -23,10 +25,23 @@ internal sealed class FiscalSubmissions(
 
     /// <summary>
     /// Alguien pide enviarlo otra vez o no esperar más. Un rechazado se transmite de nuevo con su mismo número; lo que pudo haber
-    /// llegado se consulta, no se reenvía.
+    /// llegado se consulta, no se reenvía. Avisa al worker para que no espere a su siguiente pasada.
     /// </summary>
     public Task<Result> ResendAsync(string source, Guid documentId, CancellationToken cancellationToken) =>
-        store.ExecuteForDocumentAsync(documentId, ct => ResendLockedAsync(source, documentId, ct), cancellationToken);
+        store.ExecuteForDocumentAsync(
+            documentId,
+            async ct =>
+            {
+                var resent = await ResendLockedAsync(source, documentId, ct);
+                if (resent.IsSuccess)
+                {
+                    // Al final: antes, lo guardaría el cambio del documento en el esquema de su módulo.
+                    events.Publish(new FiscalDocumentIssued(documentId, source));
+                }
+
+                return resent;
+            },
+            cancellationToken);
 
     private async Task<Result> ResendLockedAsync(string source, Guid documentId, CancellationToken cancellationToken)
     {
@@ -74,7 +89,8 @@ internal sealed class FiscalSubmissions(
         }
 
         var submission = FiscalSubmission.Create(
-            document.CompanyId, source, document.Id, document.DocumentType, document.NumberText, issuedAt, round, clock.GetUtcNow());
+            document.CompanyId, document.BranchId, source, document.Id, document.DocumentType, document.NumberText, issuedAt, round,
+            clock.GetUtcNow());
         store.Add(submission);
         return submission;
     }

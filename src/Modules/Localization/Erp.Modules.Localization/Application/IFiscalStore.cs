@@ -23,6 +23,9 @@ internal interface IFiscalStore
 
     void Add(CompanyFiscalConnection connection);
 
+    /// <summary>Exige que nadie la haya cambiado desde la versión que vio el usuario.</summary>
+    void ExpectVersion(CompanyFiscalConnection connection, uint version);
+
     /// <summary>Última ronda del documento.</summary>
     Task<FiscalSubmission?> FindLatestAsync(Guid documentId, CancellationToken cancellationToken);
 

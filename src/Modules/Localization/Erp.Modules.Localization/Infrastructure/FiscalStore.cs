@@ -26,6 +26,8 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
 
     public void Add(CompanyFiscalConnection connection) => db.FiscalConnections.Add(connection);
 
+    public void ExpectVersion(CompanyFiscalConnection connection, uint version) => db.ExpectVersion(connection, version);
+
     public Task<FiscalSubmission?> FindLatestAsync(Guid documentId, CancellationToken cancellationToken) =>
         ReadAsync(
             ct => db.FiscalSubmissions.Where(s => s.DocumentId == documentId).OrderByDescending(s => s.Round).FirstOrDefaultAsync(ct),

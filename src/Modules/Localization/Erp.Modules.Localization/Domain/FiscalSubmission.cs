@@ -61,6 +61,9 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
 
     public Guid CompanyId { get; private set; }
 
+    /// <summary>Limita quién la ve; <c>null</c> en las creadas antes de guardarla, que solo ve quien tiene todo el tenant.</summary>
+    public Guid? BranchId { get; private set; }
+
     /// <summary>Esquema del módulo que guarda el documento.</summary>
     public string Store { get; private set; } = string.Empty;
 
@@ -128,10 +131,12 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
     public bool IsInFlight => (MayHaveArrived && !IsSettled) || DueTransition is not null;
 
     public static FiscalSubmission Create(
-        Guid companyId, string store, Guid documentId, string documentType, string? number, DateTimeOffset issuedAt, int round, DateTimeOffset now) =>
+        Guid companyId, Guid branchId, string store, Guid documentId, string documentType, string? number, DateTimeOffset issuedAt, int round,
+        DateTimeOffset now) =>
         new(Guid.CreateVersion7())
         {
             CompanyId = companyId,
+            BranchId = branchId,
             Store = store,
             DocumentId = documentId,
             DocumentType = documentType,

@@ -61,6 +61,7 @@ internal sealed class FiscalSubmissionConfiguration : IEntityTypeConfiguration<F
         builder.Ignore(s => s.IsInFlight);
         builder.HasOne<CompanyFiscalConnection>().WithMany().HasForeignKey(s => new { s.TenantId, s.ConnectionId }).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => new { s.TenantId, s.DocumentId, s.Round }, "ix_fiscal_submission_document").IsUnique();
+        builder.HasIndex(s => new { s.TenantId, s.BranchId, s.Id }, "ix_fiscal_submission_branch");
         builder.HasIndex(s => new { s.TenantId, s.NextAttemptAt, s.Id }, "ix_fiscal_submission_due").HasFilter("next_attempt_at IS NOT NULL");
         builder.UseXminConcurrency();
         builder.ExcludeFromAudit("La fila es la bitácora: cada paso de la transmisión queda en ella y nadie la edita a mano.");

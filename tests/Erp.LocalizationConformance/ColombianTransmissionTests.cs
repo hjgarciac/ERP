@@ -1,14 +1,11 @@
 using System.Text.Json;
-using Dapper;
 using Erp.Documents.Issuing;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Modules.Localization.Application;
-using Erp.Modules.Localization.Contracts;
 using Erp.Modules.Localization.Domain;
-using Erp.Modules.Localization.Endpoints;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
+using static Erp.LocalizationConformance.FiscalWorkerSteps;
 
 namespace Erp.LocalizationConformance;
 
@@ -66,7 +63,7 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
 
         await ConfigureAsync(company, "accept");
         (await ResendAsync(company, invoice.Id)).IsSuccess.ShouldBeTrue();
-        await RunAsync(company);
+        await RunAsync(api, company);
 
         var second = await RowAsync(company, invoice.Id);
         (second.Status, second.Round, second.Number).ShouldBe(("accepted", 2, invoice.Body.GetProperty("header").GetProperty("number").GetString()));
@@ -89,7 +86,7 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
             .ShouldBe("localization.fiscal.transmission_in_progress");
 
         await HurryAsync(company);
-        await RunAsync(company);
+        await RunAsync(api, company);
         var settled = await RowAsync(company, invoice.Id);
         (settled.Status, settled.Attempts).ShouldBe(("accepted", 1), "Se consultó: enviarlo otra vez podría duplicarlo.");
         (await FiscalStatusAsync(company, invoice)).ShouldBe("validated");
@@ -105,13 +102,13 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
             "UPDATE localization.fiscal_submission SET status = 'sending', may_have_arrived = true WHERE document_id = @Id RETURNING 1", new { invoice.Id });
 
         await HurryAsync(company);
-        await RunAsync(company);
+        await RunAsync(api, company);
         var doubtful = await RowAsync(company, invoice.Id);
         (doubtful.Status, doubtful.MayHaveArrived, doubtful.Attempts).ShouldBe(("uncertain", true, 1));
 
         await ConfigureAsync(company, "accept");
         await HurryAsync(company);
-        await RunAsync(company);
+        await RunAsync(api, company);
         var settled = await RowAsync(company, invoice.Id);
         (settled.Status, settled.Attempts).ShouldBe(("accepted", 1));
     }
@@ -124,22 +121,22 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         await TransmitAsync(company, invoice.Id);
         (await FiscalStatusAsync(company, invoice)).ShouldBe("issued");
 
-        await RunAsync(company);
+        await RunAsync(api, company);
         (await RowAsync(company, invoice.Id)).Attempts.ShouldBe(1, "Aún no le toca.");
 
         await HurryAsync(company, failingForMinutes: 120);
-        await RunAsync(company);
+        await RunAsync(api, company);
         (await FiscalStatusAsync(company, invoice)).ShouldBe("contingency");
         (await company.RefusedAsync("POST", $"/api/v1/sales/invoices/{invoice.Id}/void", new { reason = "Prueba" }))
             .ShouldBe("sales.invoice.credit_note_required");
 
         await HurryAsync(company);
-        await RunAsync(company);
+        await RunAsync(api, company);
         (await RowAsync(company, invoice.Id)).Status.ShouldBe("queued", "Sigue caído y se sigue intentando.");
 
         await ConfigureAsync(company, "accept");
         await HurryAsync(company);
-        await RunAsync(company);
+        await RunAsync(api, company);
         (await FiscalStatusAsync(company, invoice)).ShouldBe("validated");
     }
 
@@ -154,13 +151,13 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         (blocked.Status, blocked.ErrorCode, blocked.NextAttemptAt).ShouldBe(("blocked", "localization.fiscal.connection_required", null));
         (await FiscalStatusAsync(company, invoice)).ShouldBe("issued");
 
-        await MarkAsTestAsync(company);
+        await MarkAsTestAsync(api, company);
         await ActivateAsync(company, "accept");
-        await RunAsync(company);
+        await RunAsync(api, company);
         (await RowAsync(company, invoice.Id)).Status.ShouldBe("blocked", "Activar una conexión no transmite solo lo viejo.");
 
         (await ResendAsync(company, invoice.Id)).IsSuccess.ShouldBeTrue();
-        await RunAsync(company);
+        await RunAsync(api, company);
         (await FiscalStatusAsync(company, invoice)).ShouldBe("validated");
     }
 
@@ -196,7 +193,7 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         for (var pass = 0; pass < 3; pass++)
         {
             await HurryAsync(company);
-            await RunAsync(company);
+            await RunAsync(api, company);
         }
 
         (await RowAsync(company, note.Id)).Status.ShouldBe("accepted");
@@ -218,7 +215,7 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         var after = await new DocumentFlows(company).IssueAsync("sales.invoice");
         await TransmitAsync(company, after.Id);
         await HurryAsync(company);
-        await RunAsync(company);
+        await RunAsync(api, company);
 
         var (old, recent) = (await RowAsync(company, before.Id), await RowAsync(company, after.Id));
         (old.Status, old.ConnectionId).ShouldBe(("accepted", first));
@@ -257,9 +254,9 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         (await CreateAsync(company, "accept")).Error.Code.ShouldBe("localization.fiscal.simulator_not_allowed");
 
         // Aunque la conexión estuviera activa (datos copiados de otro ambiente), el worker no la usa.
-        await MarkAsTestAsync(company);
+        await MarkAsTestAsync(api, company);
         await ActivateAsync(company, "accept");
-        await MarkAsTestAsync(company, isTest: false);
+        await MarkAsTestAsync(api, company, isTest: false);
         var invoice = await new DocumentFlows(company).IssueAsync("sales.invoice");
         await TransmitAsync(company, invoice.Id);
 
@@ -375,15 +372,9 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
     private async Task<ConformanceCompany> CompanyAsync(string scenario, string plan = "sme")
     {
         var company = await ConformanceCompany.CreateAsync(api, "co", plan: plan);
-        await MarkAsTestAsync(company);
+        await MarkAsTestAsync(api, company);
         await ActivateAsync(company, scenario);
         return company;
-    }
-
-    private async Task MarkAsTestAsync(ConformanceCompany company, bool isTest = true)
-    {
-        await using var connection = new NpgsqlConnection(api.Database.CatalogOwnerConnectionString);
-        await connection.ExecuteAsync("UPDATE platform.tenant SET is_test = @isTest WHERE id = @TenantId", new { isTest, company.Stock.TenantId });
     }
 
     private static Dictionary<string, string> Settings(string scenario, string? minutes = null)
@@ -422,8 +413,7 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
     private async Task TestAsync(ConformanceCompany company, Guid id)
     {
         (await ConnectionsAsync(company, (c, ct) => c.RequestTestAsync(id, ct))).IsSuccess.ShouldBeTrue();
-        var message = api.Api.Published.Events.OfType<FiscalConnectionTestRequested>().Last(e => e.ConnectionId == id);
-        await company.InTenantAsync((tenant, scopes) => FiscalConnectionTestHandler.Handle(message, tenant, scopes, Ct));
+        await TestConnectionAsync(api, company, id);
     }
 
     private static async Task ConfigureAsync(ConformanceCompany company, string scenario)
@@ -432,25 +422,8 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         (await ConnectionsAsync(company, (c, ct) => c.ConfigureAsync(active, Settings(scenario), new Dictionary<string, string>(), ct))).IsSuccess.ShouldBeTrue();
     }
 
-    private static Task TransmitAsync(ConformanceCompany company, Guid documentId, string store = "sales") =>
-        company.InTenantAsync((tenant, scopes) =>
-            FiscalDocumentHandler.Handle(new FiscalDocumentIssued(documentId, store), tenant, scopes, Ct));
-
-    private Task RunAsync(ConformanceCompany company) =>
-        api.Api.Services.GetRequiredService<FiscalTransmitter>().RunAsync(company.Stock.TenantId, Ct);
-
     private static Task<Result> ResendAsync(ConformanceCompany company, Guid documentId) =>
         company.InScopeAsync((services, ct) => services.GetRequiredService<FiscalSubmissions>().ResendAsync("sales", documentId, ct));
-
-    /// <summary>Hace como si ya hubiera pasado la espera.</summary>
-    private static Task<int?> HurryAsync(ConformanceCompany company, int failingForMinutes = 0) => company.Stock.ScalarAsync<int?>(
-        """
-        UPDATE localization.fiscal_submission
-           SET next_attempt_at = now() - interval '1 second', failing_since = failing_since - make_interval(mins => @failingForMinutes)
-         WHERE next_attempt_at IS NOT NULL
-        RETURNING 1
-        """,
-        new { failingForMinutes });
 
     private static Task<string> FiscalStatusAsync(ConformanceCompany company, IssuedDocument document) => company.Stock.ScalarAsync<string>(
         $"SELECT fiscal_status FROM {document.Type.Split('.')[0]}.document WHERE id = @Id", new { document.Id });

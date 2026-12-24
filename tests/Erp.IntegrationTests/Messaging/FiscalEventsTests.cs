@@ -25,7 +25,7 @@ public sealed class FiscalEventsTests(MessagingFixture messaging)
         var events = scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher>();
         var now = DateTimeOffset.UtcNow;
         // Una empresa que no existe: basta para saber que el worker llegó hasta el paso de transmitir.
-        var submission = FiscalSubmission.Create(Guid.NewGuid(), "sales", Guid.NewGuid(), "sales.invoice", "FV-1", now, 1, now.AddMinutes(-1));
+        var submission = FiscalSubmission.Create(Guid.NewGuid(), Guid.NewGuid(), "sales", Guid.NewGuid(), "sales.invoice", "FV-1", now, 1, now.AddMinutes(-1));
         db.FiscalSubmissions.Add(submission);
         events.Publish(new FiscalDocumentIssued(submission.DocumentId, submission.Store));
         events.Publish(new FiscalConnectionTestRequested(await SeedConnectionAsync(db, tenant)));

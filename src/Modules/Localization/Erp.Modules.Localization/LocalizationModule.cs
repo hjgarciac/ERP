@@ -1,3 +1,5 @@
+using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
@@ -7,6 +9,7 @@ using Erp.Localization.Abstractions.Documents;
 using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Localization.Application;
 using Erp.Modules.Localization.Contracts;
+using Erp.Modules.Localization.Endpoints;
 using Erp.Modules.Localization.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -16,8 +19,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Erp.Modules.Localization;
 
 /// <summary>
-/// Aplica a cada empresa los datos del paquete de país que tiene activo (ADR-0028). No conoce ningún país: solo lee los paquetes
-/// instalados.
+/// Aplica a cada empresa los datos del paquete de país que tiene activo (ADR-0028) y transmite sus documentos electrónicos con el
+/// proveedor que haya elegido (ADR-0030). No conoce ningún país: solo lee los paquetes instalados.
 /// </summary>
 public sealed class LocalizationModule : IModule
 {
@@ -38,10 +41,7 @@ public sealed class LocalizationModule : IModule
         AddFiscal(services, configuration.GetSection(FiscalOptions.SectionName));
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        // Sin rutas: el paquete se activa en la empresa (módulo de organización) y aquí se entra por la cola.
-    }
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapFiscalEndpoints();
 
     /// <summary>Conexión con el proveedor y transmisión de documentos electrónicos (ADR-0030).</summary>
     private static void AddFiscal(IServiceCollection services, IConfigurationSection section)
@@ -50,6 +50,7 @@ public sealed class LocalizationModule : IModule
             .Validate(o => o.IsValid, $"La sección {FiscalOptions.SectionName} no es válida.")
             .ValidateOnStart();
         services.AddScoped<IFiscalStore, FiscalStore>();
+        services.AddScoped<FiscalQueries>();
         services.AddSingleton<IFiscalSecretProtector, FiscalSecretProtector>();
         services.AddScoped<FiscalConnectionOpener>();
         services.AddScoped<FiscalConnections>();
@@ -62,5 +63,23 @@ public sealed class LocalizationModule : IModule
         {
             services.AddHostedService<FiscalPolling>();
         }
+
+        services.AddPermissions(
+            ModuleName,
+            Permission(FiscalPermissions.ConnectionRead, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.ConnectionManage),
+            Permission(FiscalPermissions.DocumentRead, DefaultRoles.Seller, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.DocumentResend, DefaultRoles.Accountant));
+        services.AddMenuItems(
+            ModuleName,
+            typeof(LocalizationModule).Assembly,
+            MenuItem("localization.fiscal_documents", MenuSections.General, 30, "send", "/fiscal/documents", FiscalPermissions.DocumentRead),
+            MenuItem("localization.fiscal_connections", MenuSections.Administration, 95, "plug", "/admin/fiscal-connections", FiscalPermissions.ConnectionRead));
     }
+
+    private static PermissionDefinition Permission(string name, params string[] roles) =>
+        new(name, "permissions." + name, FiscalPermissions.PlanFeature) { DefaultRoles = roles };
+
+    private static MenuItemDefinition MenuItem(string code, string parent, int order, string icon, string route, string permission) =>
+        new(code, order, icon) { Parent = parent, Route = route, Permission = permission, Feature = FiscalPermissions.PlanFeature };
 }

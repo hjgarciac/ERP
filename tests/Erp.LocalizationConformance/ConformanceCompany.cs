@@ -15,6 +15,7 @@ using Erp.Modules.Localization.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: AssemblyFixture(typeof(ConformanceApi))]
 
@@ -29,12 +30,16 @@ public sealed class ConformanceApi : IAsyncLifetime
 
     public IdentityApiFactory Api { get; private set; } = null!;
 
+    /// <summary>Todo lo que escribió la Api en su log, para comprobar lo que nunca debe estar.</summary>
+    internal RecordedLogs Logs { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await Database.InitializeAsync();
         Api = new IdentityApiFactory(Database, configure: services =>
         {
             services.AddHttpContextAccessor();
+            services.AddSingleton<ILoggerProvider>(Logs);
             services.Replace(ServiceDescriptor.Scoped<ICurrentUser, RequestOrWorkerUser>());
         });
         await AccessTestData.SynchronizeAsync(Api.Services);

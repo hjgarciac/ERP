@@ -51,6 +51,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("platform.general", null, "General"),
             ("platform.home", "platform.general", "Inicio"),
             ("parties.parties", "platform.general", "Terceros"),
+            ("localization.fiscal_documents", "platform.general", "Documentos electrónicos"),
             ("platform.data_transfer", "platform.general", "Importar y exportar"),
             ("catalog.section", null, "Catálogo"),
             (Products, "catalog.section", "Productos"),
@@ -80,6 +81,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("organization.companies", "platform.administration", "Empresas y sucursales"),
             ("organization.warehouses", "platform.administration", "Almacenes"),
             ("organization.numbering", "platform.administration", "Numeración"),
+            ("localization.fiscal_connections", "platform.administration", "Conexión fiscal"),
             ("rules.sets", "platform.administration", "Reglas"),
             ("currencies.settings", "platform.administration", "Monedas"),
             // El plan básico tiene una sola moneda: sin tasas.
