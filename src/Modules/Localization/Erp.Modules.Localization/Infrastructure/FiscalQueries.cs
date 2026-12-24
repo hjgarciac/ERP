@@ -88,6 +88,7 @@ internal sealed class FiscalQueries(LocalizationDbContext db, IAccessControl acc
             },
             cancellationToken);
 
+    /// <summary>Una conexión de la empresa, con su versión.</summary>
     /// <returns><c>null</c> si no existe o es de otra empresa.</returns>
     public Task<ConnectionView?> FindConnectionAsync(Guid companyId, Guid id, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
@@ -157,7 +158,7 @@ internal sealed class FiscalQueries(LocalizationDbContext db, IAccessControl acc
 
     private IQueryable<FiscalDocumentRow> Rows(IQueryable<FiscalSubmission> submissions) =>
         from s in submissions
-        join c in db.FiscalConnections on s.ConnectionId equals (Guid?)c.Id into used
+        join c in db.FiscalConnections on s.ConnectionId equals c.Id into used
         from c in used.DefaultIfEmpty()
         select new FiscalDocumentRow
         {

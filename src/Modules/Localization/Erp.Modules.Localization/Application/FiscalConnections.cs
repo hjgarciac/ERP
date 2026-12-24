@@ -90,6 +90,7 @@ internal sealed class FiscalConnections(
         return Result.Success(connection);
     }
 
+    /// <summary>Cambia los datos y las credenciales de una conexión.</summary>
     /// <param name="secrets">Solo las que cambian; las demás se conservan, porque nadie puede leerlas para repetirlas.</param>
     /// <param name="version">La que vio el usuario; <c>null</c> = la actual.</param>
     public Task<Result> ConfigureAsync(

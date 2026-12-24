@@ -31,6 +31,7 @@ internal sealed class FiscalTexts
         field.Secret,
         [.. field.Options.Select(o => new FiscalFieldOptionResponse(o, Text($"{Prefix}fields.{field.Key}.options.{o}") ?? o))]);
 
+    /// <summary>Texto de un error propio del paquete del país.</summary>
     /// <returns><c>null</c> si no es de un paquete: ese lo traduce el frontend.</returns>
     public string? Error(string? code) => code is null ? null : Text("errors." + code);
 

@@ -14,6 +14,7 @@ namespace Erp.Modules.Localization.Application;
 internal sealed class FiscalDocumentReader(
     IssuedDocuments documents, IFiscalStore store, LocalizationRegistry registry, IPartiesApi parties)
 {
+    /// <summary>Reúne lo que el adaptador del país necesita para comunicar el documento.</summary>
     /// <returns>
     /// <see cref="FiscalErrors.ReferencePending"/> si corrige un documento que el organismo aún no aceptó: recibiría una nota de algo
     /// que no conoce.

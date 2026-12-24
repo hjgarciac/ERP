@@ -44,6 +44,7 @@ internal interface IFiscalStore
 
     Task SaveAsync(CancellationToken cancellationToken);
 
+    /// <summary>Guarda, salvo que otro proceso se haya adelantado.</summary>
     /// <returns><c>false</c> si alguien cambió la fila desde que se leyó: no se guardó nada.</returns>
     Task<bool> TrySaveAsync(CancellationToken cancellationToken);
 }
@@ -53,6 +54,7 @@ internal interface IFiscalSecretProtector
 {
     string Protect(IReadOnlyDictionary<string, string> secrets);
 
+    /// <summary>Descifra lo que devolvió <see cref="Protect"/>.</summary>
     /// <returns><c>null</c> si no se pueden leer (llave perdida, dato dañado).</returns>
     IReadOnlyDictionary<string, string>? Unprotect(string protectedSecrets);
 }

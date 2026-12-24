@@ -139,6 +139,7 @@ internal sealed partial class FiscalStep(
 {
     private readonly FiscalSchedule _schedule = options.Value.Schedule;
 
+    /// <summary>Da el siguiente paso de un envío, si nadie más lo está atendiendo.</summary>
     /// <returns>La transición que hay que aplicar al documento, si alguna.</returns>
     public async Task<PendingTransition?> RunAsync(Guid submissionId, CancellationToken cancellationToken)
     {

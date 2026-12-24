@@ -7,6 +7,7 @@ namespace Erp.Documents.Fiscal;
 /// <summary>Dice qué documento corrige otro. Lo registra el módulo dueño de las notas.</summary>
 public interface ICorrectedDocumentSource
 {
+    /// <summary>Busca el documento que corrige <paramref name="documentId"/>.</summary>
     /// <returns>El documento corregido, del mismo módulo; <c>null</c> si no corrige ninguno o no es de este módulo.</returns>
     Task<Guid?> FindCorrectedAsync(Guid documentId, CancellationToken cancellationToken);
 }
@@ -23,6 +24,7 @@ public sealed class IssuedDocuments
     internal IssuedDocuments(DocumentStores stores, IEnumerable<ICorrectedDocumentSource> corrections) =>
         (_stores, _corrections) = (stores, corrections);
 
+    /// <summary>Un documento ya emitido.</summary>
     /// <returns><c>null</c> si no existe o sigue en borrador.</returns>
     public async Task<Document?> FindAsync(string store, Guid id, CancellationToken cancellationToken) =>
         await Store(store).FindAsync(id, cancellationToken) is { IsEditable: false } document ? document : null;
