@@ -2,6 +2,7 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.BuildingBlocks.Mail;
 
+/// <summary>Archivo que va con un correo.</summary>
 /// <param name="ContentType">Tipo de medio.</param>
 public sealed record MailAttachment(string FileName, string ContentType, ReadOnlyMemory<byte> Content);
 
@@ -16,6 +17,7 @@ public sealed record OutgoingMail(
 /// <summary>Envía correo. Solo lo llama un worker, nunca la transacción de negocio (ADR-0005).</summary>
 public interface IMailSender
 {
+    /// <summary>Entrega un correo al servidor. Que lo reciba no quiere decir que llegue al buzón.</summary>
     /// <returns>Uno de <see cref="MailErrors"/> si no salió. No lanza por fallas del servidor de correo.</returns>
     Task<Result> SendAsync(OutgoingMail mail, CancellationToken cancellationToken);
 }

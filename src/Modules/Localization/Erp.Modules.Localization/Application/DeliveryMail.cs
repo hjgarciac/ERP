@@ -15,6 +15,7 @@ internal sealed class DeliveryMail(TranslationCatalog translations)
     private const string Language = TranslationCatalog.DefaultLanguage;
     private const string Prefix = "localization.fiscal.mail.";
 
+    /// <summary>Arma el mensaje con el PDF y, si el proveedor lo devolvió, el archivo legal.</summary>
     /// <param name="simulated">Lleva la marca de sin validez fiscal.</param>
     /// <param name="intendedFor">Si va a un buzón de prueba, a quién le habría llegado.</param>
     public OutgoingMail Compose(

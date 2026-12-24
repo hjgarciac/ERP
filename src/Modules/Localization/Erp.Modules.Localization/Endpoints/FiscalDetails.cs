@@ -10,7 +10,9 @@ namespace Erp.Modules.Localization.Endpoints;
 /// <summary>El detalle de un documento electrónico y lo que se puede hacer con él, dentro de lo que el usuario puede ver.</summary>
 internal sealed class FiscalDetails(FiscalQueries queries, FiscalDeliveries deliveries, IssuedDocuments documents, IAccessControl access)
 {
+    /// <summary>El documento con todas sus rondas y sus envíos al tercero.</summary>
     /// <param name="id">Cualquiera de sus transmisiones.</param>
+    /// <returns><c>null</c> si no existe o el usuario no lo puede ver.</returns>
     public async Task<FiscalDocumentDetailResponse?> FindAsync(Guid id, FiscalTexts texts, CancellationToken cancellationToken)
     {
         var rounds = await queries.ListRoundsAsync(id, cancellationToken);

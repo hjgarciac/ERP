@@ -15,6 +15,7 @@ internal interface IDocumentStore
 {
     Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Anota en el documento dónde quedó guardado su PDF.</summary>
     /// <param name="replace">Si no, un documento que ya tiene PDF conserva el suyo.</param>
     Task<Result> AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken);
 
@@ -55,6 +56,7 @@ public sealed partial class DocumentPdfGenerator(
     /// <summary>Versión de un documento electrónico ya validado.</summary>
     public const string FiscalVersion = "fiscal";
 
+    /// <summary>Genera el PDF de un documento emitido y lo guarda. Si esa versión ya está, no la rehace.</summary>
     /// <param name="version"><c>null</c> = la primera, al emitir; otra reemplaza a la que haya.</param>
     /// <returns>Dónde quedó; <c>null</c> si la generación está apagada.</returns>
     public async Task<Result<string?>> GenerateAsync(Guid documentId, string store, string? version, CancellationToken cancellationToken)

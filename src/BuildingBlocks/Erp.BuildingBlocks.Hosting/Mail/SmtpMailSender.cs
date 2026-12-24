@@ -105,8 +105,7 @@ internal sealed partial class SmtpMailSender(IOptions<MailOptions> options, ILog
         {
             return Result.Failure(MailErrors.RecipientRejected);
         }
-        catch (Exception ex) when (ex is IOException or System.Net.Sockets.SocketException or TimeoutException or CommandException
-            or ProtocolException or AuthenticationException or SslHandshakeException or NotSupportedException)
+        catch (Exception ex) when (IsServerFailure(ex))
         {
             // Sin el mensaje del servidor: suele repetir la dirección del destinatario.
             LogFailed(logger, mail.Id, ex.GetType().Name, (ex as SmtpCommandException)?.StatusCode.ToString());
@@ -116,6 +115,9 @@ internal sealed partial class SmtpMailSender(IOptions<MailOptions> options, ILog
         await DisconnectAsync(client, cancellationToken);
         return Result.Success();
     }
+
+    private static bool IsServerFailure(Exception ex) => ex is IOException or System.Net.Sockets.SocketException or TimeoutException
+        or CommandException or ProtocolException or AuthenticationException or SslHandshakeException or NotSupportedException;
 
     private static MimeMessage Build(OutgoingMail mail, MailboxAddress to, MailboxAddress from)
     {
@@ -146,9 +148,7 @@ internal sealed partial class SmtpMailSender(IOptions<MailOptions> options, ILog
         {
             await client.DisconnectAsync(quit: true, cancellationToken);
         }
-#pragma warning disable CA1031
-        catch (Exception)
-#pragma warning restore CA1031
+        catch (Exception ex) when (IsServerFailure(ex) || ex is OperationCanceledException)
         {
             // La conexión se cierra igual al liberar el cliente.
         }

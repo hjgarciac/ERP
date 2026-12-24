@@ -104,6 +104,7 @@ internal sealed class DeliveryStep(
         return new ClaimedDelivery(submission.Store, submission.DocumentId, Pending(delivery, submission));
     }
 
+    /// <summary>Envía una entrega ya tomada, con el PDF recién hecho, y anota cómo quedó.</summary>
     /// <returns>La transición que hay que aplicar al documento, si alguna.</returns>
     public async Task<PendingTransition?> SendAsync(Guid deliveryId, string? pdfKey, CancellationToken cancellationToken)
     {
