@@ -42,6 +42,19 @@ internal interface IFiscalStore
 
     Task<FiscalSubmission?> FindSubmissionAsync(Guid id, CancellationToken cancellationToken);
 
+    void Add(FiscalDelivery delivery);
+
+    Task<FiscalDelivery?> FindDeliveryAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>La última entrega del documento.</summary>
+    Task<FiscalDelivery?> FindLatestDeliveryAsync(Guid documentId, CancellationToken cancellationToken);
+
+    /// <summary>Las entregas que ya les toca, primero la que más espera.</summary>
+    Task<List<Guid>> ListDueDeliveriesAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Lo mismo que <see cref="ClaimAsync"/>, y borra el error del intento anterior.</summary>
+    Task<FiscalDelivery?> ClaimDeliveryAsync(Guid id, DateTimeOffset now, DateTimeOffset until, CancellationToken cancellationToken);
+
     Task SaveAsync(CancellationToken cancellationToken);
 
     /// <summary>Guarda, salvo que otro proceso se haya adelantado.</summary>

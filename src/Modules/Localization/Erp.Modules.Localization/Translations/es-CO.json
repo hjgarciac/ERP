@@ -2,5 +2,11 @@
   "menu.localization.fiscal_documents": "Documentos electrónicos",
   "menu.localization.fiscal_documents.keywords": "factura electrónica,transmisión,validado,rechazado,contingencia,reenviar,bandeja",
   "menu.localization.fiscal_connections": "Conexión fiscal",
-  "menu.localization.fiscal_connections.keywords": "factura electrónica,proveedor,credenciales,simulador,ambiente"
+  "menu.localization.fiscal_connections.keywords": "factura electrónica,proveedor,credenciales,simulador,ambiente",
+  "localization.fiscal.mail.subject": "{type} {number} de {company}",
+  "localization.fiscal.mail.greeting": "Para {party}:",
+  "localization.fiscal.mail.body": "{company} le envía este documento: {type} {number}, del {date}, por {currency} {total}. Va adjunto.",
+  "localization.fiscal.mail.code": "Código único: {code}",
+  "localization.fiscal.mail.automatic": "Este correo se envió automáticamente: no lo responda.",
+  "localization.fiscal.mail.redirected": "Correo de prueba. En producción le habría llegado a {recipient}."
 }

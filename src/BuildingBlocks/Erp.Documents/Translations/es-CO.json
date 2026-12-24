@@ -18,5 +18,8 @@
   "documents.pdf.discount_total": "Descuentos",
   "documents.pdf.net_total": "Base gravable",
   "documents.pdf.payable_total": "Total a pagar",
-  "documents.pdf.reference_total": "Total en moneda de referencia"
+  "documents.pdf.reference_total": "Total en moneda de referencia",
+  "documents.pdf.unique_code": "Código único",
+  "documents.pdf.not_validated": "Documento electrónico sin validar todavía por el organismo fiscal.",
+  "documents.simulated": "SIMULADO, SIN VALIDEZ FISCAL"
 }

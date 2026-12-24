@@ -55,7 +55,10 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
   y no se puede anular.
 * El adaptador distingue «es seguro que no llegó» (se reintenta con espera creciente) de «no se supo la respuesta» (se consulta primero).
 * Tras una hora sin poder transmitir, configurable, el documento pasa a contingencia y se sigue intentando.
-* Una nota espera a que se acepte el documento que corrige.
+* Una nota espera a que se acepte el documento que corrige, y solo se transmite en el mismo ambiente en que se aceptó. Si la empresa pasó del
+  simulador a pruebas o a producción, la nota de una factura anterior falla (`localization.fiscal.reference_other_environment`): ese ambiente
+  no conoce la factura.
+* Lo aceptado no se vuelve a transmitir aunque cambie la conexión: un documento validado por el simulador nunca se convierte en real.
 * Lo que quedó bloqueado por falta de conexión no sale solo al activar una: alguien lo reenvía. Así no se transmite por sorpresa lo viejo.
 * El **proveedor simulado** pasa por el mismo camino. Solo se permite en desarrollo y en tenants marcados como de prueba desde su alta
   (`platform.tenant.is_test`); se comprueba al crear la conexión y otra vez en cada envío.
@@ -72,6 +75,23 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
 * Reenviar o probar una conexión solo le avisa al worker; la pantalla vuelve a leer hasta que haya resultado.
 * Todo lo que pasó por el simulador lleva la marca «SIMULADO, SIN VALIDEZ FISCAL».
 
+### Cómo se entrega
+* Al aceptarse un documento se guarda, en la misma transacción, lo que devolvió el proveedor: código definitivo, texto del QR y archivo legal.
+  También queda escrito que hay que entregarlo (`localization.fiscal_delivery`).
+* Otro trabajo del worker rehace el PDF con el código y el QR, que reemplaza al de la emisión, y le envía al tercero el PDF y el archivo legal por
+  correo. Va aparte de la transmisión: un conversor o un correo lentos no la detienen.
+* El paquete de país dice qué documentos se entregan y si entregarlos cambia su estado fiscal (`IFiscalDocumentAdapter.DeliveryOf`).
+* El correo va al contacto principal del tercero o, si no tiene correo, al primer contacto activo que lo tenga. Sin ninguno no se envía y se dice.
+* **Solo una conexión de producción, en un tenant que no es de prueba, le escribe al tercero.** Todo lo demás va al buzón
+  `Localization:Fiscal:TestMailbox`; si no está configurado, no se envía.
+* Que el correo salió queda escrito antes de reflejarlo en el documento. Una caída del worker justo después de enviar puede repetir un correo; los
+  repetidos llevan el mismo `Message-Id`. Las fallas del servidor se reintentan unas horas; una dirección rechazada, no.
+* «Enviado» quiere decir que el servidor de correo lo recibió, no que el tercero lo leyera.
+* La marca «SIMULADO, SIN VALIDEZ FISCAL» la pone el motor de PDF, no la plantilla: ninguna plantilla de un país o empresa puede omitirla.
+* Enviarlo otra vez tiene permiso propio (`localization.fiscal_document.deliver`). Cada envío queda como constancia.
+* Dos librerías nuevas, ambas con licencia MIT: **QRCoder** para el QR y **MailKit** para SMTP. El cliente SMTP de .NET no admite TLS implícito y
+  Microsoft recomienda MailKit en su lugar.
+
 ## Consecuencias
 * Positivas:
   * Una empresa con contrato propio entra sin cambiar ventas, compras ni el núcleo.
@@ -85,9 +105,13 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
   * Cambia la firma de una interfaz pública. Era buen momento: solo la usaba la suite de conformidad y ningún adaptador transmitía de verdad.
 
 ## Alcance inicial
-Conexión por empresa con el proveedor simulado y **un** proveedor real. El segundo se integra cuando una empresa concreta lo necesite.
+Conexión por empresa con el proveedor simulado. El primer proveedor real queda para una entrega posterior (decisión del 2026-12-24): falta su
+documentación, y lo que hay que preguntarle está en [CO-pendientes](../localization/CO-pendientes.md). El segundo se integra cuando una empresa
+concreta lo necesite.
 
 ## Pendiente
+* Lo aceptado antes de existir la entrega no tiene QR ni archivo del proveedor. Solo hay documentos simulados en esa situación.
+* Saber si el correo rebotó: hoy solo se sabe lo que el servidor rechaza al enviarlo.
 * Elegir el proveedor predeterminado (análisis comercial y legal, abierto desde el ADR-0009).
 * Decidir si el contrato propio se limita a ciertos planes o se cobra aparte (ADR-0012).
 * `TODO-LEGAL`, por confirmar con la DIAN y el proveedor:

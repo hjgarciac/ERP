@@ -16,7 +16,7 @@
     "cancelled": "Cancelled"
   },
   "statusHelp": {
-    "accepted": "The document was validated: there is nothing left to do.",
+    "accepted": "The document was validated.",
     "rejected": "The document was rejected. Fix the cause and resend it: it keeps its number.",
     "queued": "It will be sent on its own, or retried if the provider does not answer.",
     "sending": "It is being sent.",
@@ -66,9 +66,26 @@
     "trackingId": "Tracking number",
     "uniqueCode": "Unique code",
     "download": "Download what was sent",
+    "downloadReceipt": "Download the XML",
+    "downloadPdf": "Download the PDF",
     "contentFileName": "electronic-document",
     "resend": "Resend",
     "resent": "The document will be sent again in a few seconds."
+  },
+  "delivery": {
+    "title": "Email to the customer",
+    "none": "It has not been sent.",
+    "send": "Send by email",
+    "sendAgain": "Send again",
+    "requested": "The email will go out in a few seconds.",
+    "nextAttemptAt": "It will be tried again: {{date}}.",
+    "unknownError": "It could not be sent ({{code}}).",
+    "status": {
+      "queued": "To be sent",
+      "sent": "Sent",
+      "no_recipient": "No email address",
+      "failed": "Not sent"
+    }
   },
   "connections": {
     "title": "Fiscal connection",

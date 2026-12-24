@@ -291,11 +291,22 @@
       "simulator_not_allowed": "The simulated provider can only be used in test or demo accounts.",
       "connection_required": "The company has no active tax connection.",
       "reference_pending": "Waiting for the document it corrects to be accepted.",
+      "reference_other_environment": "The document it corrects was accepted in another environment (simulated, test or production): this note cannot be sent.",
       "secrets_unavailable": "The connection credentials are missing or cannot be read: enter them again.",
       "document_not_found": "The document has no transmissions or no longer exists.",
       "not_resendable": "The document was already accepted or voided: it cannot be sent again.",
-      "transmission_in_progress": "The document was sent and there is no answer yet: wait for the result before voiding or resending it."
+      "transmission_in_progress": "The document was sent and there is no answer yet: wait for the result before voiding or resending it.",
+      "pdf_not_ready": "The PDF of the document is not ready yet.",
+      "recipient_missing": "The customer has no active contact with an email address: add one and send the document.",
+      "test_mailbox_missing": "The test mailbox is not set up: outside production nothing is sent to the customer.",
+      "not_deliverable": "Only validated documents that must be delivered to the customer are sent.",
+      "delivery_in_progress": "The document is already being sent."
     }
+  },
+  "mail": {
+    "unavailable": "The mail server is not available.",
+    "recipient_rejected": "The email address is not valid or does not exist. Fix it and send the document again.",
+    "not_configured": "Email is not set up on this server."
   },
   "parties": {
     "party": {

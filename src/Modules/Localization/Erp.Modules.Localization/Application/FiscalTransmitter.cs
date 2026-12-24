@@ -19,108 +19,25 @@ namespace Erp.Modules.Localization.Application;
 /// respuesta antes de tocar el documento: si el proceso se cae en cualquier punto, la siguiente pasada sigue desde lo escrito.
 /// </para>
 /// </summary>
-internal sealed partial class FiscalTransmitter(
-    IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger<FiscalTransmitter> logger)
+internal sealed class FiscalTransmitter(IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger<FiscalTransmitter> logger)
+    : FiscalWork(scopes, tenants, logger)
 {
-    /// <summary>Por tenant y pasada: uno con muchos pendientes no deja esperando a los demás.</summary>
-    internal const int BatchSize = 50;
-
-    private const int MoveAttempts = 3;
-
-    /// <summary>Una pasada por todos los tenants.</summary>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    public override async Task AdvanceAsync(Guid tenantId, Guid id, CancellationToken cancellationToken)
     {
-        foreach (var tenantId in await ListTenantsAsync(cancellationToken))
-        {
-            try
-            {
-                await RunAsync(tenantId, cancellationToken);
-            }
-#pragma warning disable CA1031 // Un tenant que falla no detiene a los demás; se reintenta en la siguiente pasada.
-            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
-            {
-                LogTenantFailed(logger, ex, tenantId);
-            }
-        }
-    }
-
-    /// <summary>Da un paso a las transmisiones del tenant que ya les toca.</summary>
-    public async Task RunAsync(Guid tenantId, CancellationToken cancellationToken)
-    {
-        var due = await tenants.ExecuteAsync(
-            tenantId,
-            (services, ct) => services.GetRequiredService<IFiscalStore>()
-                .ListDueAsync(services.GetRequiredService<TimeProvider>().GetUtcNow(), BatchSize, ct),
-            cancellationToken);
-        foreach (var id in due)
-        {
-            try
-            {
-                await AdvanceAsync(tenantId, id, cancellationToken);
-            }
-#pragma warning disable CA1031 // Un documento que falla no detiene a los demás; queda tomado hasta que venza su plazo.
-            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
-            {
-                LogSubmissionFailed(logger, ex, id, tenantId);
-            }
-        }
-    }
-
-    /// <summary>Un paso de una transmisión. No hace nada si no le toca o la tiene otro worker.</summary>
-    public async Task AdvanceAsync(Guid tenantId, Guid submissionId, CancellationToken cancellationToken)
-    {
-        var pending = await tenants.ExecuteAsync(
-            tenantId, (services, ct) => services.GetRequiredService<FiscalStep>().RunAsync(submissionId, ct), cancellationToken);
+        var pending = await Tenants.ExecuteAsync(
+            tenantId, (services, ct) => services.GetRequiredService<FiscalStep>().RunAsync(id, ct), cancellationToken);
         if (pending is null)
         {
             return;
         }
 
         var moved = await MoveAsync(tenantId, pending, cancellationToken);
-        await tenants.ExecuteAsync(
-            tenantId, (services, ct) => services.GetRequiredService<FiscalStep>().CompleteAsync(submissionId, pending, moved, ct), cancellationToken);
+        await Tenants.ExecuteAsync(
+            tenantId, (services, ct) => services.GetRequiredService<FiscalStep>().CompleteAsync(id, pending, moved, ct), cancellationToken);
     }
 
-    /// <summary>
-    /// En un alcance nuevo cada vez: a la vez que se transmite, el documento recibe su PDF, y quien llega segundo debe volver a leerlo.
-    /// </summary>
-    private async Task<Result> MoveAsync(Guid tenantId, PendingTransition pending, CancellationToken cancellationToken)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                return await tenants.ExecuteAsync(
-                    tenantId,
-                    (services, ct) => services.GetRequiredService<IssuedDocuments>()
-                        .MoveAsync(pending.Store, pending.DocumentId, pending.Transition, pending.Reason, ct),
-                    cancellationToken);
-            }
-#pragma warning disable CA1031 // Se repite; si persiste, sube y la siguiente pasada lo retoma.
-            catch (Exception ex) when (attempt < MoveAttempts && ex is not OperationCanceledException)
-#pragma warning restore CA1031
-            {
-                LogMoveRetried(logger, ex, pending.DocumentId);
-            }
-        }
-    }
-
-    private async Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
-    }
-
-    [LoggerMessage(EventId = 5801, Level = LogLevel.Error, Message = "Falló la transmisión fiscal del tenant {TenantId}.")]
-    private static partial void LogTenantFailed(ILogger logger, Exception exception, Guid tenantId);
-
-    [LoggerMessage(EventId = 5802, Level = LogLevel.Error, Message = "Falló la transmisión fiscal {SubmissionId} del tenant {TenantId}.")]
-    private static partial void LogSubmissionFailed(ILogger logger, Exception exception, Guid submissionId, Guid tenantId);
-
-    [LoggerMessage(EventId = 5803, Level = LogLevel.Warning, Message = "Se repite el cambio de estado fiscal del documento {DocumentId}.")]
-    private static partial void LogMoveRetried(ILogger logger, Exception exception, Guid documentId);
+    protected override Task<List<Guid>> ListDueAsync(IFiscalStore store, DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
+        store.ListDueAsync(now, limit, cancellationToken);
 }
 
 /// <summary>Cambio de estado que falta reflejar en un documento.</summary>
@@ -132,6 +49,7 @@ internal sealed partial class FiscalStep(
     IssuedDocuments documents,
     FiscalDocumentReader reader,
     FiscalConnectionOpener opener,
+    FiscalDeliveries deliveries,
     ILocalizationExtensions extensions,
     IOptions<FiscalOptions> options,
     TimeProvider clock,
@@ -153,6 +71,11 @@ internal sealed partial class FiscalStep(
         if (submission.DueTransition is null)
         {
             await AdvanceAsync(submission, cancellationToken);
+            if (submission is { Status: FiscalSubmissionStates.Accepted, DueTransition: null })
+            {
+                deliveries.Enqueue(submission);
+            }
+
             if (!await store.TrySaveAsync(cancellationToken))
             {
                 // Alguien lo anuló o pidió reenviarlo entretanto: manda lo que esa persona dejó.
@@ -175,6 +98,10 @@ internal sealed partial class FiscalStep(
         if (moved.IsSuccess)
         {
             submission.TransitionApplied();
+            if (submission.Status == FiscalSubmissionStates.Accepted)
+            {
+                deliveries.Enqueue(submission);
+            }
         }
         else
         {
@@ -251,10 +178,18 @@ internal sealed partial class FiscalStep(
 
         if (submission.SentPayload() is not { } payload)
         {
-            var read = await reader.ReadAsync(submission.Store, document, company, cancellationToken);
+            var read = await reader.ReadAsync(submission.Store, document, company, connection.Environment, cancellationToken);
             if (read.IsFailure)
             {
-                submission.Postpone(read.Error, _schedule, clock.GetUtcNow());
+                if (read.Error.Code == FiscalErrors.ReferencePending.Code)
+                {
+                    submission.Postpone(read.Error, _schedule, clock.GetUtcNow());
+                }
+                else
+                {
+                    submission.Fail(read.Error);
+                }
+
                 return false;
             }
 

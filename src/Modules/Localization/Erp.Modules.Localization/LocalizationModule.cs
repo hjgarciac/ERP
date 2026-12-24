@@ -1,9 +1,11 @@
 using Erp.BuildingBlocks.Authorization;
+using Erp.BuildingBlocks.Mail;
 using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
 using Erp.Documents.Issuing;
+using Erp.Documents.Rendering;
 using Erp.Documents.Taxes;
 using Erp.Localization.Abstractions.Documents;
 using Erp.Localization.Abstractions.Packages;
@@ -59,9 +61,17 @@ public sealed class LocalizationModule : IModule
         services.AddScoped<FiscalStep>();
         services.AddSingleton<FiscalTransmitter>();
         services.AddScoped<IDocumentTransitionEffect, CancelSubmissionEffect>();
+        services.AddScoped<FiscalDeliveries>();
+        services.AddScoped<FiscalDetails>();
+        services.AddScoped<DeliveryStep>();
+        services.AddSingleton<FiscalDeliverer>();
+        services.AddSingleton<DeliveryMail>();
+        services.AddScoped<IDocumentPrintDataSource, FiscalPrintData>();
+        services.TryAddSingleton<IMailSender, NoMailSender>();
         if (section.GetValue<bool>(nameof(FiscalOptions.Enabled)))
         {
-            services.AddHostedService<FiscalPolling>();
+            services.AddHostedService<FiscalPolling<FiscalTransmitter>>();
+            services.AddHostedService<FiscalPolling<FiscalDeliverer>>();
         }
 
         services.AddPermissions(
@@ -69,7 +79,8 @@ public sealed class LocalizationModule : IModule
             Permission(FiscalPermissions.ConnectionRead, DefaultRoles.Accountant),
             Permission(FiscalPermissions.ConnectionManage),
             Permission(FiscalPermissions.DocumentRead, DefaultRoles.Seller, DefaultRoles.Purchasing, DefaultRoles.Accountant),
-            Permission(FiscalPermissions.DocumentResend, DefaultRoles.Accountant));
+            Permission(FiscalPermissions.DocumentResend, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.DocumentDeliver, DefaultRoles.Seller, DefaultRoles.Accountant));
         services.AddMenuItems(
             ModuleName,
             typeof(LocalizationModule).Assembly,

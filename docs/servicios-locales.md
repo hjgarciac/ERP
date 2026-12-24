@@ -141,6 +141,22 @@ En local cualquier tenant puede usar el proveedor simulado. Con el Worker arriba
 2. Emite una factura. En *Documentos electrónicos* aparece validada, con la marca de simulado.
 3. Edita la conexión y cambia *Qué debe contestar* para verla rechazada, pendiente o sin respuesta. Sin respuesta, pasa a contingencia después de
    `Localization:Fiscal:ContingencyAfterMinutes` (60 minutos si no se cambia).
+4. Para ver el correo, el cliente necesita un contacto activo con correo. Lo recibe Mailpit (http://localhost:8025) en `pruebas@erp.example`, nunca
+   el cliente: el mensaje dice a quién le habría llegado. Trae el PDF con el QR y el XML.
+5. En el detalle del documento se descargan el PDF y el XML, y se envía otra vez.
+
+El PDF necesita Gotenberg y MinIO. Si no están, el envío queda pendiente y se reintenta solo.
+
+#### Al desplegar
+
+| Sección | Dónde | Para qué |
+|---|---|---|
+| `Documents:Storage` | Api y Worker | Leer y guardar los PDF. Antes solo la usaba el Worker. |
+| `Mail` | Worker | `Host`, `Port`, `Security` (`StartTls`, `Tls` o `None`), `User`, `Password` y `From`. Sin `Host` no se envía correo. |
+| `Localization:Fiscal:TestMailbox` | Worker | Buzón que recibe todo lo que no es de producción. Vacío = no se envía. |
+
+Las claves van en variables de entorno o en el almacén de secretos, nunca en el repositorio. Con `Security: None` no se admite usuario: la clave viajaría
+sin cifrar.
 
 ### Otras consolas
 

@@ -38,4 +38,10 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
     public async Task<int?> GetPaymentTermDaysAsync(Guid partyId, string role, CancellationToken cancellationToken) =>
         (await repository.ListRolesAsync(partyId, cancellationToken))
             .FirstOrDefault(r => r.Role == role && r.IsActive)?.PaymentTermDays;
+
+    public async Task<string?> FindDocumentEmailAsync(Guid partyId, CancellationToken cancellationToken) =>
+        (await repository.ListContactsAsync(partyId, cancellationToken))
+            .Where(c => c is { IsActive: true, Email: not null })
+            .OrderByDescending(c => c.IsPrimary)
+            .FirstOrDefault()?.Email;
 }

@@ -1,8 +1,13 @@
 using System.Text.Json;
 using Erp.Documents.Issuing;
+using Erp.IntegrationTests.Inventory;
+using Erp.IntegrationTests.Organization;
 using Erp.Localization.Abstractions.Fiscal;
+using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Localization.Application;
+using Erp.Modules.Localization.Contracts;
 using Erp.Modules.Localization.Domain;
+using Erp.Modules.Organization.Domain;
 using Erp.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using static Erp.LocalizationConformance.FiscalWorkerSteps;
@@ -204,6 +209,47 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
     }
 
     [Fact]
+    public async Task A_note_of_a_document_accepted_in_another_environment_is_never_sent()
+    {
+        using var company = await CompanyAsync("accept");
+        var flows = new DocumentFlows(company);
+        var invoice = await flows.IssueAsync("sales.invoice");
+        await TransmitAsync(company, invoice.Id);
+        var used = (await RowAsync(company, invoice.Id)).ConnectionId;
+        await ActivateAsync(company, "accept");
+
+        // Solo hay proveedor simulado: el ambiente distinto es el de la factura. La regla es la misma en los dos sentidos.
+        await company.Stock.ScalarAsync<int>("UPDATE localization.fiscal_connection SET environment = 'production' WHERE id = @used RETURNING 1", new { used });
+        var note = await flows.CreditAsync(invoice);
+        await TransmitAsync(company, note.Id);
+
+        var refused = await RowAsync(company, note.Id);
+        (refused.Status, refused.ErrorCode, refused.Attempts, refused.NextAttemptAt)
+            .ShouldBe(("failed", "localization.fiscal.reference_other_environment", 0, null));
+        (await FiscalStatusAsync(company, note)).ShouldBe("issued");
+    }
+
+    [Fact]
+    public async Task What_the_simulator_validated_is_not_sent_again_nor_changes_when_the_company_changes_connection()
+    {
+        using var company = await CompanyAsync("accept");
+        var invoice = await new DocumentFlows(company).IssueAsync("sales.invoice");
+        await TransmitAsync(company, invoice.Id);
+        var before = await RowAsync(company, invoice.Id);
+
+        await ActivateAsync(company, "reject");
+        (await ResendAsync(company, invoice.Id)).Error.Code.ShouldBe("localization.fiscal.not_resendable");
+        await TransmitAsync(company, invoice.Id);
+        await HurryAsync(company);
+        await RunAsync(api, company);
+
+        var after = await RowAsync(company, invoice.Id);
+        (after.Id, after.Status, after.Attempts, after.ConnectionId, after.UniqueCode)
+            .ShouldBe((before.Id, "accepted", 1, before.ConnectionId, before.UniqueCode));
+        (await FiscalStatusAsync(company, invoice)).ShouldBe("validated");
+    }
+
+    [Fact]
     public async Task Changing_the_connection_keeps_the_old_one_for_what_was_already_sent_with_it()
     {
         using var company = await CompanyAsync("delay");
@@ -243,8 +289,13 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         connections.Mine!.Settings.ShouldContain("accept");
         connections.Other!.Settings.ShouldContain("reject");
         var invoice = await new DocumentFlows(company).IssueAsync("sales.invoice");
+        var theirs = await IssueForAsync(company, otherId);
         await TransmitAsync(company, invoice.Id);
-        (await RowAsync(company, invoice.Id)).ConnectionId.ShouldBe(connections.Mine.Id);
+        await TransmitAsync(company, theirs);
+
+        var (mine, second) = (await RowAsync(company, invoice.Id), await RowAsync(company, theirs));
+        (mine.Status, mine.ConnectionId).ShouldBe(("accepted", connections.Mine.Id));
+        (second.Status, second.ConnectionId, second.CompanyId).ShouldBe(("rejected", connections.Other.Id, otherId));
     }
 
     [Fact]
@@ -375,6 +426,26 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         await MarkAsTestAsync(api, company);
         await ActivateAsync(company, scenario);
         return company;
+    }
+
+    /// <summary>Una factura de otra empresa del tenant, con su sucursal, su almacén y su numeración.</summary>
+    private async Task<Guid> IssueForAsync(ConformanceCompany company, Guid owner)
+    {
+        await company.InScopeAsync((services, ct) => services.GetRequiredService<IPackageSeeder>().SeedAsync(ct));
+        var branch = Branch.Create(owner, "C", "Sucursal C", null, OrganizationTestData.Bogota, true).Value;
+        var warehouse = Warehouse.Create(branch.Id, "C1", "Almacén C", WarehouseType.Normal, false, true).Value;
+        await OrganizationTestData.SaveAsync(api.Database.AppServices, company.Stock.TenantId, branch, warehouse);
+        await company.Stock.NumberAsync("sales.invoice", "C", owner, branch.Id);
+        await company.Stock.ScalarAsync<int>(
+            "UPDATE organization.branch SET municipality_code = @Municipality WHERE id = @Id RETURNING 1",
+            new { company.Profile.Company.Municipality, branch.Id });
+        await company.Stock.StockAsync(InventoryScenario.Line(company.Product, new StockPlace(warehouse.Id), 10));
+        var issued = await company.SendAsync("POST", "/api/v1/sales/invoices", new
+        {
+            branchId = branch.Id, partyId = company.Party, warehouseId = warehouse.Id, payment = new { kind = "credit", creditDays = 30 },
+            lines = new[] { new { productId = company.Product.Id, quantity = "3" } }, issue = true,
+        });
+        return issued.GetProperty("header").GetProperty("id").GetGuid();
     }
 
     private static Dictionary<string, string> Settings(string scenario, string? minutes = null)

@@ -18,5 +18,8 @@
   "documents.pdf.discount_total": "Discounts",
   "documents.pdf.net_total": "Taxable base",
   "documents.pdf.payable_total": "Amount payable",
-  "documents.pdf.reference_total": "Total in reference currency"
+  "documents.pdf.reference_total": "Total in reference currency",
+  "documents.pdf.unique_code": "Unique code",
+  "documents.pdf.not_validated": "Electronic document not yet validated by the tax authority.",
+  "documents.simulated": "SIMULATED, NO FISCAL VALIDITY"
 }

@@ -16,6 +16,8 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
     <PackageReference Include="StackExchange.Redis" />
     <PackageReference Include="RabbitMQ.Client" />
+    <!-- Correo por SMTP (Mail/). -->
+    <PackageReference Include="MailKit" />
   </ItemGroup>
   <ItemGroup>
     <!-- Npgsql y el nombre de la cadena de conexión de negocio. -->

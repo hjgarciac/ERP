@@ -33,8 +33,8 @@ HTML + Gotenberg:
 ## Consecuencias
 * Positivas: sin licencias comerciales; diseño en HTML/CSS; el contenedor de conversión escala aparte del worker.
 * Negativas: un servicio más que operar (Gotenberg, ~1 GB de imagen con Chromium); la conversión es una llamada HTTP.
-* Pendiente: endpoint de descarga
-  con URL firmada.
+* Los documentos electrónicos se descargan por `GET /api/v1/localization/fiscal/documents/{id}/pdf` (ADR-0030): Erp.Api lee el archivo y lo entrega
+  después de comprobar el permiso, así que también necesita `Documents:Storage`. Pendiente: la descarga de los demás documentos.
 
 ## Confirmación
 `DocumentRenderingTests` (plantilla, traducciones, separadores; generación única, clave por tenant y marca en el documento)

@@ -26,6 +26,12 @@
     <!-- Apache-2.0. Cliente de almacenamiento de objetos por la API de S3: MinIO en local, cualquier S3 compatible en la nube
          (ADR-0023). Se prefiere al SDK de MinIO para no atarse a un proveedor. -->
     <PackageVersion Include="AWSSDK.S3" Version="4.1.100" />
+    <!-- MIT. Código QR de los documentos electrónicos en el PDF (ADR-0030): .NET no trae uno. Se usa solo su salida PNG en
+         memoria, sin System.Drawing. -->
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
+    <!-- MIT. Envío de correo por SMTP (ADR-0030). El SmtpClient de .NET no admite TLS implícito ni la autenticación moderna, y
+         Microsoft recomienda usar MailKit en su lugar. -->
+    <PackageVersion Include="MailKit" Version="5.2.0" />
   </ItemGroup>
   <ItemGroup Label="Validation">
     <!-- Apache-2.0. Validación declarativa de peticiones con códigos traducibles. -->

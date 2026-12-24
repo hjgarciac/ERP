@@ -64,17 +64,22 @@ internal sealed class FiscalDocumentRow
 
     public bool HasPayload { get; init; }
 
+    public bool HasReceipt { get; init; }
+
     public string? Provider { get; init; }
 
     public FiscalEnvironment? Environment { get; init; }
 }
 
-/// <summary>Lo que se transmitió, tal cual.</summary>
-internal sealed record SentContent(string ContentType, byte[] Content);
+/// <summary>Lo que se transmitió o lo que devolvió el proveedor, tal cual.</summary>
+internal sealed record ExactContent(string ContentType, byte[] Content);
 
 /// <summary>Lecturas para las pantallas, siempre dentro de lo que el usuario puede ver.</summary>
 internal sealed class FiscalQueries(LocalizationDbContext db, IAccessControl access)
 {
+    /// <summary>Los que caben en el detalle de un documento.</summary>
+    private const int MaxDeliveries = 20;
+
     private static readonly Keyset<FiscalDocumentRow> Newest = Keyset.For<FiscalDocumentRow>().Unique(r => r.Id, descending: true);
 
     /// <summary>De la más nueva a la más vieja. El permiso sobre la empresa lo comprueba la ruta.</summary>
@@ -146,14 +151,28 @@ internal sealed class FiscalQueries(LocalizationDbContext db, IAccessControl acc
             cancellationToken);
     }
 
-    public async Task<SentContent?> FindContentAsync(Guid id, CancellationToken cancellationToken)
+    public Task<ExactContent?> FindPayloadAsync(Guid id, CancellationToken cancellationToken) =>
+        FindContentAsync(
+            id, found => found.Where(s => s.Payload != null).Select(s => new ExactContent(s.PayloadType!, s.Payload!)), cancellationToken);
+
+    public Task<ExactContent?> FindReceiptAsync(Guid id, CancellationToken cancellationToken) =>
+        FindContentAsync(
+            id, found => found.Where(s => s.Receipt != null).Select(s => new ExactContent(s.ReceiptType!, s.Receipt!)), cancellationToken);
+
+    /// <summary>Envíos de un documento que el usuario ya pudo ver, del último al primero.</summary>
+    public async Task<IReadOnlyList<FiscalDelivery>> ListDeliveriesAsync(Guid documentId, CancellationToken cancellationToken) =>
+        await db.ExecuteInTenantTransactionAsync(
+            ct => db.FiscalDeliveries.AsNoTracking()
+                .Where(d => d.DocumentId == documentId && d.Status != FiscalDeliveryStates.NotRequired)
+                .OrderByDescending(d => d.Id).Take(MaxDeliveries).ToListAsync(ct),
+            cancellationToken);
+
+    private async Task<ExactContent?> FindContentAsync(
+        Guid id, Func<IQueryable<FiscalSubmission>, IQueryable<ExactContent>> select, CancellationToken cancellationToken)
     {
         var allowed = await access.GetAllowedScopesAsync(FiscalPermissions.DocumentRead, DataScopeKind.Branch, cancellationToken);
-        return await db.ExecuteInTenantTransactionAsync(
-            ct => db.FiscalSubmissions.AsNoTracking().WhereInScope(allowed, s => s.BranchId)
-                .Where(s => s.Id == id && s.Payload != null)
-                .Select(s => new SentContent(s.PayloadType!, s.Payload!)).FirstOrDefaultAsync(ct),
-            cancellationToken);
+        var found = select(db.FiscalSubmissions.AsNoTracking().WhereInScope(allowed, s => s.BranchId).Where(s => s.Id == id));
+        return await db.ExecuteInTenantTransactionAsync(ct => found.FirstOrDefaultAsync(ct), cancellationToken);
     }
 
     private IQueryable<FiscalDocumentRow> Rows(IQueryable<FiscalSubmission> submissions) =>
@@ -182,6 +201,7 @@ internal sealed class FiscalQueries(LocalizationDbContext db, IAccessControl acc
             ErrorCode = s.ErrorCode,
             SettledAt = s.SettledAt,
             HasPayload = s.Payload != null,
+            HasReceipt = s.Receipt != null,
             Provider = c == null ? null : c.Provider,
             Environment = c == null ? null : c.Environment,
         };

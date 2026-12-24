@@ -40,6 +40,10 @@ public static class FiscalErrors
     public static readonly Error ReferencePending = Error.Conflict(
         "localization.fiscal.reference_pending", "El documento que corrige todavía no ha sido aceptado por el organismo fiscal.");
 
+    /// <summary>Lo aceptado por un simulador o en pruebas no existe en producción, ni al revés: esperar no lo arregla.</summary>
+    public static readonly Error ReferenceOtherEnvironment = Error.Conflict(
+        "localization.fiscal.reference_other_environment", "El documento que corrige se aceptó en otro ambiente: esta nota no se puede transmitir.");
+
     public static readonly Error SecretsUnavailable = Error.Conflict(
         "localization.fiscal.secrets_unavailable", "Las credenciales de la conexión no están o no se pueden leer: cárguelas de nuevo.");
 
@@ -48,6 +52,22 @@ public static class FiscalErrors
 
     public static readonly Error NotResendable =
         Error.Conflict("localization.fiscal.not_resendable", "El documento ya fue aceptado o se anuló: no se puede volver a enviar.");
+
+    public static readonly Error PdfNotReady =
+        Error.NotFound("localization.fiscal.pdf_not_ready", "El PDF del documento todavía no está listo.");
+
+    public static readonly Error RecipientMissing = Error.Conflict(
+        "localization.fiscal.recipient_missing", "El tercero no tiene un contacto activo con correo.");
+
+    /// <summary>Fuera de producción nada se le envía al tercero de verdad.</summary>
+    public static readonly Error TestMailboxMissing = Error.Conflict(
+        "localization.fiscal.test_mailbox_missing", "Falta configurar el buzón de prueba que recibe los correos que no son de producción.");
+
+    public static readonly Error NotDeliverable = Error.Conflict(
+        "localization.fiscal.not_deliverable", "Solo se envían los documentos aceptados que el país pide entregar.");
+
+    public static readonly Error DeliveryInProgress =
+        Error.Conflict("localization.fiscal.delivery_in_progress", "El documento ya se está enviando.");
 
     public static readonly Error TransmissionInProgress = Error.Conflict(
         "localization.fiscal.transmission_in_progress",

@@ -55,6 +55,32 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
     public Task<FiscalSubmission?> FindSubmissionAsync(Guid id, CancellationToken cancellationToken) =>
         ReadAsync(ct => db.FiscalSubmissions.FirstOrDefaultAsync(s => s.Id == id, ct), cancellationToken);
 
+    public void Add(FiscalDelivery delivery) => db.FiscalDeliveries.Add(delivery);
+
+    public Task<FiscalDelivery?> FindDeliveryAsync(Guid id, CancellationToken cancellationToken) =>
+        ReadAsync(ct => db.FiscalDeliveries.FirstOrDefaultAsync(d => d.Id == id, ct), cancellationToken);
+
+    public Task<FiscalDelivery?> FindLatestDeliveryAsync(Guid documentId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            ct => db.FiscalDeliveries.Where(d => d.DocumentId == documentId).OrderByDescending(d => d.Id).FirstOrDefaultAsync(ct),
+            cancellationToken);
+
+    public Task<List<Guid>> ListDueDeliveriesAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
+        ReadAsync(
+            ct => db.FiscalDeliveries.Where(d => d.NextAttemptAt <= now)
+                .OrderBy(d => d.NextAttemptAt).ThenBy(d => d.Id).Select(d => d.Id).Take(limit).ToListAsync(ct),
+            cancellationToken);
+
+    public Task<FiscalDelivery?> ClaimDeliveryAsync(Guid id, DateTimeOffset now, DateTimeOffset until, CancellationToken cancellationToken) =>
+        ReadAsync(
+            async ct =>
+            {
+                var claimed = await db.FiscalDeliveries.Where(d => d.Id == id && d.NextAttemptAt <= now)
+                    .ExecuteUpdateAsync(set => set.SetProperty(d => d.NextAttemptAt, until).SetProperty(d => d.ErrorCode, (string?)null), ct);
+                return claimed == 0 ? null : await db.FiscalDeliveries.FirstAsync(d => d.Id == id, ct);
+            },
+            cancellationToken);
+
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     public async Task<bool> TrySaveAsync(CancellationToken cancellationToken)

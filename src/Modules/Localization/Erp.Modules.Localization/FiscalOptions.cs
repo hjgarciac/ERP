@@ -32,6 +32,11 @@ public sealed class FiscalOptions
     public bool AllowSimulated { get; set; }
 
     /// <summary>
+    /// Buzón que recibe los documentos de los ambientes simulado y de pruebas, y los de un tenant de prueba: nunca le llegan al tercero.
+    /// </summary>
+    public string? TestMailbox { get; set; }
+
+    /// <summary>
     /// Cuentas del dueño del ERP con cada proveedor, por código: es el contrato predeterminado. Las credenciales llegan por la
     /// configuración segura del despliegue, nunca por un archivo del repositorio.
     /// </summary>

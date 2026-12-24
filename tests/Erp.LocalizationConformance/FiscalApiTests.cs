@@ -191,8 +191,13 @@ public sealed class FiscalApiTests(ConformanceApi api)
             }
             else
             {
+                // La factura de la muestra se rechazó: no tiene archivo del proveedor ni PDF. Descargarlos se prueba con las entregas.
                 using var allowed = await AccessTestData.SendAsync(reader, method, route, body);
-                allowed.StatusCode.ShouldBe(HttpStatusCode.OK, route);
+                allowed.StatusCode.ShouldBe(
+                    route.EndsWith("/receipt", StringComparison.Ordinal) || route.EndsWith("/pdf", StringComparison.Ordinal)
+                        ? HttpStatusCode.NotFound
+                        : HttpStatusCode.OK,
+                    route);
             }
         }
     }
@@ -338,7 +343,10 @@ public sealed class FiscalApiTests(ConformanceApi api)
         ("GET", $"{Documents}/providers", null, false),
         ("GET", $"{Documents}/{document}", null, false),
         ("GET", $"{Documents}/{document}/content", null, false),
+        ("GET", $"{Documents}/{document}/receipt", null, false),
+        ("GET", $"{Documents}/{document}/pdf", null, false),
         ("POST", $"{Documents}/{document}/resend", null, true),
+        ("POST", $"{Documents}/{document}/deliver", null, true),
     ];
 
     private async Task<ConformanceCompany> CompanyAsync()

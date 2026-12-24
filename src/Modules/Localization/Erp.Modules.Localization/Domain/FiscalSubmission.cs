@@ -117,6 +117,16 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
     public byte[]? Payload { get; private set; }
 #pragma warning restore CA1819
 
+    /// <summary>Texto del código QR que devolvió el proveedor al aceptarlo.</summary>
+    public string? QrContent { get; private set; }
+
+    public string? ReceiptType { get; private set; }
+
+    /// <summary>Archivo legal que devolvió el proveedor al aceptarlo, exacto.</summary>
+#pragma warning disable CA1819 // Contenido opaco: se guarda y se entrega tal cual.
+    public byte[]? Receipt { get; private set; }
+#pragma warning restore CA1819
+
     /// <summary>Lo último que contestó el proveedor, una línea por mensaje.</summary>
     public string? Messages { get; private set; }
 
@@ -201,6 +211,7 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
         switch (response.Outcome)
         {
             case FiscalOutcome.Accepted:
+                Keep(response.Receipt);
                 Settle(FiscalSubmissionStates.Accepted, response.Transition, null, schedule, now);
                 break;
             case FiscalOutcome.Rejected:
@@ -285,6 +296,15 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
         }
 
         (Waits, ErrorCode, NextAttemptAt) = (0, null, now);
+    }
+
+    private void Keep(FiscalReceipt? receipt)
+    {
+        if (receipt is not null)
+        {
+            (UniqueCode, QrContent) = (receipt.UniqueCode ?? UniqueCode, receipt.QrContent);
+            (ReceiptType, Receipt) = (receipt.ContentType, receipt.Content.ToArray());
+        }
     }
 
     private void Stop(string status, Error error)

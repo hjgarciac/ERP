@@ -121,7 +121,28 @@ public sealed record FiscalDocumentResponse(
 
 /// <summary>Un documento con todo lo que se ha intentado.</summary>
 /// <param name="Rounds">De la última a la primera; hay más de una si se reenvió un rechazado.</param>
-public sealed record FiscalDocumentDetailResponse(FiscalDocumentResponse Document, IReadOnlyList<FiscalRoundResponse> Rounds);
+/// <param name="Deliveries">Envíos al tercero, del último al primero; vacío si no se le ha enviado o no hay que hacerlo.</param>
+/// <param name="CanDeliver">Si tiene sentido enviárselo al tercero ahora.</param>
+/// <param name="HasPdf">Si ya hay un PDF para descargar.</param>
+public sealed record FiscalDocumentDetailResponse(
+    FiscalDocumentResponse Document,
+    IReadOnlyList<FiscalRoundResponse> Rounds,
+    IReadOnlyList<FiscalDeliveryResponse> Deliveries,
+    bool CanDeliver,
+    bool HasPdf);
+
+/// <summary>Un envío de un documento aceptado al tercero.</summary>
+/// <param name="Status">Uno de <c>queued</c>, <c>sent</c>, <c>no_recipient</c> o <c>failed</c>.</param>
+/// <param name="Recipient">Dirección a la que se envió.</param>
+/// <param name="NextAttemptAt">Cuándo se vuelve a intentar un envío que falló; <c>null</c> = no hay nada pendiente.</param>
+/// <param name="ErrorCode">Por qué no ha salido.</param>
+public sealed record FiscalDeliveryResponse(
+    Guid Id, string Status, string? Recipient, DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? NextAttemptAt, string? ErrorCode)
+{
+    internal static FiscalDeliveryResponse From(FiscalDelivery d) => new(
+        d.Id, d.Status, d.Recipient, d.RequestedAt, d.SentAt, d.Status == FiscalDeliveryStates.Queued && d.ErrorCode is not null ? d.NextAttemptAt : null,
+        d.Status == FiscalDeliveryStates.Sent ? null : d.ErrorCode);
+}
 
 /// <summary>Una ronda de transmisión.</summary>
 /// <param name="Id">Identificador para descargar lo enviado.</param>
@@ -129,6 +150,7 @@ public sealed record FiscalDocumentDetailResponse(FiscalDocumentResponse Documen
 /// <param name="NextAttemptAt">Cuándo se vuelve a intentar; <c>null</c> = no hay nada pendiente.</param>
 /// <param name="FailingSince">Desde cuándo no contesta el proveedor.</param>
 /// <param name="HasContent">Si hay contenido enviado para descargar.</param>
+/// <param name="HasReceipt">Si el proveedor devolvió el archivo legal.</param>
 public sealed record FiscalRoundResponse(
     Guid Id,
     int Round,
@@ -144,12 +166,13 @@ public sealed record FiscalRoundResponse(
     IReadOnlyList<string> Messages,
     string? ErrorCode,
     string? ErrorText,
-    bool HasContent)
+    bool HasContent,
+    bool HasReceipt)
 {
     internal static FiscalRoundResponse From(FiscalDocumentRow r, FiscalTexts texts) => new(
         r.Id, r.Round, r.Status, r.Provider is null ? null : texts.Provider(r.Provider),
         r.Environment is { } environment ? FiscalNames.Of(environment) : null, r.Attempts, r.NextAttemptAt, r.FailingSince, r.SettledAt,
-        r.TrackingId, r.UniqueCode, r.Messages?.Split('\n') ?? [], r.ErrorCode, texts.Error(r.ErrorCode), r.HasPayload);
+        r.TrackingId, r.UniqueCode, r.Messages?.Split('\n') ?? [], r.ErrorCode, texts.Error(r.ErrorCode), r.HasPayload, r.HasReceipt);
 }
 
 /// <summary>Nombres estables que viajan en la Api.</summary>
@@ -170,13 +193,6 @@ internal static class FiscalNames
 
     public static FiscalEnvironment? ToEnvironment(string? name) =>
         name is not null && Environments.TryGetValue(name, out var environment) ? environment : null;
-
-    public static string ExtensionOf(string contentType) => contentType switch
-    {
-        MediaTypeNames.Application.Json => "json",
-        MediaTypeNames.Application.Xml or MediaTypeNames.Text.Xml => "xml",
-        _ => "bin",
-    };
 }
 
 internal sealed class CreateFiscalConnectionRequestValidator : AbstractValidator<CreateFiscalConnectionRequest>

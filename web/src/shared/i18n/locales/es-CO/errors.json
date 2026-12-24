@@ -291,11 +291,22 @@
       "simulator_not_allowed": "El proveedor simulado solo se puede usar en cuentas de prueba o de demostración.",
       "connection_required": "La empresa no tiene una conexión fiscal activa.",
       "reference_pending": "Espera a que se acepte el documento que corrige.",
+      "reference_other_environment": "El documento que corrige se aceptó en otro ambiente (simulado, pruebas o producción): esta nota no se puede transmitir.",
       "secrets_unavailable": "Faltan las credenciales de la conexión o no se pueden leer: cárgalas de nuevo.",
       "document_not_found": "El documento no tiene transmisiones o ya no existe.",
       "not_resendable": "El documento ya fue aceptado o se anuló: no se puede volver a enviar.",
-      "transmission_in_progress": "El documento se envió y aún no hay respuesta: espera el resultado antes de anularlo o reenviarlo."
+      "transmission_in_progress": "El documento se envió y aún no hay respuesta: espera el resultado antes de anularlo o reenviarlo.",
+      "pdf_not_ready": "El PDF del documento todavía no está listo.",
+      "recipient_missing": "El cliente no tiene un contacto activo con correo: agrégalo y envía el documento.",
+      "test_mailbox_missing": "Falta configurar el buzón de prueba: fuera de producción no se le envía nada al cliente.",
+      "not_deliverable": "Solo se envían los documentos validados que hay que entregarle al cliente.",
+      "delivery_in_progress": "El documento ya se está enviando."
     }
+  },
+  "mail": {
+    "unavailable": "El servidor de correo no está disponible.",
+    "recipient_rejected": "La dirección de correo no es válida o no existe. Corrígela y envía el documento otra vez.",
+    "not_configured": "El envío de correo no está configurado en este servidor."
   },
   "parties": {
     "party": {

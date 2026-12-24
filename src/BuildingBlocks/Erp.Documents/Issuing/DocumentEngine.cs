@@ -295,13 +295,18 @@ public sealed class DocumentEngine<TContext>(
         return moved.IsSuccess ? Result.Success(document) : Result.Failure<Document>(moved.Error);
     }
 
-    async Task<Result> IDocumentStore.AttachPdfAsync(Guid id, string objectKey, CancellationToken cancellationToken)
+    async Task<Result> IDocumentStore.AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken)
     {
         var document = await db.ExecuteInTenantTransactionAsync(
             ct => db.Set<Document>().FirstOrDefaultAsync(d => d.Id == id, ct), cancellationToken);
         if (document is null)
         {
             return Result.Failure(DocumentErrors.NotFound);
+        }
+
+        if (document.PdfObjectKey is not null && !replace)
+        {
+            return Result.Success();
         }
 
         document.AttachPdf(objectKey, clock.GetUtcNow());

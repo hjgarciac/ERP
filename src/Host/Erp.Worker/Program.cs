@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.DataTransfer;
 using Erp.BuildingBlocks.Hosting.Health;
+using Erp.BuildingBlocks.Hosting.Mail;
 using Erp.BuildingBlocks.Hosting.Observability;
 using Erp.BuildingBlocks.Maintenance;
 using Erp.BuildingBlocks.Messaging;
@@ -45,6 +46,8 @@ builder.Services.AddErpPartitionMaintenance(HealthCheckExtensions.ReadyTag);
 builder.Services.AddErpDataTransferWorker(builder.Configuration);
 // Plantilla HTML → Gotenberg → almacenamiento S3 (MinIO en local).
 builder.Services.AddErpDocumentsWorker(builder.Configuration);
+// Correo saliente por SMTP (Mailpit en local).
+builder.Services.AddErpMail(builder.Configuration);
 
 var host = builder.Build();
 await host.RunAsync();

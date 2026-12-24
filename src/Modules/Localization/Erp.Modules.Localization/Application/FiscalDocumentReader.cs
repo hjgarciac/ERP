@@ -15,20 +15,29 @@ internal sealed class FiscalDocumentReader(
     IssuedDocuments documents, IFiscalStore store, LocalizationRegistry registry, IPartiesApi parties)
 {
     /// <summary>Reúne lo que el adaptador del país necesita para comunicar el documento.</summary>
+    /// <param name="environment">En el que se va a transmitir.</param>
     /// <returns>
     /// <see cref="FiscalErrors.ReferencePending"/> si corrige un documento que el organismo aún no aceptó: recibiría una nota de algo
-    /// que no conoce.
+    /// que no conoce. <see cref="FiscalErrors.ReferenceOtherEnvironment"/> si lo aceptó en otro ambiente: tampoco lo conoce.
     /// </returns>
     public async Task<Result<FiscalDocument>> ReadAsync(
-        string source, Document document, CompanyProfile company, CancellationToken cancellationToken)
+        string source, Document document, CompanyProfile company, FiscalEnvironment environment, CancellationToken cancellationToken)
     {
         var references = new List<FiscalReference>();
         if (await documents.FindCorrectedAsync(source, document.Id, cancellationToken) is { } corrected)
         {
-            if (corrected.FiscalStatus != DocumentStates.FiscalNone &&
-                await store.FindLatestAsync(corrected.Id, cancellationToken) is not { Status: FiscalSubmissionStates.Accepted })
+            if (corrected.FiscalStatus != DocumentStates.FiscalNone)
             {
-                return Result.Failure<FiscalDocument>(FiscalErrors.ReferencePending);
+                if (await store.FindLatestAsync(corrected.Id, cancellationToken) is not
+                    { Status: FiscalSubmissionStates.Accepted, ConnectionId: { } acceptedWith })
+                {
+                    return Result.Failure<FiscalDocument>(FiscalErrors.ReferencePending);
+                }
+
+                if ((await store.FindConnectionAsync(acceptedWith, cancellationToken))?.Environment != environment)
+                {
+                    return Result.Failure<FiscalDocument>(FiscalErrors.ReferenceOtherEnvironment);
+                }
             }
 
             references.Add(new FiscalReference(corrected.Id, corrected.DocumentType, corrected.NumberText, corrected.DocumentDate));

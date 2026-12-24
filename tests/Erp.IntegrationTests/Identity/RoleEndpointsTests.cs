@@ -170,7 +170,7 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
         (await Admin.GetFromJsonAsync<RoleResponse>($"{Roles}/{SellerId}", Ct))!.Permissions.ShouldBe(
             [
                 "catalog.prices.read", "catalog.products.read", "currencies.rates.read", "currencies.settings.read", "inventory.stock.read",
-                "localization.fiscal_document.read", "organization.structure.read", "parties.parties.manage",
+                "localization.fiscal_document.deliver", "localization.fiscal_document.read", "organization.structure.read", "parties.parties.manage",
                 "parties.parties.read", "receivables.receipt.read", "receivables.receivable.read", "sales.credit_note.read", "sales.debit_note.read", "sales.invoice.create", "sales.invoice.read", "sales.order.cancel", "sales.order.create", "sales.order.read",
                 "sales.pos_ticket.create", "sales.pos_ticket.read", "sales.quote.create", "sales.quote.read",
             ]);

@@ -16,5 +16,12 @@
   "menu.sales.quotes": "Cotizaciones",
   "menu.sales.quotes.keywords": "cotización,proforma,oferta,presupuesto,vigencia",
   "menu.sales.approvals": "Aprobaciones de venta",
-  "menu.sales.approvals.keywords": "descuento,crédito,cupo,autorizar,aprobar"
+  "menu.sales.approvals.keywords": "descuento,crédito,cupo,autorizar,aprobar",
+  "sales.quote": "Cotización",
+  "sales.order": "Pedido",
+  "sales.invoice": "Factura",
+  "sales.pos_ticket": "Documento de punto de venta",
+  "sales.credit_note": "Nota crédito",
+  "sales.debit_note": "Nota débito",
+  "sales.return": "Devolución"
 }

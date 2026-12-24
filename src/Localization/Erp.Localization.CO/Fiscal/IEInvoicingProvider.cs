@@ -19,4 +19,8 @@ internal interface IEInvoicingProvider
 }
 
 /// <summary>Lo que contestó el proveedor, sin saber de los estados del ERP.</summary>
-internal sealed record ProviderAnswer(FiscalOutcome Outcome, string? TrackingId = null, params string[] Messages);
+internal sealed record ProviderAnswer(FiscalOutcome Outcome, string? TrackingId = null, params string[] Messages)
+{
+    /// <summary>Con un documento aceptado, lo que hay que guardar y entregar.</summary>
+    public FiscalReceipt? Receipt { get; init; }
+}

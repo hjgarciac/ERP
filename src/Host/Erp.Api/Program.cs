@@ -7,6 +7,7 @@ using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Observability;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
+using Erp.Documents;
 using Wolverine;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +20,8 @@ builder.Services.AddModules(builder.Configuration, modules);
 builder.Services.AddHealthChecks().AddErpInfrastructureChecks(builder.Configuration);
 // Importación y exportación (ADR-0021): la Api recibe archivos y encola; el worker procesa.
 builder.Services.AddErpDataTransfer(builder.Configuration);
+// Descarga de los PDF que guardó el worker (ADR-0023).
+builder.Services.AddErpDocumentStorage(builder.Configuration);
 
 // JWT de Keycloak. Todo endpoint exige usuario con tenant salvo que declare otra cosa (las sondas son anónimas);
 // los de /api además exigen un permiso modulo.recurso.accion con su derecho de plan y alcance.

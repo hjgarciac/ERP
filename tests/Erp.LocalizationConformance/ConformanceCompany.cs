@@ -33,6 +33,9 @@ public sealed class ConformanceApi : IAsyncLifetime
     /// <summary>Todo lo que escribió la Api en su log, para comprobar lo que nunca debe estar.</summary>
     internal RecordedLogs Logs { get; } = new();
 
+    /// <summary>El correo y los archivos de los documentos electrónicos.</summary>
+    internal FakeDelivery Delivery { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await Database.InitializeAsync();
@@ -41,6 +44,7 @@ public sealed class ConformanceApi : IAsyncLifetime
             services.AddHttpContextAccessor();
             services.AddSingleton<ILoggerProvider>(Logs);
             services.Replace(ServiceDescriptor.Scoped<ICurrentUser, RequestOrWorkerUser>());
+            Delivery.AddTo(services);
         });
         await AccessTestData.SynchronizeAsync(Api.Services);
     }
