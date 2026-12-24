@@ -83,6 +83,12 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 | ☐ | En contingencia conserva su número y su serie; se transmite, el mismo, cuando vuelve el servicio. |
 | ☐ | Un documento rechazado se corrige y se transmite otra vez con el mismo número, sin límite de intentos ni de tiempo. |
 | ☐ | Una nota no se transmite hasta que la DIAN valide la factura que corrige. |
+| ☐ | Al validarse, la factura, el documento de punto de venta y las notas se le envían al cliente por correo. **El documento soporte no** se le envía al proveedor. |
+| ☐ | El correo lleva dos adjuntos: el PDF y el XML que devuelve el proveedor, sueltos y sin comprimir. |
+| ☐ | El documento pasa a «entregado» cuando el servidor de correo recibe el mensaje. No espera un acuse de recibo ni la aceptación del cliente. |
+| ☐ | Si el cliente no tiene correo, el documento queda validado y sin entregar, con un aviso. No hay un plazo para entregarlo. |
+| ☐ | Se envía a un solo correo: el del contacto principal o, si no tiene, el del primer contacto activo con correo. No hay un «correo de facturación» aparte. |
+| ☐ | Antes de validarse, el PDF dice «sin validar todavía por el organismo fiscal». No se le envía al cliente, tampoco en contingencia. |
 
 ## 4. Lo que falta cargar o decidir
 
@@ -100,7 +106,8 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 * **Qué productos van en cada categoría** fiscal y en cada concepto de retención.
 
 * **Documentos electrónicos**: solo está el proveedor simulado, que no transmite nada y cuyos documentos no tienen validez fiscal. Falta elegir
-  el proveedor real y con él: quién firma, los campos obligatorios, el CUFE, el QR, cuánto tiempo hay para transmitir lo emitido en contingencia,
+  el proveedor real y con él: quién firma, los campos obligatorios, el CUFE, el contenido del QR, si el proveedor también le envía el correo al
+  cliente (llegaría dos veces), qué debe decir la representación impresa, cuánto tiempo hay para transmitir lo emitido en contingencia,
   qué se le entrega entretanto al cliente y cuánto se conservan los documentos.
 
 ## 5. Fuera de este paquete
