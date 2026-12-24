@@ -55,7 +55,10 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
   y no se puede anular.
 * El adaptador distingue «es seguro que no llegó» (se reintenta con espera creciente) de «no se supo la respuesta» (se consulta primero).
 * Tras una hora sin poder transmitir, configurable, el documento pasa a contingencia y se sigue intentando.
-* Una nota espera a que se acepte el documento que corrige.
+* Una nota espera a que se acepte el documento que corrige, y solo se transmite en el mismo ambiente en que se aceptó. Si la empresa pasó del
+  simulador a pruebas o a producción, la nota de una factura anterior falla (`localization.fiscal.reference_other_environment`): ese ambiente
+  no conoce la factura.
+* Lo aceptado no se vuelve a transmitir aunque cambie la conexión: un documento validado por el simulador nunca se convierte en real.
 * Lo que quedó bloqueado por falta de conexión no sale solo al activar una: alguien lo reenvía. Así no se transmite por sorpresa lo viejo.
 * El **proveedor simulado** pasa por el mismo camino. Solo se permite en desarrollo y en tenants marcados como de prueba desde su alta
   (`platform.tenant.is_test`); se comprueba al crear la conexión y otra vez en cada envío.
@@ -102,7 +105,9 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
   * Cambia la firma de una interfaz pública. Era buen momento: solo la usaba la suite de conformidad y ningún adaptador transmitía de verdad.
 
 ## Alcance inicial
-Conexión por empresa con el proveedor simulado y **un** proveedor real. El segundo se integra cuando una empresa concreta lo necesite.
+Conexión por empresa con el proveedor simulado. El primer proveedor real queda para una entrega posterior (decisión del 2026-12-24): falta su
+documentación, y lo que hay que preguntarle está en [CO-pendientes](../localization/CO-pendientes.md). El segundo se integra cuando una empresa
+concreta lo necesite.
 
 ## Pendiente
 * Lo aceptado antes de existir la entrega no tiene QR ni archivo del proveedor. Solo hay documentos simulados en esa situación.

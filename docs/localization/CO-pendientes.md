@@ -83,6 +83,8 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 | ☐ | En contingencia conserva su número y su serie; se transmite, el mismo, cuando vuelve el servicio. |
 | ☐ | Un documento rechazado se corrige y se transmite otra vez con el mismo número, sin límite de intentos ni de tiempo. |
 | ☐ | Una nota no se transmite hasta que la DIAN valide la factura que corrige. |
+| ☐ | Una nota solo se transmite en el ambiente donde se validó su factura. La de una factura validada en el simulador o en pruebas no llega a producción. |
+| ☐ | Un documento que el simulador o el ambiente de pruebas **rechazó** sí se puede reenviar a mano por la conexión real, con su mismo número. |
 | ☐ | Al validarse, la factura, el documento de punto de venta y las notas se le envían al cliente por correo. **El documento soporte no** se le envía al proveedor. |
 | ☐ | El correo lleva dos adjuntos: el PDF y el XML que devuelve el proveedor, sueltos y sin comprimir. |
 | ☐ | El documento pasa a «entregado» cuando el servidor de correo recibe el mensaje. No espera un acuse de recibo ni la aceptación del cliente. |
@@ -105,12 +107,35 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
   sucursal se traslada, cambia también para documentos con fecha anterior que se emitan después.
 * **Qué productos van en cada categoría** fiscal y en cada concepto de retención.
 
-* **Documentos electrónicos**: solo está el proveedor simulado, que no transmite nada y cuyos documentos no tienen validez fiscal. Falta elegir
-  el proveedor real y con él: quién firma, los campos obligatorios, el CUFE, el contenido del QR, si el proveedor también le envía el correo al
+* **Documentos electrónicos**: solo está el proveedor simulado, que no transmite nada y cuyos documentos no tienen validez fiscal. Falta el
+  proveedor real (sección 5) y con él: quién firma, los campos obligatorios, el CUFE, el contenido del QR, si el proveedor también le envía el correo al
   cliente (llegaría dos veces), qué debe decir la representación impresa, cuánto tiempo hay para transmitir lo emitido en contingencia,
   qué se le entrega entretanto al cliente y cuánto se conservan los documentos.
 
-## 5. Fuera de este paquete
+## 5. Qué debe confirmar el proveedor tecnológico
+
+El candidato es **The Factory HKA**. No está integrado: falta su documentación técnica, y sin ella no se escribe nada para no inventar
+direcciones, campos ni códigos. Se necesita el manual de integración, una cuenta de pruebas y respuestas de ejemplo para grabarlas en las pruebas.
+
+| ✓ | Pregunta | Para qué se usa en el ERP |
+|---|----------|---------------------------|
+| ☐ | Direcciones de pruebas y de producción, y cómo se autentica | Los campos y las credenciales que pide la pantalla de conexión |
+| ☐ | Si una cuenta puede emitir por varias empresas, y cómo se da de alta cada una | El contrato predeterminado, el del dueño del ERP |
+| ☐ | Una operación que valide las credenciales sin emitir nada | Probar la conexión antes de activarla |
+| ☐ | Si transmite los cinco tipos: factura, notas crédito y débito, documento soporte y tiquete POS, y la nota de ajuste del soporte | Qué se puede emitir con él |
+| ☐ | Formato y campos obligatorios de cada tipo, con sus catálogos (unidades, medios de pago, municipios) | Armar el documento; hoy faltan, por ejemplo, la dirección del cliente y los impuestos por línea |
+| ☐ | **Cómo se consulta un documento cuando se perdió la respuesta**: por número, por un identificador nuestro o solo por el suyo | Consultar antes de reenviar, para no duplicar |
+| ☐ | Qué contesta si se envía dos veces el mismo número, también después de un rechazo | Distinguir un duplicado de un rechazo, y la respuesta nueva de la anterior |
+| ☐ | Qué errores garantizan que el documento no llegó | Reintentar sin consultar |
+| ☐ | Lista de códigos de rechazo y de estado, y cuánto puede tardar uno pendiente | Mostrarlos en la bandeja y decidir cada cuánto se consulta |
+| ☐ | Límites de peticiones y tiempo máximo de espera | Los reintentos |
+| ☐ | Quién administra los rangos de numeración, y qué pasa con uno a medio usar al cambiar de proveedor | Las series del ERP |
+| ☐ | Quién firma: su certificado o el de la empresa | Si hay que guardar certificados por empresa |
+| ☐ | Cómo devuelve el XML, el CUFE o CUDE y el QR | El archivo legal, el PDF y el correo |
+| ☐ | Si envía el correo al cliente y si se puede apagar | Que no le llegue dos veces |
+| ☐ | Cómo se emite en contingencia, con qué numeración y en qué plazo | El criterio de contingencia de la sección 3 |
+
+## 6. Fuera de este paquete
 
 XML, CUFE y transmisión real a la autoridad fiscal (P26, con el proveedor que se elija); medios magnéticos, calendario y certificados de retención (P27); nómina,
 RADIAN, libros fiscales y NIIF, formularios, y prorrateo de IVA.
