@@ -161,7 +161,8 @@
       "accounting": "Contabilidad",
       "integrations": "Integraciones",
       "pos": "Punto de venta",
-      "rules": "Reglas"
+      "rules": "Reglas",
+      "localization": "Facturación electrónica"
     },
     "features": {
       "e_invoicing": "Facturación electrónica",

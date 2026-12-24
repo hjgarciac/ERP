@@ -22,7 +22,7 @@ import {
   MonitorSmartphone,
   Package,
   PackageOpen,
-
+  Plug,
   Ruler,
   ScanLine,
   Send,
@@ -70,6 +70,7 @@ const icons: Readonly<Record<string, LucideIcon>> = {
   'file-text': FileText,
   package: Package,
   'package-open': PackageOpen,
+  plug: Plug,
   ruler: Ruler,
   send: Send,
   settings: Settings,

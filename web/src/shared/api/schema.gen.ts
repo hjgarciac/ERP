@@ -1217,6 +1217,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/localization/fiscal/companies/{companyId}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFiscalConnections"];
+        put?: never;
+        post: operations["CreateFiscalConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/companies/{companyId}/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateFiscalConnection"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/companies/{companyId}/connections/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TestFiscalConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/companies/{companyId}/connections/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ActivateFiscalConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/companies/{companyId}/connections/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CloseFiscalConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFiscalDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListFiscalDocumentProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetFiscalDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadFiscalDocumentContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents/{id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ResendFiscalDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization/context": {
         parameters: {
             query?: never;
@@ -4507,6 +4667,10 @@ export interface components {
             multiple: boolean;
             options: components["schemas"]["NamedCodeResponse"][];
         };
+        CompanyFiscalConnectionsResponse: {
+            providers: components["schemas"]["FiscalProviderResponse"][];
+            connections: components["schemas"]["FiscalConnectionResponse"][];
+        };
         CompanyResponse: {
             /** Format: uuid */
             id: string;
@@ -4692,6 +4856,17 @@ export interface components {
                 [key: string]: string;
             };
         };
+        CreateFiscalConnectionRequest: {
+            provider: null | string;
+            environment: null | string;
+            contract: null | string;
+            settings: null | {
+                [key: string]: string;
+            };
+            secrets: null | {
+                [key: string]: string;
+            };
+        };
         CreateLocationRequest: {
             /** Format: uuid */
             parentId: null | string;
@@ -4863,6 +5038,11 @@ export interface components {
         };
         CursorPageOfExportJobResponse: {
             items: components["schemas"]["ExportJobResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfFiscalDocumentResponse: {
+            items: components["schemas"]["FiscalDocumentResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -5141,6 +5321,97 @@ export interface components {
             descriptionKey: string;
             /** Format: int32 */
             percentage: number | string;
+        };
+        FiscalConnectionResponse: {
+            /** Format: uuid */
+            id: string;
+            provider: string;
+            providerName: string;
+            environment: string;
+            contract: string;
+            status: string;
+            settings: {
+                [key: string]: string;
+            };
+            hasSecrets: boolean;
+            /** Format: date-time */
+            testedAt: null | string;
+            testErrorCode: null | string;
+            testErrorText: null | string;
+            /** Format: date-time */
+            activatedAt: null | string;
+            /** Format: date-time */
+            closedAt: null | string;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        FiscalDocumentDetailResponse: {
+            document: components["schemas"]["FiscalDocumentResponse"];
+            rounds: components["schemas"]["FiscalRoundResponse"][];
+        };
+        FiscalDocumentResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            documentId: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: null | string;
+            documentType: string;
+            number: null | string;
+            /** Format: date-time */
+            issuedAt: string;
+            status: string;
+            inContingency: boolean;
+            provider: null | string;
+            providerName: null | string;
+            environment: null | string;
+            simulated: boolean;
+            messages: string[];
+            errorCode: null | string;
+            errorText: null | string;
+            canResend: boolean;
+        };
+        FiscalFieldOptionResponse: {
+            value: string;
+            name: string;
+        };
+        FiscalProviderFieldResponse: {
+            key: string;
+            name: string;
+            required: boolean;
+            secret: boolean;
+            options: components["schemas"]["FiscalFieldOptionResponse"][];
+        };
+        FiscalProviderResponse: {
+            code: string;
+            name: string;
+            environments: string[];
+            fields: components["schemas"]["FiscalProviderFieldResponse"][];
+        };
+        FiscalRoundResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            round: number | string;
+            status: string;
+            providerName: null | string;
+            environment: null | string;
+            /** Format: int32 */
+            attempts: number | string;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: date-time */
+            failingSince: null | string;
+            /** Format: date-time */
+            settledAt: null | string;
+            trackingId: null | string;
+            uniqueCode: null | string;
+            messages: string[];
+            errorCode: null | string;
+            errorText: null | string;
+            hasContent: boolean;
         };
         ImportDefinitionResponse: {
             key: string;
@@ -5486,6 +5757,7 @@ export interface components {
             code: string;
             name: string;
         };
+        NoBody: Record<string, never>;
         NumberingAlertsResponse: {
             items: components["schemas"]["NumberingSeriesResponse"][];
         };
@@ -7307,6 +7579,16 @@ export interface components {
             municipalityCode: null | string;
             timeZone: null | string;
             isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        UpdateFiscalConnectionRequest: {
+            settings: null | {
+                [key: string]: string;
+            };
+            secrets: null | {
+                [key: string]: string;
+            };
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
@@ -9775,6 +10057,281 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeriodResponse"];
+                };
+            };
+        };
+    };
+    ListFiscalConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyFiscalConnectionsResponse"];
+                };
+            };
+        };
+    };
+    CreateFiscalConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFiscalConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalConnectionResponse"];
+                };
+            };
+        };
+    };
+    UpdateFiscalConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFiscalConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalConnectionResponse"];
+                };
+            };
+        };
+    };
+    TestFiscalConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalConnectionResponse"];
+                };
+            };
+        };
+    };
+    ActivateFiscalConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalConnectionResponse"];
+                };
+            };
+        };
+    };
+    CloseFiscalConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalConnectionResponse"];
+                };
+            };
+        };
+    };
+    ListFiscalDocuments: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                branchId?: string;
+                documentId?: string;
+                documentType?: string;
+                number?: string;
+                status?: string;
+                provider?: string;
+                environment?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfFiscalDocumentResponse"];
+                };
+            };
+        };
+    };
+    ListFiscalDocumentProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalFieldOptionResponse"][];
+                };
+            };
+        };
+    };
+    GetFiscalDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalDocumentDetailResponse"];
+                };
+            };
+        };
+    };
+    DownloadFiscalDocumentContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ResendFiscalDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalDocumentDetailResponse"];
                 };
             };
         };

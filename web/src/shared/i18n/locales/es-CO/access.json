@@ -7,7 +7,8 @@
     "rules": "Reglas",
     "currencies": "Monedas y tasas",
     "organization": "Empresas y numeración",
-    "parties": "Terceros"
+    "parties": "Terceros",
+    "localization": "Facturación electrónica"
   },
   "resources": {
     "inventory": {
@@ -47,6 +48,10 @@
       "parties": "Terceros",
       "credit": "Crédito",
       "tax_attributes": "Atributos fiscales"
+    },
+    "localization": {
+      "fiscal_connection": "Conexión fiscal",
+      "fiscal_document": "Documentos electrónicos"
     }
   },
   "actions": {
@@ -56,7 +61,8 @@
     "manage": "Administrar",
     "assign": "Asignar",
     "revoke": "Cerrar",
-    "publish": "Publicar"
+    "publish": "Publicar",
+    "resend": "Reenviar"
   },
   "permissions": {
     "inventory": {
@@ -181,6 +187,16 @@
       "accounting": {
         "export": "Generar el archivo de movimientos contables",
         "configure": "Configurar los formatos de exportación contable"
+      }
+    },
+    "localization": {
+      "fiscal_connection": {
+        "read": "Consultar con qué proveedor transmite cada empresa",
+        "manage": "Configurar, probar, activar y cerrar la conexión fiscal"
+      },
+      "fiscal_document": {
+        "read": "Consultar la transmisión de los documentos electrónicos",
+        "resend": "Reenviar documentos electrónicos"
       }
     }
   },

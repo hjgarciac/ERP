@@ -25,6 +25,7 @@ import {
 } from './api';
 import { CreditNoteForm, DebitNoteForm, ReturnForm, VoidForm } from './CorrectionForms';
 import { Totals } from './QuickInvoicePage';
+import { DocumentTransmission } from '@/features/fiscal/FiscalStatus';
 import { useWarehouses } from '@/features/inventory/api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
@@ -240,6 +241,9 @@ const createdTitle: Record<'credit' | 'debit' | 'return', string> = {
 /** Si la nota crédito lleva mercancía que el almacén debe recibir (no solo servicios o ajustes sin mercancía). */
 const expectsGoods = (document: SalesDocument) => document.lines.some((l) => l.disposition && l.disposition !== 'none');
 
+/** Los que un país puede exigir transmitir; si no lo exige, el detalle no muestra nada de más. */
+const electronicKinds: readonly SalesKind[] = ['invoices', 'credit-notes', 'debit-notes'];
+
 function DocumentDetail({
   kind,
   id,
@@ -313,6 +317,7 @@ function DocumentDetail({
           {t('detail.warehouse', { count: warehouseNames.length, names: warehouseNames.join(', ') })}
         </p>
       ) : null}
+      {electronicKinds.includes(kind) && header.status !== 'draft' ? <DocumentTransmission documentId={id} /> : null}
       <table className="w-full text-sm">
         <caption className="sr-only">{t('quick.lines')}</caption>
         <thead className="border-b border-border text-left">

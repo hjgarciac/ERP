@@ -9,6 +9,7 @@ import { permissions as catalogPermissions } from '@/features/catalog/api';
 import { toProductTab } from '@/features/catalog/tabs';
 import { permissions as inventoryPermissions } from '@/features/inventory/api';
 import { permissions as purchasingPermissions } from '@/features/purchasing/api';
+import { permissions as fiscalPermissions, toFiscalDocumentsSearch } from '@/features/fiscal/api';
 import { permissions as receivablesPermissions } from '@/features/receivables/api';
 import { permissions as salesPermissions, toSalesListSearch } from '@/features/sales/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
@@ -447,6 +448,19 @@ const numberingRoute = createRoute({
   beforeLoad: requireAccess({ permission: organizationPermissions.numberingRead }),
   component: lazyRouteComponent(() => import('@/features/organization/NumberingPage'), 'NumberingPage'),
 });
+const fiscalConnectionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/fiscal-connections',
+  beforeLoad: requireAccess({ permission: fiscalPermissions.connectionRead }),
+  component: lazyRouteComponent(() => import('@/features/fiscal/FiscalConnectionsPage'), 'FiscalConnectionsPage'),
+});
+const fiscalDocumentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/fiscal/documents',
+  validateSearch: toFiscalDocumentsSearch,
+  beforeLoad: requireAccess({ permission: fiscalPermissions.documentRead }),
+  component: lazyRouteComponent(() => import('@/features/fiscal/FiscalDocumentsPage'), 'FiscalDocumentsPage'),
+});
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
@@ -558,6 +572,8 @@ export const routeTree = rootRoute.addChildren([
     companiesRoute,
     warehousesRoute,
     numberingRoute,
+    fiscalConnectionsRoute,
+    fiscalDocumentsRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,

@@ -7,7 +7,8 @@
     "rules": "Rules",
     "currencies": "Currencies and rates",
     "organization": "Companies and numbering",
-    "parties": "Parties"
+    "parties": "Parties",
+    "localization": "E-invoicing"
   },
   "resources": {
     "inventory": {
@@ -47,6 +48,10 @@
       "parties": "Parties",
       "credit": "Credit",
       "tax_attributes": "Tax attributes"
+    },
+    "localization": {
+      "fiscal_connection": "Fiscal connection",
+      "fiscal_document": "Electronic documents"
     }
   },
   "actions": {
@@ -56,7 +61,8 @@
     "manage": "Manage",
     "assign": "Assign",
     "revoke": "Close",
-    "publish": "Publish"
+    "publish": "Publish",
+    "resend": "Resend"
   },
   "permissions": {
     "inventory": {
@@ -181,6 +187,16 @@
       "accounting": {
         "export": "Generate the accounting movements file",
         "configure": "Configure accounting export layouts"
+      }
+    },
+    "localization": {
+      "fiscal_connection": {
+        "read": "View which provider each company transmits with",
+        "manage": "Set up, test, activate and close the fiscal connection"
+      },
+      "fiscal_document": {
+        "read": "View the transmission of electronic documents",
+        "resend": "Resend electronic documents"
       }
     }
   },
