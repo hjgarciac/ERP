@@ -59,5 +59,13 @@
   "catalog.tax_categories.co.sugary_drink": "Sugary drink (VAT and health tax)",
   "catalog.tax_categories.co.plastic_bag": "Plastic bag (VAT and bag tax)",
   "catalog.withholding_categories.co.goods": "General purchases",
-  "catalog.withholding_categories.co.services": "General services"
+  "catalog.withholding_categories.co.services": "General services",
+  "localization.fiscal.providers.simulated": "Simulator (no fiscal validity)",
+  "localization.fiscal.fields.scenario": "What it should answer",
+  "localization.fiscal.fields.scenario.options.accept": "Accepts",
+  "localization.fiscal.fields.scenario.options.reject": "Rejects",
+  "localization.fiscal.fields.scenario.options.delay": "Delays the answer",
+  "localization.fiscal.fields.scenario.options.lost_response": "Receives it, but the answer is lost",
+  "localization.fiscal.fields.scenario.options.outage": "Is unavailable",
+  "localization.fiscal.fields.outage_minutes": "Minutes down since issue"
 }

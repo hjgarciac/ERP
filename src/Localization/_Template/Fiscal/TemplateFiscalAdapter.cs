@@ -18,6 +18,9 @@ internal sealed class TemplateFiscalAdapter : IFiscalDocumentAdapter
     private static readonly Error NotAvailable =
         new("localization.xx.environment_not_available", "La plantilla solo funciona en el ambiente simulado.");
 
+    /// <summary>Uno por proveedor que el paquete sepa usar; la empresa elige y llena sus campos.</summary>
+    public IReadOnlyList<FiscalProvider> Providers { get; } = [new("simulated", [FiscalEnvironment.Simulated], [])];
+
     public bool Handles(string documentType) => TemplateDocumentStates.Transmitted.Contains(documentType, StringComparer.Ordinal);
 
     public Result<FiscalPayload> Build(FiscalDocument document)
@@ -44,29 +47,33 @@ internal sealed class TemplateFiscalAdapter : IFiscalDocumentAdapter
             new XElement("total", document.Total)));
         var content = Encoding.UTF8.GetBytes(xml.ToString(SaveOptions.DisableFormatting));
         return Result.Success(new FiscalPayload(
-            document.Id, document.DocumentType, "application/xml", content, Convert.ToHexStringLower(SHA256.HashData(content))));
+            document.Id, document.DocumentType, "application/xml", content, Convert.ToHexStringLower(SHA256.HashData(content)), document.Number,
+            document.IssuedAt));
     }
 
     public Task<Result<FiscalResponse>> SubmitAsync(
-        FiscalPayload payload, FiscalEnvironment environment, CancellationToken cancellationToken)
+        FiscalPayload payload, FiscalConnection connection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
         // El código único sale del contenido: transmitir dos veces lo mismo da el mismo seguimiento.
-        return Simulated(environment, new FiscalResponse(FiscalOutcome.Pending, null, payload.UniqueCode, []));
+        return Simulated(connection, new FiscalResponse(FiscalOutcome.Pending, null, payload.UniqueCode, []));
     }
 
     public Task<Result<FiscalResponse>> QueryStatusAsync(
-        string trackingId, FiscalEnvironment environment, CancellationToken cancellationToken) =>
-        Simulated(environment, new FiscalResponse(FiscalOutcome.Accepted, TemplateDocumentStates.Accept, trackingId, []));
+        FiscalTracking tracking, FiscalConnection connection, CancellationToken cancellationToken) =>
+        Simulated(connection, new FiscalResponse(FiscalOutcome.Accepted, TemplateDocumentStates.Accept, tracking?.TrackingId, []));
 
     public Task<Result<FiscalResponse>> HandleContingencyAsync(
-        FiscalPayload payload, FiscalEnvironment environment, CancellationToken cancellationToken) =>
-        Simulated(environment, new FiscalResponse(FiscalOutcome.Pending, TemplateDocumentStates.EnterContingency, payload?.UniqueCode, []));
+        FiscalPayload payload, FiscalConnection connection, CancellationToken cancellationToken) =>
+        Simulated(connection, new FiscalResponse(FiscalOutcome.Pending, TemplateDocumentStates.EnterContingency, payload?.UniqueCode, []));
 
     public Task<Result<FiscalResponse>> CancelAsync(
-        FiscalDocument document, string reason, FiscalEnvironment environment, CancellationToken cancellationToken) =>
-        Simulated(environment, new FiscalResponse(FiscalOutcome.Accepted, null, null, [reason]));
+        FiscalDocument document, string reason, FiscalConnection connection, CancellationToken cancellationToken) =>
+        Simulated(connection, new FiscalResponse(FiscalOutcome.Accepted, null, null, [reason]));
 
-    private static Task<Result<FiscalResponse>> Simulated(FiscalEnvironment environment, FiscalResponse response) =>
-        Task.FromResult(environment == FiscalEnvironment.Simulated ? Result.Success(response) : Result.Failure<FiscalResponse>(NotAvailable));
+    public Task<Result> TestAsync(FiscalConnection connection, CancellationToken cancellationToken) =>
+        Task.FromResult(connection?.Environment == FiscalEnvironment.Simulated ? Result.Success() : Result.Failure(NotAvailable));
+
+    private static Task<Result<FiscalResponse>> Simulated(FiscalConnection connection, FiscalResponse response) =>
+        Task.FromResult(connection?.Environment == FiscalEnvironment.Simulated ? Result.Success(response) : Result.Failure<FiscalResponse>(NotAvailable));
 }

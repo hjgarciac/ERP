@@ -6,6 +6,8 @@ using Erp.Modules.Catalog;
 using Erp.Modules.Currencies;
 using Erp.Modules.Identity;
 using Erp.Modules.Inventory;
+using Erp.Modules.Localization;
+using Erp.Modules.Localization.Endpoints;
 using Erp.Modules.Organization;
 using Erp.Modules.Parties;
 using Erp.Modules.Platform;
@@ -82,7 +84,7 @@ public sealed class MessagingFixture(PostgresFixture postgres, RedisFixture redi
             ["Messaging:RetryCooldowns:0"] = "00:00:00.050",
             ["Messaging:ScheduledRetries:0"] = "00:00:00.200",
         });
-        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Localization.CO.ColombiaModule()]);
+        builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new LocalizationModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Localization.CO.ColombiaModule()]);
         builder.Services.AddSingleton(postgres.DataProtection);
         builder.Services.AddSingleton<EventLog>();
         var cache = await redis.GetConnectionStringAsync();
@@ -96,6 +98,8 @@ public sealed class MessagingFixture(PostgresFixture postgres, RedisFixture redi
                 options.Discovery.IncludeType(typeof(OutboxProbeHandler));
                 options.Discovery.IncludeType(typeof(UsageEventsHandler));
                 options.Discovery.IncludeType(typeof(RulesEventsHandler));
+                options.Discovery.IncludeType(typeof(FiscalDocumentHandler));
+                options.Discovery.IncludeType(typeof(FiscalConnectionTestHandler));
                 options.Durability.ScheduledJobPollingTime = TimeSpan.FromMilliseconds(250);
                 options.Durability.NodeReassignmentPollingTime = TimeSpan.FromSeconds(1);
                 options.Durability.FirstHealthCheckExecution = TimeSpan.FromSeconds(1);

@@ -64,6 +64,7 @@ public static class LocalizationServiceCollectionExtensions
     public static IServiceCollection AddErpLocalization(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new LocalizationRegistry(sp.GetServices<LocalizationPackage>(), sp.GetServices<PackageExtension>()));
         services.TryAddScoped<ILocalizationExtensions, KeyedLocalizationExtensions>();
         services.TryAddSingleton<IDocumentStatePolicy, NoFiscalStates>();

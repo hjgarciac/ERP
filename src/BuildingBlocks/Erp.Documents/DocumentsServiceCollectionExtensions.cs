@@ -1,6 +1,7 @@
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Translations;
 using Erp.Documents.Calculation;
+using Erp.Documents.Fiscal;
 using Erp.Documents.Issuing;
 using Erp.Documents.Rendering;
 using Erp.Documents.States;
@@ -64,6 +65,7 @@ public static class DocumentsServiceCollectionExtensions
         services.TryAddScoped<ITaxCalculator, RuleBasedTaxCalculator>();
         services.AddSingleton<RuleDefinition>(TaxRules.Definition);
         services.AddScoped<DocumentStores>();
+        services.AddScoped(sp => new IssuedDocuments(sp.GetRequiredService<DocumentStores>(), sp.GetServices<ICorrectedDocumentSource>()));
         services.AddScoped<DocumentHtmlRenderer>();
         services.AddScoped<DocumentPdfGenerator>();
         services.AddOptions<DocumentPdfOptions>();

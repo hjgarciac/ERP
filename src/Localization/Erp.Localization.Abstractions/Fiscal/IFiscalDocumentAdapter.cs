@@ -18,7 +18,20 @@ public enum FiscalEnvironment
 /// <param name="ContentType">Tipo de medio.</param>
 /// <param name="Content">Contenido exacto que se transmite.</param>
 /// <param name="UniqueCode">Código con el que el organismo identifica el documento, si el país lo calcula.</param>
-public sealed record FiscalPayload(Guid DocumentId, string DocumentType, string ContentType, ReadOnlyMemory<byte> Content, string? UniqueCode);
+/// <param name="Number">Número impreso.</param>
+/// <param name="IssuedAt">Cuándo se emitió.</param>
+public sealed record FiscalPayload(
+    Guid DocumentId,
+    string DocumentType,
+    string ContentType,
+    ReadOnlyMemory<byte> Content,
+    string? UniqueCode,
+    string? Number,
+    DateTimeOffset IssuedAt)
+{
+    /// <summary>Para preguntar por este documento.</summary>
+    public FiscalTracking Track(string? trackingId) => new(DocumentId, DocumentType, Number, UniqueCode, IssuedAt, trackingId);
+}
 
 public enum FiscalOutcome
 {
@@ -30,8 +43,14 @@ public enum FiscalOutcome
     /// <summary>Rechazado por su contenido: reintentar igual no sirve.</summary>
     Rejected = 3,
 
-    /// <summary>El organismo no responde: corresponde el procedimiento de contingencia.</summary>
+    /// <summary>No se pudo entregar: es seguro que no llegó y se puede enviar de nuevo. Si dura, corresponde la contingencia.</summary>
     Unavailable = 4,
+
+    /// <summary>Se envió y no se supo la respuesta: pudo llegar. Hay que consultar antes de volver a enviar.</summary>
+    NoResponse = 5,
+
+    /// <summary>Respuesta a una consulta: el proveedor no tiene el documento. Se puede enviar.</summary>
+    NotFound = 6,
 }
 
 /// <summary>Respuesta del organismo.</summary>
@@ -43,27 +62,35 @@ public sealed record FiscalResponse(FiscalOutcome Outcome, string? Transition, s
 /// <summary>
 /// Documentos electrónicos ante el organismo fiscal del país. Lo llama un worker después de emitir, NUNCA la transacción de
 /// negocio (ADR-0005). Todas las operaciones deben poder repetirse sin efectos dobles: la cola reintenta.
+/// <para>Hay uno por paquete; con qué proveedor trabaja lo dice la conexión de la empresa (ADR-0030).</para>
+/// <para>Un <see cref="Result"/> fallido es un error de configuración o de contenido que reintentar no arregla y que garantiza que
+/// el documento no salió. Una excepción se trata como <see cref="FiscalOutcome.NoResponse"/>.</para>
 /// <para>Si un documento se anula o se acredita lo decide <see cref="Documents.IAnnulmentPolicy"/>; aquí solo se transmite.</para>
 /// </summary>
 public interface IFiscalDocumentAdapter
 {
+    /// <summary>Proveedores que una empresa puede elegir; vacío si el país no transmite.</summary>
+    IReadOnlyList<FiscalProvider> Providers { get; }
+
     /// <summary>Si ese tipo de documento se transmite.</summary>
     bool Handles(string documentType);
 
     /// <summary>Arma el documento legal. Pura: mismo documento, mismo contenido.</summary>
     Result<FiscalPayload> Build(FiscalDocument document);
 
-    Task<Result<FiscalResponse>> SubmitAsync(FiscalPayload payload, FiscalEnvironment environment, CancellationToken cancellationToken);
+    Task<Result<FiscalResponse>> SubmitAsync(FiscalPayload payload, FiscalConnection connection, CancellationToken cancellationToken);
 
-    Task<Result<FiscalResponse>> QueryStatusAsync(string trackingId, FiscalEnvironment environment, CancellationToken cancellationToken);
+    Task<Result<FiscalResponse>> QueryStatusAsync(FiscalTracking tracking, FiscalConnection connection, CancellationToken cancellationToken);
 
-    /// <summary>Qué hacer cuando el organismo no está disponible.</summary>
-    Task<Result<FiscalResponse>> HandleContingencyAsync(
-        FiscalPayload payload, FiscalEnvironment environment, CancellationToken cancellationToken);
+    /// <summary>Qué hacer cuando el organismo o el proveedor llevan un rato sin estar disponibles. El documento se sigue intentando enviar.</summary>
+    Task<Result<FiscalResponse>> HandleContingencyAsync(FiscalPayload payload, FiscalConnection connection, CancellationToken cancellationToken);
 
     /// <summary>Comunica la anulación de un documento ya transmitido, donde el país lo permite.</summary>
     Task<Result<FiscalResponse>> CancelAsync(
-        FiscalDocument document, string reason, FiscalEnvironment environment, CancellationToken cancellationToken);
+        FiscalDocument document, string reason, FiscalConnection connection, CancellationToken cancellationToken);
+
+    /// <summary>Comprueba que el proveedor acepta la conexión, sin transmitir nada.</summary>
+    Task<Result> TestAsync(FiscalConnection connection, CancellationToken cancellationToken);
 }
 
 /// <summary>Sin organismo fiscal: no transmite nada.</summary>
@@ -72,21 +99,26 @@ internal sealed class NoFiscalAdapter : IFiscalDocumentAdapter
     private static readonly Error NotHandled =
         new("localization.fiscal_not_required", "La empresa no transmite documentos a un organismo fiscal.");
 
+    public IReadOnlyList<FiscalProvider> Providers => [];
+
     public bool Handles(string documentType) => false;
 
     public Result<FiscalPayload> Build(FiscalDocument document) => Result.Failure<FiscalPayload>(NotHandled);
 
     public Task<Result<FiscalResponse>> SubmitAsync(
-        FiscalPayload payload, FiscalEnvironment environment, CancellationToken cancellationToken) => Failure();
+        FiscalPayload payload, FiscalConnection connection, CancellationToken cancellationToken) => Failure();
 
     public Task<Result<FiscalResponse>> QueryStatusAsync(
-        string trackingId, FiscalEnvironment environment, CancellationToken cancellationToken) => Failure();
+        FiscalTracking tracking, FiscalConnection connection, CancellationToken cancellationToken) => Failure();
 
     public Task<Result<FiscalResponse>> HandleContingencyAsync(
-        FiscalPayload payload, FiscalEnvironment environment, CancellationToken cancellationToken) => Failure();
+        FiscalPayload payload, FiscalConnection connection, CancellationToken cancellationToken) => Failure();
 
     public Task<Result<FiscalResponse>> CancelAsync(
-        FiscalDocument document, string reason, FiscalEnvironment environment, CancellationToken cancellationToken) => Failure();
+        FiscalDocument document, string reason, FiscalConnection connection, CancellationToken cancellationToken) => Failure();
+
+    public Task<Result> TestAsync(FiscalConnection connection, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Failure(NotHandled));
 
     private static Task<Result<FiscalResponse>> Failure() => Task.FromResult(Result.Failure<FiscalResponse>(NotHandled));
 }

@@ -96,6 +96,11 @@ public sealed class DocumentRenderingTests
             document.AttachPdf(objectKey, DateTimeOffset.UnixEpoch);
             return Task.FromResult(Result.Success());
         }
+
+        public Task<Result> MoveFiscalAsync(Guid id, string transition, string? reason, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Result> ReopenFiscalAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakeConverter : IHtmlToPdfConverter

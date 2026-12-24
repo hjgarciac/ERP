@@ -23,6 +23,10 @@ public sealed class LocalizationDbContext(DbContextOptions<LocalizationDbContext
 
     public DbSet<SeededRuleSet> RuleSets => Set<SeededRuleSet>();
 
+    public DbSet<CompanyFiscalConnection> FiscalConnections => Set<CompanyFiscalConnection>();
+
+    public DbSet<FiscalSubmission> FiscalSubmissions => Set<FiscalSubmission>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LocalizationDbContext).Assembly);
 }

@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Persistence;
+using Erp.Documents.Fiscal;
 using Erp.Documents.Model;
 using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Domain;
@@ -11,7 +12,7 @@ namespace Erp.Modules.Sales.Infrastructure;
 /// <see cref="SalesDbContext"/> (el mismo que usa el motor). Los pasos del cálculo y los efectos las leen de aquí: así ven
 /// también lo que aún no se guardó (la vista previa) y lo que la emisión va a guardar.
 /// </summary>
-internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
+internal sealed class SalesDetails(SalesDbContext db) : ISalesStore, ICorrectedDocumentSource
 {
     private readonly HashSet<Guid> _loaded = [];
 
@@ -127,6 +128,10 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore
     public Task<string?> TypeOfAsync(Guid documentId, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
             ct => db.Documents.Where(d => d.Id == documentId).Select(d => d.DocumentType).FirstOrDefaultAsync(ct), cancellationToken);
+
+    public Task<Guid?> FindCorrectedAsync(Guid documentId, CancellationToken cancellationToken) =>
+        db.ExecuteInTenantTransactionAsync(
+            ct => db.Corrections.Where(c => c.Id == documentId).Select(c => (Guid?)c.InvoiceId).FirstOrDefaultAsync(ct), cancellationToken);
 
     public Task<int> CorrectionsOfAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(

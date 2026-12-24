@@ -59,5 +59,13 @@
   "catalog.tax_categories.co.sugary_drink": "Bebida azucarada (IVA e impuesto saludable)",
   "catalog.tax_categories.co.plastic_bag": "Bolsa plástica (IVA e impuesto a las bolsas)",
   "catalog.withholding_categories.co.goods": "Compras generales",
-  "catalog.withholding_categories.co.services": "Servicios generales"
+  "catalog.withholding_categories.co.services": "Servicios generales",
+  "localization.fiscal.providers.simulated": "Simulador (sin validez fiscal)",
+  "localization.fiscal.fields.scenario": "Qué debe contestar",
+  "localization.fiscal.fields.scenario.options.accept": "Acepta",
+  "localization.fiscal.fields.scenario.options.reject": "Rechaza",
+  "localization.fiscal.fields.scenario.options.delay": "Demora la respuesta",
+  "localization.fiscal.fields.scenario.options.lost_response": "Lo recibe, pero la respuesta se pierde",
+  "localization.fiscal.fields.scenario.options.outage": "No está disponible",
+  "localization.fiscal.fields.outage_minutes": "Minutos caído desde la emisión"
 }

@@ -278,7 +278,24 @@
     "rules_not_ready": "The country's tax rules are not published for your account yet. Try again in a few minutes.",
     "credit_note_required": "The document can no longer be voided: correct it with a credit note.",
     "fiscal_not_required": "The company does not submit documents to a tax authority.",
-    "seed_edited": "The data of an already applied localization package version has changed."
+    "seed_edited": "The data of an already applied localization package version has changed.",
+    "fiscal": {
+      "connection_not_found": "The tax connection does not exist.",
+      "company_not_found": "The company does not exist.",
+      "provider_unknown": "The company's country does not have that provider in that environment.",
+      "contract_unknown": "Choose the default contract or the company's own.",
+      "field_invalid": "A connection field is missing, unexpected or invalid: {{field}}.",
+      "secrets_not_allowed": "The default contract does not take credentials.",
+      "connection_closed": "The connection is closed: create another one.",
+      "connection_not_tested": "Test the connection with its current data before activating it.",
+      "simulator_not_allowed": "The simulated provider can only be used in test or demo accounts.",
+      "connection_required": "The company has no active tax connection.",
+      "reference_pending": "Waiting for the document it corrects to be accepted.",
+      "secrets_unavailable": "The connection credentials are missing or cannot be read: enter them again.",
+      "document_not_found": "The document has no transmissions or no longer exists.",
+      "not_resendable": "The document was already accepted or voided: it cannot be sent again.",
+      "transmission_in_progress": "The document was sent and there is no answer yet: wait for the result before voiding or resending it."
+    }
   },
   "parties": {
     "party": {

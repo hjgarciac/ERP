@@ -27,6 +27,13 @@ public sealed record DocumentIssued(
     decimal Total,
     string FiscalStatus) : IIntegrationEvent;
 
+/// <summary>
+/// Se emitió un documento que hay que comunicar al organismo fiscal. Va aparte de <see cref="DocumentIssued"/> para que un fallo
+/// de otro consumidor (el PDF, por ejemplo) no retrase la transmisión, ni al revés.
+/// </summary>
+/// <param name="Store">Esquema del módulo que lo guarda.</param>
+public sealed record FiscalDocumentIssued(Guid DocumentId, string Store) : IIntegrationEvent;
+
 /// <summary>Un documento cambió de estado en alguna de sus pistas (anulación, estados fiscales...).</summary>
 /// <param name="Track"><c>lifecycle</c> o <c>fiscal</c>.</param>
 /// <param name="Transition">Acción.</param>

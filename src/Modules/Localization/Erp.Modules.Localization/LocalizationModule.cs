@@ -1,6 +1,7 @@
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
+using Erp.Documents.Issuing;
 using Erp.Documents.Taxes;
 using Erp.Localization.Abstractions.Documents;
 using Erp.Localization.Abstractions.Packages;
@@ -34,10 +35,32 @@ public sealed class LocalizationModule : IModule
         services.AddScoped<ITaxAttributeSource, PackageTaxAttributes>();
         services.RemoveAll<IPrintTemplateProvider>();
         services.AddScoped<IPrintTemplateProvider, SeededPrintTemplates>();
+        AddFiscal(services, configuration.GetSection(FiscalOptions.SectionName));
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         // Sin rutas: el paquete se activa en la empresa (módulo de organización) y aquí se entra por la cola.
+    }
+
+    /// <summary>Conexión con el proveedor y transmisión de documentos electrónicos (ADR-0030).</summary>
+    private static void AddFiscal(IServiceCollection services, IConfigurationSection section)
+    {
+        services.AddOptions<FiscalOptions>().Bind(section)
+            .Validate(o => o.IsValid, $"La sección {FiscalOptions.SectionName} no es válida.")
+            .ValidateOnStart();
+        services.AddScoped<IFiscalStore, FiscalStore>();
+        services.AddSingleton<IFiscalSecretProtector, FiscalSecretProtector>();
+        services.AddScoped<FiscalConnectionOpener>();
+        services.AddScoped<FiscalConnections>();
+        services.AddScoped<FiscalDocumentReader>();
+        services.AddScoped<FiscalSubmissions>();
+        services.AddScoped<FiscalStep>();
+        services.AddSingleton<FiscalTransmitter>();
+        services.AddScoped<IDocumentTransitionEffect, CancelSubmissionEffect>();
+        if (section.GetValue<bool>(nameof(FiscalOptions.Enabled)))
+        {
+            services.AddHostedService<FiscalPolling>();
+        }
     }
 }

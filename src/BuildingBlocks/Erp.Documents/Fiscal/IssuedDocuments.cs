@@ -1,0 +1,54 @@
+using Erp.Documents.Model;
+using Erp.Documents.Rendering;
+using Erp.SharedKernel.Results;
+
+namespace Erp.Documents.Fiscal;
+
+/// <summary>Dice qué documento corrige otro. Lo registra el módulo dueño de las notas.</summary>
+public interface ICorrectedDocumentSource
+{
+    /// <returns>El documento corregido, del mismo módulo; <c>null</c> si no corrige ninguno o no es de este módulo.</returns>
+    Task<Guid?> FindCorrectedAsync(Guid documentId, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Documentos emitidos de cualquier módulo, para el proceso que los comunica al organismo fiscal. El módulo se identifica por su
+/// esquema, que viaja en los eventos de emisión. No comprueba permisos: es para procesos del worker.
+/// </summary>
+public sealed class IssuedDocuments
+{
+    private readonly DocumentStores _stores;
+    private readonly IEnumerable<ICorrectedDocumentSource> _corrections;
+
+    internal IssuedDocuments(DocumentStores stores, IEnumerable<ICorrectedDocumentSource> corrections) =>
+        (_stores, _corrections) = (stores, corrections);
+
+    /// <returns><c>null</c> si no existe o sigue en borrador.</returns>
+    public async Task<Document?> FindAsync(string store, Guid id, CancellationToken cancellationToken) =>
+        await Store(store).FindAsync(id, cancellationToken) is { IsEditable: false } document ? document : null;
+
+    /// <summary>El documento que este corrige; <c>null</c> si no corrige ninguno.</summary>
+    public async Task<Document?> FindCorrectedAsync(string store, Guid id, CancellationToken cancellationToken)
+    {
+        foreach (var source in _corrections)
+        {
+            if (await source.FindCorrectedAsync(id, cancellationToken) is { } corrected)
+            {
+                return await FindAsync(store, corrected, cancellationToken);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Aplica una transición fiscal. Repetirla cuando ya se aplicó no hace nada.</summary>
+    public Task<Result> MoveAsync(string store, Guid id, string transition, string? reason, CancellationToken cancellationToken) =>
+        Store(store).MoveFiscalAsync(id, transition, reason, cancellationToken);
+
+    /// <summary>Deja un rechazado como recién emitido, para volver a transmitirlo con el mismo número.</summary>
+    public Task<Result> ReopenAsync(string store, Guid id, CancellationToken cancellationToken) =>
+        Store(store).ReopenFiscalAsync(id, cancellationToken);
+
+    private IDocumentStore Store(string store) =>
+        _stores.Find(store) ?? throw new InvalidOperationException($"No hay motor de documentos para el esquema '{store}'.");
+}
