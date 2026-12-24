@@ -40,6 +40,10 @@ public static class FiscalErrors
     public static readonly Error ReferencePending = Error.Conflict(
         "localization.fiscal.reference_pending", "El documento que corrige todavía no ha sido aceptado por el organismo fiscal.");
 
+    /// <summary>Lo aceptado por un simulador o en pruebas no existe en producción, ni al revés: esperar no lo arregla.</summary>
+    public static readonly Error ReferenceOtherEnvironment = Error.Conflict(
+        "localization.fiscal.reference_other_environment", "El documento que corrige se aceptó en otro ambiente: esta nota no se puede transmitir.");
+
     public static readonly Error SecretsUnavailable = Error.Conflict(
         "localization.fiscal.secrets_unavailable", "Las credenciales de la conexión no están o no se pueden leer: cárguelas de nuevo.");
 

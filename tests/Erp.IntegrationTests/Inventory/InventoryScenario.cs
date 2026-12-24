@@ -76,11 +76,16 @@ internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, 
     {
         foreach (var (type, index) in documentTypes.Select((t, i) => (t, i)))
         {
-            var details = new SeriesDetails(type, $"S{index}", $"S{index}-", 1, null, null, Today.AddDays(-30), null, false, null, null, true);
-            await OrganizationTestData.SaveAsync(
-                fixture.AppServices, TenantId, NumberingSeries.Create(Structure.Company, Structure.BranchA, details).Value);
+            await NumberAsync(type, $"S{index}", Structure.Company, Structure.BranchA);
         }
     }
+
+    /// <summary>Una serie en la sucursal que se diga, con prefijo <c>código-</c>.</summary>
+    public Task NumberAsync(string documentType, string code, Guid company, Guid branch) => OrganizationTestData.SaveAsync(
+        fixture.AppServices,
+        TenantId,
+        NumberingSeries.Create(
+            company, branch, new SeriesDetails(documentType, code, code + "-", 1, null, null, Today.AddDays(-30), null, false, null, null, true)).Value);
 
     public Task<Result<IPreparedStock>> PrepareAsync(StockRequest request) =>
         InScopeAsync((scope, ct) => scope.GetRequiredService<IInventoryApi>().PrepareAsync(request, ct));

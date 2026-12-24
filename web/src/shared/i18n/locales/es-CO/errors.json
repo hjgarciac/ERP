@@ -291,6 +291,7 @@
       "simulator_not_allowed": "El proveedor simulado solo se puede usar en cuentas de prueba o de demostración.",
       "connection_required": "La empresa no tiene una conexión fiscal activa.",
       "reference_pending": "Espera a que se acepte el documento que corrige.",
+      "reference_other_environment": "El documento que corrige se aceptó en otro ambiente (simulado, pruebas o producción): esta nota no se puede transmitir.",
       "secrets_unavailable": "Faltan las credenciales de la conexión o no se pueden leer: cárgalas de nuevo.",
       "document_not_found": "El documento no tiene transmisiones o ya no existe.",
       "not_resendable": "El documento ya fue aceptado o se anuló: no se puede volver a enviar.",

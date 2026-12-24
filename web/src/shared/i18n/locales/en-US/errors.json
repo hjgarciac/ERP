@@ -291,6 +291,7 @@
       "simulator_not_allowed": "The simulated provider can only be used in test or demo accounts.",
       "connection_required": "The company has no active tax connection.",
       "reference_pending": "Waiting for the document it corrects to be accepted.",
+      "reference_other_environment": "The document it corrects was accepted in another environment (simulated, test or production): this note cannot be sent.",
       "secrets_unavailable": "The connection credentials are missing or cannot be read: enter them again.",
       "document_not_found": "The document has no transmissions or no longer exists.",
       "not_resendable": "The document was already accepted or voided: it cannot be sent again.",
