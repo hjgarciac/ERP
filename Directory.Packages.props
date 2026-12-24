@@ -34,14 +34,14 @@
   <ItemGroup Label="Messaging">
     <!-- MIT. Mensajería con outbox (ADR-0005). En 6.x a propósito: WolverineFx.Postgresql 7 exige Npgsql 11 y el proveedor de
          EF Core 10 está compilado para Npgsql 10. Subir a 7 junto con una versión de EF Core que use Npgsql 11. -->
-    <PackageVersion Include="WolverineFx" Version="6.68.3" />
+    <PackageVersion Include="WolverineFx" Version="7.2.0" />
     <!-- MIT. Compilador Roslyn de Wolverine para generar en tiempo de ejecución el código de handlers sin pregenerar
          (TypeLoadMode.Auto). Pendiente (ADR-0005): pregenerar en el build de producción. -->
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.68.3" />
     <!-- MIT. Outbox/inbox en PostgreSQL, escritura del outbox en la transacción de EF Core y transporte RabbitMQ (ADR-0005). -->
     <PackageVersion Include="WolverineFx.Postgresql" Version="6.68.3" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.68.3" />
-    <PackageVersion Include="WolverineFx.RabbitMQ" Version="6.68.3" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="7.2.0" />
   </ItemGroup>
   <ItemGroup Label="Authentication">
     <!-- MIT (Microsoft). Validación de JWT emitidos por Keycloak (ADR-0006). -->
