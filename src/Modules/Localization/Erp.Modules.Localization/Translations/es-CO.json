@@ -1,0 +1,6 @@
+{
+  "menu.localization.fiscal_documents": "Documentos electrónicos",
+  "menu.localization.fiscal_documents.keywords": "factura electrónica,transmisión,validado,rechazado,contingencia,reenviar,bandeja",
+  "menu.localization.fiscal_connections": "Conexión fiscal",
+  "menu.localization.fiscal_connections.keywords": "factura electrónica,proveedor,credenciales,simulador,ambiente"
+}

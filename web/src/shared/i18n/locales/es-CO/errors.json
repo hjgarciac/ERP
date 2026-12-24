@@ -278,7 +278,24 @@
     "rules_not_ready": "Las reglas de impuestos del país aún no están publicadas para tu cuenta. Inténtalo en unos minutos.",
     "credit_note_required": "El documento ya no se puede anular: corrígelo con una nota crédito.",
     "fiscal_not_required": "La empresa no transmite documentos a un organismo fiscal.",
-    "seed_edited": "Los datos de una versión ya aplicada del paquete de localización cambiaron."
+    "seed_edited": "Los datos de una versión ya aplicada del paquete de localización cambiaron.",
+    "fiscal": {
+      "connection_not_found": "La conexión fiscal no existe.",
+      "company_not_found": "La empresa no existe.",
+      "provider_unknown": "El país de la empresa no tiene ese proveedor en ese ambiente.",
+      "contract_unknown": "Elige el contrato predeterminado o el propio.",
+      "field_invalid": "Un dato de la conexión falta, sobra o no es válido: {{field}}.",
+      "secrets_not_allowed": "Con el contrato predeterminado no se piden credenciales.",
+      "connection_closed": "La conexión está cerrada: crea otra.",
+      "connection_not_tested": "Prueba la conexión con sus datos actuales antes de activarla.",
+      "simulator_not_allowed": "El proveedor simulado solo se puede usar en cuentas de prueba o de demostración.",
+      "connection_required": "La empresa no tiene una conexión fiscal activa.",
+      "reference_pending": "Espera a que se acepte el documento que corrige.",
+      "secrets_unavailable": "Faltan las credenciales de la conexión o no se pueden leer: cárgalas de nuevo.",
+      "document_not_found": "El documento no tiene transmisiones o ya no existe.",
+      "not_resendable": "El documento ya fue aceptado o se anuló: no se puede volver a enviar.",
+      "transmission_in_progress": "El documento se envió y aún no hay respuesta: espera el resultado antes de anularlo o reenviarlo."
+    }
   },
   "parties": {
     "party": {

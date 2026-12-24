@@ -6,6 +6,7 @@ using Erp.BuildingBlocks.Persistence;
 using Erp.Documents;
 using Erp.Documents.Accounting;
 using Erp.Documents.Calculation;
+using Erp.Documents.Fiscal;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.States;
@@ -68,6 +69,7 @@ public sealed class SalesModule : IModule
 
         services.AddScoped<SalesDetails>();
         services.AddScoped<ISalesStore>(sp => sp.GetRequiredService<SalesDetails>());
+        services.AddScoped<ICorrectedDocumentSource>(sp => sp.GetRequiredService<SalesDetails>());
         services.AddScoped<ISalesEngine, SalesEngine>();
         services.AddScoped<ReferenceRates>();
         services.AddScoped<SalesLineBuilder>();

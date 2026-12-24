@@ -9,13 +9,14 @@ namespace Erp.Modules.Platform.Domain.Tenants;
 /// </summary>
 public sealed partial class Tenant : AggregateRoot<Guid>
 {
-    private Tenant(Guid id, string name, Guid planId, string shardKey, string region)
+    private Tenant(Guid id, string name, Guid planId, string shardKey, string region, bool isTest)
         : base(id)
     {
         Name = name;
         PlanId = planId;
         ShardKey = shardKey;
         Region = region;
+        IsTest = isTest;
         Status = TenantStatus.Provisioning;
     }
 
@@ -34,8 +35,14 @@ public sealed partial class Tenant : AggregateRoot<Guid>
     /// <summary>Región de residencia de datos (p. ej. <c>us-east-1</c>); la elige la operación, no el país.</summary>
     public string Region { get; private set; }
 
+    /// <summary>
+    /// De prueba o de demostración: nada de lo que emite es de verdad y puede usar proveedores simulados. Se decide en el alta y
+    /// no cambia: convertirlo en real mezclaría documentos simulados con los de verdad.
+    /// </summary>
+    public bool IsTest { get; private set; }
+
     /// <summary>Alta en estado <see cref="TenantStatus.Provisioning"/>: aún no puede usar la aplicación.</summary>
-    public static Result<Tenant> Register(string name, Guid planId, string shardKey, string region)
+    public static Result<Tenant> Register(string name, Guid planId, string shardKey, string region, bool isTest = false)
     {
         name = name?.Trim() ?? string.Empty;
         if (name.Length == 0)
@@ -64,7 +71,7 @@ public sealed partial class Tenant : AggregateRoot<Guid>
             return Result.Failure<Tenant>(PlatformErrors.RegionInvalid);
         }
 
-        return Result.Success(new Tenant(Guid.CreateVersion7(), name, planId, shardKey, region));
+        return Result.Success(new Tenant(Guid.CreateVersion7(), name, planId, shardKey, region, isTest));
     }
 
     public static bool IsValidShardKey(string? shardKey) => shardKey is not null && ShardKeyPattern().IsMatch(shardKey);

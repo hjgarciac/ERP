@@ -15,6 +15,7 @@ using Erp.Modules.Localization.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: AssemblyFixture(typeof(ConformanceApi))]
 
@@ -29,12 +30,16 @@ public sealed class ConformanceApi : IAsyncLifetime
 
     public IdentityApiFactory Api { get; private set; } = null!;
 
+    /// <summary>Todo lo que escribió la Api en su log, para comprobar lo que nunca debe estar.</summary>
+    internal RecordedLogs Logs { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await Database.InitializeAsync();
         Api = new IdentityApiFactory(Database, configure: services =>
         {
             services.AddHttpContextAccessor();
+            services.AddSingleton<ILoggerProvider>(Logs);
             services.Replace(ServiceDescriptor.Scoped<ICurrentUser, RequestOrWorkerUser>());
         });
         await AccessTestData.SynchronizeAsync(Api.Services);
@@ -102,12 +107,13 @@ internal sealed class ConformanceCompany : IDisposable
 
     public ActivePackage Active => new(Package.Manifest.Code, Package.Manifest.Version);
 
-    public static async Task<ConformanceCompany> CreateAsync(ConformanceApi api, string code, SampleCompany? company = null, SampleParty? party = null)
+    public static async Task<ConformanceCompany> CreateAsync(
+        ConformanceApi api, string code, SampleCompany? company = null, SampleParty? party = null, string plan = "sme")
     {
         var package = GoldenFiles.PackageOf(code);
         var profile = GoldenFiles.ProfileOf(code) ?? PackageProfile.Generic(code);
         var admin = await IdentityTestData.CreateUserAsync(
-            api.Database.AppServices, await api.Database.CreateTenantAsync(plan: "sme"), administrator: true);
+            api.Database.AppServices, await api.Database.CreateTenantAsync(plan: plan), administrator: true);
         var created = new ConformanceCompany(
             api, api.Api.ClientFor(admin), await InventoryScenario.CreateAsync(api.Database, admin.TenantId), package, profile);
         await created.ActivateAsync(company);
@@ -123,6 +129,11 @@ internal sealed class ConformanceCompany : IDisposable
     /// <summary>En un alcance del tenant, con los servicios de la Api: son los que tienen los paquetes.</summary>
     public Task<T> InScopeAsync<T>(Func<IServiceProvider, CancellationToken, Task<T>> work) =>
         _api.Api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(Stock.TenantId, work, Ct);
+
+    /// <summary>Con el tenant ya fijado, como recibe un mensaje un handler del worker.</summary>
+    public Task InTenantAsync(Func<ITenantContext, TenantScopeFactory, Task> work) =>
+        _api.Api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
+            Stock.TenantId, (services, _) => work(services.GetRequiredService<ITenantContext>(), services.GetRequiredService<TenantScopeFactory>()), Ct);
 
     /// <summary>Producto con la categoría fiscal del perfil, precio de venta y existencias.</summary>
     private async Task CreateProductAsync()

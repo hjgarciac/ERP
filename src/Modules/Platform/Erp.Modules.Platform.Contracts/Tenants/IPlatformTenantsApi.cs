@@ -11,4 +11,5 @@ public interface IPlatformTenantsApi
 }
 
 /// <summary>Vista pública de un tenant; nunca incluye su base de datos.</summary>
-public sealed record TenantInfoDto(Guid Id, string Name, string Status, Guid PlanId, string Region);
+/// <param name="IsTest">De prueba o de demostración: puede usar proveedores simulados.</param>
+public sealed record TenantInfoDto(Guid Id, string Name, string Status, Guid PlanId, string Region, bool IsTest = false);

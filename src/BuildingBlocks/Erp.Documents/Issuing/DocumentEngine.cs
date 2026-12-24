@@ -309,6 +309,49 @@ public sealed class DocumentEngine<TContext>(
         return Result.Success();
     }
 
+    async Task<Result> IDocumentStore.MoveFiscalAsync(Guid id, string transition, string? reason, CancellationToken cancellationToken)
+    {
+        var document = await FindAsync(id, cancellationToken);
+        if (document is null)
+        {
+            return Result.Failure(DocumentErrors.NotFound);
+        }
+
+        var type = await TypeOfAsync(document, cancellationToken);
+        if (type.IsFailure)
+        {
+            return Result.Failure(type.Error);
+        }
+
+        // Ya se aplicó: quien la pide pudo caerse antes de anotarlo.
+        if (type.Value.Fiscal.Find(transition, document.FiscalStatus) is null && type.Value.Fiscal.LeadsTo(transition, document.FiscalStatus))
+        {
+            return Result.Success();
+        }
+
+        var moved = await TransitionAsync(id, DocumentTrack.Fiscal, transition, reason, null, cancellationToken);
+        return moved.IsSuccess ? Result.Success() : Result.Failure(moved.Error);
+    }
+
+    async Task<Result> IDocumentStore.ReopenFiscalAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var document = await FindAsync(id, cancellationToken);
+        if (document is null)
+        {
+            return Result.Failure(DocumentErrors.NotFound);
+        }
+
+        var type = await TypeOfAsync(document, cancellationToken);
+        if (type.IsFailure)
+        {
+            return Result.Failure(type.Error);
+        }
+
+        return type.Value.FiscalTransitionOnIssue is { } onIssue
+            ? await ((IDocumentStore)this).MoveFiscalAsync(id, onIssue, null, cancellationToken)
+            : Result.Failure(NotAllowed("resend", document.FiscalStatus));
+    }
+
     /// <summary>El tipo como lo ve la empresa del documento: con los estados fiscales de su paquete.</summary>
     private async Task<Result<DocumentTypeDefinition>> TypeOfAsync(Document document, CancellationToken cancellationToken) =>
         types.Find(document.DocumentType, (await localization.FindCompanyAsync(document.CompanyId, cancellationToken))?.Package?.Code);
@@ -472,6 +515,11 @@ public sealed class DocumentEngine<TContext>(
             document.CurrencyCode,
             document.Total,
             document.FiscalStatus));
+        if (document.FiscalStatus != DocumentStates.FiscalNone)
+        {
+            events.Publish(new FiscalDocumentIssued(document.Id, Store));
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

@@ -161,7 +161,8 @@
       "accounting": "Accounting",
       "integrations": "Integrations",
       "pos": "Point of sale",
-      "rules": "Rules"
+      "rules": "Rules",
+      "localization": "E-invoicing"
     },
     "features": {
       "e_invoicing": "E-invoicing",

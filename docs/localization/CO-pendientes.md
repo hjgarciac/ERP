@@ -78,6 +78,11 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 | ☐ | Notas crédito y débito usan las reglas y la fecha fiscal de la factura que corrigen. |
 | ☐ | Una nota débito por debajo de la base mínima no retiene, aunque sumada a la factura la supere. |
 | ☐ | Una factura se puede anular mientras no esté validada; después solo se corrige con nota crédito. |
+| ☐ | En contingencia tampoco se anula: el cliente ya pudo recibirla. Se corrige con nota crédito. |
+| ☐ | Un documento entra en contingencia tras una hora sin poder transmitirlo. **El plazo es un ejemplo.** |
+| ☐ | En contingencia conserva su número y su serie; se transmite, el mismo, cuando vuelve el servicio. |
+| ☐ | Un documento rechazado se corrige y se transmite otra vez con el mismo número, sin límite de intentos ni de tiempo. |
+| ☐ | Una nota no se transmite hasta que la DIAN valide la factura que corrige. |
 
 ## 4. Lo que falta cargar o decidir
 
@@ -94,9 +99,13 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
   sucursal se traslada, cambia también para documentos con fecha anterior que se emitan después.
 * **Qué productos van en cada categoría** fiscal y en cada concepto de retención.
 
+* **Documentos electrónicos**: solo está el proveedor simulado, que no transmite nada y cuyos documentos no tienen validez fiscal. Falta elegir
+  el proveedor real y con él: quién firma, los campos obligatorios, el CUFE, el QR, cuánto tiempo hay para transmitir lo emitido en contingencia,
+  qué se le entrega entretanto al cliente y cuánto se conservan los documentos.
+
 ## 5. Fuera de este paquete
 
-Transmisión a la autoridad fiscal, XML, CUFE, QR, contingencia (P26); medios magnéticos, calendario y certificados de retención (P27); nómina,
+XML, CUFE y transmisión real a la autoridad fiscal (P26, con el proveedor que se elija); medios magnéticos, calendario y certificados de retención (P27); nómina,
 RADIAN, libros fiscales y NIIF, formularios, y prorrateo de IVA.
 
 ## Cómo cargar las responsabilidades y los municipios

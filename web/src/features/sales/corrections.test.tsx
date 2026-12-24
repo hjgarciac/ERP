@@ -86,6 +86,39 @@ async function openInvoice(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('dialog');
 }
 
+describe('Transmisión fiscal en el detalle', () => {
+  const transmission = {
+    id: 's-1', documentId: 'f-1', companyId: 'c-1', branchId: 'b-1', documentType: 'sales.invoice', number: 'FAC-1', issuedAt: '2026-12-01T15:00:00Z',
+    status: 'rejected', inContingency: false, provider: 'simulated', providerName: 'Simulador', environment: 'simulated', simulated: true,
+    messages: ['SIM-01: no existe.'], errorCode: null, errorText: null, canResend: true,
+  };
+  const routes: Record<string, Handler> = { ...context, 'GET /sales/invoices': listOf(invoice), 'GET /sales/invoices/f-1': () => [200, invoice] };
+
+  it('muestra el estado, el motivo y la marca de simulado a quien puede verla', async () => {
+    const calls = mockApi({ ...me, permissions: [...me.permissions, 'localization.fiscal_document.read'] }, {
+      ...routes,
+      'GET /localization/fiscal/documents': () => [200, { items: [transmission], nextCursor: null }],
+    });
+    renderApp('/sales/invoices');
+    const dialog = within(await openInvoice(userEvent.setup()));
+
+    expect(await dialog.findByText('Rechazado')).toBeVisible();
+    expect(dialog.getByText('SIM-01: no existe.')).toBeVisible();
+    expect(dialog.getByText('SIMULADO, SIN VALIDEZ FISCAL')).toBeVisible();
+    expect(dialog.getByRole('link', { name: 'Ver en la bandeja' })).toHaveAttribute('href', '/fiscal/documents?number=FAC-1');
+    expect(calls.some((c) => c.includes('documentId=f-1'))).toBe(true);
+  });
+
+  it('ni siquiera la pide sin el permiso', async () => {
+    const calls = mockApi(me, routes);
+    renderApp('/sales/invoices');
+    await openInvoice(userEvent.setup());
+
+    expect(await screen.findByText('Leche en caja')).toBeVisible();
+    expect(calls.some((c) => c.includes('/localization/'))).toBe(false);
+  });
+});
+
 describe('Nota crédito', () => {
   it('devuelve una parte de una línea en su unidad, con lo que pasa con la mercancía y el servicio sin mercancía', async () => {
     let sent: unknown = null;

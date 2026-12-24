@@ -1,10 +1,8 @@
 using Erp.Documents.Taxes;
 using Erp.Localization.Abstractions.Documents;
-using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.Abstractions.Packages;
 using Erp.Localization.CO;
 using Erp.Localization.CO.Documents;
-using Erp.Localization.CO.Fiscal;
 using Erp.Rules.Conditions;
 
 namespace Erp.UnitTests.Localization.CO;
@@ -72,25 +70,25 @@ public sealed class ColombiaPackageTests
         new ColombianDocumentStates().For("purchasing.invoice").ShouldBeNull("La factura del proveedor la transmite él.");
     }
 
+    [Fact]
+    public void A_document_in_contingency_can_still_be_validated_or_rejected()
+    {
+        var model = new ColombianDocumentStates().For("sales.invoice")!;
+
+        model.Transitions.Single(t => t.To == ColombianDocumentStates.Contingency).From.ShouldBe([ColombianDocumentStates.Issued]);
+        model.Transitions.Where(t => t.From.Contains(ColombianDocumentStates.Contingency)).Select(t => t.To)
+            .ShouldBe([ColombianDocumentStates.Validated, ColombianDocumentStates.Rejected]);
+    }
+
     [Theory]
     [InlineData(FiscalStateModel.Initial, AnnulmentDecision.Void)]
     [InlineData(ColombianDocumentStates.Issued, AnnulmentDecision.Void)]
     [InlineData(ColombianDocumentStates.Rejected, AnnulmentDecision.Void)]
     [InlineData(ColombianDocumentStates.Validated, AnnulmentDecision.CreditNote)]
     [InlineData(ColombianDocumentStates.Delivered, AnnulmentDecision.CreditNote)]
-    public async Task After_validation_a_document_is_only_corrected_with_a_credit_note(string status, AnnulmentDecision decision) =>
+    [InlineData(ColombianDocumentStates.Contingency, AnnulmentDecision.CreditNote)]
+    public async Task Once_validated_or_in_contingency_a_document_is_only_corrected_with_a_credit_note(string status, AnnulmentDecision decision) =>
         (await new ColombianAnnulmentPolicy().DecideAsync(
             new AnnulmentRequest(null, Guid.NewGuid(), Guid.NewGuid(), "sales.invoice", status, null, null), TestContext.Current.CancellationToken))
         .ShouldBe(decision);
-
-    [Theory]
-    [InlineData(FiscalEnvironment.Test)]
-    [InlineData(FiscalEnvironment.Production)]
-    public async Task Without_a_real_adapter_nothing_is_reported_as_validated(FiscalEnvironment environment)
-    {
-        var payload = new FiscalPayload(Guid.NewGuid(), "sales.invoice", "application/json", new byte[] { 1 }, "x");
-
-        (await new ProvisionalFiscalAdapter().SubmitAsync(payload, environment, TestContext.Current.CancellationToken)).Error
-            .ShouldBe(ProvisionalFiscalAdapter.NotAvailable);
-    }
 }

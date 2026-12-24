@@ -1,0 +1,285 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { INBOX_REFRESH_MS, permissions, toFiscalDocumentsSearch, type FiscalConnection, type FiscalDocument, type FiscalProvider, type FiscalRound } from './api';
+import type { CurrentIdentity } from '@/shared/auth/me';
+import { mockApi, problem, renderApp, type Handler } from '@/test/app';
+
+const me: CurrentIdentity = {
+  userId: 'sub-1',
+  tenantId: 't-1',
+  username: 'contador@example.com',
+  email: 'contador@example.com',
+  displayName: 'Contador',
+  language: 'es-CO',
+  timeZone: 'America/Bogota',
+  permissions: Object.values(permissions),
+  modules: ['localization'],
+  features: ['e_invoicing'],
+  flags: [],
+};
+const mark = 'SIMULADO, SIN VALIDEZ FISCAL';
+
+const simulator: FiscalProvider = {
+  code: 'simulated',
+  name: 'Simulador',
+  environments: ['simulated'],
+  fields: [
+    {
+      key: 'scenario', name: 'Qué debe contestar', required: false, secret: false,
+      options: [{ value: 'accept', name: 'Acepta' }, { value: 'reject', name: 'Rechaza' }],
+    },
+  ],
+};
+const withSecrets: FiscalProvider = {
+  code: 'real', name: 'Proveedor X', environments: ['test', 'production'],
+  fields: [{ key: 'api_key', name: 'Clave', required: true, secret: true, options: [] }],
+};
+const connection = (over: Partial<FiscalConnection> = {}): FiscalConnection => ({
+  id: 'x-1', provider: 'simulated', providerName: 'Simulador', environment: 'simulated', contract: 'default', status: 'draft',
+  settings: { scenario: 'reject' }, hasSecrets: false, testedAt: null, testErrorCode: null, testErrorText: null, activatedAt: null, closedAt: null,
+  rowVersion: 7, ...over,
+});
+const document = (over: Partial<FiscalDocument> = {}): FiscalDocument => ({
+  id: 's-1', documentId: 'd-1', companyId: 'c-1', branchId: 'b-1', documentType: 'sales.invoice', number: 'FV-1', issuedAt: '2026-12-01T15:00:00Z',
+  status: 'accepted', inContingency: false, provider: 'simulated', providerName: 'Simulador', environment: 'simulated', simulated: true, messages: [],
+  errorCode: null, errorText: null, canResend: false, ...over,
+});
+const round = (over: Partial<FiscalRound> = {}): FiscalRound => ({
+  id: 's-1', round: 1, status: 'rejected', providerName: 'Simulador', environment: 'simulated', attempts: 1, nextAttemptAt: null, failingSince: null,
+  settledAt: '2026-12-01T15:00:05Z', trackingId: 'SIMULADO-1', uniqueCode: null, messages: ['SIM-01: no existe.'], errorCode: null, errorText: null,
+  hasContent: true, ...over,
+});
+
+const connectionsRoute = '/localization/fiscal/companies/c-1/connections';
+const documentsRoute = '/localization/fiscal/documents';
+const base: Record<string, Handler> = {
+  'GET /organization/context': () => [
+    200,
+    {
+      companies: [{ id: 'c-1', legalName: 'Empresa', baseCurrency: 'COP', isActive: true }],
+      branches: [{ id: 'b-1', companyId: 'c-1', code: 'BOG', name: 'Bogotá', timeZone: 'America/Bogota', isActive: true }],
+      warehouses: [],
+    },
+  ],
+  [`GET ${documentsRoute}/providers`]: () => [200, [{ value: 'simulated', name: 'Simulador' }]],
+};
+
+describe('Conexión fiscal', () => {
+  it('crea una conexión con los campos del proveedor, la prueba y solo entonces deja activarla', async () => {
+    let connections: FiscalConnection[] = [];
+    const sent: unknown[] = [];
+    const calls = mockApi(me, {
+      ...base,
+      [`GET ${connectionsRoute}`]: () => [200, { providers: [simulator], connections }],
+      [`POST ${connectionsRoute}`]: ({ body, key }) => {
+        sent.push([body, key !== null]);
+        connections = [connection()];
+        return [201, connections[0]];
+      },
+      [`POST ${connectionsRoute}/x-1/test`]: () => {
+        // El worker contesta después: aquí, antes de la siguiente lectura.
+        connections = [connection({ testedAt: '2026-12-01T15:00:00Z' })];
+        return [200, connection()];
+      },
+      [`POST ${connectionsRoute}/x-1/activate`]: () => {
+        connections = [connection({ testedAt: '2026-12-01T15:00:00Z', status: 'active' })];
+        return [200, connections[0]];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/admin/fiscal-connections');
+
+    expect(await screen.findByText(/no tiene una conexión activa/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Nueva conexión' }));
+    await user.selectOptions(await screen.findByLabelText('Qué debe contestar'), 'Rechaza');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    const card = await screen.findByRole('region', { name: 'Simulador' });
+    expect(sent).toEqual([[{ provider: 'simulated', environment: 'simulated', contract: 'default', settings: { scenario: 'reject' }, secrets: {} }, true]]);
+    expect(within(card).getByText(mark)).toBeVisible();
+    expect(within(card).getByText('Rechaza')).toBeVisible();
+    expect(within(card).getByRole('button', { name: 'Activar' })).toBeDisabled();
+
+    await user.click(within(card).getByRole('button', { name: 'Probar' }));
+    expect(await within(card).findByText(/salió bien/)).toBeVisible();
+    await user.click(within(card).getByRole('button', { name: 'Activar' }));
+    expect(await within(card).findByText('Activa')).toBeVisible();
+    expect(screen.queryByText(/no tiene una conexión activa/)).toBeNull();
+    expect(calls).toContain(`POST ${connectionsRoute}/x-1/activate`);
+  });
+
+  it('al editar no muestra las credenciales, y las que se dejan en blanco no se envían', async () => {
+    const sent: unknown[] = [];
+    const own = connection({ provider: 'real', providerName: 'Proveedor X', environment: 'production', contract: 'own', settings: {}, hasSecrets: true });
+    mockApi(me, {
+      ...base,
+      [`GET ${connectionsRoute}`]: () => [200, { providers: [withSecrets], connections: [own] }],
+      [`PUT ${connectionsRoute}/x-1`]: ({ body }) => {
+        sent.push(body);
+        return [200, own];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/admin/fiscal-connections');
+    const card = await screen.findByRole('region', { name: 'Proveedor X' });
+    expect(within(card).getByText('Cargadas')).toBeVisible();
+    expect(within(card).queryByText(mark)).toBeNull();
+
+    await user.click(within(card).getByRole('button', { name: 'Editar' }));
+    const secret = await screen.findByLabelText('Clave');
+    expect(secret).toHaveAttribute('type', 'password');
+    expect(secret).toHaveValue('');
+    expect(screen.getByText(/Déjala en blanco para conservarla/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent).toEqual([{ settings: {}, secrets: {}, rowVersion: 7 }]));
+  });
+
+  it('pide la credencial obligatoria solo con el contrato propio', async () => {
+    mockApi(me, { ...base, [`GET ${connectionsRoute}`]: () => [200, { providers: [withSecrets], connections: [] }] });
+    const user = userEvent.setup();
+    renderApp('/admin/fiscal-connections');
+    await user.click(await screen.findByRole('button', { name: 'Nueva conexión' }));
+
+    expect(await screen.findByRole('button', { name: 'Guardar' })).toBeEnabled();
+    expect(screen.queryByLabelText('Clave')).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Contrato'), 'Propio de la empresa');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Clave'), 'x');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+
+  it('dice por qué falló la prueba, y quien solo consulta no ve acciones', async () => {
+    mockApi({ ...me, permissions: [permissions.connectionRead] }, {
+      ...base,
+      [`GET ${connectionsRoute}`]: () => [
+        200,
+        { providers: [], connections: [connection({ testedAt: '2026-12-01T15:00:00Z', testErrorCode: 'localization.xx.bad', testErrorText: 'La clave venció.' })] },
+      ],
+    });
+    renderApp('/admin/fiscal-connections');
+
+    expect(await screen.findByText(/falló: La clave venció\./)).toBeVisible();
+    expect(screen.getByText(/No hay ningún proveedor disponible/)).toBeVisible();
+    for (const name of ['Nueva conexión', 'Editar', 'Probar', 'Activar', 'Cerrar']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+});
+
+describe('Bandeja de documentos electrónicos', () => {
+  it('muestra el estado, el motivo y la marca de simulado, y filtra por estado, proveedor y ambiente', async () => {
+    const calls = mockApi(me, {
+      ...base,
+      [`GET ${documentsRoute}`]: () => [
+        200,
+        {
+          items: [
+            document(),
+            document({ id: 's-2', number: 'FV-2', status: 'rejected', messages: ['SIM-01: no existe.'], canResend: true }),
+            document({ id: 's-3', number: 'FV-3', status: 'queued', inContingency: true }),
+            document({
+              id: 's-4', number: 'FV-4', status: 'blocked', provider: null, providerName: null, environment: null, simulated: false,
+              errorCode: 'localization.fiscal.connection_required',
+            }),
+          ],
+          nextCursor: null,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderApp('/fiscal/documents');
+
+    // Al saber la empresa, la lista se vuelve a pedir solo con lo suyo.
+    await waitFor(() => expect(calls.some((c) => c.includes('companyId=c-1'))).toBe(true));
+    const row = async (number: string) => within((await screen.findByRole('button', { name: number })).closest('tr')!);
+    expect((await row('FV-1')).getByText('Validado')).toBeVisible();
+    expect((await row('FV-1')).getByText(mark)).toBeVisible();
+    expect((await row('FV-2')).getByText('SIM-01: no existe.')).toBeVisible();
+    expect((await row('FV-3')).getByText('En contingencia')).toBeVisible();
+    expect((await row('FV-4')).getByText('La empresa no tiene una conexión fiscal activa.')).toBeVisible();
+    expect((await row('FV-4')).queryByText(mark)).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText('Estado fiscal'), 'En contingencia');
+    await user.selectOptions(screen.getByLabelText('Proveedor'), 'Simulador');
+    await user.selectOptions(screen.getByLabelText('Ambiente'), 'Simulado');
+    await waitFor(() => {
+      const last = calls.filter((c) => c.startsWith(`GET ${documentsRoute}?`)).at(-1)!;
+      for (const part of ['companyId=c-1', 'status=contingency', 'provider=simulated', 'environment=simulated']) expect(last).toContain(part);
+    });
+  });
+
+  it('reenvía un rechazado desde su detalle, que enseña cada envío', async () => {
+    let status = 'rejected';
+    const sent: boolean[] = [];
+    const detail = () => ({ document: document({ status, canResend: status === 'rejected' }), rounds: [round()] });
+    mockApi(me, {
+      ...base,
+      [`GET ${documentsRoute}`]: () => [200, { items: [document({ status })], nextCursor: null }],
+      [`GET ${documentsRoute}/s-1`]: () => [200, detail()],
+      [`POST ${documentsRoute}/s-1/resend`]: ({ key }) => {
+        sent.push(key !== null);
+        status = 'accepted';
+        return [200, detail()];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/fiscal/documents');
+    await user.click(await screen.findByRole('button', { name: 'FV-1' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText('Envío 1')).toBeVisible();
+    expect(dialog.getByText('SIMULADO-1')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'Descargar lo enviado' })).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: 'Reenviar' }));
+    await waitFor(() => expect(dialog.queryByRole('button', { name: 'Reenviar' })).toBeNull());
+    expect(sent).toEqual([true]);
+  });
+
+  it('si no se puede reenviar, explica por qué', async () => {
+    const routes: Record<string, Handler> = {
+      ...base,
+      [`GET ${documentsRoute}`]: () => [200, { items: [document({ status: 'uncertain', canResend: true })], nextCursor: null }],
+      [`GET ${documentsRoute}/s-1`]: () => [200, { document: document({ status: 'uncertain', canResend: true }), rounds: [round({ status: 'uncertain' })] }],
+      [`POST ${documentsRoute}/s-1/resend`]: () => problem(409, 'localization.fiscal.transmission_in_progress'),
+    };
+    mockApi(me, routes);
+    const user = userEvent.setup();
+    renderApp('/fiscal/documents');
+    await user.click(await screen.findByRole('button', { name: 'FV-1' }));
+    await user.click(await screen.findByRole('button', { name: 'Reenviar' }));
+    expect(await screen.findByText(/aún no hay respuesta/)).toBeVisible();
+  });
+
+  it('sin permiso para reenviar no muestra el botón', async () => {
+    mockApi({ ...me, permissions: [permissions.documentRead] }, {
+      ...base,
+      [`GET ${documentsRoute}`]: () => [200, { items: [document({ status: 'rejected', canResend: true })], nextCursor: null }],
+      [`GET ${documentsRoute}/s-1`]: () => [200, { document: document({ status: 'rejected', canResend: true }), rounds: [round()] }],
+    });
+    const user = userEvent.setup();
+    renderApp('/fiscal/documents');
+    await user.click(await screen.findByRole('button', { name: 'FV-1' }));
+    expect(await screen.findByText('Envío 1')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Reenviar' })).toBeNull();
+  });
+
+  it('lo recién emitido aparece sin recargar la página', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let registered = false;
+      mockApi(me, { ...base, [`GET ${documentsRoute}`]: () => [200, { items: registered ? [document()] : [], nextCursor: null, hasMore: false }] });
+      renderApp('/fiscal/documents');
+      expect(await screen.findByText('Aún no hay registros.')).toBeVisible();
+
+      registered = true;
+      await vi.advanceTimersByTimeAsync(INBOX_REFRESH_MS);
+
+      expect(await screen.findByRole('button', { name: 'FV-1' })).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('se abre filtrada desde la dirección e ignora lo que no conoce', () => {
+    expect(toFiscalDocumentsSearch({ number: ' FV-1 ', status: 'rejected', other: 1 })).toEqual({ number: 'FV-1', status: 'rejected' });
+    expect(toFiscalDocumentsSearch({ number: 5, status: 'x' })).toEqual({});
+  });
+});

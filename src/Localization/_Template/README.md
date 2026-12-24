@@ -82,8 +82,12 @@ Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y an
 
 * Nunca se llama dentro de la transacción de negocio: lo ejecuta un worker.
 * Toda operación puede repetirse sin efectos dobles.
-* `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite.
-* Las credenciales vienen de la configuración segura, nunca del repositorio.
+* Hay un adaptador por paquete y puede haber varios proveedores: declárelos en `Providers`, con los datos que pide cada uno. Cada empresa elige el
+  suyo y el adaptador recibe esa conexión en cada llamada (ADR-0030).
+* `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite. El núcleo solo lo permite en tenants de prueba.
+* Conteste `Unavailable` solo si es seguro que el documento no llegó; si se perdió la respuesta, `NoResponse`: el núcleo consulta antes de
+  reenviar. Un `Result` fallido es un error que reintentar no arregla.
+* Las credenciales llegan en la conexión: nunca en el repositorio, en un log ni en un mensaje de error.
 
 ### 7. Contabilidad y reportes
 

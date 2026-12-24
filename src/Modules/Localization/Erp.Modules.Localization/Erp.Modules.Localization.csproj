@@ -17,11 +17,17 @@
     <ProjectReference Include="..\..\Organization\Erp.Modules.Organization.Contracts\Erp.Modules.Organization.Contracts.csproj" />
     <!-- Régimen fiscal del tercero. -->
     <ProjectReference Include="..\..\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
+    <!-- Si el tenant es de prueba (proveedores simulados). -->
+    <ProjectReference Include="..\..\Platform\Erp.Modules.Platform.Contracts\Erp.Modules.Platform.Contracts.csproj" />
     <!-- Publicación de las reglas del paquete. -->
     <ProjectReference Include="..\..\Rules\Erp.Modules.Rules.Contracts\Erp.Modules.Rules.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Erp.UnitTests" />
     <InternalsVisibleTo Include="Erp.IntegrationTests" />
+    <InternalsVisibleTo Include="Erp.LocalizationConformance" />
   </ItemGroup>
 </Project>

@@ -10,12 +10,18 @@ using Microsoft.Extensions.Options;
 
 namespace Erp.Documents.Rendering;
 
-/// <summary>Lectura y marca de PDF de los documentos de un módulo, sin conocer su DbContext.</summary>
+/// <summary>Lo que los procesos del worker hacen con los documentos de un módulo, sin conocer su DbContext.</summary>
 internal interface IDocumentStore
 {
     Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Result> AttachPdfAsync(Guid id, string objectKey, CancellationToken cancellationToken);
+
+    /// <summary>Aplica una transición fiscal; si el documento ya está en su estado final, no hace nada.</summary>
+    Task<Result> MoveFiscalAsync(Guid id, string transition, string? reason, CancellationToken cancellationToken);
+
+    /// <summary>Vuelve al estado con que se emite, para transmitirlo otra vez.</summary>
+    Task<Result> ReopenFiscalAsync(Guid id, CancellationToken cancellationToken);
 }
 
 /// <summary>Un módulo que guarda documentos en su esquema.</summary>

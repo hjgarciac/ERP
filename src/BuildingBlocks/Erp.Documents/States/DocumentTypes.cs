@@ -81,6 +81,9 @@ public sealed class DocumentStateMachine
     /// <summary>La transición con ese código que sale de <paramref name="from"/>, o <c>null</c> si no la hay.</summary>
     public DocumentTransition? Find(string transition, string from) =>
         Transitions.FirstOrDefault(t => t.Code == transition && t.From.Contains(from, StringComparer.Ordinal));
+
+    /// <summary>Si esa transición termina en ese estado: es decir, si ya pudo haberse aplicado.</summary>
+    public bool LeadsTo(string transition, string state) => Transitions.Any(t => t.Code == transition && t.To == state);
 }
 
 /// <summary>Tipo de documento ya armado: el del módulo más los estados fiscales del paquete de la empresa.</summary>

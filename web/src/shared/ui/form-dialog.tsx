@@ -83,14 +83,15 @@ export function TextField({
   required?: boolean;
   disabled?: boolean;
   maxLength?: number;
-  type?: 'text' | 'date' | 'number' | 'email';
+  type?: 'text' | 'date' | 'number' | 'email' | 'password';
   min?: number;
   step?: 'any';
   inputMode?: 'numeric';
 }) {
   return (
     <Field label={label} help={help}>
-      {(c) => <Input {...c} {...input} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />}
+      {/* Con una contraseña, «off» no impide que el navegador ofrezca o guarde la del usuario. */}
+      {(c) => <Input {...c} {...input} autoComplete={input.type === 'password' ? 'new-password' : 'off'} value={value} onChange={(e) => onChange(e.target.value)} />}
     </Field>
   );
 }

@@ -106,10 +106,11 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
             if (adapter.Handles(document.DocumentType))
             {
                 var payload = adapter.Build(await FiscalAsync(services, company, document, ct)).Value;
-                var answer = (await adapter.SubmitAsync(payload, FiscalEnvironment.Simulated, ct)).Value;
+                var connection = SimulatedConnection(adapter, document.CompanyId);
+                var answer = (await adapter.SubmitAsync(payload, connection, ct)).Value;
                 if (answer.Outcome == FiscalOutcome.Pending)
                 {
-                    answer = (await adapter.QueryStatusAsync(answer.TrackingId!, FiscalEnvironment.Simulated, ct)).Value;
+                    answer = (await adapter.QueryStatusAsync(payload.Track(answer.TrackingId), connection, ct)).Value;
                 }
 
                 answer.Outcome.ShouldBe(FiscalOutcome.Accepted, "El ambiente simulado acepta un documento correcto.");
@@ -169,16 +170,29 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
         (built.Value.DocumentId, built.Value.Content.IsEmpty).ShouldBe((document.Id, false));
         adapter.Build(document).Value.Content.ToArray().ShouldBe(built.Value.Content.ToArray(), "La cola reintenta: armarlo de nuevo da lo mismo.");
 
-        var submitted = (await adapter.SubmitAsync(built.Value, FiscalEnvironment.Simulated, ct)).Value;
-        (await adapter.SubmitAsync(built.Value, FiscalEnvironment.Simulated, ct)).Value.TrackingId.ShouldBe(submitted.TrackingId);
-        var answers = new List<FiscalResponse> { submitted, (await adapter.HandleContingencyAsync(built.Value, FiscalEnvironment.Simulated, ct)).Value };
-        if (submitted.TrackingId is { } tracking)
-        {
-            answers.Add((await adapter.QueryStatusAsync(tracking, FiscalEnvironment.Simulated, ct)).Value);
-        }
+        var connection = SimulatedConnection(adapter, document.Company.Id);
+        (await adapter.TestAsync(connection, ct)).IsSuccess.ShouldBeTrue();
+        var submitted = (await adapter.SubmitAsync(built.Value, connection, ct)).Value;
+        (await adapter.SubmitAsync(built.Value, connection, ct)).Value.TrackingId.ShouldBe(submitted.TrackingId);
+        FiscalResponse[] answers =
+        [
+            submitted,
+            (await adapter.HandleContingencyAsync(built.Value, connection, ct)).Value,
+            (await adapter.QueryStatusAsync(built.Value.Track(submitted.TrackingId), connection, ct)).Value,
+        ];
 
         answers.Select(a => a.Transition).OfType<string>().Except(states.Transitions.Select(t => t.Code))
             .ShouldBeEmpty("El adaptador pide transiciones que el paquete no declara.");
+    }
+
+    /// <summary>Un paquete que transmite trae un proveedor simulado que funciona sin configurar nada.</summary>
+    private static FiscalConnection SimulatedConnection(IFiscalDocumentAdapter adapter, Guid companyId)
+    {
+        adapter.Providers.Select(p => p.Code).ShouldBeUnique();
+        var provider = adapter.Providers.First(p => p.Environments.Contains(FiscalEnvironment.Simulated));
+        provider.Fields.ShouldAllBe(f => !f.Required);
+        return new FiscalConnection(
+            Guid.CreateVersion7(), companyId, provider.Code, FiscalEnvironment.Simulated, new Dictionary<string, string>(), new Dictionary<string, string>());
     }
 
     private static async Task ExportAsync(ConformanceCompany company, IssuedDocument? expected)

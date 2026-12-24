@@ -29,6 +29,8 @@ export interface DataTableProps<T> {
   queryKey: readonly unknown[];
   fetchPage: (query: DataTableQuery, signal: AbortSignal) => Promise<CursorPage<T>>;
   getRowId: (row: T) => string;
+  /** Cada cuántos milisegundos se vuelve a leer sola, para lo que cambia sin que el usuario haga nada. */
+  refreshMs?: number;
   /** Muestra la búsqueda general (filtro "q"). */
   searchable?: boolean;
   initialSort?: SortState | null;
@@ -89,6 +91,7 @@ export function DataTable<T>({
   queryKey,
   fetchPage,
   getRowId,
+  refreshMs,
   searchable = true,
   initialSort = null,
   initialPageSize = 25,
@@ -125,6 +128,8 @@ export function DataTable<T>({
     queryKey: [...queryKey, query],
     queryFn: ({ signal }) => fetchPage(query, signal),
     placeholderData: keepPreviousData,
+    // Si falla, espera a que el usuario reintente en vez de repetir el error.
+    refetchInterval: (q) => (refreshMs === undefined || q.state.status === 'error' ? false : refreshMs),
   });
 
   const page = result.data;

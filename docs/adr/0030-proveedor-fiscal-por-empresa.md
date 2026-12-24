@@ -48,6 +48,30 @@ No se busca repartir documentos entre proveedores ni pasar a otro cuando uno fal
 La conexión y las transmisiones viven en el esquema `localization`, con `tenant_id`, RLS y filtro global como toda tabla de negocio. La llamada al
 proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacción de negocio (ADR-0005).
 
+### Cómo se transmite
+* Emitir un documento con estado fiscal publica `FiscalDocumentIssued`, aparte de `DocumentIssued`: un fallo al generar el PDF no detiene la
+  transmisión, ni al revés.
+* Antes de llamar al proveedor queda escrito que el documento **pudo haber llegado**. Mientras no se sepa el resultado se consulta, no se reenvía,
+  y no se puede anular.
+* El adaptador distingue «es seguro que no llegó» (se reintenta con espera creciente) de «no se supo la respuesta» (se consulta primero).
+* Tras una hora sin poder transmitir, configurable, el documento pasa a contingencia y se sigue intentando.
+* Una nota espera a que se acepte el documento que corrige.
+* Lo que quedó bloqueado por falta de conexión no sale solo al activar una: alguien lo reenvía. Así no se transmite por sorpresa lo viejo.
+* El **proveedor simulado** pasa por el mismo camino. Solo se permite en desarrollo y en tenants marcados como de prueba desde su alta
+  (`platform.tenant.is_test`); se comprueba al crear la conexión y otra vez en cada envío.
+
+### Cómo se administra
+* **Conexión fiscal** (`/admin/fiscal-connections`): se crea, se prueba, se activa y se cierra por empresa. El formulario pinta los campos que
+  declara el proveedor; sus nombres y los de sus errores los traduce el paquete de país y viajan ya traducidos. Una empresa solo ve los proveedores
+  y ambientes que puede usar.
+* **Documentos electrónicos** (`/fiscal/documents`): la última transmisión de cada documento, con su motivo si no pasó. Desde el detalle se
+  reenvía y se descarga lo enviado. El detalle de una venta muestra lo mismo.
+* Los permisos (`localization.fiscal_connection.*` y `localization.fiscal_document.*`) exigen la funcionalidad `e_invoicing` del plan. La conexión
+  se autoriza sobre toda la empresa; los documentos, por sucursal, y por eso cada transmisión guarda la suya. Las anteriores a ese cambio no la
+  tienen: solo las ve quien tiene acceso a todo el tenant.
+* Reenviar o probar una conexión solo le avisa al worker; la pantalla vuelve a leer hasta que haya resultado.
+* Todo lo que pasó por el simulador lleva la marca «SIMULADO, SIN VALIDEZ FISCAL».
+
 ## Consecuencias
 * Positivas:
   * Una empresa con contrato propio entra sin cambiar ventas, compras ni el núcleo.
@@ -58,7 +82,7 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
   * El ERP guarda credenciales de terceros: perder las llaves de Data Protection obliga a cargarlas de nuevo.
   * En la modalidad predeterminada, el dueño del ERP asume el costo por documento y una falla de su proveedor afecta a muchas empresas a la vez.
   * Si el proveedor de una empresa se cae, sus documentos esperan: no hay cambio automático a otro.
-  * Cambia la firma de una interfaz pública. Es buen momento: solo la usa la suite de conformidad y ningún adaptador transmite de verdad.
+  * Cambia la firma de una interfaz pública. Era buen momento: solo la usaba la suite de conformidad y ningún adaptador transmitía de verdad.
 
 ## Alcance inicial
 Conexión por empresa con el proveedor simulado y **un** proveedor real. El segundo se integra cuando una empresa concreta lo necesite.
