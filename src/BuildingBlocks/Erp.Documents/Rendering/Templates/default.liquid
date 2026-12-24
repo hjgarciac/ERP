@@ -19,6 +19,9 @@
   .totals td { border: none; padding: 0.8mm 1mm; }
   .grand td { font-weight: 700; border-top: 1px solid #9aa5b1; }
   .notes { margin-top: 6mm; white-space: pre-wrap; }
+  .fiscal { display: flex; gap: 5mm; align-items: center; margin-top: 8mm; break-inside: avoid; }
+  .fiscal img { width: 32mm; height: 32mm; }
+  .fiscal .code { overflow-wrap: anywhere; font-size: 8pt; }
 </style>
 </head>
 <body>
@@ -102,5 +105,15 @@
   </table>
 
   {% if document.notes %}<div class="notes">{{ document.notes }}</div>{% endif %}
+
+  {% if fiscal %}
+  <div class="fiscal">
+    {% if fiscal.qr %}<img src="{{ fiscal.qr | qr }}" alt="">{% endif %}
+    <div>
+      {% if fiscal.unique_code %}<div class="label">{{ "documents.pdf.unique_code" | t }}</div><div class="code">{{ fiscal.unique_code }}</div>
+      {% else %}<div>{{ "documents.pdf.not_validated" | t }}</div>{% endif %}
+    </div>
+  </div>
+  {% endif %}
 </body>
 </html>

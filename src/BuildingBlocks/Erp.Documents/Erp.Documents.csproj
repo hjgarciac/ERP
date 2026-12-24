@@ -12,6 +12,8 @@
     <PackageReference Include="Fluid.Core" />
     <!-- Almacenamiento de objetos por la API de S3 (MinIO en local, ADR-0023). -->
     <PackageReference Include="AWSSDK.S3" />
+    <!-- Código QR del documento electrónico. -->
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />

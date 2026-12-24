@@ -9,5 +9,12 @@
   "menu.purchasing.invoices": "Supplier invoices",
   "menu.purchasing.invoices.keywords": "direct purchase,purchase invoice,enter purchase,supplier,matching",
   "menu.purchasing.approvals": "Purchase approvals",
-  "menu.purchasing.approvals.keywords": "approve,authorize,purchase order,amount"
+  "menu.purchasing.approvals.keywords": "approve,authorize,purchase order,amount",
+  "purchasing.requisition": "Purchase requisition",
+  "purchasing.order": "Purchase order",
+  "purchasing.receipt": "Receipt",
+  "purchasing.invoice": "Supplier invoice",
+  "purchasing.support_document": "Support document",
+  "purchasing.return": "Return to supplier",
+  "purchasing.credit_note": "Supplier credit note"
 }

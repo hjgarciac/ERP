@@ -16,5 +16,12 @@
   "menu.sales.quotes": "Quotes",
   "menu.sales.quotes.keywords": "quote,proforma,offer,estimate,validity",
   "menu.sales.approvals": "Sales approvals",
-  "menu.sales.approvals.keywords": "discount,credit,limit,authorize,approve"
+  "menu.sales.approvals.keywords": "discount,credit,limit,authorize,approve",
+  "sales.quote": "Quote",
+  "sales.order": "Order",
+  "sales.invoice": "Invoice",
+  "sales.pos_ticket": "Point-of-sale ticket",
+  "sales.credit_note": "Credit note",
+  "sales.debit_note": "Debit note",
+  "sales.return": "Return"
 }

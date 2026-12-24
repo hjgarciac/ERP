@@ -15,7 +15,8 @@ internal interface IDocumentStore
 {
     Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<Result> AttachPdfAsync(Guid id, string objectKey, CancellationToken cancellationToken);
+    /// <param name="replace">Si no, un documento que ya tiene PDF conserva el suyo.</param>
+    Task<Result> AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken);
 
     /// <summary>Aplica una transición fiscal; si el documento ya está en su estado final, no hace nada.</summary>
     Task<Result> MoveFiscalAsync(Guid id, string transition, string? reason, CancellationToken cancellationToken);
@@ -39,6 +40,9 @@ internal sealed class DocumentStores(IEnumerable<DocumentStoreRegistration> regi
 /// Genera el PDF de un documento emitido: plantilla → HTML → PDF (Gotenberg) → almacenamiento de objetos, y guarda dónde
 /// quedó. Corre en Erp.Worker al recibir <see cref="DocumentIssued"/>, nunca en la transacción de emisión. Idempotente: si
 /// el documento ya tiene PDF no hace nada (el mensaje puede llegar más de una vez).
+/// <para>
+/// Un documento electrónico tiene después otra versión, con el código del organismo, que reemplaza a la primera (ADR-0030).
+/// </para>
 /// </summary>
 public sealed partial class DocumentPdfGenerator(
     IServiceProvider services,
@@ -48,7 +52,12 @@ public sealed partial class DocumentPdfGenerator(
     IOptions<DocumentPdfOptions> options,
     ILogger<DocumentPdfGenerator> logger)
 {
-    public async Task<Result<string?>> GenerateAsync(Guid documentId, string store, CancellationToken cancellationToken)
+    /// <summary>Versión de un documento electrónico ya validado.</summary>
+    public const string FiscalVersion = "fiscal";
+
+    /// <param name="version"><c>null</c> = la primera, al emitir; otra reemplaza a la que haya.</param>
+    /// <returns>Dónde quedó; <c>null</c> si la generación está apagada.</returns>
+    public async Task<Result<string?>> GenerateAsync(Guid documentId, string store, string? version, CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled)
         {
@@ -68,7 +77,9 @@ public sealed partial class DocumentPdfGenerator(
             return Result.Failure<string?>(DocumentErrors.NotFound);
         }
 
-        if (document.PdfObjectKey is { } existing)
+        var key = ObjectKey(
+            tenant.TenantId ?? throw new InvalidOperationException("El PDF se genera en el alcance de un tenant."), store, document, version);
+        if (document.PdfObjectKey is { } existing && (version is null || existing == key))
         {
             return Result.Success<string?>(existing);
         }
@@ -76,21 +87,34 @@ public sealed partial class DocumentPdfGenerator(
         var decimals = (await currencies.FindAsync(document.CurrencyCode, cancellationToken))?.Currency.DecimalPlaces ?? 2;
         var html = await renderer.RenderAsync(document, TranslationCatalog.DefaultLanguage, decimals, cancellationToken);
         var pdf = await services.GetRequiredService<IHtmlToPdfConverter>().ConvertAsync(html, cancellationToken);
-        var key = ObjectKey(tenant.TenantId ?? throw new InvalidOperationException("El PDF se genera en el alcance de un tenant."), store, document);
         using (var content = new MemoryStream(pdf, writable: false))
         {
             await services.GetRequiredService<IObjectStorage>().PutAsync(key, content, "application/pdf", cancellationToken);
         }
 
-        var attached = await documents.AttachPdfAsync(document.Id, key, cancellationToken);
+        var attached = await documents.AttachPdfAsync(document.Id, key, version is not null, cancellationToken);
         return attached.IsSuccess ? Result.Success<string?>(key) : Result.Failure<string?>(attached.Error);
     }
 
+    /// <summary>Un PDF ya guardado; <c>null</c> si el archivo no está.</summary>
+    public async Task<byte[]?> ReadAsync(string objectKey, CancellationToken cancellationToken)
+    {
+        await using var content = await services.GetRequiredService<IObjectStorage>().GetAsync(objectKey, cancellationToken);
+        if (content is null)
+        {
+            return null;
+        }
+
+        using var copy = new MemoryStream();
+        await content.CopyToAsync(copy, cancellationToken);
+        return copy.ToArray();
+    }
+
     /// <summary>Por tenant y por mes del documento, para poder aplicar retención y permisos por prefijo.</summary>
-    internal static string ObjectKey(Guid tenantId, string store, Document document) =>
+    internal static string ObjectKey(Guid tenantId, string store, Document document, string? version = null) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"tenants/{tenantId:N}/{store}/{document.DocumentType}/{document.DocumentDate:yyyy/MM}/{document.Id:N}.pdf");
+            $"tenants/{tenantId:N}/{store}/{document.DocumentType}/{document.DocumentDate:yyyy/MM}/{document.Id:N}{(version is null ? "" : "-" + version)}.pdf");
 
     [LoggerMessage(EventId = 7001, Level = LogLevel.Warning,
         Message = "No hay motor de documentos para el esquema {Store}; no se genera el PDF de {DocumentId}.")]
@@ -104,7 +128,7 @@ public static class DocumentPdfHandler
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(generator);
-        var generated = await generator.GenerateAsync(message.DocumentId, message.Store, cancellationToken);
+        var generated = await generator.GenerateAsync(message.DocumentId, message.Store, null, cancellationToken);
         if (generated.IsFailure)
         {
             // Lo publicó una transacción confirmada: si no aparece es un error, no una condición de negocio.

@@ -9,5 +9,12 @@
   "menu.purchasing.invoices": "Facturas de proveedor",
   "menu.purchasing.invoices.keywords": "compra directa,factura de compra,ingresar compra,proveedor,conciliación",
   "menu.purchasing.approvals": "Aprobaciones de compra",
-  "menu.purchasing.approvals.keywords": "aprobar,autorizar,orden de compra,monto"
+  "menu.purchasing.approvals.keywords": "aprobar,autorizar,orden de compra,monto",
+  "purchasing.requisition": "Solicitud de compra",
+  "purchasing.order": "Orden de compra",
+  "purchasing.receipt": "Recepción",
+  "purchasing.invoice": "Factura de proveedor",
+  "purchasing.support_document": "Documento soporte",
+  "purchasing.return": "Devolución a proveedor",
+  "purchasing.credit_note": "Nota crédito de proveedor"
 }

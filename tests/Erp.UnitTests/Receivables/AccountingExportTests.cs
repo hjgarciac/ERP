@@ -102,5 +102,7 @@ public sealed class AccountingExportTests
         public Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<int?> GetPaymentTermDaysAsync(Guid partyId, string role, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<string?> FindDocumentEmailAsync(Guid partyId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

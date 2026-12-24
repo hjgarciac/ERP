@@ -80,14 +80,22 @@ public static class DocumentsServiceCollectionExtensions
         services.AddErpDocuments();
         services.AddOptions<DocumentPdfOptions>().Bind(configuration.GetSection(DocumentPdfOptions.SectionName))
             .ValidateDataAnnotations().ValidateOnStart();
-        services.AddOptions<ObjectStorageOptions>().Bind(configuration.GetSection(ObjectStorageOptions.SectionName))
-            .ValidateDataAnnotations().ValidateOnStart();
+        services.AddErpDocumentStorage(configuration);
         services.AddHttpClient<IHtmlToPdfConverter, GotenbergPdfConverter>((sp, http) =>
         {
             var pdf = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<DocumentPdfOptions>>().Value;
             http.BaseAddress = pdf.GotenbergUrl;
             http.Timeout = TimeSpan.FromSeconds(pdf.TimeoutSeconds);
         });
+        return services;
+    }
+
+    /// <summary>Almacenamiento de los archivos generados: Erp.Worker los guarda y Erp.Api los entrega a quien los puede ver.</summary>
+    public static IServiceCollection AddErpDocumentStorage(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddOptions<ObjectStorageOptions>().Bind(configuration.GetSection(ObjectStorageOptions.SectionName))
+            .ValidateDataAnnotations().ValidateOnStart();
         services.TryAddSingleton<IObjectStorage, S3ObjectStorage>();
         return services;
     }

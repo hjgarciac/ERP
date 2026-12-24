@@ -55,10 +55,7 @@ public sealed class DocumentHtmlRenderer(
             await data.AddAsync(document, model, cancellationToken);
         }
 
-        // Los hosts corren en modo de globalización invariante: los separadores salen de las traducciones del idioma.
-        var numbers = (NumberFormatInfo)NumberFormatInfo.InvariantInfo.Clone();
-        numbers.NumberDecimalSeparator = translations.Find(language, "documents.pdf.decimal_separator") ?? ".";
-        numbers.NumberGroupSeparator = translations.Find(language, "documents.pdf.group_separator") ?? ",";
+        var numbers = NumbersOf(translations, language);
         var options = new TemplateOptionsBuilder()
             .AddFilter("t", (input, arguments, context) =>
             {
@@ -73,9 +70,25 @@ public sealed class DocumentHtmlRenderer(
             })
             .AddFilter("number", (input, arguments, context) =>
                 StringValue.Create(input.ToNumberValue(context).ToString("#,##0.##########", numbers)))
+            .AddFilter("qr", (input, arguments, context) => StringValue.Create(FiscalPrint.ToImage(input.ToStringValue(context))))
             .Build();
         var context = new TemplateContext(model, options);
-        return await template.RenderAsync(context, Encoder);
+        var html = await template.RenderAsync(context, Encoder);
+        return FiscalPrint.IsSimulated(model)
+            ? FiscalPrint.Mark(html, Encoder.Encode(translations.Find(language, FiscalPrint.SimulatedKey) ?? FiscalPrint.SimulatedKey))
+            : html;
+    }
+
+    /// <summary>
+    /// Separadores de los números en ese idioma. Salen de las traducciones porque los hosts corren en modo de globalización invariante.
+    /// </summary>
+    public static NumberFormatInfo NumbersOf(TranslationCatalog translations, string language)
+    {
+        ArgumentNullException.ThrowIfNull(translations);
+        var numbers = (NumberFormatInfo)NumberFormatInfo.InvariantInfo.Clone();
+        numbers.NumberDecimalSeparator = translations.Find(language, "documents.pdf.decimal_separator") ?? ".";
+        numbers.NumberGroupSeparator = translations.Find(language, "documents.pdf.group_separator") ?? ",";
+        return numbers;
     }
 
     /// <summary>Solo tipos simples, diccionarios y listas: la plantilla no puede llegar a nada más del dominio.</summary>
