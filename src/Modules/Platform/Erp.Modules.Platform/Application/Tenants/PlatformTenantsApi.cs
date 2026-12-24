@@ -16,6 +16,6 @@ internal sealed class PlatformTenantsApi(ITenantRepository tenants, ITenantConte
         var current = await tenants.FindAsync(tenantId, cancellationToken);
         return current is null
             ? null
-            : new TenantInfoDto(current.Id, current.Name, TenantStatusNames.ToName(current.Status), current.PlanId, current.Region);
+            : new TenantInfoDto(current.Id, current.Name, TenantStatusNames.ToName(current.Status), current.PlanId, current.Region, current.IsTest);
     }
 }

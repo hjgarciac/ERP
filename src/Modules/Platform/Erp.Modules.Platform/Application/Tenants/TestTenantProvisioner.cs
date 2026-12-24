@@ -29,7 +29,7 @@ internal sealed partial class TestTenantProvisioner(
             return Result.Failure<CreatedTestTenant>(PlatformErrors.AdminInvalid);
         }
 
-        var registered = Tenant.Register(command.Name, command.PlanId, command.ShardKey, command.Region);
+        var registered = Tenant.Register(command.Name, command.PlanId, command.ShardKey, command.Region, isTest: true);
         if (registered.IsFailure)
         {
             return Result.Failure<CreatedTestTenant>(registered.Error);
