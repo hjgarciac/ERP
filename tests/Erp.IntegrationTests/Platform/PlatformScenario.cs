@@ -6,6 +6,8 @@ using Erp.BuildingBlocks.Hosting.Authentication;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Support;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Erp.IntegrationTests.Platform;
 
@@ -18,7 +20,12 @@ internal sealed class PlatformScenario : IAsyncDisposable
     private PlatformScenario(PostgresFixture fixture, string redis)
     {
         Console = new IdentityApiFactory(fixture, redis: redis, configure: PurchasingTestModule.AddTo);
-        Erp = new IdentityApiFactory(fixture, redis: redis, configure: PurchasingTestModule.AddTo);
+        Erp = new IdentityApiFactory(fixture, redis: redis, configure: services =>
+        {
+            PurchasingTestModule.AddTo(services);
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(ErpClock);
+        });
         Operator = Console.CreateClient();
         Operator.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiFactory.CreateToken(
             Guid.CreateVersion7(),
@@ -32,6 +39,9 @@ internal sealed class PlatformScenario : IAsyncDisposable
     public IdentityApiFactory Console { get; }
 
     public IdentityApiFactory Erp { get; }
+
+    /// <summary>El reloj de la réplica del tenant: el real mientras la prueba no lo detenga.</summary>
+    public StoppableClock ErpClock { get; } = new();
 
     public HttpClient Operator { get; }
 
@@ -55,4 +65,12 @@ internal sealed class PlatformScenario : IAsyncDisposable
         await Console.DisposeAsync();
         await Erp.DisposeAsync();
     }
+}
+
+/// <summary>Reloj que la prueba puede detener en un instante: lo que vence no depende de lo que tarde la máquina.</summary>
+internal sealed class StoppableClock : TimeProvider
+{
+    public DateTimeOffset? StoppedAt { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => StoppedAt ?? base.GetUtcNow();
 }

@@ -87,16 +87,20 @@ public sealed class LicensingTests(PostgresFixture fixture, RedisFixture redis) 
     [Fact]
     public async Task An_exception_that_expires_stops_granting_without_anyone_doing_anything()
     {
-        // La primera petición arranca la réplica: con la máquina cargada tarda más de lo que dura la excepción.
         await ShouldNotBeLicensedAsync();
+        var end = DateTimeOffset.UtcNow.AddMinutes(4);
         await _scenario.OperateAsync("POST", TenantRoute + "/exceptions", new
         {
-            module = "purchasing", reason = "Corta", validTo = DateTimeOffset.UtcNow.AddSeconds(4),
+            module = "purchasing", reason = "Corta", validTo = end,
         });
+
+        // Con el reloj detenido, la excepción no vence antes de consultarla por lenta que esté la máquina.
+        _scenario.ErpClock.StoppedAt = end.AddSeconds(-2);
         (await GetAsync(PurchasingTestModule.OrdersRoute)).ShouldBe(HttpStatusCode.OK);
 
-        // La caché guarda los derechos un minuto, pero nunca más allá del vencimiento.
-        await Task.Delay(TimeSpan.FromSeconds(5), Ct);
+        // La caché guarda los derechos un minuto, pero nunca más allá del vencimiento. Redis lleva su propio reloj.
+        _scenario.ErpClock.StoppedAt = end;
+        await Task.Delay(TimeSpan.FromSeconds(3), Ct);
 
         await ShouldNotBeLicensedAsync();
     }

@@ -21,6 +21,7 @@ internal sealed class FiscalConnectionOpener(
             ? Result.Success()
             : Result.Failure(FiscalErrors.SimulatorNotAllowed);
 
+    /// <summary>Deja la conexión lista para usarla: comprueba el ambiente y descifra las credenciales.</summary>
     /// <param name="adapter">El del paquete de la empresa.</param>
     public async Task<Result<FiscalConnection>> OpenAsync(
         CompanyFiscalConnection connection, IFiscalDocumentAdapter adapter, CancellationToken cancellationToken)
