@@ -60,6 +60,18 @@ proveedor, incluida la prueba de conexión, la hace el worker, nunca la transacc
 * El **proveedor simulado** pasa por el mismo camino. Solo se permite en desarrollo y en tenants marcados como de prueba desde su alta
   (`platform.tenant.is_test`); se comprueba al crear la conexión y otra vez en cada envío.
 
+### Cómo se administra
+* **Conexión fiscal** (`/admin/fiscal-connections`): se crea, se prueba, se activa y se cierra por empresa. El formulario pinta los campos que
+  declara el proveedor; sus nombres y los de sus errores los traduce el paquete de país y viajan ya traducidos. Una empresa solo ve los proveedores
+  y ambientes que puede usar.
+* **Documentos electrónicos** (`/fiscal/documents`): la última transmisión de cada documento, con su motivo si no pasó. Desde el detalle se
+  reenvía y se descarga lo enviado. El detalle de una venta muestra lo mismo.
+* Los permisos (`localization.fiscal_connection.*` y `localization.fiscal_document.*`) exigen la funcionalidad `e_invoicing` del plan. La conexión
+  se autoriza sobre toda la empresa; los documentos, por sucursal, y por eso cada transmisión guarda la suya. Las anteriores a ese cambio no la
+  tienen: solo las ve quien tiene acceso a todo el tenant.
+* Reenviar o probar una conexión solo le avisa al worker; la pantalla vuelve a leer hasta que haya resultado.
+* Todo lo que pasó por el simulador lleva la marca «SIMULADO, SIN VALIDEZ FISCAL».
+
 ## Consecuencias
 * Positivas:
   * Una empresa con contrato propio entra sin cambiar ventas, compras ni el núcleo.

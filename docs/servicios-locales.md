@@ -133,6 +133,15 @@ docker exec erp-local-rabbitmq-1 rabbitmqctl -q list_queues -p erp name messages
 - Si `erp.integration-events.errors` tiene mensajes, hubo fallos: revisa el log del Worker. Corregir el fallo no
   reprocesa esos mensajes; solo los que lleguen después.
 
+### Documentos electrónicos simulados
+
+En local cualquier tenant puede usar el proveedor simulado. Con el Worker arriba y una empresa con paquete de país:
+
+1. En *Administración → Conexión fiscal*, crea una conexión con el simulador, pruébala y actívala.
+2. Emite una factura. En *Documentos electrónicos* aparece validada, con la marca de simulado.
+3. Edita la conexión y cambia *Qué debe contestar* para verla rechazada, pendiente o sin respuesta. Sin respuesta, pasa a contingencia después de
+   `Localization:Fiscal:ContingencyAfterMinutes` (60 minutos si no se cambia).
+
 ### Otras consolas
 
 - **Mailpit** (http://localhost:8025): todo el correo que envían el ERP y Keycloak.
