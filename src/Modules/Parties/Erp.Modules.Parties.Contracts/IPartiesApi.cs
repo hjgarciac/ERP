@@ -31,6 +31,12 @@ public interface IPartiesApi
     /// <c>null</c> si no lo tiene activo o no tiene plazo definido. 0 = contado.
     /// </summary>
     Task<int?> GetPaymentTermDaysAsync(Guid partyId, string role, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A dónde se le envían sus documentos: el correo del contacto principal o, si no tiene, el del primer contacto activo que lo
+    /// tenga. <c>null</c> si no hay ninguno.
+    /// </summary>
+    Task<string?> FindDocumentEmailAsync(Guid partyId, CancellationToken cancellationToken);
 }
 
 /// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>

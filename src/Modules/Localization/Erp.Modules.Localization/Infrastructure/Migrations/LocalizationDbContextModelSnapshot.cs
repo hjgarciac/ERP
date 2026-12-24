@@ -348,6 +348,107 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                     b.ToTable("package_seed", "localization");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Localization.Domain.FiscalDelivery", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DueTransition")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("due_transition");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("error_code");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("recipient");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SubmissionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submission_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_fiscal_delivery");
+
+                    b.HasIndex("TenantId", "SubmissionId")
+                        .HasDatabaseName("ix_fiscal_delivery_tenant_id_submission_id");
+
+                    b.HasIndex(new[] { "TenantId", "DocumentId", "Id" }, "ix_fiscal_delivery_document")
+                        .HasDatabaseName("ix_fiscal_delivery_document");
+
+                    b.HasIndex(new[] { "TenantId", "NextAttemptAt", "Id" }, "ix_fiscal_delivery_due")
+                        .HasDatabaseName("ix_fiscal_delivery_due")
+                        .HasFilter("next_attempt_at IS NOT NULL");
+
+                    b.ToTable("fiscal_delivery", "localization", t =>
+                        {
+                            t.HasCheckConstraint("ck_fiscal_delivery_status", "status IN ('queued', 'sent', 'no_recipient', 'failed', 'not_required')");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "La fila es la bitácora: a quién se le envió, cuándo y quién lo pidió quedan en ella.");
+                });
+
             modelBuilder.Entity("Erp.Modules.Localization.Domain.FiscalSubmission", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -440,6 +541,20 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("payload_type");
+
+                    b.Property<string>("QrContent")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("qr_content");
+
+                    b.Property<byte[]>("Receipt")
+                        .HasColumnType("bytea")
+                        .HasColumnName("receipt");
+
+                    b.Property<string>("ReceiptType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("receipt_type");
 
                     b.Property<int>("Round")
                         .HasColumnType("integer")
@@ -582,6 +697,16 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                         .HasDatabaseName("ix_seeded_rule_set_code");
 
                     b.ToTable("seeded_rule_set", "localization");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Localization.Domain.FiscalDelivery", b =>
+                {
+                    b.HasOne("Erp.Modules.Localization.Domain.FiscalSubmission", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fiscal_delivery_fiscal_submission_tenant_id_submission_id");
                 });
 
             modelBuilder.Entity("Erp.Modules.Localization.Domain.FiscalSubmission", b =>

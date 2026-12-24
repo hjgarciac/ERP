@@ -87,6 +87,8 @@ Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y an
 * `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite. El núcleo solo lo permite en tenants de prueba.
 * Conteste `Unavailable` solo si es seguro que el documento no llegó; si se perdió la respuesta, `NoResponse`: el núcleo consulta antes de
   reenviar. Un `Result` fallido es un error que reintentar no arregla.
+* Con un documento aceptado devuelva su `FiscalReceipt`: código definitivo, texto del QR y archivo legal. El núcleo los guarda, los pone en el PDF y
+  se los envía al tercero. `DeliveryOf` dice qué tipos de documento se le envían y qué transición se aplica al hacerlo.
 * Las credenciales llegan en la conexión: nunca en el repositorio, en un log ni en un mensaje de error.
 
 ### 7. Contabilidad y reportes

@@ -1,3 +1,5 @@
+using System.Text;
+using System.Xml.Linq;
 using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.Abstractions.Packages;
@@ -49,8 +51,47 @@ public sealed class SimulatedEInvoicingTests
     }
 
     [Fact]
-    public async Task What_identifies_a_simulated_document_says_it_is_simulated() =>
-        (await Adapter.SubmitAsync(Payload(), Connection(null), Ct)).Value.TrackingId!.ShouldStartWith("SIMULADO-");
+    public async Task What_the_simulator_returns_says_it_is_simulated_and_never_points_to_the_authority()
+    {
+        var accepted = (await Adapter.SubmitAsync(Payload(), Connection(null), Ct)).Value;
+        accepted.TrackingId!.ShouldStartWith("SIMULADO-");
+
+        var receipt = accepted.Receipt.ShouldNotBeNull();
+        receipt.UniqueCode!.ShouldStartWith("SIMULADO-");
+        receipt.ContentType.ShouldBe("application/xml");
+        var xml = Encoding.UTF8.GetString(receipt.Content.Span);
+        XDocument.Parse(xml).Root!.Element("CodigoUnico")!.Value.ShouldBe(receipt.UniqueCode);
+        foreach (var text in new[] { xml, receipt.QrContent! })
+        {
+            text.ShouldContain("SIMULADO, SIN VALIDEZ FISCAL");
+            text.ShouldContain("FV-1");
+            text.ShouldNotContain("http");
+            text.ShouldNotContain("dian", Case.Insensitive);
+        }
+    }
+
+    [Fact]
+    public async Task Only_an_accepted_document_has_a_receipt_and_it_is_the_same_when_it_is_asked_about_later()
+    {
+        var payload = Payload();
+        var late = (await Adapter.SubmitAsync(payload, Connection("delay"), Ct)).Value;
+        late.Receipt.ShouldBeNull();
+        (await Adapter.SubmitAsync(payload, Connection("reject"), Ct)).Value.Receipt.ShouldBeNull();
+
+        var asked = (await Adapter.QueryStatusAsync(payload.Track(late.TrackingId), Connection("delay"), Ct)).Value.Receipt.ShouldNotBeNull();
+        var direct = (await Adapter.SubmitAsync(payload, Connection("accept"), Ct)).Value.Receipt.ShouldNotBeNull();
+        (asked.UniqueCode, asked.QrContent).ShouldBe((direct.UniqueCode, direct.QrContent));
+        asked.Content.ToArray().ShouldBe(direct.Content.ToArray());
+    }
+
+    [Fact]
+    public void Every_electronic_document_is_delivered_to_the_party_except_the_support_document()
+    {
+        Adapter.DeliveryOf("sales.invoice")!.Transition.ShouldBe(ColombianDocumentStates.Deliver);
+        Adapter.DeliveryOf("sales.credit_note").ShouldNotBeNull();
+        Adapter.DeliveryOf("purchasing.support_document").ShouldBeNull();
+        Adapter.DeliveryOf("sales.order").ShouldBeNull();
+    }
 
     [Fact]
     public async Task An_outage_with_minutes_ends()

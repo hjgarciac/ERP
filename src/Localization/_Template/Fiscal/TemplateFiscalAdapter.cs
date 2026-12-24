@@ -23,6 +23,10 @@ internal sealed class TemplateFiscalAdapter : IFiscalDocumentAdapter
 
     public bool Handles(string documentType) => TemplateDocumentStates.Transmitted.Contains(documentType, StringComparer.Ordinal);
 
+    /// <summary>Todos se le envían al cliente, sin un estado propio para eso.</summary>
+    // TODO-LEGAL: qué documentos se entregan y si la entrega cambia su estado.
+    public FiscalDeliveryRule? DeliveryOf(string documentType) => Handles(documentType) ? new FiscalDeliveryRule(null) : null;
+
     public Result<FiscalPayload> Build(FiscalDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);

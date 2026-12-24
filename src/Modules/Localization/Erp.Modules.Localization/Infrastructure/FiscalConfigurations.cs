@@ -55,6 +55,8 @@ internal sealed class FiscalSubmissionConfiguration : IEntityTypeConfiguration<F
         builder.Property(s => s.TrackingId).HasMaxLength(200);
         builder.Property(s => s.UniqueCode).HasMaxLength(200);
         builder.Property(s => s.PayloadType).HasMaxLength(100);
+        builder.Property(s => s.QrContent).HasMaxLength(2000);
+        builder.Property(s => s.ReceiptType).HasMaxLength(100);
         builder.Property(s => s.Messages).HasMaxLength(FiscalSubmission.MessagesMaxLength);
         builder.Property(s => s.ErrorCode).HasMaxLength(100);
         builder.Ignore(s => s.IsSettled);
@@ -65,5 +67,27 @@ internal sealed class FiscalSubmissionConfiguration : IEntityTypeConfiguration<F
         builder.HasIndex(s => new { s.TenantId, s.NextAttemptAt, s.Id }, "ix_fiscal_submission_due").HasFilter("next_attempt_at IS NOT NULL");
         builder.UseXminConcurrency();
         builder.ExcludeFromAudit("La fila es la bitácora: cada paso de la transmisión queda en ella y nadie la edita a mano.");
+    }
+}
+
+internal sealed class FiscalDeliveryConfiguration : IEntityTypeConfiguration<FiscalDelivery>
+{
+    public void Configure(EntityTypeBuilder<FiscalDelivery> builder)
+    {
+        builder.ToTable("fiscal_delivery", table => table.HasCheckConstraint(
+            "ck_fiscal_delivery_status", "status IN ('queued', 'sent', 'no_recipient', 'failed', 'not_required')"));
+        builder.HasKey(d => new { d.TenantId, d.Id });
+        builder.Property(d => d.TenantId).HasColumnOrder(0);
+        builder.Property(d => d.Id).HasColumnOrder(1).ValueGeneratedNever();
+        builder.Property(d => d.Status).HasMaxLength(20);
+        builder.Property(d => d.Recipient).HasMaxLength(254);
+        builder.Property(d => d.ErrorCode).HasMaxLength(100);
+        builder.Property(d => d.DueTransition).HasMaxLength(50);
+        builder.Ignore(d => d.IsInProgress);
+        builder.HasOne<FiscalSubmission>().WithMany().HasForeignKey(d => new { d.TenantId, d.SubmissionId }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(d => new { d.TenantId, d.DocumentId, d.Id }, "ix_fiscal_delivery_document");
+        builder.HasIndex(d => new { d.TenantId, d.NextAttemptAt, d.Id }, "ix_fiscal_delivery_due").HasFilter("next_attempt_at IS NOT NULL");
+        builder.UseXminConcurrency();
+        builder.ExcludeFromAudit("La fila es la bitácora: a quién se le envió, cuándo y quién lo pidió quedan en ella.");
     }
 }

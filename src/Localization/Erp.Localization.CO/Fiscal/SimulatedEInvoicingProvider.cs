@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Net.Mime;
+using System.Text;
+using System.Xml.Linq;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.SharedKernel.Results;
 
@@ -21,6 +24,9 @@ internal sealed class SimulatedEInvoicingProvider(TimeProvider clock) : IEInvoic
 
     /// <summary>Empieza todo lo que identifica un documento simulado, para que nadie lo confunda con uno real.</summary>
     public const string Prefix = "SIMULADO-";
+
+    /// <summary>Dentro del archivo y del QR, que no se traducen.</summary>
+    private const string Notice = "SIMULADO, SIN VALIDEZ FISCAL";
 
     public const string Accept = "accept";
     public const string Reject = "reject";
@@ -58,16 +64,37 @@ internal sealed class SimulatedEInvoicingProvider(TimeProvider clock) : IEInvoic
             Reject => new ProviderAnswer(FiscalOutcome.Rejected, TrackingOf(payload.DocumentId), RejectionMessages),
             Delay => new ProviderAnswer(FiscalOutcome.Pending, TrackingOf(payload.DocumentId)),
             LostResponse => new ProviderAnswer(FiscalOutcome.NoResponse),
-            _ => new ProviderAnswer(FiscalOutcome.Accepted, TrackingOf(payload.DocumentId)),
+            _ => Accepted(payload.Track(null)),
         });
 
     public Task<Result<ProviderAnswer>> QueryAsync(FiscalTracking tracking, FiscalConnection connection, CancellationToken cancellationToken) =>
         Answer(connection, tracking.IssuedAt, scenario => scenario == Reject
             ? new ProviderAnswer(FiscalOutcome.Rejected, TrackingOf(tracking.DocumentId), RejectionMessages)
-            : new ProviderAnswer(FiscalOutcome.Accepted, TrackingOf(tracking.DocumentId)));
+            : Accepted(tracking));
 
     public Task<Result> TestAsync(FiscalConnection connection, CancellationToken cancellationToken) =>
         Task.FromResult(TryRead(connection, out _, out _) ? Result.Success() : Result.Failure(ScenarioInvalid));
+
+    /// <summary>
+    /// Código, QR y archivo de ejemplo. Dicen que son simulados y no apuntan a la DIAN: nadie los puede confundir con los reales.
+    /// </summary>
+    private static ProviderAnswer Accepted(FiscalTracking document)
+    {
+        var code = Prefix + document.UniqueCode;
+        var xml = new XDocument(new XElement(
+            "DocumentoSimulado",
+            new XElement("Aviso", Notice),
+            new XElement("Tipo", document.DocumentType),
+            new XElement("Numero", document.Number),
+            new XElement("CodigoUnico", code),
+            new XElement("Emitido", document.IssuedAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)),
+            new XElement("Resultado", "Aceptado")));
+        return new ProviderAnswer(FiscalOutcome.Accepted, TrackingOf(document.DocumentId))
+        {
+            Receipt = new FiscalReceipt(
+                code, $"{Notice}\nNumero: {document.Number}\nCodigo: {code}", MediaTypeNames.Application.Xml, Encoding.UTF8.GetBytes(xml.ToString())),
+        };
+    }
 
     private static string TrackingOf(Guid documentId) => Prefix + documentId.ToString("N", CultureInfo.InvariantCulture);
 

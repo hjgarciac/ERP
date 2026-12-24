@@ -57,7 +57,22 @@ public enum FiscalOutcome
 /// <param name="Transition">Transición fiscal que se debe aplicar al documento (<c>IDocumentStatePolicy</c>); <c>null</c> = ninguna.</param>
 /// <param name="TrackingId">Con qué se consulta después.</param>
 /// <param name="Messages">Lo que dijo el organismo, para mostrar tal cual.</param>
-public sealed record FiscalResponse(FiscalOutcome Outcome, string? Transition, string? TrackingId, IReadOnlyList<string> Messages);
+public sealed record FiscalResponse(FiscalOutcome Outcome, string? Transition, string? TrackingId, IReadOnlyList<string> Messages)
+{
+    /// <summary>Lo que devolvió con el documento aceptado, si devolvió algo.</summary>
+    public FiscalReceipt? Receipt { get; init; }
+}
+
+/// <summary>Constancia de un documento aceptado. El ERP conserva su copia: no depende de que siga vigente el proveedor.</summary>
+/// <param name="UniqueCode">Código definitivo; <c>null</c> = vale el que ya calculó <see cref="IFiscalDocumentAdapter.Build"/>.</param>
+/// <param name="QrContent">Texto del código QR que va en la representación impresa.</param>
+/// <param name="ContentType">Tipo de medio de <paramref name="Content"/>.</param>
+/// <param name="Content">Archivo legal que se guarda y se entrega al tercero, exacto.</param>
+public sealed record FiscalReceipt(string? UniqueCode, string? QrContent, string ContentType, ReadOnlyMemory<byte> Content);
+
+/// <summary>Cómo se entrega un documento aceptado al tercero.</summary>
+/// <param name="Transition">Transición fiscal que se aplica al enviárselo; <c>null</c> = ninguna.</param>
+public sealed record FiscalDeliveryRule(string? Transition);
 
 /// <summary>
 /// Documentos electrónicos ante el organismo fiscal del país. Lo llama un worker después de emitir, NUNCA la transacción de
@@ -74,6 +89,9 @@ public interface IFiscalDocumentAdapter
 
     /// <summary>Si ese tipo de documento se transmite.</summary>
     bool Handles(string documentType);
+
+    /// <summary>Si ese tipo de documento, ya aceptado, se le envía al tercero; <c>null</c> = no.</summary>
+    FiscalDeliveryRule? DeliveryOf(string documentType);
 
     /// <summary>Arma el documento legal. Pura: mismo documento, mismo contenido.</summary>
     Result<FiscalPayload> Build(FiscalDocument document);
@@ -102,6 +120,8 @@ internal sealed class NoFiscalAdapter : IFiscalDocumentAdapter
     public IReadOnlyList<FiscalProvider> Providers => [];
 
     public bool Handles(string documentType) => false;
+
+    public FiscalDeliveryRule? DeliveryOf(string documentType) => null;
 
     public Result<FiscalPayload> Build(FiscalDocument document) => Result.Failure<FiscalPayload>(NotHandled);
 

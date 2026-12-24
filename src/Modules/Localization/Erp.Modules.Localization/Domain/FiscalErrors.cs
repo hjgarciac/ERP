@@ -49,6 +49,22 @@ public static class FiscalErrors
     public static readonly Error NotResendable =
         Error.Conflict("localization.fiscal.not_resendable", "El documento ya fue aceptado o se anuló: no se puede volver a enviar.");
 
+    public static readonly Error PdfNotReady =
+        Error.NotFound("localization.fiscal.pdf_not_ready", "El PDF del documento todavía no está listo.");
+
+    public static readonly Error RecipientMissing = Error.Conflict(
+        "localization.fiscal.recipient_missing", "El tercero no tiene un contacto activo con correo.");
+
+    /// <summary>Fuera de producción nada se le envía al tercero de verdad.</summary>
+    public static readonly Error TestMailboxMissing = Error.Conflict(
+        "localization.fiscal.test_mailbox_missing", "Falta configurar el buzón de prueba que recibe los correos que no son de producción.");
+
+    public static readonly Error NotDeliverable = Error.Conflict(
+        "localization.fiscal.not_deliverable", "Solo se envían los documentos aceptados que el país pide entregar.");
+
+    public static readonly Error DeliveryInProgress =
+        Error.Conflict("localization.fiscal.delivery_in_progress", "El documento ya se está enviando.");
+
     public static readonly Error TransmissionInProgress = Error.Conflict(
         "localization.fiscal.transmission_in_progress",
         "El documento se envió y aún no hay respuesta del organismo fiscal: espere el resultado antes de anularlo.");

@@ -31,6 +31,19 @@ internal static class FiscalWorkerSteps
     public static Task TransmitAsync(ConformanceCompany company, Guid documentId, string store = "sales") =>
         company.InTenantAsync((tenant, scopes) => FiscalDocumentHandler.Handle(new FiscalDocumentIssued(documentId, store), tenant, scopes, Ct));
 
+    /// <summary>Atiende el último aviso de entregar un documento.</summary>
+    public static async Task DeliverAsync(ConformanceApi api, ConformanceCompany company, Guid documentId)
+    {
+        var id = await company.Stock.ScalarAsync<Guid>(
+            "SELECT id FROM localization.fiscal_delivery WHERE document_id = @documentId ORDER BY id DESC LIMIT 1", new { documentId });
+        var message = api.Api.Published.Events.OfType<FiscalDeliveryRequested>().Last(e => e.DeliveryId == id);
+        await company.InTenantAsync((tenant, scopes) => FiscalDeliveryHandler.Handle(message, tenant, scopes, Ct));
+    }
+
+    /// <summary>La pasada periódica de las entregas.</summary>
+    public static Task RunDeliveriesAsync(ConformanceApi api, ConformanceCompany company) =>
+        api.Api.Services.GetRequiredService<FiscalDeliverer>().RunAsync(company.Stock.TenantId, Ct);
+
     /// <summary>La pasada periódica.</summary>
     public static Task RunAsync(ConformanceApi api, ConformanceCompany company) =>
         api.Api.Services.GetRequiredService<FiscalTransmitter>().RunAsync(company.Stock.TenantId, Ct);
@@ -44,4 +57,8 @@ internal static class FiscalWorkerSteps
         RETURNING 1
         """,
         new { failingForMinutes });
+
+    /// <summary>Lo mismo con las entregas.</summary>
+    public static Task<int?> HurryDeliveriesAsync(ConformanceCompany company) => company.Stock.ScalarAsync<int?>(
+        "UPDATE localization.fiscal_delivery SET next_attempt_at = now() - interval '1 second' WHERE next_attempt_at IS NOT NULL RETURNING 1");
 }

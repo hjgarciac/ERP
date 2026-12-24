@@ -30,6 +30,19 @@ public static class FiscalDocumentHandler
     }
 }
 
+/// <summary>Handler del worker: entrega un documento aceptado. Lo que falle lo retoma el trabajo periódico.</summary>
+public static class FiscalDeliveryHandler
+{
+    public static async Task Handle(
+        FiscalDeliveryRequested message, ITenantContext tenant, TenantScopeFactory scopes, CancellationToken cancellationToken)
+    {
+        var tenantId = tenant.TenantId ?? throw new InvalidOperationException("El middleware de mensajes exige un tenant.");
+        var deliverer = await scopes.ExecuteAsync(
+            tenantId, (services, _) => Task.FromResult(services.GetRequiredService<FiscalDeliverer>()), cancellationToken);
+        await deliverer.AdvanceAsync(tenantId, message.DeliveryId, cancellationToken);
+    }
+}
+
 /// <summary>Handler del worker: prueba una conexión con su proveedor y guarda el resultado.</summary>
 public static class FiscalConnectionTestHandler
 {

@@ -27,6 +27,11 @@ internal sealed class ColombianFiscalAdapter(TimeProvider clock) : IFiscalDocume
 
     public bool Handles(string documentType) => ColombianDocumentStates.Electronic.Contains(documentType, StringComparer.Ordinal);
 
+    public FiscalDeliveryRule? DeliveryOf(string documentType) =>
+        ColombianDocumentStates.DeliveredToParty.Contains(documentType, StringComparer.Ordinal)
+            ? new FiscalDeliveryRule(ColombianDocumentStates.Deliver)
+            : null;
+
     /// <summary>
     /// Representación neutra del documento. No es el XML legal: con un proveedor tecnológico lo arma y lo firma él a partir de
     /// estos datos.
@@ -112,5 +117,8 @@ internal sealed class ColombianFiscalAdapter(TimeProvider clock) : IFiscalDocume
                 _ => null,
             },
             answer.Value.TrackingId,
-            answer.Value.Messages));
+            answer.Value.Messages)
+        {
+            Receipt = answer.Value.Receipt,
+        });
 }

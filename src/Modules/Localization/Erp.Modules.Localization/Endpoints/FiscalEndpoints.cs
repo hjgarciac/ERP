@@ -1,9 +1,11 @@
+using System.Net.Mime;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Translations;
 using Erp.BuildingBlocks.Validation;
+using Erp.Documents.Rendering;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.Abstractions.Packages;
 using Erp.Modules.Localization.Application;
@@ -57,8 +59,14 @@ internal static class FiscalEndpoints
             .RequirePermissionInAnyScope(FiscalPermissions.DocumentRead).WithName("GetFiscalDocument");
         documents.MapGet("/{id:guid}/content", GetContentAsync)
             .RequirePermissionInAnyScope(FiscalPermissions.DocumentRead).WithName("DownloadFiscalDocumentContent");
+        documents.MapGet("/{id:guid}/receipt", GetReceiptAsync)
+            .RequirePermissionInAnyScope(FiscalPermissions.DocumentRead).WithName("DownloadFiscalDocumentReceipt");
+        documents.MapGet("/{id:guid}/pdf", GetPdfAsync)
+            .RequirePermissionInAnyScope(FiscalPermissions.DocumentRead).WithName("DownloadFiscalDocumentPdf");
         documents.MapPost("/{id:guid}/resend", ResendAsync)
             .RequirePermissionInAnyScope(FiscalPermissions.DocumentResend).RequireIdempotency<NoBody>().WithName("ResendFiscalDocument");
+        documents.MapPost("/{id:guid}/deliver", DeliverAsync)
+            .RequirePermissionInAnyScope(FiscalPermissions.DocumentDeliver).RequireIdempotency<NoBody>().WithName("DeliverFiscalDocument");
         return endpoints;
     }
 
@@ -153,49 +161,69 @@ internal static class FiscalEndpoints
     }
 
     private static async Task<Results<Ok<FiscalDocumentDetailResponse>, ProblemHttpResult>> GetDocumentAsync(
-        Guid id, FiscalQueries queries, HttpRequest request, TranslationCatalog translations, CancellationToken cancellationToken)
-    {
-        var rounds = await queries.ListRoundsAsync(id, cancellationToken);
-        return rounds.Count == 0
-            ? FiscalErrors.DocumentNotFound.ToTypedProblem()
-            : TypedResults.Ok(Detail(rounds, new FiscalTexts(request, translations)));
-    }
+        Guid id, FiscalDetails details, HttpRequest request, TranslationCatalog translations, CancellationToken cancellationToken) =>
+        await details.FindAsync(id, new FiscalTexts(request, translations), cancellationToken) is { } found
+            ? TypedResults.Ok(found)
+            : FiscalErrors.DocumentNotFound.ToTypedProblem();
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> GetContentAsync(
-        Guid id, FiscalQueries queries, CancellationToken cancellationToken)
-    {
-        if (await queries.FindContentAsync(id, cancellationToken) is not { } sent)
-        {
-            return FiscalErrors.DocumentNotFound.ToTypedProblem();
-        }
+        Guid id, FiscalQueries queries, CancellationToken cancellationToken) =>
+        await FileAsync(id, await queries.FindPayloadAsync(id, cancellationToken), queries, cancellationToken);
 
-        var round = (await queries.ListRoundsAsync(id, cancellationToken)).Single(r => r.Id == id);
-        var simulated = round.Environment == FiscalEnvironment.Simulated ? "SIMULADO-" : string.Empty;
-        return TypedResults.File(
-            sent.Content, sent.ContentType, $"{simulated}{round.Number ?? round.DocumentId.ToString()}.{FiscalNames.ExtensionOf(sent.ContentType)}");
-    }
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> GetReceiptAsync(
+        Guid id, FiscalQueries queries, CancellationToken cancellationToken) =>
+        await FileAsync(id, await queries.FindReceiptAsync(id, cancellationToken), queries, cancellationToken);
 
-    private static async Task<Results<Ok<FiscalDocumentDetailResponse>, ProblemHttpResult>> ResendAsync(
-        Guid id, NoBody _, FiscalQueries queries, IAccessControl access, FiscalSubmissions submissions, HttpRequest request,
-        TranslationCatalog translations, CancellationToken cancellationToken)
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> GetPdfAsync(
+        Guid id, FiscalQueries queries, FiscalDetails details, DocumentPdfGenerator pdfs, CancellationToken cancellationToken)
     {
         if (await queries.ListRoundsAsync(id, cancellationToken) is not [var latest, ..])
         {
             return FiscalErrors.DocumentNotFound.ToTypedProblem();
         }
 
-        var allowed = await access.AuthorizeAsync(
-            FiscalPermissions.DocumentResend,
-            latest.BranchId is { } branch ? new DataScopeRef(DataScopeKind.Branch, branch) : null,
-            cancellationToken);
-        var resent = allowed.IsFailure ? allowed : await submissions.ResendAsync(latest.Store, latest.DocumentId, cancellationToken);
-        return resent.IsFailure
-            ? resent.Error.ToTypedProblem()
-            : TypedResults.Ok(Detail(await queries.ListRoundsAsync(id, cancellationToken), new FiscalTexts(request, translations)));
+        return await details.FindPdfKeyAsync(latest, cancellationToken) is { } key && await pdfs.ReadAsync(key, cancellationToken) is { } pdf
+            ? await FileAsync(latest.Id, new ExactContent(MediaTypeNames.Application.Pdf, pdf), queries, cancellationToken)
+            : FiscalErrors.PdfNotReady.ToTypedProblem();
     }
 
-    private static FiscalDocumentDetailResponse Detail(IReadOnlyList<FiscalDocumentRow> rounds, FiscalTexts texts) =>
-        new(FiscalDocumentResponse.From(rounds[0], texts), [.. rounds.Select(r => FiscalRoundResponse.From(r, texts))]);
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> FileAsync(
+        Guid id, ExactContent? content, FiscalQueries queries, CancellationToken cancellationToken)
+    {
+        if (content is null || (await queries.ListRoundsAsync(id, cancellationToken)).FirstOrDefault(r => r.Id == id) is not { } round)
+        {
+            return FiscalErrors.DocumentNotFound.ToTypedProblem();
+        }
+
+        return TypedResults.File(
+            content.Content, content.ContentType,
+            FiscalFiles.Name(round.Number, round.DocumentId, round.Environment == FiscalEnvironment.Simulated, content.ContentType));
+    }
+
+    private static Task<Results<Ok<FiscalDocumentDetailResponse>, ProblemHttpResult>> ResendAsync(
+        Guid id, NoBody _, FiscalDetails details, FiscalSubmissions submissions, HttpRequest request, TranslationCatalog translations,
+        CancellationToken cancellationToken) =>
+        ActAsync(
+            id, FiscalPermissions.DocumentResend, latest => submissions.ResendAsync(latest.Store, latest.DocumentId, cancellationToken), details,
+            new FiscalTexts(request, translations), cancellationToken);
+
+    private static Task<Results<Ok<FiscalDocumentDetailResponse>, ProblemHttpResult>> DeliverAsync(
+        Guid id, NoBody _, FiscalDetails details, FiscalDeliveries deliveries, HttpRequest request, TranslationCatalog translations,
+        CancellationToken cancellationToken) =>
+        ActAsync(
+            id, FiscalPermissions.DocumentDeliver, latest => deliveries.RequestAsync(latest.DocumentId, cancellationToken), details,
+            new FiscalTexts(request, translations), cancellationToken);
+
+    /// <summary>El permiso se comprueba en la sucursal del documento, no solo en alguna.</summary>
+    private static async Task<Results<Ok<FiscalDocumentDetailResponse>, ProblemHttpResult>> ActAsync(
+        Guid id, string permission, Func<FiscalDocumentRow, Task<Result>> act, FiscalDetails details, FiscalTexts texts,
+        CancellationToken cancellationToken)
+    {
+        var done = await details.ActAsync(id, permission, act, cancellationToken);
+        return done.IsFailure
+            ? done.Error.ToTypedProblem()
+            : TypedResults.Ok((await details.FindAsync(id, texts, cancellationToken))!);
+    }
 
     private static string? Filled(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

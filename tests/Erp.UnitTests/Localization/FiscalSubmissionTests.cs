@@ -40,6 +40,21 @@ public sealed class FiscalSubmissionTests
     }
 
     [Fact]
+    public void Accepted_keeps_what_the_provider_returned_and_its_definitive_code()
+    {
+        Send();
+        _submission.Record(
+            new FiscalResponse(FiscalOutcome.Accepted, null, "t", []) { Receipt = new FiscalReceipt(null, "qr", "application/xml", new byte[] { 9 }) },
+            Schedule, Now);
+        (_submission.UniqueCode, _submission.QrContent, _submission.ReceiptType).ShouldBe(("code", "qr", "application/xml"));
+        _submission.Receipt.ShouldBe([9]);
+
+        _submission.Record(
+            new FiscalResponse(FiscalOutcome.Accepted, null, "t", []) { Receipt = new FiscalReceipt("final", null, "application/xml", default) }, Schedule, Now);
+        _submission.UniqueCode.ShouldBe("final");
+    }
+
+    [Fact]
     public void Rejected_takes_the_messages_as_the_reason()
     {
         Send();

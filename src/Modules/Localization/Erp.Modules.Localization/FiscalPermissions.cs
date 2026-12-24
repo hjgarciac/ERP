@@ -13,4 +13,7 @@ public static class FiscalPermissions
 
     public const string DocumentRead = "localization.fiscal_document.read";
     public const string DocumentResend = "localization.fiscal_document.resend";
+
+    /// <summary>Enviarle otra vez al tercero un documento ya aceptado.</summary>
+    public const string DocumentDeliver = "localization.fiscal_document.deliver";
 }

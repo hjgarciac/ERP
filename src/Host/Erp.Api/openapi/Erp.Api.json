@@ -3868,12 +3868,101 @@
         }
       }
     },
+    "/api/v1/localization/fiscal/documents/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "DownloadFiscalDocumentReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/localization/fiscal/documents/{id}/pdf": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "DownloadFiscalDocumentPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/localization/fiscal/documents/{id}/resend": {
       "post": {
         "tags": [
           "Fiscal"
         ],
         "operationId": "ResendFiscalDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalDocumentDetailResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/fiscal/documents/{id}/deliver": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "DeliverFiscalDocument",
         "parameters": [
           {
             "name": "id",
@@ -17427,10 +17516,64 @@
           }
         }
       },
+      "FiscalDeliveryResponse": {
+        "required": [
+          "id",
+          "status",
+          "recipient",
+          "requestedAt",
+          "sentAt",
+          "nextAttemptAt",
+          "errorCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "FiscalDocumentDetailResponse": {
         "required": [
           "document",
-          "rounds"
+          "rounds",
+          "deliveries",
+          "canDeliver",
+          "hasPdf"
         ],
         "type": "object",
         "properties": {
@@ -17442,6 +17585,18 @@
             "items": {
               "$ref": "#/components/schemas/FiscalRoundResponse"
             }
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalDeliveryResponse"
+            }
+          },
+          "canDeliver": {
+            "type": "boolean"
+          },
+          "hasPdf": {
+            "type": "boolean"
           }
         }
       },
@@ -17639,7 +17794,8 @@
           "messages",
           "errorCode",
           "errorText",
-          "hasContent"
+          "hasContent",
+          "hasReceipt"
         ],
         "type": "object",
         "properties": {
@@ -17730,6 +17886,9 @@
             ]
           },
           "hasContent": {
+            "type": "boolean"
+          },
+          "hasReceipt": {
             "type": "boolean"
           }
         }

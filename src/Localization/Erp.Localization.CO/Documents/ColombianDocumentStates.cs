@@ -14,7 +14,8 @@ internal sealed class ColombianDocumentStates : IDocumentStatePolicy
     public const string Validated = "validated";
     public const string Rejected = "rejected";
 
-    /// <summary>Validado y recibido por el cliente.</summary>
+    /// <summary>Validado y enviado al cliente.</summary>
+    // TODO-LEGAL: si basta con enviarlo o hay que esperar el acuse de recibo.
     public const string Delivered = "delivered";
 
     /// <summary>Emitido aquí con el proveedor o la DIAN caídos: se transmite cuando vuelvan.</summary>
@@ -28,6 +29,10 @@ internal sealed class ColombianDocumentStates : IDocumentStatePolicy
 
     public static readonly string[] Electronic =
         ["sales.invoice", "sales.credit_note", "sales.debit_note", "sales.pos_ticket", "purchasing.support_document"];
+
+    /// <summary>Los que se le envían al tercero. El documento soporte no: el tercero es quien vendió y no factura.</summary>
+    // TODO-LEGAL: a quién y cómo se entrega cada uno.
+    public static readonly string[] DeliveredToParty = ["sales.invoice", "sales.credit_note", "sales.debit_note", "sales.pos_ticket"];
 
     private static readonly FiscalStateModel Model = new(
         [Issued, Validated, Rejected, Delivered, Contingency],
