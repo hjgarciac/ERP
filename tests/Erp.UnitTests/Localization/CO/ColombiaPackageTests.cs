@@ -29,6 +29,25 @@ public sealed class ColombiaPackageTests
     }
 
     [Fact]
+    public void Responsibilities_and_municipality_are_chosen_from_a_list_and_only_the_first_admits_several()
+    {
+        var chosen = Data.FiscalAttributes.Where(a => a.Code is "co.responsibilities" or "co.municipality").ToList();
+
+        chosen.Count.ShouldBe(3, "Las responsabilidades, del tercero y de la empresa; el municipio, del tercero.");
+        chosen.ShouldAllBe(a => a.Options != null && a.Options.Count > 0);
+        Data.FiscalAttributes.Where(a => a.Multiple).Select(a => a.Code).Distinct().ShouldBe(["co.responsibilities"]);
+    }
+
+    [Fact]
+    public void The_municipalities_of_the_rules_can_be_chosen()
+    {
+        var options = Data.FiscalAttributes.Single(a => a.Code == "co.municipality").Options!;
+
+        Data.Rules.Where(r => r.Code.StartsWith("ica_", StringComparison.Ordinal)).Select(r => r.Code.Split('_')[1]).Distinct()
+            .Except(options).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void The_periods_of_each_withholding_follow_each_other_without_gaps_or_overlaps()
     {
         var series = Data.Rules.Where(r => r.Code.Contains("_2026_", StringComparison.Ordinal))

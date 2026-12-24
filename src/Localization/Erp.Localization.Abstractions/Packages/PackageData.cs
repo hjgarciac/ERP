@@ -79,9 +79,14 @@ public enum FiscalAttributeScope
 /// <param name="Options">Valores admitidos; ninguno = texto libre.</param>
 /// <param name="Required">La empresa debe tenerlo para activar el paquete.</param>
 /// <param name="TaxInput">Dato de las reglas de impuestos que alimenta (<see cref="Taxes.TaxRuleInputs"/>); <c>null</c> = ninguno.</param>
+/// <param name="Multiple">Puede tener varios valores a la vez. No admite <paramref name="TaxInput"/>: las reglas esperan uno.</param>
 public sealed record FiscalAttributeSeed(
-    string Code, FiscalAttributeScope Scope, IReadOnlyList<string>? Options = null, bool Required = false, string? TaxInput = null)
-    : IPackageSeed
+    string Code,
+    FiscalAttributeScope Scope,
+    IReadOnlyList<string>? Options = null,
+    bool Required = false,
+    string? TaxInput = null,
+    bool Multiple = false) : IPackageSeed
 {
     public string Key => $"{Scope}/{Code}";
 }
@@ -158,7 +163,7 @@ public sealed record PackageData
             Item(PackageItemKinds.DocumentType, $"{d.Code}/{d.DocumentType}", d.ValidFrom, d.ValidTo, new { LegalCode = d.Code, d.DocumentType })),
         .. IdTypes.Select(i => Item(PackageItemKinds.IdType, i.Code, null, null, new { i.LegalCode })),
         .. FiscalAttributes.Select(a => Item(
-            PackageItemKinds.FiscalAttribute, $"{Json.Name(a.Scope)}/{a.Code}", null, null, new { a.Scope, a.Options, a.Required, a.TaxInput })),
+            PackageItemKinds.FiscalAttribute, $"{Json.Name(a.Scope)}/{a.Code}", null, null, new { a.Scope, a.Options, a.Required, a.TaxInput, a.Multiple })),
         .. ProductTaxCategories.Select(c => Item(PackageItemKinds.ProductTaxCategory, c.Code, null, null, new { })),
         .. ProductWithholdingCategories.Select(c => Item(PackageItemKinds.ProductWithholdingCategory, c.Code, null, null, new { })),
         .. Templates.Select(t => Item(PackageItemKinds.Template, t.DocumentType, null, null, new { t.Content })),

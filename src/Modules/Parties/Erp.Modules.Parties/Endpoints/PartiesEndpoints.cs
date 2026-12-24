@@ -75,7 +75,7 @@ internal static class PartiesEndpoints
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             [.. (await priceLists.ListAsync(cancellationToken)).Select(l => new PriceListResponse(l.Id, l.Name))],
             [.. taxAttributes.All.Select(d => new TaxAttributeDefinitionResponse(
-                d.Key, TextOf(d.NameKey), [.. d.Options.Select(o => new TaxAttributeOptionResponse(o, TextOf(d.OptionNameKey(o))))]))]));
+                d.Key, TextOf(d.NameKey), d.Multiple, [.. d.Options.Select(o => new TaxAttributeOptionResponse(o, TextOf(d.OptionNameKey(o))))]))]));
     }
 
     private static async Task<Results<Ok<CursorPage<PartyListItemResponse>>, ProblemHttpResult>> ListAsync(

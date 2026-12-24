@@ -1,5 +1,8 @@
 // TODO-LEGAL: valores por confirmar con el contador. "responsibilities" (RUT) y "municipality" (código DANE) se guardan pero ninguna regla los usa:
 // el ReteICA toma el municipio de la sucursal del documento.
+// TODO-LEGAL: las responsabilidades "example_*" son INVENTADAS: reemplácelas por la lista oficial. De municipios solo están los de rules.json.
+// Cada opción nueva necesita su nombre en Translations/: "parties.tax_attributes.<código>.options.<opción>" (tercero) y
+// "organization.fiscal_attributes.<código>.options.<opción>" (empresa).
 [
   { "code": "co.vat_regime", "scope": "party", "options": ["responsible", "non_responsible"], "taxInput": "party.tax_regime" },
   {
@@ -12,8 +15,8 @@
   { "code": "co.withholding_agent", "scope": "party", "options": ["yes", "no"], "taxInput": "party.withholding_agent" },
   { "code": "co.self_withholding", "scope": "party", "options": ["yes", "no"], "taxInput": "party.self_withholding" },
   { "code": "co.activity", "scope": "party", "taxInput": "party.activity" },
-  { "code": "co.responsibilities", "scope": "party" },
-  { "code": "co.municipality", "scope": "party" },
+  { "code": "co.responsibilities", "scope": "party", "options": ["example_a", "example_b"], "multiple": true },
+  { "code": "co.municipality", "scope": "party", "options": ["05001", "11001"] },
   {
     "code": "co.vat_regime",
     "scope": "company",
@@ -38,5 +41,5 @@
   },
   { "code": "co.self_withholding", "scope": "company", "options": ["yes", "no"], "taxInput": "company.self_withholding" },
   { "code": "co.activity", "scope": "company", "taxInput": "company.activity" },
-  { "code": "co.responsibilities", "scope": "company" }
+  { "code": "co.responsibilities", "scope": "company", "options": ["example_a", "example_b"], "multiple": true }
 ]

@@ -3,9 +3,9 @@ using Erp.Localization.Abstractions.Companies;
 namespace Erp.Localization.Abstractions.Fiscal;
 
 /// <summary>Tercero de un documento, con lo que regía en su fecha.</summary>
-/// <param name="TaxAttributes">Atributos fiscales por clave.</param>
+/// <param name="TaxAttributes">Atributos fiscales por clave; más de un valor solo si el paquete lo permite.</param>
 public sealed record FiscalParty(
-    Guid Id, string Name, string IdType, string IdNumber, string? CheckDigit, IReadOnlyDictionary<string, string> TaxAttributes);
+    Guid Id, string Name, string IdType, string IdNumber, string? CheckDigit, ILookup<string, string> TaxAttributes);
 
 /// <summary>Impuesto o retención de una línea o de un documento.</summary>
 /// <param name="Rate">19 = 19 %.</param>

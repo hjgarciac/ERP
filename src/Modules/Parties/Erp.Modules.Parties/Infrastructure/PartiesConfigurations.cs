@@ -114,7 +114,8 @@ internal sealed class PartyTaxAttributeConfiguration : IEntityTypeConfiguration<
         builder.Property(a => a.Key).HasMaxLength(PartyTaxAttributeDefinition.KeyMaxLength);
         builder.Property(a => a.Value).HasMaxLength(PartyTaxEntry.ValueMaxLength);
         builder.BelongsToParty(a => new { a.TenantId, a.PartyId });
-        builder.HasIndex(a => new { a.TenantId, a.PartyId, a.Key, a.ValidFrom }, "ix_party_tax_attribute_timeline")
+        // Con el valor: un atributo puede admitir varios a la vez. Que los demás no se solapen lo comprueba el dominio, un cambio a la vez.
+        builder.HasIndex(a => new { a.TenantId, a.PartyId, a.Key, a.ValidFrom, a.Value }, "ix_party_tax_attribute_timeline")
             .IsUnique().HasFilter("NOT is_voided");
         builder.UseXminConcurrency();
     }

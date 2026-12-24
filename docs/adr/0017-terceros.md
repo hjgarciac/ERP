@@ -19,7 +19,8 @@ dependen del país, y lo fiscal cambia con el tiempo: un documento debe poder ex
   que es la que se guarda y se compara. El módulo trae uno genérico que solo quita separadores y no juzga el dígito.
 - **Los atributos fiscales los define el paquete** (`AddPartyTaxAttributes`). Cada valor tiene vigencia; ni él ni su inicio cambian.
   Registrar otro cierra el que no tenía fin el día antes, cualquier otro solape se rechaza, y un error se anula sin salir del
-  historial. El documento guardará el Id del valor que usó.
+  historial. El documento guardará el Id del valor que usó. Si el paquete lo marca `multiple`, admite varios valores a la vez y solo se
+  comparan entre sí los iguales ([ADR-0029](0029-paquete-colombia.md)).
 - **Alcance**: basta tener el permiso en algo de la empresa del tercero. Quien vende en una sucursal trabaja con los clientes de
   toda su empresa, y los comunes los alcanza cualquiera que tenga el permiso.
 - **Cambiar el crédito es un permiso aparte** (`parties.credit.manage`): quien vende no decide cuánto se fía.

@@ -27,8 +27,9 @@ public sealed record PartyIdTypeResponse(string Code, string Name, string? Count
 public sealed record PriceListResponse(Guid Id, string Name);
 
 /// <summary>Atributo fiscal que se puede registrar.</summary>
+/// <param name="Multiple">Puede tener varios valores a la vez.</param>
 /// <param name="Options">Valores admitidos; vacío = texto libre.</param>
-public sealed record TaxAttributeDefinitionResponse(string Key, string Name, IReadOnlyList<TaxAttributeOptionResponse> Options);
+public sealed record TaxAttributeDefinitionResponse(string Key, string Name, bool Multiple, IReadOnlyList<TaxAttributeOptionResponse> Options);
 
 public sealed record TaxAttributeOptionResponse(string Value, string Name);
 

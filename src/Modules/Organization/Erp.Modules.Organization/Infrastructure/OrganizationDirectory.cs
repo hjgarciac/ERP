@@ -39,6 +39,10 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
         return wanted.Count == 0 ? [] : await ReadAsync(db.Warehouses.Where(w => wanted.Contains(w.Code)), cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> ListBranchWarehousesAsync(Guid branchId, CancellationToken cancellationToken) =>
+        await db.ExecuteInTenantTransactionAsync(
+            ct => db.Warehouses.AsNoTracking().Where(w => w.BranchId == branchId).Select(w => w.Id).ToListAsync(ct), cancellationToken);
+
     public async Task<IReadOnlyList<LocationDto>> ListLocationsAsync(IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken)
     {
         var wanted = warehouseIds.Distinct().ToList();

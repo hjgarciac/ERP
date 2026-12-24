@@ -51,7 +51,7 @@ En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido e
 | `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }` |
 | `product-tax-categories.json` | Categorías fiscales de los productos |
 | `product-withholding-categories.json` | Conceptos de retención de los productos, aparte de su categoría fiscal |
-| `fiscal-attributes.json` | Datos del tercero (`party`) y de la empresa (`company`). `taxInput` los entrega a las reglas |
+| `fiscal-attributes.json` | Datos del tercero (`party`) y de la empresa (`company`). `options` da los valores admitidos; `taxInput` los entrega a las reglas; `multiple` admite varios a la vez (sin `taxInput`) |
 
 Las condiciones de `taxes` pueden usar `document.type`, `document.currency`, `party.country`, `line.tax_category`,
 `line.withholding_category`, `line.has_product`, `branch.municipality` y, del tercero (`party.`) y de la empresa (`company.`),

@@ -7,7 +7,10 @@ import { Field } from '@/shared/ui/field';
 import { TextField } from '@/shared/ui/form-dialog';
 import { NativeSelect } from '@/shared/ui/input';
 
-/** Datos que el paquete de país pide a la empresa: uno para siempre, o varios con las fechas en que rige cada uno. */
+/**
+ * Datos que el paquete de país pide a la empresa: uno para siempre, o varios con las fechas en que rige cada uno. Los que admiten
+ * varios a la vez pueden repetirse sin fechas.
+ */
 export function CompanyFiscalData({
   attributes,
   values,
@@ -94,11 +97,11 @@ function Attribute({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={t('companies.addFiscalPeriodFor', { name: attribute.name })}
+          aria-label={t(attribute.multiple ? 'companies.addFiscalValueFor' : 'companies.addFiscalPeriodFor', { name: attribute.name })}
           onClick={() => onChange([...periods, { value: '', from: '', to: '' }])}
         >
           <Plus aria-hidden />
-          {t('companies.addFiscalPeriod')}
+          {t(attribute.multiple ? 'companies.addFiscalValue' : 'companies.addFiscalPeriod')}
         </Button>
       ) : null}
     </div>

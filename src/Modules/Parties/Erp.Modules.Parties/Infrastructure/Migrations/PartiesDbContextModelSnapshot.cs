@@ -548,7 +548,7 @@ namespace Erp.Modules.Parties.Infrastructure.Migrations
                     b.HasKey("TenantId", "Id")
                         .HasName("pk_party_tax_attribute");
 
-                    b.HasIndex(new[] { "TenantId", "PartyId", "Key", "ValidFrom" }, "ix_party_tax_attribute_timeline")
+                    b.HasIndex(new[] { "TenantId", "PartyId", "Key", "ValidFrom", "Value" }, "ix_party_tax_attribute_timeline")
                         .IsUnique()
                         .HasDatabaseName("ix_party_tax_attribute_timeline")
                         .HasFilter("NOT is_voided");

@@ -133,12 +133,19 @@ internal sealed class DocumentQueries(
             cancellationToken));
     }
 
+    /// <param name="branchId">Solo los de los almacenes de esa sucursal, activos o no.</param>
     public async Task<CursorPage<StockAdjustment>> ListAdjustmentsAsync(
-        Guid? warehouseId, AdjustmentStatus? status, PageRequest page, CancellationToken cancellationToken)
+        Guid? branchId, Guid? warehouseId, AdjustmentStatus? status, PageRequest page, CancellationToken cancellationToken)
     {
         var allowed = await AnyOfAsync(DataScopeKind.Warehouse, cancellationToken, InventoryPermissions.AdjustmentCreate, InventoryPermissions.AdjustmentApprove);
         // Con seguimiento: la versión (xmin) es una propiedad sombra y sin él la respuesta saldría con 0.
         var query = db.Adjustments.WhereInScope(allowed, a => a.WarehouseId);
+        if (branchId is { } branch)
+        {
+            var warehouses = await organization.ListBranchWarehousesAsync(branch, cancellationToken);
+            query = query.Where(a => warehouses.Contains(a.WarehouseId));
+        }
+
         query = warehouseId is null ? query : query.Where(a => a.WarehouseId == warehouseId);
         query = status is null ? query : query.Where(a => a.Status == status);
         return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(NewestAdjustments, page, ct), cancellationToken);

@@ -222,7 +222,7 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
             company.Package.Data,
             new FiscalParty(
                 party.Id, party.DisplayName, party.Identification.Type, party.Identification.Number, party.Identification.CheckDigit,
-                attributes.ToDictionary(a => a.Key, a => a.Value)),
+                attributes.ToLookup(a => a.Key, a => a.Value)),
             []);
     }
 }

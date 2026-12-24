@@ -101,7 +101,10 @@ internal sealed class PartyTaxAttributeCatalog
     public static IEnumerable<PartyTaxAttributeDefinition> FromPackages(LocalizationRegistry registry) =>
         registry.Packages.SelectMany(p => p.Data.FiscalAttributes)
             .Where(a => a.Scope == FiscalAttributeScope.Party)
-            .Select(a => new PartyTaxAttributeDefinition(a.Code, [.. a.Options ?? []]));
+            .Select(a => new PartyTaxAttributeDefinition(a.Code, [.. a.Options ?? []]) { Multiple = a.Multiple });
+
+    /// <summary>El atributo admite varios valores a la vez. El de un paquete que ya no está instalado, no.</summary>
+    public bool AllowsSeveral(string key) => _byKey.TryGetValue(key, out var definition) && definition.Multiple;
 
     /// <summary>El valor sin espacios en los extremos, si la clave existe y lo admite.</summary>
     public Result<string> Validate(string? key, string? value)

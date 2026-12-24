@@ -26,6 +26,9 @@ public sealed partial record PartyTaxAttributeDefinition
 
     public IReadOnlyList<string> Options { get; }
 
+    /// <summary>Puede tener varios valores a la vez. Si no, registrar uno nuevo cierra el anterior.</summary>
+    public bool Multiple { get; init; }
+
     /// <summary>Clave del nombre visible, que el paquete aporta con <c>AddTranslations</c>.</summary>
     public string NameKey => "parties.tax_attributes." + Key;
 
