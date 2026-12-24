@@ -62,7 +62,8 @@
     "assign": "Assign",
     "revoke": "Close",
     "publish": "Publish",
-    "resend": "Resend"
+    "resend": "Resend",
+    "deliver": "Send"
   },
   "permissions": {
     "inventory": {
@@ -196,7 +197,8 @@
       },
       "fiscal_document": {
         "read": "View the transmission of electronic documents",
-        "resend": "Resend electronic documents"
+        "resend": "Resend electronic documents",
+        "deliver": "Send electronic documents to the customer"
       }
     }
   },

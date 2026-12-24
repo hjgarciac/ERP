@@ -1,18 +1,19 @@
 import { useSearch } from '@tanstack/react-router';
-import { Download, RotateCw } from 'lucide-react';
+import { Download, Mail, RotateCw } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  contentPath,
   documentsKey,
   environments,
   fetchFiscalDocuments,
+  filePath,
   INBOX_REFRESH_MS,
   permissions,
   statuses,
+  useDocumentAction,
   useFiscalDocument,
-  useResend,
   useUsedProviders,
+  type FiscalDelivery,
   type FiscalDocument,
   type FiscalRound,
 } from './api';
@@ -28,7 +29,7 @@ import { DataTable } from '@/shared/ui/data-table/DataTable';
 import type { DataTableColumn, DataTableQuery } from '@/shared/ui/data-table/types';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { FormDialog } from '@/shared/ui/form-dialog';
-import { Card, PageHeader, Spinner } from '@/shared/ui/misc';
+import { Badge, Card, PageHeader, Spinner } from '@/shared/ui/misc';
 import { toast } from '@/shared/ui/toast-store';
 
 /** Bandeja fiscal: qué pasó con cada documento que hay que transmitir, y reenviar lo que no pasó. */
@@ -122,10 +123,12 @@ function DocumentDetail({ id }: { id: string }) {
   const { t } = useTranslation('fiscal');
   const can = usePermissions();
   const found = useFiscalDocument(id);
-  const resend = useResend();
+  const resend = useDocumentAction('resend');
+  const deliver = useDocumentAction('deliver');
   if (found.isPending) return <Spinner label={t('common:table.loading')} />;
   if (found.isError) return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
-  const { document, rounds } = found.data;
+  const { document, rounds, deliveries, canDeliver, hasPdf } = found.data;
+  const showDeliver = canDeliver && can(permissions.documentDeliver);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -134,8 +137,35 @@ function DocumentDetail({ id }: { id: string }) {
         </span>
         <FiscalStatusBadge status={document.status} inContingency={document.inContingency} />
         {document.simulated ? <SimulatedMark /> : null}
+        {hasPdf ? <DownloadButton path={filePath(document.id, 'pdf')} label={t('detail.downloadPdf')} /> : null}
       </div>
       <p className="text-sm text-muted-foreground">{t(`statusHelp.${document.status}`, { defaultValue: '' })}</p>
+      {deliveries.length > 0 || showDeliver ? (
+        <Card className="space-y-3 p-4" role="region" aria-label={t('delivery.title')}>
+          <h3 className="text-sm font-semibold">{t('delivery.title')}</h3>
+          {deliveries.length > 0 ? (
+            <ul className="space-y-2">
+              {deliveries.map((delivery) => (
+                <Delivery key={delivery.id} delivery={delivery} />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('delivery.none')}</p>
+          )}
+          {deliver.error ? <ErrorState error={deliver.error} /> : null}
+          {showDeliver ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={deliver.isPending}
+              onClick={() => deliver.mutate({ id: document.id }, { onSuccess: () => toast({ variant: 'success', title: t('delivery.requested') }) })}
+            >
+              <Mail aria-hidden />
+              {t(deliveries.some((d) => d.status === 'sent') ? 'delivery.sendAgain' : 'delivery.send')}
+            </Button>
+          ) : null}
+        </Card>
+      ) : null}
       {rounds.map((round) => (
         <Round key={round.id} round={round} />
       ))}
@@ -152,6 +182,40 @@ function DocumentDetail({ id }: { id: string }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function Delivery({ delivery }: { delivery: FiscalDelivery }) {
+  const { t } = useTranslation('fiscal');
+  const format = useFormat();
+  const { status, recipient, sentAt, requestedAt, nextAttemptAt, errorCode } = delivery;
+  return (
+    <li className="space-y-1 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge className={status === 'failed' || status === 'no_recipient' ? 'border-destructive text-destructive' : ''}>
+          {t(`delivery.status.${status}`, { defaultValue: status })}
+        </Badge>
+        {recipient ? <span className="break-all">{recipient}</span> : null}
+        <span className="text-muted-foreground">{format.dateTime(sentAt ?? requestedAt)}</span>
+      </div>
+      {errorCode ? <p>{t(`errors:${errorCode}`, { defaultValue: t('delivery.unknownError', { code: errorCode }) })}</p> : null}
+      {nextAttemptAt ? <p className="text-muted-foreground">{t('delivery.nextAttemptAt', { date: format.dateTime(nextAttemptAt) })}</p> : null}
+    </li>
+  );
+}
+
+function DownloadButton({ path, label }: { path: string; label: string }) {
+  const { t } = useTranslation('fiscal');
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="ml-auto"
+      onClick={() => void downloadFile(path, t('detail.contentFileName')).catch(notifyError)}
+    >
+      <Download aria-hidden />
+      {label}
+    </Button>
   );
 }
 
@@ -174,17 +238,10 @@ function Round({ round }: { round: FiscalRound }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">{title}</h3>
         <FiscalStatusBadge status={round.status} inContingency={false} />
-        {round.hasContent ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto"
-            onClick={() => void downloadFile(contentPath(round.id), t('detail.contentFileName')).catch(notifyError)}
-          >
-            <Download aria-hidden />
-            {t('detail.download')}
-          </Button>
-        ) : null}
+        <span className="ml-auto flex flex-wrap gap-2">
+          {round.hasContent ? <DownloadButton path={filePath(round.id, 'content')} label={t('detail.download')} /> : null}
+          {round.hasReceipt ? <DownloadButton path={filePath(round.id, 'receipt')} label={t('detail.downloadReceipt')} /> : null}
+        </span>
       </div>
       <FiscalReason document={round} />
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">

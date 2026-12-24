@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { INBOX_REFRESH_MS, permissions, toFiscalDocumentsSearch, type FiscalConnection, type FiscalDocument, type FiscalProvider, type FiscalRound } from './api';
+import { INBOX_REFRESH_MS, permissions, toFiscalDocumentsSearch, type FiscalConnection, type FiscalDelivery, type FiscalDocument, type FiscalProvider, type FiscalRound } from './api';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import { mockApi, problem, renderApp, type Handler } from '@/test/app';
 
@@ -47,7 +47,14 @@ const document = (over: Partial<FiscalDocument> = {}): FiscalDocument => ({
 const round = (over: Partial<FiscalRound> = {}): FiscalRound => ({
   id: 's-1', round: 1, status: 'rejected', providerName: 'Simulador', environment: 'simulated', attempts: 1, nextAttemptAt: null, failingSince: null,
   settledAt: '2026-12-01T15:00:05Z', trackingId: 'SIMULADO-1', uniqueCode: null, messages: ['SIM-01: no existe.'], errorCode: null, errorText: null,
-  hasContent: true, ...over,
+  hasContent: true, hasReceipt: false, ...over,
+});
+const delivery = (over: Partial<FiscalDelivery> = {}): FiscalDelivery => ({
+  id: 'e-1', status: 'sent', recipient: 'pruebas@erp.example', requestedAt: '2026-12-01T15:00:06Z', sentAt: '2026-12-01T15:00:09Z', nextAttemptAt: null,
+  errorCode: null, ...over,
+});
+const detailOf = (shown: FiscalDocument, over: object = {}) => ({
+  document: shown, rounds: [round({ status: shown.status })], deliveries: [], canDeliver: false, hasPdf: false, ...over,
 });
 
 const connectionsRoute = '/localization/fiscal/companies/c-1/connections';
@@ -209,7 +216,7 @@ describe('Bandeja de documentos electrónicos', () => {
   it('reenvía un rechazado desde su detalle, que enseña cada envío', async () => {
     let status = 'rejected';
     const sent: boolean[] = [];
-    const detail = () => ({ document: document({ status, canResend: status === 'rejected' }), rounds: [round()] });
+    const detail = () => detailOf(document({ status, canResend: status === 'rejected' }));
     mockApi(me, {
       ...base,
       [`GET ${documentsRoute}`]: () => [200, { items: [document({ status })], nextCursor: null }],
@@ -237,7 +244,7 @@ describe('Bandeja de documentos electrónicos', () => {
     const routes: Record<string, Handler> = {
       ...base,
       [`GET ${documentsRoute}`]: () => [200, { items: [document({ status: 'uncertain', canResend: true })], nextCursor: null }],
-      [`GET ${documentsRoute}/s-1`]: () => [200, { document: document({ status: 'uncertain', canResend: true }), rounds: [round({ status: 'uncertain' })] }],
+      [`GET ${documentsRoute}/s-1`]: () => [200, detailOf(document({ status: 'uncertain', canResend: true }))],
       [`POST ${documentsRoute}/s-1/resend`]: () => problem(409, 'localization.fiscal.transmission_in_progress'),
     };
     mockApi(me, routes);
@@ -252,13 +259,67 @@ describe('Bandeja de documentos electrónicos', () => {
     mockApi({ ...me, permissions: [permissions.documentRead] }, {
       ...base,
       [`GET ${documentsRoute}`]: () => [200, { items: [document({ status: 'rejected', canResend: true })], nextCursor: null }],
-      [`GET ${documentsRoute}/s-1`]: () => [200, { document: document({ status: 'rejected', canResend: true }), rounds: [round()] }],
+      [`GET ${documentsRoute}/s-1`]: () => [200, detailOf(document({ status: 'rejected', canResend: true }))],
     });
     const user = userEvent.setup();
     renderApp('/fiscal/documents');
     await user.click(await screen.findByRole('button', { name: 'FV-1' }));
     expect(await screen.findByText('Envío 1')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Reenviar' })).toBeNull();
+  });
+
+  it('de un validado enseña a quién se le envió, sus archivos y lo envía otra vez', async () => {
+    const sent: boolean[] = [];
+    let deliveries = [delivery()];
+    const detail = () => detailOf(document(), { rounds: [round({ status: 'accepted', hasReceipt: true })], deliveries, canDeliver: true, hasPdf: true });
+    mockApi(me, {
+      ...base,
+      [`GET ${documentsRoute}`]: () => [200, { items: [document()], nextCursor: null }],
+      [`GET ${documentsRoute}/s-1`]: () => [200, detail()],
+      [`POST ${documentsRoute}/s-1/deliver`]: ({ key }) => {
+        sent.push(key !== null);
+        deliveries = [delivery({ id: 'e-2', status: 'queued', recipient: null, sentAt: null }), delivery()];
+        return [200, detail()];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/fiscal/documents');
+    await user.click(await screen.findByRole('button', { name: 'FV-1' }));
+
+    const card = within(await screen.findByRole('region', { name: 'Correo al cliente' }));
+    expect(card.getByText('Enviado')).toBeVisible();
+    expect(card.getByText('pruebas@erp.example')).toBeVisible();
+    for (const name of ['Descargar el PDF', 'Descargar el XML', 'Descargar lo enviado']) expect(screen.getByRole('button', { name })).toBeVisible();
+    await user.click(card.getByRole('button', { name: 'Enviar otra vez' }));
+    expect(await card.findByText('Por enviar')).toBeVisible();
+    expect(sent).toEqual([true]);
+  });
+
+  it('dice por qué no se le pudo enviar al cliente, y solo deja enviarlo a quien tiene permiso', async () => {
+    mockApi({ ...me, permissions: [permissions.documentRead] }, {
+      ...base,
+      [`GET ${documentsRoute}`]: () => [200, { items: [document()], nextCursor: null }],
+      [`GET ${documentsRoute}/s-1`]: () => [
+        200,
+        detailOf(document(), {
+          canDeliver: true,
+          deliveries: [
+            delivery({ id: 'e-3', status: 'queued', recipient: null, sentAt: null, errorCode: 'mail.unavailable', nextAttemptAt: '2026-12-01T16:00:00Z' }),
+            delivery({ id: 'e-2', status: 'no_recipient', recipient: null, sentAt: null, errorCode: 'localization.fiscal.recipient_missing' }),
+          ],
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderApp('/fiscal/documents');
+    await user.click(await screen.findByRole('button', { name: 'FV-1' }));
+
+    const card = within(await screen.findByRole('region', { name: 'Correo al cliente' }));
+    expect(card.getByText('El servidor de correo no está disponible.')).toBeVisible();
+    expect(card.getByText(/Se intentará otra vez/)).toBeVisible();
+    expect(card.getByText(/no tiene un contacto activo con correo/)).toBeVisible();
+    expect(card.queryByRole('button', { name: /Enviar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Descargar el PDF' })).toBeNull();
   });
 
   it('lo recién emitido aparece sin recargar la página', async () => {

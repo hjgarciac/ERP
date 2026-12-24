@@ -1361,6 +1361,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/localization/fiscal/documents/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadFiscalDocumentReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadFiscalDocumentPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/localization/fiscal/documents/{id}/resend": {
         parameters: {
             query?: never;
@@ -1371,6 +1403,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ResendFiscalDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/fiscal/documents/{id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DeliverFiscalDocument"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5345,9 +5393,25 @@ export interface components {
             /** Format: uint32 */
             rowVersion: number | string;
         };
+        FiscalDeliveryResponse: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            recipient: null | string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            sentAt: null | string;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            errorCode: null | string;
+        };
         FiscalDocumentDetailResponse: {
             document: components["schemas"]["FiscalDocumentResponse"];
             rounds: components["schemas"]["FiscalRoundResponse"][];
+            deliveries: components["schemas"]["FiscalDeliveryResponse"][];
+            canDeliver: boolean;
+            hasPdf: boolean;
         };
         FiscalDocumentResponse: {
             /** Format: uuid */
@@ -5412,6 +5476,7 @@ export interface components {
             errorCode: null | string;
             errorText: null | string;
             hasContent: boolean;
+            hasReceipt: boolean;
         };
         ImportDefinitionResponse: {
             key: string;
@@ -10310,7 +10375,73 @@ export interface operations {
             };
         };
     };
+    DownloadFiscalDocumentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DownloadFiscalDocumentPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ResendFiscalDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalDocumentDetailResponse"];
+                };
+            };
+        };
+    };
+    DeliverFiscalDocument: {
         parameters: {
             query?: never;
             header?: never;

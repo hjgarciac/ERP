@@ -16,7 +16,7 @@
     "cancelled": "Cancelado"
   },
   "statusHelp": {
-    "accepted": "El documento quedó validado: no hay nada más que hacer.",
+    "accepted": "El documento quedó validado.",
     "rejected": "El documento fue rechazado. Corrige la causa y reenvíalo: conserva su número.",
     "queued": "Se enviará solo, o se volverá a intentar si el proveedor no contesta.",
     "sending": "Se está enviando.",
@@ -66,9 +66,26 @@
     "trackingId": "Radicado",
     "uniqueCode": "Código único",
     "download": "Descargar lo enviado",
+    "downloadReceipt": "Descargar el XML",
+    "downloadPdf": "Descargar el PDF",
     "contentFileName": "documento-electronico",
     "resend": "Reenviar",
     "resent": "El documento se volverá a enviar en unos segundos."
+  },
+  "delivery": {
+    "title": "Correo al cliente",
+    "none": "No se le ha enviado.",
+    "send": "Enviar por correo",
+    "sendAgain": "Enviar otra vez",
+    "requested": "El correo saldrá en unos segundos.",
+    "nextAttemptAt": "Se intentará otra vez: {{date}}.",
+    "unknownError": "No se pudo enviar ({{code}}).",
+    "status": {
+      "queued": "Por enviar",
+      "sent": "Enviado",
+      "no_recipient": "Sin correo",
+      "failed": "No se envió"
+    }
   },
   "connections": {
     "title": "Conexión fiscal",

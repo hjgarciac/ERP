@@ -12,12 +12,14 @@ export type NewFiscalConnection = Schemas['CreateFiscalConnectionRequest'];
 export type FiscalConnectionChange = Schemas['UpdateFiscalConnectionRequest'];
 export type FiscalDocument = Schemas['FiscalDocumentResponse'];
 export type FiscalRound = Schemas['FiscalRoundResponse'];
+export type FiscalDelivery = Schemas['FiscalDeliveryResponse'];
 
 export const permissions = {
   connectionRead: 'localization.fiscal_connection.read',
   connectionManage: 'localization.fiscal_connection.manage',
   documentRead: 'localization.fiscal_document.read',
   documentResend: 'localization.fiscal_document.resend',
+  documentDeliver: 'localization.fiscal_document.deliver',
 } as const;
 
 /** Estados de una transmisión y, además, la contingencia: se filtra por ella aunque el documento siga en cola. */
@@ -131,7 +133,8 @@ export const useFiscalDocument = (id: string) =>
   useQuery({
     queryKey: [...documentsKey, 'detail', id],
     queryFn: ({ signal }) => unwrap(api.GET(`${base}/documents/{id}`, { signal, params: { path: { id } } })),
-    refetchInterval: (query) => (isMoving(query.state.data?.document.status) ? POLL_MS : false),
+    refetchInterval: ({ state }) =>
+      isMoving(state.data?.document.status) || state.data?.deliveries[0]?.status === 'queued' ? POLL_MS : false,
   });
 
 /** La transmisión de un documento de otro módulo; `null` si no se transmite o si el worker aún no la ha registrado. */
@@ -145,17 +148,19 @@ export const useTransmissionOf = (documentId: string, enabled: boolean) =>
     meta: { suppressErrorToast: true },
   });
 
-export function useResend() {
+/** Transmitirlo otra vez al organismo (`resend`) o enviárselo al tercero (`deliver`). Las dos cosas las hace el worker. */
+export function useDocumentAction(action: 'resend' | 'deliver') {
   const queryClient = useQueryClient();
   return useIdempotentMutation({
     mutationFn: ({ id }: { id: string }, key) =>
-      unwrap(api.POST(`${base}/documents/{id}/resend`, { params: { path: { id } }, body: {}, headers: idempotencyHeaders(key) })),
+      unwrap(api.POST(`${base}/documents/{id}/${action}`, { params: { path: { id } }, body: {}, headers: idempotencyHeaders(key) })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: documentsKey }),
     meta: { suppressErrorToast: true },
   });
 }
 
-export const contentPath = (roundId: string) => `${base}/documents/${roundId}/content`;
+/** Lo que se envió, el archivo legal que devolvió el proveedor o el PDF. */
+export const filePath = (roundId: string, file: 'content' | 'receipt' | 'pdf') => `${base}/documents/${roundId}/${file}`;
 
 /** Lo que se puede poner en la dirección para abrir la bandeja ya filtrada. */
 export interface FiscalDocumentsSearch {
