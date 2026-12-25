@@ -127,14 +127,17 @@ public sealed class ColombianRateTests(PostgresFixture fixture) : IAsyncLifetime
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requested = request.RequestUri;
-            return Task.FromResult(Fails
-                ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
-                : new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(
-                        $$"""[{"valor":"{{Rate}}","unidad":"COP","vigenciadesde":"2020-01-01T00:00:00.000","vigenciahasta":"2099-12-31T00:00:00.000"}]""",
-                        Encoding.UTF8, "application/json"),
-                });
+            return Task.FromResult(Answer());
         }
+
+        /// <summary>La libera quien hizo la petición.</summary>
+        private HttpResponseMessage Answer() => Fails
+            ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    $$"""[{"valor":"{{Rate}}","unidad":"COP","vigenciadesde":"2020-01-01T00:00:00.000","vigenciahasta":"2099-12-31T00:00:00.000"}]""",
+                    Encoding.UTF8, "application/json"),
+            };
     }
 }

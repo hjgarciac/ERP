@@ -150,7 +150,7 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
             {
                 translations.Find("es-CO", "localization.reports." + report.Code).ShouldNotBeNull();
                 var asked = report.Period == LegalReportPeriod.Year ? input with { From = from, To = to } : input;
-                var formats = report.GetFormats(profile, date.Year).Select(f => (string?)f.Code).ToList();
+                List<string?> formats = [.. report.GetFormats(profile, date.Year).Select(f => f.Code)];
                 if (formats.Count == 0 && report.Period != LegalReportPeriod.Year)
                 {
                     formats.Add(null);

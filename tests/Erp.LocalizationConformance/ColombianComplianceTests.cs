@@ -97,9 +97,9 @@ public sealed class ColombianComplianceTests(ConformanceApi api)
         using var stranger = await ConformanceCompany.CreateAsync(api, "co");
         using var member = api.Api.ClientFor(await IdentityTestData.CreateUserAsync(api.Database.AppServices, company.Stock.TenantId));
         using var anonymous = api.Api.CreateClient();
-        foreach (var route in new[] { "fiscal-calendar", "legal-reports?year=2026", "legal-reports/co.exogenous/file?year=2026&format=example_payments" })
+        string[] routes = ["fiscal-calendar", "legal-reports?year=2026", "legal-reports/co.exogenous/file?year=2026&format=example_payments"];
+        foreach (var path in routes.Select(r => $"{Route(company)}/{r}"))
         {
-            var path = $"{Route(company)}/{route}";
             await AccessTestData.ShouldFailAsync(await member.GetAsync(path, Ct), HttpStatusCode.Forbidden, "auth.permission_denied");
             (await anonymous.GetAsync(path, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
             using var foreign = await stranger.Client.GetAsync(path, Ct);

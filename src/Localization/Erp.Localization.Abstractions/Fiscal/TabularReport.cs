@@ -48,6 +48,7 @@ internal static class TabularReport
         return Result.Success(new LegalReportFile(fileName, "text/csv", Encode(format, rows.Values)));
     }
 
+    /// <summary>El separador de columnas del formato.</summary>
     /// <returns><c>null</c> si no es válido.</returns>
     public static string? DelimiterOf(ReportFormatSeed format) => format.Delimiter switch
     {

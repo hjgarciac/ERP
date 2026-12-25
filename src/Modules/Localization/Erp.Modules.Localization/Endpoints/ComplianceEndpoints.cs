@@ -95,19 +95,23 @@ internal static class ComplianceEndpoints
     }
 }
 
+/// <summary>Los vencimientos de una empresa entre dos fechas.</summary>
 /// <param name="Today">Hoy en el país de la empresa.</param>
 public sealed record FiscalCalendarResponse(DateOnly Today, IReadOnlyList<FiscalDeadlineResponse> Items);
 
+/// <summary>Un vencimiento del calendario fiscal.</summary>
 /// <param name="Name">Nombre de la obligación en el idioma de la petición.</param>
 /// <param name="DaysLeft">Negativo si ya venció.</param>
 /// <param name="Alert">Está dentro del plazo en que se avisa.</param>
 public sealed record FiscalDeadlineResponse(
     string Obligation, string Name, DateOnly PeriodStart, DateOnly PeriodEnd, DateOnly DueDate, int DaysLeft, bool Alert);
 
+/// <summary>Un reporte legal que ofrece el paquete del país.</summary>
 /// <param name="Period"><c>year</c> o <c>range</c>.</param>
 /// <param name="Formats">Los que tiene para el año pedido; ninguno si es un solo archivo sin formatos o si faltan los de ese año.</param>
 public sealed record LegalReportResponse(string Code, string Name, string Period, IReadOnlyList<LegalReportFormatResponse> Formats);
 
+/// <summary>Un formato de un reporte legal.</summary>
 /// <param name="Year">Año gravable para el que se definió; <c>null</c> = cualquiera.</param>
 /// <param name="Version">Versión oficial del formato.</param>
 public sealed record LegalReportFormatResponse(string Code, string Name, int? Year, int Version);

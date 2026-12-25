@@ -84,12 +84,9 @@ internal static class FiscalSeedRules
             yield return $"usa el impuesto '{unknown}', que el paquete no declara";
         }
 
-        foreach (var column in format.Columns)
+        foreach (var (header, problem) in format.Columns.Select(c => (c.Header, Problem: Of(c, format.Source, data))).Where(c => c.Problem is not null))
         {
-            if (Of(column, format.Source, data) is { } problem)
-            {
-                yield return $"tiene la columna '{column.Header}' {problem}";
-            }
+            yield return $"tiene la columna '{header}' {problem}";
         }
     }
 
