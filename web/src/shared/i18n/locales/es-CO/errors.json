@@ -639,6 +639,7 @@
     "note_too_long": "La nota es demasiado larga.",
     "nothing_pending": "No queda nada pendiente en el documento de origen.",
     "reason_required": "Indica el motivo.",
+    "source_header_locked": "El documento viene de recepciones: su proveedor, sucursal y moneda no se pueden cambiar.",
     "source_invalid": "El documento de origen debe estar emitido, no anulado, y ser del tipo esperado.",
     "source_line_invalid": "La línea {{line}} no corresponde al documento de origen.",
     "sources_mixed": "Las recepciones deben ser del mismo proveedor, sucursal y moneda.",
