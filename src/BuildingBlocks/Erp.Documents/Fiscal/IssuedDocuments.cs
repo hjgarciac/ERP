@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Erp.Documents.Model;
 using Erp.Documents.Rendering;
 using Erp.SharedKernel.Results;
@@ -14,7 +15,7 @@ public interface ICorrectedDocumentSource
 
 /// <summary>
 /// Documentos emitidos de cualquier módulo, para el proceso que los comunica al organismo fiscal. El módulo se identifica por su
-/// esquema, que viaja en los eventos de emisión. No comprueba permisos: es para procesos del worker.
+/// esquema, que viaja en los eventos de emisión. No comprueba permisos: es para procesos del worker y para quien ya los comprobó.
 /// </summary>
 public sealed class IssuedDocuments
 {
@@ -41,6 +42,56 @@ public sealed class IssuedDocuments
         }
 
         return null;
+    }
+
+    /// <summary>Como <see cref="FindCorrectedAsync(string, Guid, CancellationToken)"/>, sin saber de qué módulo es.</summary>
+    public async Task<Document?> FindCorrectedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        foreach (var source in _corrections)
+        {
+            if (await source.FindCorrectedAsync(id, cancellationToken) is not { } corrected)
+            {
+                continue;
+            }
+
+            foreach (var store in _stores.All)
+            {
+                if (await store.FindAsync(corrected, cancellationToken) is { IsEditable: false } document)
+                {
+                    return document;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Los de una empresa con fecha entre esos días, de todos los módulos, anulados incluidos. Llegan mes por mes: un año de documentos
+    /// no se carga de una vez.
+    /// </summary>
+    /// <param name="documentTypes">Tipos de documento; <c>null</c> = todos.</param>
+    public async IAsyncEnumerable<Document> ListAsync(
+        Guid companyId,
+        IReadOnlyCollection<string>? documentTypes,
+        DateOnly from,
+        DateOnly to,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        for (var start = from; start <= to;)
+        {
+            var next = new DateOnly(start.Year, start.Month, 1).AddMonths(1);
+            var end = next <= to ? next.AddDays(-1) : to;
+            foreach (var store in _stores.All)
+            {
+                foreach (var document in await store.ListIssuedAsync(companyId, documentTypes, start, end, cancellationToken))
+                {
+                    yield return document;
+                }
+            }
+
+            start = next;
+        }
     }
 
     /// <summary>Aplica una transición fiscal. Repetirla cuando ya se aplicó no hace nada.</summary>

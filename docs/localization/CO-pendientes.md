@@ -94,6 +94,28 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 
 ## 4. Lo que falta cargar o decidir
 
+### Tasa, calendario, reportes, impresión y conservación
+
+Todo lo de esta tabla es **inventado** o está sin confirmar.
+
+| ✓ | Dato | Qué hay hoy | Dónde |
+|---|------|-------------|-------|
+| ☐ | Fuente de la tasa representativa del mercado | Conjunto `32sa-8pi3` de datos.gov.co. Contestó bien el 2026-12-25; falta confirmar que sea la fuente que se debe usar | `Localization:Packages:co:ExchangeRates` |
+| ☐ | Qué tasa usa una factura en dólares | La del día del documento, o la última anterior si ese día no tiene | — |
+| ☐ | Fechas del calendario fiscal | Del 11 al 20 del mes, según el último dígito del NIT sin el de verificación | `fiscal-calendar.json` |
+| ☐ | Obligaciones y a quién aplican | Retención mensual, IVA bimestral, renta y exógena anuales. Faltan ICA, IVA cuatrimestral y las demás | `fiscal-calendar.json` |
+| ☐ | Formatos de información exógena | Dos de ejemplo para 2026. Un año sin formatos no se puede exportar | `report-formats.json` |
+| ☐ | Contenido de la factura, las notas y el documento soporte impresos | Régimen, responsabilidades, actividad, numeración y una leyenda de ejemplo | `print-fields.json`, `templates/` |
+| ☐ | Años de conservación | 10 para todos los tipos | `retention.json` |
+
+Criterios que usa el ERP y hay que confirmar:
+
+* Los reportes incluyen lo **emitido** con fecha del periodo, esté o no validado; no incluyen lo anulado. Las notas crédito restan.
+* Solo salen de facturas y notas. No incluyen retenciones sobre pagos, saldos de cartera, nómina ni ajustes contables.
+* La exógena no agrupa las cuantías menores en un tercero genérico ni trae la dirección del tercero.
+* La conservación se cuenta desde el 31 de diciembre del año del documento.
+* El ERP no guarda el **número de la resolución** de numeración, solo el rango y las fechas: el impreso no lo muestra.
+
 * **UVT de 2027.** Desde el 2027-01-01 un documento que necesite la UVT falla con «no hay valor para esa fecha» en lugar de usar la de 2026.
   El documento trae un valor en proyecto; se carga cuando salga la resolución.
 * **Otros cambios previstos**, sin cargar porque la norma no es definitiva: IVA general para licores (1 de mayo de 2027), IVA del 5 % para algunos
@@ -109,8 +131,7 @@ El documento no lo dice con este detalle. Confirme cada criterio o diga cómo de
 
 * **Documentos electrónicos**: solo está el proveedor simulado, que no transmite nada y cuyos documentos no tienen validez fiscal. Falta el
   proveedor real (sección 5) y con él: quién firma, los campos obligatorios, el CUFE, el contenido del QR, si el proveedor también le envía el correo al
-  cliente (llegaría dos veces), qué debe decir la representación impresa, cuánto tiempo hay para transmitir lo emitido en contingencia,
-  qué se le entrega entretanto al cliente y cuánto se conservan los documentos.
+  cliente (llegaría dos veces), cuánto tiempo hay para transmitir lo emitido en contingencia y qué se le entrega entretanto al cliente.
 
 ## 5. Qué debe confirmar el proveedor tecnológico
 
@@ -137,7 +158,7 @@ direcciones, campos ni códigos. Se necesita el manual de integración, una cuen
 
 ## 6. Fuera de este paquete
 
-XML, CUFE y transmisión real a la autoridad fiscal (P26, con el proveedor que se elija); medios magnéticos, calendario y certificados de retención (P27); nómina,
+XML, CUFE y transmisión real a la autoridad fiscal (P26, con el proveedor que se elija); certificados de retención; nómina,
 RADIAN, libros fiscales y NIIF, formularios, y prorrateo de IVA.
 
 ## Cómo cargar las responsabilidades y los municipios
@@ -145,6 +166,16 @@ RADIAN, libros fiscales y NIIF, formularios, y prorrateo de IVA.
 En `Seeds/0.2.0/fiscal-attributes.json`, cambie las `options` de `co.responsibilities` (dos veces: tercero y empresa) y de `co.municipality`.
 Cada opción necesita su nombre en `Translations/es-CO.json` y `en-US.json`; si falta uno, la suite de conformidad dice cuál. Hágalo antes de
 registrar datos reales: lo ya guardado con un código que se quite no se borra, y la empresa no se puede guardar hasta elegir uno válido.
+
+## Cómo cargar un formato, un plazo o un dato impreso
+
+Cada archivo explica sus campos en los comentarios del comienzo. En todos, el nombre visible es una traducción de `Translations/es-CO.json` y
+`en-US.json`; si falta, la suite de conformidad dice cuál.
+
+* **Formato de exógena**: agregue uno por formato y año en `report-formats.json`, con su `version`, y su nombre en
+  `localization.reports.co.exogenous.formats.<código>`. Borre los dos de ejemplo.
+* **Plazos**: agregue los periodos del año en `fiscal-calendar.json`. De un periodo que no esté, nadie avisa.
+* **Dato impreso**: agréguelo en `print-fields.json` y su rótulo en `localization.print.<código>`.
 
 ## Cómo corregir un valor
 

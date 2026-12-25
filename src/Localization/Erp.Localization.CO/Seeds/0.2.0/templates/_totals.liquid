@@ -1,0 +1,23 @@
+<table class="totals">
+    <tr><td>{{ "documents.pdf.subtotal" | t }}</td><td class="num">{{ document.subtotal | amount: document.decimals }}</td></tr>
+    {% if document.discount_total != 0 %}
+    <tr><td>{{ "documents.pdf.discount_total" | t }}</td><td class="num">-{{ document.discount_total | amount: document.decimals }}</td></tr>
+    {% endif %}
+    <tr><td>{{ "documents.pdf.net_total" | t }}</td><td class="num">{{ document.net_total | amount: document.decimals }}</td></tr>
+    {% for tax in taxes %}{% unless tax.withholding %}{% assign name = "localization.print.co.taxes." | append: tax.code %}
+    <tr><td>{{ name | t }} {{ tax.rate | number }} %</td><td class="num">{{ tax.amount | amount: document.decimals }}</td></tr>
+    {% endunless %}{% endfor %}
+    {% if document.rounding_adjustment != 0 %}
+    <tr><td>{{ "documents.rounding_adjustment" | t }}</td><td class="num">{{ document.rounding_adjustment | amount: document.decimals }}</td></tr>
+    {% endif %}
+    <tr class="grand"><td>{{ "documents.pdf.total" | t }}</td><td class="num">{{ document.total | amount: document.decimals }} {{ document.currency }}</td></tr>
+    {% for tax in taxes %}{% if tax.withholding %}{% assign name = "localization.print.co.taxes." | append: tax.code %}
+    <tr><td>{{ name | t }} {{ tax.rate | number }} %</td><td class="num">-{{ tax.amount | amount: document.decimals }}</td></tr>
+    {% endif %}{% endfor %}
+    {% if document.withholding_total != 0 %}
+    <tr class="grand"><td>{{ "documents.pdf.payable_total" | t }}</td><td class="num">{{ document.payable_total | amount: document.decimals }} {{ document.currency }}</td></tr>
+    {% endif %}
+    {% if document.reference_total %}
+    <tr><td>{{ "documents.pdf.reference_total" | t }}</td><td class="num">{{ document.reference_total | number }} {{ document.reference_currency }}</td></tr>
+    {% endif %}
+  </table>

@@ -1,4 +1,5 @@
 using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
 
 namespace Erp.Localization.Abstractions.Fiscal;
 
@@ -16,7 +17,39 @@ public interface IFiscalCalendar
     IReadOnlyList<FiscalDeadline> GetDeadlines(CompanyProfile company, DateOnly from, DateOnly to);
 }
 
-internal sealed class EmptyFiscalCalendar : IFiscalCalendar
+/// <summary>Calendario que el paquete trae como datos (<c>fiscal-calendar.json</c>); vacío si no lo trae.</summary>
+internal sealed class SeededFiscalCalendar(LocalizationRegistry registry) : IFiscalCalendar
 {
-    public IReadOnlyList<FiscalDeadline> GetDeadlines(CompanyProfile company, DateOnly from, DateOnly to) => [];
+    public IReadOnlyList<FiscalDeadline> GetDeadlines(CompanyProfile company, DateOnly from, DateOnly to)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+        return
+        [
+            .. registry.DataOf(company).FiscalDeadlines
+                .Where(d => Applies(d, company.Fiscal))
+                .Select(d => new FiscalDeadline(d.Obligation, d.PeriodStart, d.PeriodEnd, DueDate(d, company.Fiscal.TaxId)))
+                .Where(d => d.DueDate >= from && d.DueDate <= to)
+                .OrderBy(d => d.DueDate).ThenBy(d => d.Code, StringComparer.Ordinal).ThenBy(d => d.PeriodStart),
+        ];
+    }
+
+    /// <summary>La terminación más larga que coincide; <c>null</c> si ninguna.</summary>
+    internal static DateOnly? FindEnding(IReadOnlyDictionary<string, DateOnly> dueDates, string? taxId)
+    {
+        for (var length = Math.Min(2, taxId?.Length ?? 0); length > 0; length--)
+        {
+            if (dueDates.TryGetValue(taxId![^length..], out var date))
+            {
+                return date;
+            }
+        }
+
+        return dueDates.TryGetValue(FiscalDeadlineSeed.AnyEnding, out var any) ? any : null;
+    }
+
+    /// <summary>Si la identificación falta o no termina en cifras, el primero de todos: avisar antes de tiempo no hace daño.</summary>
+    private static DateOnly DueDate(FiscalDeadlineSeed deadline, string? taxId) => FindEnding(deadline.DueDates, taxId) ?? deadline.DueDates.Values.Min();
+
+    private static bool Applies(FiscalDeadlineSeed deadline, CompanyFiscalData fiscal) => deadline.AppliesTo is null ||
+        deadline.AppliesTo.All(a => fiscal.AttributesOn(a.Key, deadline.PeriodEnd).Intersect(a.Value, StringComparer.Ordinal).Any());
 }

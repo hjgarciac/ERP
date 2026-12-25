@@ -128,6 +128,7 @@ public sealed class DocumentHtmlRenderer(
                 ["currency"] = document.CurrencyCode,
                 ["base_currency"] = document.BaseCurrencyCode,
                 ["exchange_rate"] = document.ExchangeRate,
+                ["exchange_rate_date"] = document.ExchangeRateDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["reference_currency"] = document.ReferenceCurrencyCode,
                 ["reference_rate"] = document.ReferenceRate,
                 ["reference_total"] = document.ReferenceTotal,

@@ -125,6 +125,10 @@ public static class PackageItemKinds
     public const string ProductTaxCategory = "product_tax_category";
     public const string ProductWithholdingCategory = "product_withholding_category";
     public const string Template = "template";
+    public const string FiscalDeadline = "fiscal_deadline";
+    public const string ReportFormat = "report_format";
+    public const string PrintField = "print_field";
+    public const string DocumentRetention = "document_retention";
 }
 
 /// <summary>Datos de un paquete en una de sus versiones, ya con lo que traían las anteriores.</summary>
@@ -150,6 +154,14 @@ public sealed record PackageData
 
     public IReadOnlyList<TemplateSeed> Templates { get; init; } = [];
 
+    public IReadOnlyList<FiscalDeadlineSeed> FiscalDeadlines { get; init; } = [];
+
+    public IReadOnlyList<ReportFormatSeed> ReportFormats { get; init; } = [];
+
+    public IReadOnlyList<PrintFieldSeed> PrintFields { get; init; } = [];
+
+    public IReadOnlyList<DocumentRetentionSeed> DocumentRetentions { get; init; } = [];
+
     /// <summary>
     /// Lo que se guarda por empresa. Las reglas y las unidades no están: viven en el motor de reglas, que tiene sus propias
     /// versiones.
@@ -167,6 +179,11 @@ public sealed record PackageData
         .. ProductTaxCategories.Select(c => Item(PackageItemKinds.ProductTaxCategory, c.Code, null, null, new { })),
         .. ProductWithholdingCategories.Select(c => Item(PackageItemKinds.ProductWithholdingCategory, c.Code, null, null, new { })),
         .. Templates.Select(t => Item(PackageItemKinds.Template, t.DocumentType, null, null, new { t.Content })),
+        .. FiscalDeadlines.Select(d => Item(
+            PackageItemKinds.FiscalDeadline, d.Name, d.PeriodStart, d.PeriodEnd, new { d.Obligation, d.DueDates, d.AppliesTo })),
+        .. ReportFormats.Select(f => Item(PackageItemKinds.ReportFormat, f.Key, null, null, f)),
+        .. PrintFields.Select(f => Item(PackageItemKinds.PrintField, f.Code, null, null, f)),
+        .. DocumentRetentions.Select(r => Item(PackageItemKinds.DocumentRetention, r.DocumentType, r.ValidFrom, r.ValidTo, new { r.Years })),
     ];
 
     private static PackageItem Item(string kind, string code, DateOnly? from, DateOnly? to, object data) =>

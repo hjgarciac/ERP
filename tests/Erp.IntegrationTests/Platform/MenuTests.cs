@@ -52,6 +52,8 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("platform.home", "platform.general", "Inicio"),
             ("parties.parties", "platform.general", "Terceros"),
             ("localization.fiscal_documents", "platform.general", "Documentos electrónicos"),
+            ("localization.fiscal_calendar", "platform.general", "Calendario fiscal"),
+            ("localization.legal_reports", "platform.general", "Reportes legales"),
             ("platform.data_transfer", "platform.general", "Importar y exportar"),
             ("catalog.section", null, "Catálogo"),
             (Products, "catalog.section", "Productos"),

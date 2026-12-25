@@ -51,7 +51,9 @@
     },
     "localization": {
       "fiscal_connection": "Fiscal connection",
-      "fiscal_document": "Electronic documents"
+      "fiscal_document": "Electronic documents",
+      "fiscal_calendar": "Tax calendar",
+      "legal_report": "Legal reports"
     }
   },
   "actions": {
@@ -199,6 +201,12 @@
         "read": "View the transmission of electronic documents",
         "resend": "Resend electronic documents",
         "deliver": "Send electronic documents to the customer"
+      },
+      "fiscal_calendar": {
+        "read": "View a company's tax deadlines"
+      },
+      "legal_report": {
+        "export": "Download a company's legal reports"
       }
     }
   },

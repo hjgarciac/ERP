@@ -467,6 +467,18 @@ const fiscalDocumentsRoute = createRoute({
   beforeLoad: requireAccess({ permission: fiscalPermissions.documentRead }),
   component: lazyRouteComponent(() => import('@/features/fiscal/FiscalDocumentsPage'), 'FiscalDocumentsPage'),
 });
+const fiscalCalendarRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/fiscal/calendar',
+  beforeLoad: requireAccess({ permission: fiscalPermissions.calendarRead }),
+  component: lazyRouteComponent(() => import('@/features/fiscal/FiscalCalendarPage'), 'FiscalCalendarPage'),
+});
+const legalReportsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/fiscal/reports',
+  beforeLoad: requireAccess({ permission: fiscalPermissions.reportExport }),
+  component: lazyRouteComponent(() => import('@/features/fiscal/LegalReportsPage'), 'LegalReportsPage'),
+});
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
@@ -581,6 +593,8 @@ export const routeTree = rootRoute.addChildren([
     numberingRoute,
     fiscalConnectionsRoute,
     fiscalDocumentsRoute,
+    fiscalCalendarRoute,
+    legalReportsRoute,
     profileRoute,
     sessionsRoute,
     settingsRoute,

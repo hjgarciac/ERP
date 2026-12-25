@@ -91,3 +91,18 @@ internal sealed class FiscalDeliveryConfiguration : IEntityTypeConfiguration<Fis
         builder.ExcludeFromAudit("La fila es la bitácora: a quién se le envió, cuándo y quién lo pidió quedan en ella.");
     }
 }
+
+internal sealed class FiscalDeadlineAlertConfiguration : IEntityTypeConfiguration<FiscalDeadlineAlert>
+{
+    public void Configure(EntityTypeBuilder<FiscalDeadlineAlert> builder)
+    {
+        builder.ToTable("fiscal_deadline_alert");
+        builder.HasKey(a => new { a.TenantId, a.Id });
+        builder.Property(a => a.TenantId).HasColumnOrder(0);
+        builder.Property(a => a.Id).HasColumnOrder(1).ValueGeneratedNever();
+        builder.Property(a => a.Obligation).HasMaxLength(100);
+        builder.HasIndex(a => new { a.TenantId, a.CompanyId, a.Obligation, a.PeriodStart, a.DueDate, a.DaysBefore }, "ix_fiscal_deadline_alert_once")
+            .IsUnique();
+        builder.ExcludeFromAudit("La fila es la constancia de un aviso automático: nadie la edita.");
+    }
+}

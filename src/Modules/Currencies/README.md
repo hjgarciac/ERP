@@ -33,7 +33,8 @@ El módulo que emita documentos implementa `IExchangeRateUsage` para que el hist
 
 Un paquete de país implementa `IExchangeRateProvider` y lo registra. Se traduce su `Code`
 (`providers` en `web/src/shared/i18n/locales/*/currencies.json`) y cada organización lo elige en un tipo de tasa, en
-`/admin/currencies`.
+`/admin/currencies`. Si la fuente tiene dirección o formato que puedan cambiar, van en la configuración del paquete
+(`AddOptions`, sección `Localization:Packages:<código>`).
 
 `Erp.Worker` consulta las fuentes cada `Currencies:RateFeed:IntervalMinutes` y pide también los últimos días, por si faltó
 alguno. Una tasa manual, corregida o anulada nunca la reemplaza la fuente. En Development hay una fuente `simulated` con

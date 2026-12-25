@@ -31,6 +31,9 @@ internal sealed class PartyRepository(PartiesDbContext db) : IPartyRepository
             db.TaxAttributes.Where(a => a.PartyId == partyId).OrderByDescending(a => a.ValidFrom).ThenByDescending(a => a.Id),
             cancellationToken);
 
+    public async Task<IReadOnlyList<PartyTaxEntry>> ListTaxAttributesAsync(IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken) =>
+        partyIds.Count == 0 ? [] : await ToListAsync(db.TaxAttributes.AsNoTracking().Where(a => partyIds.Contains(a.PartyId)), cancellationToken);
+
     public Task<bool> IsIdentificationTakenAsync(
         PartyIdentification identification, Guid? companyId, Guid? exceptId, CancellationToken cancellationToken)
     {

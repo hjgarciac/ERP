@@ -20,7 +20,9 @@ internal sealed class FiscalPrintData(ILocalizationExtensions extensions, IParti
 
         if (document.PartyId is { } partyId && await parties.FindAsync(partyId, cancellationToken) is { } party)
         {
-            model["party"] = Identified(party.DisplayName, party.Identification.Number, party.Identification.CheckDigit);
+            var identified = Identified(party.DisplayName, party.Identification.Number, party.Identification.CheckDigit);
+            identified["id_type"] = "parties.id_types." + party.Identification.Type;
+            model["party"] = identified;
         }
 
         if (document.FiscalStatus != DocumentStates.FiscalNone)

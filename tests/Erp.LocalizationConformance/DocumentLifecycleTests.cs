@@ -145,16 +145,28 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
             var date = document.DocumentDate!.Value;
             var input = new LegalReportInput(
                 profile, date.AddDays(-1), date.AddDays(1), [await FiscalAsync(services, company, document, ct)], await MovementsAsync(services, company, ct));
+            var (from, to) = (new DateOnly(date.Year, 1, 1), new DateOnly(date.Year, 12, 31));
             foreach (var report in localization.GetAll<ILegalReport>(company.Active))
             {
                 translations.Find("es-CO", "localization.reports." + report.Code).ShouldNotBeNull();
-                var file = report.Generate(input);
-                file.IsSuccess.ShouldBeTrue(file.IsFailure ? file.Error.Code : null);
-                file.Value.Content.Length.ShouldBePositive();
-                file.Value.Content.ToArray().ShouldBe(report.Generate(input).Value.Content.ToArray(), "El mismo periodo da el mismo archivo.");
+                var asked = report.Period == LegalReportPeriod.Year ? input with { From = from, To = to } : input;
+                var formats = report.GetFormats(profile, date.Year).Select(f => (string?)f.Code).ToList();
+                if (formats.Count == 0 && report.Period != LegalReportPeriod.Year)
+                {
+                    formats.Add(null);
+                }
+
+                // Un reporte anual puede no tener todavía los formatos de este año.
+                foreach (var format in formats)
+                {
+                    var file = report.Generate(asked with { Format = format });
+                    file.IsSuccess.ShouldBeTrue(file.IsFailure ? file.Error.Code : null);
+                    file.Value.Content.Length.ShouldBePositive();
+                    file.Value.Content.ToArray().ShouldBe(
+                        report.Generate(asked with { Format = format }).Value.Content.ToArray(), "El mismo periodo da el mismo archivo.");
+                }
             }
 
-            var (from, to) = (new DateOnly(date.Year, 1, 1), new DateOnly(date.Year, 12, 31));
             var deadlines = localization.Get<IFiscalCalendar>(company.Active).GetDeadlines(profile, from, to);
             deadlines.ShouldAllBe(d => d.DueDate >= from && d.DueDate <= to && d.PeriodStart <= d.PeriodEnd);
             deadlines.Select(d => d.Code).Distinct().Where(c => translations.Find("es-CO", "localization.obligations." + c) is null).ShouldBeEmpty();

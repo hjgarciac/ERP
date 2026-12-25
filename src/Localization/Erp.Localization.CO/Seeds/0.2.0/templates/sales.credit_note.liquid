@@ -1,0 +1,34 @@
+{% comment %} TODO-LEGAL: contenido mínimo de la representación gráfica por confirmar. La nota muestra la factura que corrige. {% endcomment %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ "localization.print.co.title.credit_note" | t }} {{ document.number }}</title>
+{% include "_styles" %}
+</head>
+<body>
+  <div class="head">
+    {% include "_company" %}
+    <div class="title">
+      <h1>{{ "localization.print.co.title.credit_note" | t }}</h1>
+      <div class="number">{{ document.number }}</div>
+    </div>
+  </div>
+  <div class="meta">
+    <div>
+      <div class="label">{{ "localization.print.co.customer" | t }}</div>
+      {% include "_party" %}
+    </div>
+    <div>
+      {% include "_document" %}
+      {% if reference %}<div><span class="label">{{ "localization.print.co.corrects" | t }}:</span> {{ reference.number }}{% if reference.date %} ({{ reference.date }}){% endif %}</div>{% endif %}
+    </div>
+  </div>
+
+  {% include "_lines" %}
+
+  {% include "_totals" %}
+
+  {% include "_footer" %}
+</body>
+</html>

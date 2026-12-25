@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Erp.Localization.Abstractions.Packages;
 
@@ -17,7 +18,7 @@ public sealed record PackageSeedVersion(
 /// Paquete de país instalado: su manifiesto y sus datos, leídos de los recursos incrustados <c>manifest.json</c> y
 /// <c>Seeds/{versión}/*.json</c> (más <c>templates/{tipo}.liquid</c>). Los archivos admiten comentarios.
 /// </summary>
-public sealed class LocalizationPackage
+public sealed partial class LocalizationPackage
 {
     private const string ManifestName = "manifest.json";
     private const string SeedsFolder = "Seeds/";
@@ -128,7 +129,15 @@ public sealed class LocalizationPackage
             FiscalAttributes = List<FiscalAttributeSeed>("fiscal-attributes"),
             ProductTaxCategories = List<ProductTaxCategorySeed>("product-tax-categories"),
             ProductWithholdingCategories = List<ProductWithholdingCategorySeed>("product-withholding-categories"),
-            Templates = [.. templates.Select(t => new TemplateSeed(t[TemplatesFolder.Length..^TemplateExtension.Length], pending[t]))],
+            Templates =
+            [
+                .. templates.Where(t => !IsFragment(t))
+                    .Select(t => new TemplateSeed(t[TemplatesFolder.Length..^TemplateExtension.Length], Expand(source, t, pending))),
+            ],
+            FiscalDeadlines = List<FiscalDeadlineSeed>("fiscal-calendar"),
+            ReportFormats = List<ReportFormatSeed>("report-formats"),
+            PrintFields = List<PrintFieldSeed>("print-fields"),
+            DocumentRetentions = List<DocumentRetentionSeed>("retention"),
         };
         templates.ForEach(t => pending.Remove(t));
         var removed = pending.Remove(RemovedFile, out var removals)
@@ -144,6 +153,22 @@ public sealed class LocalizationPackage
 
     private static bool IsTemplate(string path) =>
         path.StartsWith(TemplatesFolder, StringComparison.Ordinal) && path.EndsWith(TemplateExtension, StringComparison.Ordinal);
+
+    /// <summary>Trozo que comparten varias plantillas de la misma versión: <c>templates/_nombre.liquid</c>.</summary>
+    private static bool IsFragment(string path) => path[TemplatesFolder.Length] == '_';
+
+    /// <summary>
+    /// Copia cada <c>{% include "_nombre" %}</c> dentro de la plantilla: la que guarda una empresa queda completa y se puede cambiar
+    /// sola. Un trozo no incluye otros.
+    /// </summary>
+    private static string Expand(string source, string path, Dictionary<string, string> files) => IncludePattern().Replace(
+        files[path],
+        match => files.TryGetValue($"{TemplatesFolder}{match.Groups["name"].Value}{TemplateExtension}", out var fragment)
+            ? fragment.TrimEnd()
+            : throw new PackageException($"{source}/{path}: no existe el trozo '{match.Groups["name"].Value}'."));
+
+    [GeneratedRegex("\\{%\\s*include\\s+\"(?<name>_[a-z_]+)\"\\s*%\\}", RegexOptions.CultureInvariant)]
+    private static partial Regex IncludePattern();
 
     private static T Read<T>(string source, string name, string text)
     {
@@ -196,6 +221,10 @@ public sealed class LocalizationPackage
             ProductWithholdingCategories = Apply(
                 "product-withholding-categories", previous.ProductWithholdingCategories, seed.Changes.ProductWithholdingCategories),
             Templates = Apply("templates", previous.Templates, seed.Changes.Templates),
+            FiscalDeadlines = Apply("fiscal-calendar", previous.FiscalDeadlines, seed.Changes.FiscalDeadlines),
+            ReportFormats = Apply("report-formats", previous.ReportFormats, seed.Changes.ReportFormats),
+            PrintFields = Apply("print-fields", previous.PrintFields, seed.Changes.PrintFields),
+            DocumentRetentions = Apply("retention", previous.DocumentRetentions, seed.Changes.DocumentRetentions),
         };
         return removed.Count == 0
             ? merged
@@ -243,6 +272,11 @@ public sealed class LocalizationPackage
         foreach (var input in data.FiscalAttributes.Where(a => a.TaxInput is not null).GroupBy(a => a.TaxInput, StringComparer.Ordinal))
         {
             Ensure(input.Count() == 1, $"dos atributos alimentan '{input.Key}'.");
+        }
+
+        foreach (var problem in FiscalSeedRules.Problems(data))
+        {
+            Ensure(false, problem + ".");
         }
 
         void Ensure(bool condition, string message)

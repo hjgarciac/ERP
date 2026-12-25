@@ -25,6 +25,16 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
             .Select(a => new PartyTaxAttributeValue(a.Id, a.Key, a.Value, a.ValidFrom, a.ValidTo)),
     ];
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyTaxAttributeValue>>> ListTaxAttributesAsync(
+        IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken) =>
+        (await repository.ListTaxAttributesAsync([.. partyIds.Distinct()], cancellationToken))
+            .Where(a => !a.IsVoided)
+            .GroupBy(a => a.PartyId)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<PartyTaxAttributeValue>)
+                    [.. g.OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => new PartyTaxAttributeValue(a.Id, a.Key, a.Value, a.ValidFrom, a.ValidTo))]);
+
     public async Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken) =>
         (await repository.ListRolesAsync(partyId, cancellationToken))
             .FirstOrDefault(r => r is { Role: PartyRoles.Customer, IsActive: true }) is { CreditLimit: { } limit, CreditCurrency: { } currency }

@@ -20,6 +20,8 @@ export const permissions = {
   documentRead: 'localization.fiscal_document.read',
   documentResend: 'localization.fiscal_document.resend',
   documentDeliver: 'localization.fiscal_document.deliver',
+  calendarRead: 'localization.fiscal_calendar.read',
+  reportExport: 'localization.legal_report.export',
 } as const;
 
 /** Estados de una transmisión y, además, la contingencia: se filtra por ella aunque el documento siga en cola. */
@@ -174,4 +176,42 @@ export function toFiscalDocumentsSearch(search: Record<string, unknown>): Fiscal
     ...(typeof number === 'string' && number.trim() !== '' ? { number: number.trim() } : {}),
     ...(statuses.some((s) => s === status) ? { status: status as string } : {}),
   };
+}
+
+// ---- Calendario y reportes legales -----------------------------------------------------------------------------------
+
+export type FiscalDeadline = Schemas['FiscalDeadlineResponse'];
+export type LegalReport = Schemas['LegalReportResponse'];
+
+const complianceBase = '/api/v1/localization/companies';
+
+export const useFiscalCalendar = (companyId: string, from: string, to: string) =>
+  useQuery({
+    queryKey: [...fiscalKey, 'calendar', companyId, from, to],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET(`${complianceBase}/{companyId}/fiscal-calendar`, { signal, params: { path: { companyId }, query: { from, to } } })),
+    enabled: from !== '' && to !== '' && from <= to,
+  });
+
+export const useLegalReports = (companyId: string, year: number) =>
+  useQuery({
+    queryKey: [...fiscalKey, 'reports', companyId, year],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET(`${complianceBase}/{companyId}/legal-reports`, { signal, params: { path: { companyId }, query: { year } } })),
+    // Al cambiar de año, el reporte elegido no desaparece mientras llegan sus formatos.
+    placeholderData: (previous) => previous,
+  });
+
+export interface ReportRequest {
+  companyId: string;
+  code: string;
+  format: string;
+  /** El año, en un reporte anual; si no, las dos fechas. */
+  period: { year: number } | { from: string; to: string };
+}
+
+export function reportPath({ companyId, code, format, period }: ReportRequest): string {
+  const query = new URLSearchParams('year' in period ? { year: String(period.year) } : period);
+  if (format) query.set('format', format);
+  return `${complianceBase}/${companyId}/legal-reports/${encodeURIComponent(code)}/file?${query.toString()}`;
 }

@@ -3998,6 +3998,167 @@
         }
       }
     },
+    "/api/v1/localization/companies/{companyId}/fiscal-calendar": {
+      "get": {
+        "tags": [
+          "Compliance"
+        ],
+        "operationId": "GetFiscalCalendar",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalCalendarResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/companies/{companyId}/legal-reports": {
+      "get": {
+        "tags": [
+          "Compliance"
+        ],
+        "operationId": "ListLegalReports",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegalReportResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/companies/{companyId}/legal-reports/{code}/file": {
+      "get": {
+        "tags": [
+          "Compliance"
+        ],
+        "operationId": "DownloadLegalReport",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/organization/context": {
       "get": {
         "tags": [
@@ -17426,6 +17587,25 @@
           }
         }
       },
+      "FiscalCalendarResponse": {
+        "required": [
+          "today",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalDeadlineResponse"
+            }
+          }
+        }
+      },
       "FiscalConnectionResponse": {
         "required": [
           "id",
@@ -17513,6 +17693,49 @@
               "string"
             ],
             "format": "uint32"
+          }
+        }
+      },
+      "FiscalDeadlineResponse": {
+        "required": [
+          "obligation",
+          "name",
+          "periodStart",
+          "periodEnd",
+          "dueDate",
+          "daysLeft",
+          "alert"
+        ],
+        "type": "object",
+        "properties": {
+          "obligation": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alert": {
+            "type": "boolean"
           }
         }
       },
@@ -18955,6 +19178,66 @@
               "string"
             ],
             "format": "uint32"
+          }
+        }
+      },
+      "LegalReportFormatResponse": {
+        "required": [
+          "code",
+          "name",
+          "year",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LegalReportResponse": {
+        "required": [
+          "code",
+          "name",
+          "period",
+          "formats"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalReportFormatResponse"
+            }
           }
         }
       },
@@ -28192,6 +28475,9 @@
     },
     {
       "name": "Fiscal"
+    },
+    {
+      "name": "Compliance"
     },
     {
       "name": "Organization"

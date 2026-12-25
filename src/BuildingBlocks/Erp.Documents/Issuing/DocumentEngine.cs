@@ -295,6 +295,23 @@ public sealed class DocumentEngine<TContext>(
         return moved.IsSuccess ? Result.Success(document) : Result.Failure<Document>(moved.Error);
     }
 
+    async Task<IReadOnlyList<Document>> IDocumentStore.ListIssuedAsync(
+        Guid companyId, IReadOnlyCollection<string>? documentTypes, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        await db.ExecuteInTenantTransactionAsync(
+            ct =>
+            {
+                var issued = db.Set<Document>().AsNoTracking().AsSplitQuery()
+                    .Include(d => d.Lines).ThenInclude(l => l.Taxes).Include(d => d.Taxes)
+                    .Where(d => d.CompanyId == companyId && d.IssuedAt != null && d.DocumentDate >= from && d.DocumentDate <= to);
+                if (documentTypes is not null)
+                {
+                    issued = issued.Where(d => documentTypes.Contains(d.DocumentType));
+                }
+
+                return issued.OrderBy(d => d.DocumentDate).ThenBy(d => d.Id).ToListAsync(ct);
+            },
+            cancellationToken);
+
     async Task<Result> IDocumentStore.AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken)
     {
         var document = await db.ExecuteInTenantTransactionAsync(

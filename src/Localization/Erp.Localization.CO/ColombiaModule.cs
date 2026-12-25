@@ -2,6 +2,7 @@ using Erp.Localization.Abstractions.Packages;
 using Erp.Localization.CO.Documents;
 using Erp.Localization.CO.Fiscal;
 using Erp.Localization.CO.Parties;
+using Erp.Localization.CO.Rates;
 
 namespace Erp.Localization.CO;
 
@@ -13,7 +14,12 @@ public sealed class ColombiaModule : LocalizationPackageModule
 {
     protected override void Configure(LocalizationPackageBuilder package) => package
         .AddPartyIdValidator<ColombianPartyIdValidator>()
+        .AddOptions<OpenDataRateOptions>(OpenDataRateOptions.SectionName)
+        .AddExchangeRateProvider<OpenDataRateProvider>()
         .UseDocumentStates<ColombianDocumentStates>()
         .UseAnnulmentPolicy<ColombianAnnulmentPolicy>()
-        .UseFiscalAdapter<ColombianFiscalAdapter>();
+        .UseFiscalAdapter<ColombianFiscalAdapter>()
+        .AddLegalReport<ExogenousReport>()
+        .AddLegalReport<WithholdingsReport>()
+        .AddLegalReport<GeneratedTaxesReport>();
 }

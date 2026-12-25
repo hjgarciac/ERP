@@ -46,7 +46,8 @@
     }
   },
   "providers": {
-    "simulated": "Simulada (solo pruebas)"
+    "simulated": "Simulada (solo pruebas)",
+    "co_trm": "Tasa representativa del mercado (datos abiertos)"
   },
   "rates": {
     "title": "Tasas de cambio",

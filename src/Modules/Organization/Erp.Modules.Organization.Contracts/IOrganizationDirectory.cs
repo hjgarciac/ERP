@@ -30,6 +30,9 @@ public interface IOrganizationDirectory
     /// <summary>La sucursal con su empresa; <c>null</c> si no existe.</summary>
     Task<BranchDto?> FindBranchAsync(Guid branchId, CancellationToken cancellationToken);
 
+    /// <summary>La serie con la que se numeró un documento, para imprimirla; <c>null</c> si no existe.</summary>
+    Task<NumberingSeriesDto?> FindSeriesAsync(Guid seriesId, CancellationToken cancellationToken);
+
     /// <summary>Empresas del tenant, para los procesos que recorren todas (cierres, alertas).</summary>
     Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken);
 }
@@ -56,6 +59,11 @@ public sealed record WarehouseDto(
 /// <summary>Lugar dentro de un almacén.</summary>
 /// <param name="Code">Único en el almacén.</param>
 public sealed record LocationDto(Guid Id, Guid WarehouseId, string Code, string Name, bool IsActive);
+
+/// <summary>Rango y vigencia de una serie de numeración.</summary>
+/// <param name="RangeTo"><c>null</c> si el rango no tiene fin.</param>
+/// <param name="ValidTo">Último día; <c>null</c> si no vence.</param>
+public sealed record NumberingSeriesDto(Guid Id, string Prefix, long RangeFrom, long? RangeTo, DateOnly ValidFrom, DateOnly? ValidTo);
 
 /// <summary>Sucursal y lo que otros módulos necesitan de su empresa.</summary>
 /// <param name="CompanyBaseCurrency">Moneda en la que la empresa lleva sus cuentas (ISO 4217).</param>

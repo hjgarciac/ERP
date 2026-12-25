@@ -1,0 +1,33 @@
+{% comment %} TODO-LEGAL: contenido mínimo de la representación gráfica por confirmar. Lo expide el comprador: el tercero es quien vende. {% endcomment %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ "localization.print.co.title.support_document" | t }} {{ document.number }}</title>
+{% include "_styles" %}
+</head>
+<body>
+  <div class="head">
+    {% include "_company" %}
+    <div class="title">
+      <h1>{{ "localization.print.co.title.support_document" | t }}</h1>
+      <div class="number">{{ document.number }}</div>
+    </div>
+  </div>
+  <div class="meta">
+    <div>
+      <div class="label">{{ "localization.print.co.supplier" | t }}</div>
+      {% include "_party" %}
+    </div>
+    <div>
+      {% include "_document" %}
+    </div>
+  </div>
+
+  {% include "_lines" %}
+
+  {% include "_totals" %}
+
+  {% include "_footer" %}
+</body>
+</html>

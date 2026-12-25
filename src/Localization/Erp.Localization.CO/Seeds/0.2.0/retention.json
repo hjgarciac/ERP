@@ -1,0 +1,18 @@
+// TODO-LEGAL: los 10 años son un EJEMPLO. Confirme el plazo de cada documento y desde cuándo se cuenta: el ERP cuenta desde el cierre del año
+// del documento, para no quedarse corto. Un tipo que no esté aquí no tiene plazo definido y no se archiva ni se borra nunca.
+[
+  { "documentType": "sales.quote", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "sales.order", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "sales.invoice", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "sales.pos_ticket", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "sales.credit_note", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "sales.debit_note", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "sales.return", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.requisition", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.order", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.receipt", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.invoice", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.support_document", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.credit_note", "years": 10, "validFrom": "2026-01-01" },
+  { "documentType": "purchasing.return", "years": 10, "validFrom": "2026-01-01" }
+]

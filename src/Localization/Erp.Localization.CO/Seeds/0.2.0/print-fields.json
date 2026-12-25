@@ -1,0 +1,19 @@
+// Lo que se imprime en cada documento además de lo común. Agregar o quitar un campo no toca las plantillas: salen donde diga "place"
+// (company, party, document, footer). "source": companyAttribute, partyAttribute, ext, numbering o text (una leyenda).
+// Rótulo: "localization.print.<código>" en Translations/; el texto de una leyenda: "localization.print.<código>.text".
+// TODO-LEGAL: confirmar qué exige la norma en cada documento y el texto de las leyendas. Falta el número de la resolución de numeración:
+// la serie guarda su rango y su vigencia, no el número.
+[
+  { "code": "co.vat_regime", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.support_document"], "place": "company", "source": "companyAttribute", "field": "co.vat_regime", "order": 1 },
+  { "code": "co.taxpayer_class", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.support_document"], "place": "company", "source": "companyAttribute", "field": "co.taxpayer_class", "order": 2 },
+  { "code": "co.withholding_agent", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.support_document"], "place": "company", "source": "companyAttribute", "field": "co.withholding_agent", "order": 3 },
+  { "code": "co.self_withholding", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.support_document"], "place": "company", "source": "companyAttribute", "field": "co.self_withholding", "order": 4 },
+  { "code": "co.activity", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.support_document"], "place": "company", "source": "companyAttribute", "field": "co.activity", "order": 5 },
+  { "code": "co.party_vat_regime", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.support_document"], "place": "party", "source": "partyAttribute", "field": "co.vat_regime", "order": 1 },
+  { "code": "co.numbering_range", "documentTypes": ["sales.invoice", "purchasing.support_document"], "place": "document", "source": "numbering", "field": "range", "order": 1 },
+  { "code": "co.numbering_valid_from", "documentTypes": ["sales.invoice", "purchasing.support_document"], "place": "document", "source": "numbering", "field": "valid_from", "order": 2 },
+  { "code": "co.numbering_valid_to", "documentTypes": ["sales.invoice", "purchasing.support_document"], "place": "document", "source": "numbering", "field": "valid_to", "order": 3 },
+  { "code": "co.invoice_legend", "documentTypes": ["sales.invoice"], "place": "footer", "source": "text", "order": 1 },
+  { "code": "co.note_legend", "documentTypes": ["sales.credit_note", "sales.debit_note"], "place": "footer", "source": "text", "order": 1 },
+  { "code": "co.support_legend", "documentTypes": ["purchasing.support_document"], "place": "footer", "source": "text", "order": 1 }
+]

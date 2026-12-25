@@ -1,0 +1,18 @@
+{% if document.notes %}<div class="notes">{{ document.notes }}</div>{% endif %}
+
+  {% if fiscal %}
+  <div class="fiscal">
+    {% if fiscal.qr %}<img src="{{ fiscal.qr | qr }}" alt="">{% endif %}
+    <div>
+      {% if fiscal.unique_code %}<div class="label">{{ "documents.pdf.unique_code" | t }}</div><div class="code">{{ fiscal.unique_code }}</div>
+      {% else %}<div>{{ "documents.pdf.not_validated" | t }}</div>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if fields.footer %}
+  <div class="legends">
+    {% for field in fields.footer %}<div>{% if field.label %}{{ field.label | t }}: {% endif %}{% for text in field.texts %}{{ text | t }}{% unless forloop.last %}, {% endunless %}{% endfor %}</div>
+    {% endfor %}
+  </div>
+  {% endif %}

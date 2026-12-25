@@ -1,0 +1,117 @@
+// TODO-LEGAL: los formatos de información exógena ("co.exogenous") son EJEMPLOS INVENTADOS: ni sus códigos ni sus columnas son los oficiales.
+// Cargue aquí los reales, uno por formato y año ("year"), con la versión de la resolución. Un año sin formatos no se puede exportar: no se
+// usan los del anterior. Agregar otro no toca código, solo su nombre: "localization.reports.<reporte>.formats.<código>" en Translations/.
+// "documents": 1 suma, -1 resta. Las filas con las mismas columnas de texto se juntan; los importes van en la moneda de la empresa.
+// Qué puede llevar una columna: ReportFields.cs. "map" cambia el dato por el código oficial; si falta uno y no hay "*", el reporte falla.
+// Los auxiliares ("co.withholdings", "co.generated_taxes") no son un formato oficial: sirven para revisar las declaraciones.
+[
+  {
+    "report": "co.exogenous",
+    "code": "example_payments",
+    "year": 2026,
+    "version": 1,
+    "delimiter": ";",
+    "documents": { "purchasing.invoice": 1, "purchasing.support_document": 1, "purchasing.credit_note": -1 },
+    "columns": [
+      { "header": "Concepto", "field": "withholding_category", "map": { "co.goods": "EJEMPLO-1", "co.services": "EJEMPLO-2", "*": "EJEMPLO-9" } },
+      { "header": "Tipo de documento", "field": "party_id_type" },
+      { "header": "Número de identificación", "field": "party_id_number" },
+      { "header": "DV", "field": "party_check_digit" },
+      { "header": "Nombre o razón social", "field": "party_name" },
+      { "header": "Municipio", "field": "party_attributes.co.municipality" },
+      { "header": "Pago o abono en cuenta", "field": "net", "decimals": 0 },
+      { "header": "IVA", "field": "tax_amount", "taxes": ["iva"], "decimals": 0 },
+      { "header": "Retención en la fuente", "field": "tax_amount", "taxes": ["retefuente"], "decimals": 0 },
+      { "header": "Retención de IVA", "field": "tax_amount", "taxes": ["reteiva"], "decimals": 0 }
+    ]
+  },
+  {
+    "report": "co.exogenous",
+    "code": "example_income",
+    "year": 2026,
+    "version": 1,
+    "delimiter": ";",
+    "documents": { "sales.invoice": 1, "sales.pos_ticket": 1, "sales.debit_note": 1, "sales.credit_note": -1 },
+    "columns": [
+      { "header": "Concepto", "field": "constant", "value": "EJEMPLO-1" },
+      { "header": "Tipo de documento", "field": "party_id_type" },
+      { "header": "Número de identificación", "field": "party_id_number" },
+      { "header": "DV", "field": "party_check_digit" },
+      { "header": "Nombre o razón social", "field": "party_name" },
+      { "header": "Ingresos", "field": "net", "decimals": 0 },
+      { "header": "IVA generado", "field": "tax_amount", "taxes": ["iva"], "decimals": 0 }
+    ]
+  },
+  {
+    "report": "co.withholdings",
+    "code": "detail",
+    "source": "taxes",
+    "withholding": true,
+    "documents": { "purchasing.invoice": 1, "purchasing.support_document": 1, "purchasing.credit_note": -1 },
+    "columns": [
+      { "header": "Fecha", "field": "date" },
+      { "header": "Documento", "field": "document_type", "map": { "purchasing.invoice": "Factura de compra", "purchasing.support_document": "Documento soporte", "purchasing.credit_note": "Nota crédito de compra" } },
+      { "header": "Número", "field": "number" },
+      { "header": "Tipo de documento", "field": "party_id_type" },
+      { "header": "Número de identificación", "field": "party_id_number" },
+      { "header": "DV", "field": "party_check_digit" },
+      { "header": "Nombre o razón social", "field": "party_name" },
+      { "header": "Retención", "field": "tax", "map": { "retefuente": "Retefuente", "reteiva": "ReteIVA", "reteica": "ReteICA" } },
+      { "header": "Tarifa %", "field": "tax_rate" },
+      { "header": "Base", "field": "tax_base" },
+      { "header": "Valor", "field": "tax_amount" }
+    ]
+  },
+  {
+    "report": "co.withholdings",
+    "code": "summary",
+    "source": "taxes",
+    "withholding": true,
+    "documents": { "purchasing.invoice": 1, "purchasing.support_document": 1, "purchasing.credit_note": -1 },
+    "columns": [
+      { "header": "Desde", "field": "period_start" },
+      { "header": "Hasta", "field": "period_end" },
+      { "header": "Retención", "field": "tax", "map": { "retefuente": "Retefuente", "reteiva": "ReteIVA", "reteica": "ReteICA" } },
+      { "header": "Tarifa %", "field": "tax_rate" },
+      { "header": "Documentos", "field": "documents" },
+      { "header": "Base", "field": "tax_base" },
+      { "header": "Valor", "field": "tax_amount" }
+    ]
+  },
+  {
+    "report": "co.generated_taxes",
+    "code": "detail",
+    "source": "taxes",
+    "withholding": false,
+    "documents": { "sales.invoice": 1, "sales.pos_ticket": 1, "sales.debit_note": 1, "sales.credit_note": -1 },
+    "columns": [
+      { "header": "Fecha", "field": "date" },
+      { "header": "Documento", "field": "document_type", "map": { "sales.invoice": "Factura", "sales.pos_ticket": "Documento POS", "sales.debit_note": "Nota débito", "sales.credit_note": "Nota crédito" } },
+      { "header": "Número", "field": "number" },
+      { "header": "Tipo de documento", "field": "party_id_type" },
+      { "header": "Número de identificación", "field": "party_id_number" },
+      { "header": "DV", "field": "party_check_digit" },
+      { "header": "Nombre o razón social", "field": "party_name" },
+      { "header": "Impuesto", "field": "tax", "map": { "iva": "IVA", "consumo": "Impuesto al consumo", "ultraprocesados": "Ultraprocesados", "bebidas_azucaradas": "Bebidas azucaradas", "bolsas": "Bolsas plásticas" } },
+      { "header": "Tarifa %", "field": "tax_rate" },
+      { "header": "Base", "field": "tax_base" },
+      { "header": "Valor", "field": "tax_amount" }
+    ]
+  },
+  {
+    "report": "co.generated_taxes",
+    "code": "summary",
+    "source": "taxes",
+    "withholding": false,
+    "documents": { "sales.invoice": 1, "sales.pos_ticket": 1, "sales.debit_note": 1, "sales.credit_note": -1 },
+    "columns": [
+      { "header": "Desde", "field": "period_start" },
+      { "header": "Hasta", "field": "period_end" },
+      { "header": "Impuesto", "field": "tax", "map": { "iva": "IVA", "consumo": "Impuesto al consumo", "ultraprocesados": "Ultraprocesados", "bebidas_azucaradas": "Bebidas azucaradas", "bolsas": "Bolsas plásticas" } },
+      { "header": "Tarifa %", "field": "tax_rate" },
+      { "header": "Documentos", "field": "documents" },
+      { "header": "Base", "field": "tax_base" },
+      { "header": "Valor", "field": "tax_amount" }
+    ]
+  }
+]

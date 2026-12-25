@@ -72,7 +72,7 @@ public static class LocalizationServiceCollectionExtensions
         services.TryAddScoped<IAnnulmentPolicy, UntransmittedAnnulmentPolicy>();
         services.TryAddScoped<IPrintTemplateProvider, NoPrintTemplates>();
         services.TryAddScoped<IFiscalDocumentAdapter, NoFiscalAdapter>();
-        services.TryAddScoped<IFiscalCalendar, EmptyFiscalCalendar>();
+        services.TryAddScoped<IFiscalCalendar, SeededFiscalCalendar>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, LocalizationStartup>());
         return services;
     }

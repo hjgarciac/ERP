@@ -344,3 +344,75 @@ describe('Bandeja de documentos electrónicos', () => {
     expect(toFiscalDocumentsSearch({ number: 5, status: 'x' })).toEqual({});
   });
 });
+
+describe('Calendario fiscal y reportes legales', () => {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date());
+  const deadline = { obligation: 'co.vat', name: 'IVA (bimestral)', periodStart: '2026-11-01', periodEnd: '2026-12-31' };
+
+  it('muestra cada vencimiento con los días que faltan y destaca los que ya se avisan', async () => {
+    const calls = mockApi(me, {
+      ...base,
+      'GET /localization/companies/c-1/fiscal-calendar': () => [
+        200,
+        {
+          today,
+          items: [
+            { ...deadline, dueDate: '2027-01-10', daysLeft: -1, alert: false },
+            { ...deadline, dueDate: '2027-01-11', daysLeft: 0, alert: true },
+            { ...deadline, dueDate: '2027-01-12', daysLeft: 1, alert: true },
+            { ...deadline, dueDate: '2027-03-12', daysLeft: 60, alert: false },
+          ],
+        },
+      ],
+    });
+    renderApp('/fiscal/calendar');
+
+    expect(await screen.findByText('Venció hace 1 día')).toBeVisible();
+    expect(screen.getByText('Vence hoy')).toBeVisible();
+    expect(screen.getByText('Falta 1 día')).toBeVisible();
+    expect(screen.getByText('Faltan 60 días')).toBeVisible();
+    expect(screen.getAllByText('IVA (bimestral)')).toHaveLength(4);
+    expect(calls.some((c) => c.includes(`/fiscal-calendar?from=${today}&to=`))).toBe(true);
+  });
+
+  it('pide el año en un reporte anual y dos fechas en los demás, y muestra por qué no se pudo', async () => {
+    const year = Number(today.slice(0, 4));
+    const reportsRoute = 'GET /localization/companies/c-1/legal-reports';
+    const formats = [{ code: 'detail', name: 'Detalle', year: null, version: 1 }, { code: 'summary', name: 'Resumen', year: null, version: 1 }];
+    const calls = mockApi(me, {
+      ...base,
+      [reportsRoute]: ({ url }) => [
+        200,
+        [
+          {
+            code: 'co.exogenous', name: 'Información exógena', period: 'year',
+            formats: url.searchParams.get('year') === String(year) ? [{ code: 'a', name: 'Pagos', year, version: 3 }] : [],
+          },
+          { code: 'co.withholdings', name: 'Retenciones', period: 'range', formats },
+        ],
+      ],
+      [`${reportsRoute}/co.exogenous/file`]: () =>
+        problem(400, 'localization.report.value_unmapped', { args: { column: 'Concepto', value: 'x', document: 'FC-9' } }),
+      [`${reportsRoute}/co.withholdings/file`]: () => problem(400, 'localization.report.period_too_long'),
+    });
+    const user = userEvent.setup();
+    renderApp('/fiscal/reports');
+
+    expect(await screen.findByRole('option', { name: 'Pagos (versión 3)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Descargar' }));
+    expect(await screen.findByText(/FC-9.*«Concepto»: x/)).toBeVisible();
+    expect(calls.some((c) => c.includes(`/co.exogenous/file?year=${year}&format=a`))).toBe(true);
+
+    await user.selectOptions(screen.getByLabelText('Año'), String(year - 1));
+    expect(await screen.findByText(`Este reporte no tiene formatos para ${year - 1}.`)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Descargar' })).toBeDisabled();
+
+    await user.selectOptions(screen.getByLabelText('Reporte'), 'Retenciones');
+    await user.selectOptions(screen.getByLabelText('Formato'), 'Resumen');
+    expect(screen.queryByLabelText('Año')).toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Descargar' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Descargar' }));
+    expect(await screen.findByText('El periodo no puede pasar de un año.')).toBeVisible();
+    expect(calls.some((c) => c.includes(`/co.withholdings/file?from=${today.slice(0, 7)}-01&to=${today}&format=summary`))).toBe(true);
+  });
+});

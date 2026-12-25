@@ -51,7 +51,9 @@
     },
     "localization": {
       "fiscal_connection": "Conexión fiscal",
-      "fiscal_document": "Documentos electrónicos"
+      "fiscal_document": "Documentos electrónicos",
+      "fiscal_calendar": "Calendario fiscal",
+      "legal_report": "Reportes legales"
     }
   },
   "actions": {
@@ -199,6 +201,12 @@
         "read": "Consultar la transmisión de los documentos electrónicos",
         "resend": "Reenviar documentos electrónicos",
         "deliver": "Enviar documentos electrónicos al cliente"
+      },
+      "fiscal_calendar": {
+        "read": "Consultar los vencimientos fiscales de una empresa"
+      },
+      "legal_report": {
+        "export": "Descargar los reportes legales de una empresa"
       }
     }
   },

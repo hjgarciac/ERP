@@ -20,6 +20,13 @@ public interface IPartiesApi
     /// <param name="cancellationToken">Cancelación.</param>
     Task<IReadOnlyList<PartyTaxAttributeValue>> GetTaxAttributesAsync(Guid partyId, DateOnly date, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Todos los atributos fiscales de varios terceros, con sus fechas, en una sola consulta: para procesos que leen muchos documentos
+    /// de fechas distintas. Quien no tiene ninguno no viene.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyTaxAttributeValue>>> ListTaxAttributesAsync(
+        IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken);
+
     /// <summary><c>null</c> si no es un cliente activo o no tiene límite definido.</summary>
     Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken);
 

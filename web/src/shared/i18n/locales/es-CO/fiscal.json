@@ -120,5 +120,38 @@
     "closeActive": "Los documentos que se emitan después no se transmitirán hasta activar otra. Una conexión cerrada no se vuelve a abrir.",
     "closeDraft": "Una conexión cerrada no se vuelve a abrir.",
     "closedAt": "Cerrada"
+  },
+  "calendar": {
+    "title": "Calendario fiscal",
+    "description": "Cuándo vencen las obligaciones de la empresa según su país y su identificación.",
+    "noCompany": "Elige una empresa para ver sus vencimientos.",
+    "from": "Desde",
+    "to": "Hasta",
+    "obligation": "Obligación",
+    "period": "Periodo",
+    "dueDate": "Vence",
+    "status": "Estado",
+    "empty": "No hay vencimientos en ese periodo.",
+    "dueToday": "Vence hoy",
+    "daysLeft_one": "Falta {{count}} día",
+    "daysLeft_other": "Faltan {{count}} días",
+    "overdue_one": "Venció hace {{count}} día",
+    "overdue_other": "Venció hace {{count}} días",
+    "disclaimer": "Confirma las fechas con tu contador: salen de los datos cargados en el paquete de tu país."
+  },
+  "reports": {
+    "title": "Reportes legales",
+    "description": "Archivos con los datos de los documentos emitidos, para presentar o revisar las declaraciones.",
+    "noCompany": "Elige una empresa para descargar sus reportes.",
+    "year": "Año",
+    "from": "Desde",
+    "to": "Hasta",
+    "report": "Reporte",
+    "format": "Formato",
+    "formatOption": "{{name}} (versión {{version}})",
+    "noFormats": "Este reporte no tiene formatos para {{year}}.",
+    "none": "El país de la empresa no tiene reportes.",
+    "download": "Descargar",
+    "downloaded": "El reporte se descargó."
   }
 }

@@ -1425,6 +1425,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/localization/companies/{companyId}/fiscal-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetFiscalCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/companies/{companyId}/legal-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListLegalReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/companies/{companyId}/legal-reports/{code}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadLegalReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization/context": {
         parameters: {
             query?: never;
@@ -5370,6 +5418,11 @@ export interface components {
             /** Format: int32 */
             percentage: number | string;
         };
+        FiscalCalendarResponse: {
+            /** Format: date */
+            today: string;
+            items: components["schemas"]["FiscalDeadlineResponse"][];
+        };
         FiscalConnectionResponse: {
             /** Format: uuid */
             id: string;
@@ -5392,6 +5445,19 @@ export interface components {
             closedAt: null | string;
             /** Format: uint32 */
             rowVersion: number | string;
+        };
+        FiscalDeadlineResponse: {
+            obligation: string;
+            name: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: int32 */
+            daysLeft: number | string;
+            alert: boolean;
         };
         FiscalDeliveryResponse: {
             /** Format: uuid */
@@ -5732,6 +5798,20 @@ export interface components {
             unit: string;
             /** Format: uint32 */
             rowVersion: number | string;
+        };
+        LegalReportFormatResponse: {
+            code: string;
+            name: string;
+            /** Format: int32 */
+            year: null | number | string;
+            /** Format: int32 */
+            version: number | string;
+        };
+        LegalReportResponse: {
+            code: string;
+            name: string;
+            period: string;
+            formats: components["schemas"]["LegalReportFormatResponse"][];
         };
         LimitDefinitionResponse: {
             key: string;
@@ -10464,6 +10544,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FiscalDocumentDetailResponse"];
                 };
+            };
+        };
+    };
+    GetFiscalCalendar: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalCalendarResponse"];
+                };
+            };
+        };
+    };
+    ListLegalReports: {
+        parameters: {
+            query: {
+                year: number | string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalReportResponse"][];
+                };
+            };
+        };
+    };
+    DownloadLegalReport: {
+        parameters: {
+            query?: {
+                year?: number | string;
+                from?: string;
+                to?: string;
+                format?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

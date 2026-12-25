@@ -1,0 +1,6 @@
+<div>
+      {% if company %}<div><strong>{{ company.name }}</strong></div>
+      {% if company.tax_id %}<div><span class="label">{{ "localization.print.co.nit" | t }}:</span> {{ company.tax_id }}</div>{% endif %}{% endif %}
+      {% for field in fields.company %}<div><span class="label">{{ field.label | t }}:</span> {% for text in field.texts %}{{ text | t }}{% unless forloop.last %}, {% endunless %}{% endfor %}</div>
+      {% endfor %}
+    </div>
