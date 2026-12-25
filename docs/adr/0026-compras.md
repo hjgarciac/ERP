@@ -59,7 +59,8 @@ promedio (ADR-0019, ADR-0020) y la segregación de funciones (ADR-0011, P08). El
    Además: «Órdenes de compra» (lista, nueva orden y emisión; si requiere aprobación, la orden queda en borrador y se
    solicita desde ahí), «Facturas de proveedor» (lista, «Facturar recepciones» y «Compra directa») y «Aprobaciones de
    compra». Los productos se buscan con `GET /purchasing/products/lookup` (código de barras exacto con su unidad, o SKU y
-   nombre).
+   nombre). Órdenes y facturas en borrador se editan en su misma pantalla de captura; no si sus líneas vienen de otro
+   documento (las fija el vínculo).
 
 ## Consecuencias
 * Positivas:

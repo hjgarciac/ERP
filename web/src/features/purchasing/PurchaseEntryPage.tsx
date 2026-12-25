@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   fetchPurchaseDocument,
+  isEditableDraft,
   lookupPurchaseProducts,
   purchasingKey,
   useCreatePurchaseDocument,
@@ -41,6 +42,8 @@ interface DraftLine {
   lotNumber: string;
   expiresOn: string;
   serials: string;
+  /** Solo si la línea guardada entra a un almacén distinto del que muestra el encabezado. */
+  warehouseId: string | null;
 }
 
 const toNumber = (value: string) => (value.trim() === '' ? NaN : Number(value.replace(',', '.')));
@@ -56,6 +59,7 @@ const fetchSuppliers = async (query: DataTableQuery, signal: AbortSignal) => {
 const MIN_SEARCH = 2;
 
 const listOf = { orders: '/purchasing/orders', invoices: '/purchasing/invoices' } as const;
+const editRouteOf = { orders: '/app/purchasing/orders/$id/edit', invoices: '/app/purchasing/invoices/$id/edit' } as const;
 
 /** Orden de compra nueva: al emitirla puede pedir aprobación según las reglas de la empresa. */
 export const NewOrderPage = () => <PurchaseEntryPage kind="orders" />;
@@ -63,12 +67,21 @@ export const NewOrderPage = () => <PurchaseEntryPage kind="orders" />;
 /** El código de error que deja la orden en borrador a la espera de su aprobación. */
 const approvalRequired = 'purchasing.order.approval_required';
 
-/** Línea de captura a partir de una línea guardada: el producto se muestra con la descripción que quedó en el documento. */
-const draftLineOf = (line: PurchaseDocument['lines'][number]): DraftLine => ({
+/** El almacén del encabezado de un borrador: el de su primera línea con existencias (los servicios no llevan). */
+const warehouseOf = (document: PurchaseDocument) => document.lines.find((l) => l.warehouseId)?.warehouseId ?? '';
+
+/**
+ * Línea de captura a partir de una línea guardada: el producto se muestra con la descripción que quedó en el documento. Lo que
+ * lleva almacén es inventariable, y como el borrador no se guarda sin el lote, el vencimiento o las series que el producto
+ * exige, lo que trae la línea dice qué controla.
+ */
+const draftLineOf = (line: PurchaseDocument['lines'][number], warehouseId: string): DraftLine => ({
   key: line.id,
   product: {
-    productId: line.productId ?? '', sku: '', name: line.description, type: 'stockable', unit: line.unit, baseUnit: line.unit,
-    tracksLots: false, tracksExpiry: false, tracksSerials: false, byBarcode: false,
+    // Una variante se guarda con su padre en productId, pero se compra la variante.
+    productId: line.variantId ?? line.productId ?? '', sku: '', name: line.description, type: line.warehouseId ? 'stockable' : 'service',
+    unit: line.unit, baseUnit: line.unit, tracksLots: line.lotNumber !== null, tracksExpiry: line.expiresOn !== null,
+    tracksSerials: line.serials.length > 0, byBarcode: false,
   },
   quantity: String(Number(line.quantity)),
   unitPrice: String(Number(line.unitPrice)),
@@ -76,39 +89,46 @@ const draftLineOf = (line: PurchaseDocument['lines'][number]): DraftLine => ({
   lotNumber: line.lotNumber ?? '',
   expiresOn: line.expiresOn ?? '',
   serials: line.serials.join(' '),
+  warehouseId: line.warehouseId && line.warehouseId !== warehouseId ? line.warehouseId : null,
 });
 
-/** Edita una orden en borrador; emitida, cerrada o cancelada ya no se cambia (se corrige con otro documento). */
-export function EditOrderPage() {
+/** Orden en borrador, en la misma pantalla de captura. */
+export const EditOrderPage = () => <EditDraftPage kind="orders" />;
+/** Factura de proveedor en borrador, en la misma pantalla de captura. */
+export const EditInvoicePage = () => <EditDraftPage kind="invoices" />;
+
+/** Carga el borrador; emitido, o con líneas que vienen de otro documento, no se edita. */
+function EditDraftPage({ kind }: { kind: EntryKind }) {
   const { t } = useTranslation('purchasing');
-  const { id } = useParams({ from: '/app/purchasing/orders/$id/edit' });
+  const { id } = useParams({ from: editRouteOf[kind] });
   const found = useQuery({
     // Fuera de las claves de compras: guardar las invalida y recargar el borrador mientras se edita lo cambiaría bajo la pantalla.
-    queryKey: ['purchasing-draft-edit', id],
-    queryFn: ({ signal }) => fetchPurchaseDocument('orders', id, signal),
+    queryKey: ['purchasing-draft-edit', kind, id],
+    queryFn: ({ signal }) => fetchPurchaseDocument(kind, id, signal),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     // Siempre la versión vigente al abrir: editar sobre una copia vieja chocaría al guardar.
     gcTime: 0,
   });
-  usePageTitle(t('entry.orders.editTitle'));
+  usePageTitle(t(`entry.${kind}.editTitle`));
   if (found.isPending) return <Spinner label={t('common:table.loading')} />;
   if (found.isError) return <ErrorState error={found.error} onRetry={() => void found.refetch()} />;
-  if (found.data.header.status !== 'draft') {
+  if (!isEditableDraft(found.data)) {
     return (
       <div className="space-y-3">
-        <PageHeader title={t('entry.orders.editTitle')} />
+        <PageHeader title={t(`entry.${kind}.editTitle`)} />
         <p role="status" className="text-sm text-muted-foreground">
-          {t('entry.notEditable')}
+          {t(found.data.header.status === 'draft' ? 'entry.linked' : `entry.${kind}.notEditable`)}
         </p>
         <Button variant="outline" asChild>
-          <Link to="/purchasing/orders">{t('entry.backToList')}</Link>
+          <Link to={listOf[kind]}>{t(`entry.${kind}.backToList`)}</Link>
         </Button>
       </div>
     );
   }
-  return <PurchaseEntryPage key={found.data.header.id} kind="orders" existing={found.data} />;
+  return <PurchaseEntryPage key={found.data.header.id} kind={kind} existing={found.data} />;
 }
+
 /** Compra directa: la factura del proveedor sin orden ni recepción; lo inventariable entra al inventario al emitirla. */
 export const DirectPurchasePage = () => <PurchaseEntryPage kind="invoices" />;
 
@@ -128,12 +148,14 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
   const [supplier, setSupplier] = useState<Choice | null>(() =>
     existing?.header.supplierId ? { id: existing.header.supplierId, label: existing.header.supplierName ?? existing.header.supplierId } : null,
   );
-  const [warehouseChoice, setWarehouseId] = useState<string>(existing?.lines[0]?.warehouseId ?? '');
+  const [warehouseChoice, setWarehouseId] = useState<string>(existing ? warehouseOf(existing) : '');
   const warehouseId = warehouseChoice || warehouses[0]?.id || '';
   const [supplierNumber, setSupplierNumber] = useState(existing?.supplierNumber ?? '');
   const [supplierDate, setSupplierDate] = useState(existing?.supplierDate ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
-  const [lines, setLines] = useState<DraftLine[]>(() => existing?.lines.map(draftLineOf) ?? []);
+  const [lines, setLines] = useState<DraftLine[]>(() => existing?.lines.map((l) => draftLineOf(l, warehouseOf(existing))) ?? []);
+  // Cambia con cada guardado: si después falla la emisión, volver a guardar parte de la versión que quedó.
+  const [rowVersion, setRowVersion] = useState(existing?.header.rowVersion ?? null);
   const create = useCreatePurchaseDocument(kind);
   const replace = useReplacePurchaseDocument(kind);
   const issueDraft = useIssuePurchaseDocument(kind);
@@ -152,6 +174,7 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
       }
       const line: DraftLine = {
         key: crypto.randomUUID(), product, quantity: '1', unitPrice: '', discountPercent: '0', lotNumber: '', expiresOn: '', serials: '',
+        warehouseId: null,
       };
       return [...current, line];
     });
@@ -200,6 +223,9 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
       warehouseId: warehouseId || null,
       notes: notes.trim() || null,
       ...(isInvoice ? { supplierNumber: supplierNumber.trim(), supplierDate: supplierDate || null } : {}),
+      // Lo que la pantalla no captura se conserva: sin enviarlo, el borrador lo perdería al reemplazarse.
+      ...(existing?.header.documentDate ? { documentDate: existing.header.documentDate } : {}),
+      ...(existing && existing.header.currency !== existing.header.baseCurrency ? { currency: existing.header.currency } : {}),
       lines: lines.map((l): PurchaseLineInput => {
         const serials = serialsOf(l.serials);
         return {
@@ -211,6 +237,7 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
           ...(isInvoice && l.lotNumber.trim() ? { lotNumber: l.lotNumber.trim() } : {}),
           ...(isInvoice && l.expiresOn ? { expiresOn: l.expiresOn } : {}),
           ...(isInvoice && serials.length > 0 ? { serials } : {}),
+          ...(l.warehouseId ? { warehouseId: l.warehouseId } : {}),
         };
       }),
     };
@@ -218,9 +245,10 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
       // Se guarda el borrador y, si se pidió, se emite con la versión que quedó.
       const id = existing.header.id;
       replace.mutate(
-        { id, body: { ...body, rowVersion: existing.header.rowVersion } },
+        { id, body: { ...body, rowVersion } },
         {
           onSuccess: (saved) => {
+            setRowVersion(saved.header.rowVersion);
             if (!issue) return done(saved, false);
             issueDraft.mutate(
               { id, rowVersion: saved.header.rowVersion },
@@ -314,6 +342,7 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
                         <div>{name}</div>
                         <div className="text-xs text-muted-foreground">
                           {l.product.type === 'service' ? t('entry.service') : l.product.unit}
+                          {l.warehouseId ? ` · ${warehouses.find((w) => w.id === l.warehouseId)?.name ?? l.warehouseId}` : null}
                         </div>
                       </td>
                       <td className="p-2">

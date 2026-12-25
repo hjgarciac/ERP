@@ -8,6 +8,7 @@ import {
   documentsKey,
   fetchPurchaseDocument,
   fetchPurchaseDocuments,
+  isEditableDraft,
   permissions,
   useIssuePurchaseDocument,
   useRequestPurchaseApproval,
@@ -33,6 +34,7 @@ export const OrdersPage = () => <PurchaseDocumentsPage kind="orders" />;
 export const InvoicesPage = () => <PurchaseDocumentsPage kind="invoices" />;
 
 const createPermission = { orders: permissions.orderCreate, invoices: permissions.invoiceCreate } as const;
+const editLink = { orders: '/purchasing/orders/$id/edit', invoices: '/purchasing/invoices/$id/edit' } as const;
 
 function PurchaseDocumentsPage({ kind }: { kind: EntryKind }) {
   const { t } = useTranslation('purchasing');
@@ -293,9 +295,9 @@ function PurchaseDetail({ kind, id, onDone }: { kind: EntryKind; id: string; onD
       {requestApproval.error ? <ErrorState error={requestApproval.error} /> : null}
       {isDraft && canCreate ? (
         <div className="flex flex-wrap justify-end gap-2">
-          {kind === 'orders' ? (
+          {isEditableDraft(doc) ? (
             <Button variant="outline" asChild>
-              <Link to="/purchasing/orders/$id/edit" params={{ id }}>
+              <Link to={editLink[kind]} params={{ id }}>
                 <Pencil aria-hidden />
                 {t('detail.edit')}
               </Link>
