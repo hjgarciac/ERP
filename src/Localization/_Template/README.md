@@ -48,6 +48,10 @@ En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido e
 |---------|-----------|
 | `taxes.json` | Impuestos y retenciones, con sus tarifas por fecha |
 | `rules.json` | Cuándo se aplica cada tarifa. `set`: `taxes` (documentos) o `payment_taxes` (pagos) |
+| `fiscal-calendar.json` | Vencimientos por obligación, periodo y última cifra de la identificación (opcional) |
+| `report-formats.json` | Columnas de los reportes legales, por año y versión (opcional) |
+| `print-fields.json` | Datos del país que se imprimen en cada documento (opcional) |
+| `retention.json` | Años de conservación por tipo de documento (opcional) |
 | `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }` |
 | `product-tax-categories.json` | Categorías fiscales de los productos |
 | `product-withholding-categories.json` | Conceptos de retención de los productos, aparte de su categoría fiscal |
@@ -93,7 +97,9 @@ Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y an
 
 ### 7. Contabilidad y reportes
 
-`ILegalReport` genera libros y archivos legales a partir de los documentos y sus asientos; `IFiscalCalendar`, los vencimientos. Sus
+Los vencimientos y los reportes en columnas son datos: `fiscal-calendar.json` y `report-formats.json`. Para cada reporte registre una clase que
+herede de `SeededLegalReport` con su código. Implemente `ILegalReport` solo si el archivo no cabe en columnas, e `IFiscalCalendar` solo si el
+plazo no depende de la identificación. Lo que se imprime está en `print-fields.json` y `templates/`; los trozos compartidos empiezan por `_`. Sus
 nombres visibles son las traducciones `localization.reports.<código>` y `localization.obligations.<código>`. Las cuentas contables no
 van aquí: las asigna cada cliente en su formato de exportación.
 

@@ -1,3 +1,5 @@
+using Erp.Localization.Abstractions.Companies;
+
 namespace Erp.Localization.Abstractions.Packages;
 
 /// <summary>Una extensión que un paquete aportó.</summary>
@@ -62,6 +64,13 @@ public sealed class LocalizationRegistry
 
     /// <summary><c>null</c> si no está instalado.</summary>
     public LocalizationPackage? Find(string code) => _byCode.GetValueOrDefault(code);
+
+    /// <summary>Datos del paquete de una empresa en la versión que tiene activa; ninguno si no tiene paquete.</summary>
+    public PackageData DataOf(CompanyProfile company)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+        return company.Package is { } active && Find(active.Code) is { } package ? package.DataAt(active.Version) : PackageData.Empty;
+    }
 
     private void EnsureAcyclic(string code, List<string> path)
     {

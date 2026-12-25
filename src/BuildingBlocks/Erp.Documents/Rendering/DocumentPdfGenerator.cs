@@ -15,6 +15,11 @@ internal interface IDocumentStore
 {
     Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Documentos emitidos de una empresa con fecha entre esos días, anulados incluidos, con sus líneas e impuestos. Solo para leer.</summary>
+    /// <param name="types">Tipos de documento; <c>null</c> = todos.</param>
+    Task<IReadOnlyList<Document>> ListIssuedAsync(
+        Guid companyId, IReadOnlyCollection<string>? types, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
     /// <summary>Anota en el documento dónde quedó guardado su PDF.</summary>
     /// <param name="replace">Si no, un documento que ya tiene PDF conserva el suyo.</param>
     Task<Result> AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken);
@@ -31,10 +36,15 @@ internal sealed record DocumentStoreRegistration(string Store, Type EngineType);
 
 internal sealed class DocumentStores(IEnumerable<DocumentStoreRegistration> registrations, IServiceProvider services)
 {
+    /// <summary>Los de todos los módulos.</summary>
+    public IEnumerable<IDocumentStore> All => registrations.OrderBy(r => r.Store, StringComparer.Ordinal).Select(Open);
+
     public IDocumentStore? Find(string store) =>
         registrations.FirstOrDefault(r => r.Store == store) is { } registration
-            ? (IDocumentStore)services.GetRequiredService(registration.EngineType)
+            ? Open(registration)
             : null;
+
+    private IDocumentStore Open(DocumentStoreRegistration registration) => (IDocumentStore)services.GetRequiredService(registration.EngineType);
 }
 
 /// <summary>

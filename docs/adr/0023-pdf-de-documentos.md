@@ -10,6 +10,8 @@ comercial sin ADR.
 ## Opciones consideradas
 * **QuestPDF**: API C# cómoda, pero su licencia Community no es de código abierto (OSI) y obliga a licencia comercial por
   encima de un umbral de ingresos del cliente que usa el software. En un SaaS multi-tenant eso no se puede garantizar.
+  * Revisado el 2026-12-25: hoy el umbral (USD 1 millón al año) es el de la empresa dueña del software, y un SaaS puede usarla. El motivo de
+    la licencia pesa menos, pero se mantiene Gotenberg: las plantillas siguen siendo HTML que edita el paquete de país.
 * **HTML + Chromium (Gotenberg)**: plantillas HTML/CSS editables por el paquete de país o el tenant; Gotenberg (MIT) corre
   como contenedor aparte y convierte con Chromium.
 * **PdfSharp/MigraDoc (MIT)**: sin dependencias externas, pero el diseño se programa en C# y no lo puede ajustar alguien

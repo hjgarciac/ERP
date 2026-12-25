@@ -120,5 +120,38 @@
     "closeActive": "Documents issued afterwards will not be transmitted until another one is activated. A closed connection cannot be reopened.",
     "closeDraft": "A closed connection cannot be reopened.",
     "closedAt": "Closed"
+  },
+  "calendar": {
+    "title": "Tax calendar",
+    "description": "When the company's obligations are due, by country and tax ID.",
+    "noCompany": "Choose a company to see its deadlines.",
+    "from": "From",
+    "to": "To",
+    "obligation": "Obligation",
+    "period": "Period",
+    "dueDate": "Due",
+    "status": "Status",
+    "empty": "There are no deadlines in that period.",
+    "dueToday": "Due today",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "disclaimer": "Confirm the dates with your accountant: they come from the data loaded in your country's package."
+  },
+  "reports": {
+    "title": "Legal reports",
+    "description": "Files with the data of issued documents, to file or review tax returns.",
+    "noCompany": "Choose a company to download its reports.",
+    "year": "Year",
+    "from": "From",
+    "to": "To",
+    "report": "Report",
+    "format": "Format",
+    "formatOption": "{{name}} (version {{version}})",
+    "noFormats": "This report has no formats for {{year}}.",
+    "none": "The company's country has no reports.",
+    "download": "Download",
+    "downloaded": "The report was downloaded."
   }
 }

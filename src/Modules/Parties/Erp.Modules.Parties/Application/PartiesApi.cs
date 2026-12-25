@@ -1,4 +1,5 @@
 using Erp.Modules.Parties.Contracts;
+using Erp.Modules.Parties.Domain;
 
 namespace Erp.Modules.Parties.Application;
 
@@ -24,6 +25,16 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
             .OrderBy(a => a.Key, StringComparer.Ordinal)
             .Select(a => new PartyTaxAttributeValue(a.Id, a.Key, a.Value, a.ValidFrom, a.ValidTo)),
     ];
+
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyTaxAttributeValue>>> ListTaxAttributesAsync(
+        IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken) =>
+        (await repository.ListTaxAttributesAsync([.. partyIds.Distinct()], cancellationToken))
+            .Where(a => !a.IsVoided)
+            .GroupBy(a => a.PartyId)
+            .ToDictionary(g => g.Key, Ordered);
+
+    private static IReadOnlyList<PartyTaxAttributeValue> Ordered(IEnumerable<PartyTaxEntry> entries) =>
+        [.. entries.OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => new PartyTaxAttributeValue(a.Id, a.Key, a.Value, a.ValidFrom, a.ValidTo))];
 
     public async Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken) =>
         (await repository.ListRolesAsync(partyId, cancellationToken))

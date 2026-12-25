@@ -348,6 +348,69 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                     b.ToTable("package_seed", "localization");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Localization.Domain.FiscalDeadlineAlert", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<int>("DaysBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("days_before");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("Obligation")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("obligation");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_fiscal_deadline_alert");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "Obligation", "PeriodStart", "DueDate", "DaysBefore" }, "ix_fiscal_deadline_alert_once")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fiscal_deadline_alert_once");
+
+                    b.ToTable("fiscal_deadline_alert", "localization");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "La fila es la constancia de un aviso automático: nadie la edita.");
+                });
+
             modelBuilder.Entity("Erp.Modules.Localization.Domain.FiscalDelivery", b =>
                 {
                     b.Property<Guid>("TenantId")

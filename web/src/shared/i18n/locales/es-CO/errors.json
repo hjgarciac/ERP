@@ -301,6 +301,14 @@
       "test_mailbox_missing": "Falta configurar el buzón de prueba: fuera de producción no se le envía nada al cliente.",
       "not_deliverable": "Solo se envían los documentos validados que hay que entregarle al cliente.",
       "delivery_in_progress": "El documento ya se está enviando."
+    },
+    "report": {
+      "not_found": "La empresa no tiene ese reporte.",
+      "format_not_found": "No hay un formato {{format}} para {{year}}.",
+      "format_required": "Elige el formato del reporte.",
+      "value_unmapped": "El documento {{document}} tiene un dato sin código oficial en «{{column}}»: {{value}}.",
+      "period_invalid": "Indica el año, si el reporte es anual, o dos fechas en orden.",
+      "period_too_long": "El periodo no puede pasar de un año."
     }
   },
   "mail": {

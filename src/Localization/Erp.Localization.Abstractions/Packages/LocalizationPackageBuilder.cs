@@ -3,6 +3,7 @@ using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.Abstractions.Parties;
 using Erp.Localization.Abstractions.Rates;
 using Erp.Localization.Abstractions.Taxes;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.Localization.Abstractions.Packages;
@@ -15,8 +16,26 @@ public sealed class LocalizationPackageBuilder
 {
     private readonly IServiceCollection _services;
     private readonly string _code;
+    private readonly IConfiguration? _configuration;
 
-    internal LocalizationPackageBuilder(IServiceCollection services, string code) => (_services, _code) = (services, code);
+    internal LocalizationPackageBuilder(IServiceCollection services, string code, IConfiguration? configuration = null) =>
+        (_services, _code, _configuration) = (services, code, configuration);
+
+    /// <summary>
+    /// Ajustes de la instalación (direcciones, formatos) en <c>Localization:Packages:{código}:{section}</c>. Se validan al
+    /// arrancar. Lo que cambia por empresa o por fecha no va aquí: es semilla.
+    /// </summary>
+    public LocalizationPackageBuilder AddOptions<T>(string section)
+        where T : class
+    {
+        var options = _services.AddOptions<T>().ValidateDataAnnotations().ValidateOnStart();
+        if (_configuration is not null)
+        {
+            options.Bind(_configuration.GetSection($"Localization:Packages:{_code}:{section}"));
+        }
+
+        return this;
+    }
 
     /// <summary>Tipos de identificación del país y sus reglas.</summary>
     public LocalizationPackageBuilder AddPartyIdValidator<T>()
@@ -26,10 +45,11 @@ public sealed class LocalizationPackageBuilder
         return Record<IPartyIdValidator, T>();
     }
 
-    /// <summary>Fuente automática de tasas de cambio.</summary>
+    /// <summary>Fuente automática de tasas de cambio. Puede pedir <see cref="IHttpClientFactory"/>.</summary>
     public LocalizationPackageBuilder AddExchangeRateProvider<T>()
         where T : class, IExchangeRateProvider
     {
+        _services.AddHttpClient();
         _services.AddSingleton<IExchangeRateProvider, T>();
         return Record<IExchangeRateProvider, T>();
     }
@@ -59,11 +79,11 @@ public sealed class LocalizationPackageBuilder
     public LocalizationPackageBuilder UseFiscalAdapter<T>()
         where T : class, IFiscalDocumentAdapter => UseScoped<IFiscalDocumentAdapter, T>();
 
-    /// <summary>Vencimientos fiscales.</summary>
+    /// <summary>Vencimientos fiscales. Casi nunca hace falta: la genérica usa los de <c>fiscal-calendar.json</c>.</summary>
     public LocalizationPackageBuilder UseFiscalCalendar<T>()
         where T : class, IFiscalCalendar => UseScoped<IFiscalCalendar, T>();
 
-    /// <summary>Un libro o reporte legal; puede haber varios.</summary>
+    /// <summary>Un libro o reporte legal; puede haber varios. Si es una tabla, basta heredar de <see cref="SeededLegalReport"/>.</summary>
     public LocalizationPackageBuilder AddLegalReport<T>()
         where T : class, ILegalReport
     {

@@ -163,6 +163,10 @@ public sealed class DocumentRenderingTests
         public Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult<Document?>(id == document.Id ? document : null);
 
+        public Task<IReadOnlyList<Document>> ListIssuedAsync(
+            Guid companyId, IReadOnlyCollection<string>? types, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Result> AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken)
         {
             document.AttachPdf(objectKey, DateTimeOffset.UnixEpoch);

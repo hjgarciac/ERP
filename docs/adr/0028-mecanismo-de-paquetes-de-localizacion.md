@@ -38,8 +38,9 @@ activa, cómo llegan sus datos a cada empresa y cómo se comprueba que funciona.
     (resuelto en el [ADR-0029](0029-paquete-colombia.md)).
   * `party.country` está declarado para las reglas pero ningún módulo lo entrega todavía.
   * Las reglas pendientes por un borrador abierto se reintentan en el siguiente `up` o activación, no al publicar el borrador.
-  * `IFiscalCalendar` e `ILegalReport` aún no tienen quién los llame en producción: sus pantallas son trabajo posterior. Hoy solo los
-    ejercita la suite. (A `IFiscalDocumentAdapter` lo llama el worker desde el [ADR-0030](0030-proveedor-fiscal-por-empresa.md).)
+  * (Resuelto) `IFiscalCalendar` e `ILegalReport` tienen sus pantallas desde el
+    [ADR-0031](0031-reportes-calendario-e-impresion-como-datos.md), e `IFiscalDocumentAdapter` lo llama el worker desde el
+    [ADR-0030](0030-proveedor-fiscal-por-empresa.md).
 
 ## Confirmación
 * Arquitectura: ningún proyecto ni ensamblado del núcleo referencia `Erp.Localization.<ISO>`; un paquete solo usa las abstracciones.

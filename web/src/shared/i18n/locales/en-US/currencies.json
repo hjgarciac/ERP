@@ -46,7 +46,8 @@
     }
   },
   "providers": {
-    "simulated": "Simulated (testing only)"
+    "simulated": "Simulated (testing only)",
+    "co_trm": "Representative market rate (open data)"
   },
   "rates": {
     "title": "Exchange rates",

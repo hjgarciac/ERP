@@ -97,6 +97,9 @@ public sealed class AccountingExportTests
         public Task<IReadOnlyList<PartyTaxAttributeValue>> GetTaxAttributesAsync(Guid partyId, DateOnly date, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<IReadOnlyDictionary<Guid, IReadOnlyList<PartyTaxAttributeValue>>> ListTaxAttributesAsync(
+            IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<PartyCredit?> GetCreditAsync(Guid partyId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken) => throw new NotSupportedException();

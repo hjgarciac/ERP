@@ -18,8 +18,8 @@ Puntos de extensión. Lo que un paquete no registre usa la implementación gené
 | `IAnnulmentPolicy` | Anular o corregir con nota crédito | Anular |
 | `IPrintTemplateProvider` | Plantilla de impresión | La semilla del paquete o la neutral |
 | `IFiscalDocumentAdapter` | Documentos electrónicos ante el organismo | No transmite |
-| `IFiscalCalendar` | Vencimientos | Ninguno |
-| `ILegalReport` | Libros y archivos legales | Ninguno |
+| `IFiscalCalendar` | Vencimientos | Los de `fiscal-calendar.json` |
+| `ILegalReport` | Libros y archivos legales. Los tabulares heredan de `SeededLegalReport` | Ninguno |
 | `IExchangeRateProvider` | Fuente de tasas de cambio | Las del módulo de monedas |
 
 Un paquete solo referencia `Erp.Localization.Abstractions`, `Erp.SharedKernel` y `Erp.BuildingBlocks`. Lo comprueban las pruebas de

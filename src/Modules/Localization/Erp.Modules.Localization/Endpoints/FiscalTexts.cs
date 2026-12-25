@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 namespace Erp.Modules.Localization.Endpoints;
 
 /// <summary>
-/// Textos que aportan los paquetes de país (proveedores, sus datos y sus errores), en el idioma de la petición. El frontend no puede
+/// Textos que aportan los paquetes de país (proveedores, sus datos y sus errores, obligaciones y reportes), en el idioma de la petición. El frontend no puede
 /// traducirlos: no conoce los paquetes.
 /// </summary>
 internal sealed class FiscalTexts
@@ -30,6 +30,12 @@ internal sealed class FiscalTexts
         field.Required,
         field.Secret,
         [.. field.Options.Select(o => new FiscalFieldOptionResponse(o, Text($"{Prefix}fields.{field.Key}.options.{o}") ?? o))]);
+
+    public string Obligation(string code) => Text("localization.obligations." + code) ?? code;
+
+    public string Report(string code) => Text("localization.reports." + code) ?? code;
+
+    public string ReportFormat(string report, string code) => Text($"localization.reports.{report}.formats.{code}") ?? code;
 
     /// <summary>Texto de un error propio del paquete del país.</summary>
     /// <returns><c>null</c> si no es de un paquete: ese lo traduce el frontend.</returns>

@@ -71,7 +71,11 @@ public sealed class PackageDataTests(ConformanceApi api)
     {
         var package = GoldenFiles.PackageOf(code);
         var types = Services.GetRequiredService<DocumentTypeRegistry>();
-        foreach (var type in package.Data.DocumentTypes.Select(d => d.DocumentType).Concat(package.Data.Templates.Select(t => t.DocumentType)))
+        foreach (var type in package.Data.DocumentTypes.Select(d => d.DocumentType)
+            .Concat(package.Data.Templates.Select(t => t.DocumentType))
+            .Concat(package.Data.ReportFormats.SelectMany(f => f.Documents.Keys))
+            .Concat(package.Data.PrintFields.SelectMany(f => f.DocumentTypes))
+            .Concat(package.Data.DocumentRetentions.Select(r => r.DocumentType)))
         {
             types.Find(type).IsSuccess.ShouldBeTrue($"El núcleo no tiene el tipo '{type}'.");
         }
@@ -85,7 +89,11 @@ public sealed class PackageDataTests(ConformanceApi api)
             .Concat(package.Data.ProductTaxCategories.Select(c => "catalog.tax_categories." + c.Code))
             .Concat(package.Data.ProductWithholdingCategories.Select(c => "catalog.withholding_categories." + c.Code))
             .Concat(package.Data.FiscalAttributes.SelectMany(a =>
-                (a.Options ?? []).Select(o => $"{Prefix(a)}{a.Code}.options.{o}").Prepend(Prefix(a) + a.Code)));
+                (a.Options ?? []).Select(o => $"{Prefix(a)}{a.Code}.options.{o}").Prepend(Prefix(a) + a.Code)))
+            .Concat(package.Data.FiscalDeadlines.Select(d => "localization.obligations." + d.Obligation).Distinct())
+            .Concat(package.Data.ReportFormats.SelectMany(f =>
+                new[] { "localization.reports." + f.Report, $"localization.reports.{f.Report}.formats.{f.Code}" }).Distinct())
+            .Concat(package.Data.PrintFields.Select(f => "localization.print." + f.Code + (f.Source == PrintFieldSource.Text ? ".text" : string.Empty)));
         foreach (var language in GoldenFiles.Languages)
         {
             keys.Where(k => translations.Find(language, k) is null).ShouldBeEmpty($"Textos sin traducir a {language}.");

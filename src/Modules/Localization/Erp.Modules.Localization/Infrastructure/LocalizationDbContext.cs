@@ -29,6 +29,8 @@ public sealed class LocalizationDbContext(DbContextOptions<LocalizationDbContext
 
     public DbSet<FiscalDelivery> FiscalDeliveries => Set<FiscalDelivery>();
 
+    public DbSet<FiscalDeadlineAlert> FiscalDeadlineAlerts => Set<FiscalDeadlineAlert>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LocalizationDbContext).Assembly);
 }

@@ -41,9 +41,29 @@ public sealed class LocalizationModule : IModule
         services.RemoveAll<IPrintTemplateProvider>();
         services.AddScoped<IPrintTemplateProvider, SeededPrintTemplates>();
         AddFiscal(services, configuration.GetSection(FiscalOptions.SectionName));
+        AddCompliance(services, configuration.GetSection(FiscalCalendarOptions.SectionName));
+        AddAccess(services);
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapFiscalEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapFiscalEndpoints().MapComplianceEndpoints();
+
+    /// <summary>Calendario fiscal, reportes legales, campos de impresión y conservación (ADR-0031).</summary>
+    private static void AddCompliance(IServiceCollection services, IConfigurationSection section)
+    {
+        services.AddOptions<FiscalCalendarOptions>().Bind(section)
+            .Validate(o => o.IsValid, $"La sección {FiscalCalendarOptions.SectionName} no es válida.")
+            .ValidateOnStart();
+        services.AddScoped<IFiscalAlertStore, FiscalAlertStore>();
+        services.AddScoped<FiscalCalendars>();
+        services.AddSingleton<FiscalCalendarAlerts>();
+        services.AddScoped<LegalReports>();
+        services.AddScoped<IDocumentRetention, DocumentRetentions>();
+        services.AddScoped<IDocumentPrintDataSource, PackagePrintData>();
+        if (section.GetValue<bool>(nameof(FiscalCalendarOptions.Enabled)))
+        {
+            services.AddHostedService<FiscalCalendarPolling>();
+        }
+    }
 
     /// <summary>Conexión con el proveedor y transmisión de documentos electrónicos (ADR-0030).</summary>
     private static void AddFiscal(IServiceCollection services, IConfigurationSection section)
@@ -73,18 +93,25 @@ public sealed class LocalizationModule : IModule
             services.AddHostedService<FiscalPolling<FiscalTransmitter>>();
             services.AddHostedService<FiscalPolling<FiscalDeliverer>>();
         }
+    }
 
+    private static void AddAccess(IServiceCollection services)
+    {
         services.AddPermissions(
             ModuleName,
             Permission(FiscalPermissions.ConnectionRead, DefaultRoles.Accountant),
             Permission(FiscalPermissions.ConnectionManage),
             Permission(FiscalPermissions.DocumentRead, DefaultRoles.Seller, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(FiscalPermissions.DocumentResend, DefaultRoles.Accountant),
-            Permission(FiscalPermissions.DocumentDeliver, DefaultRoles.Seller, DefaultRoles.Accountant));
+            Permission(FiscalPermissions.DocumentDeliver, DefaultRoles.Seller, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.CalendarRead, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.ReportExport, DefaultRoles.Accountant));
         services.AddMenuItems(
             ModuleName,
             typeof(LocalizationModule).Assembly,
             MenuItem("localization.fiscal_documents", MenuSections.General, 30, "send", "/fiscal/documents", FiscalPermissions.DocumentRead),
+            MenuItem("localization.fiscal_calendar", MenuSections.General, 32, "calendar", "/fiscal/calendar", FiscalPermissions.CalendarRead),
+            MenuItem("localization.legal_reports", MenuSections.General, 34, "file-text", "/fiscal/reports", FiscalPermissions.ReportExport),
             MenuItem("localization.fiscal_connections", MenuSections.Administration, 95, "plug", "/admin/fiscal-connections", FiscalPermissions.ConnectionRead));
     }
 

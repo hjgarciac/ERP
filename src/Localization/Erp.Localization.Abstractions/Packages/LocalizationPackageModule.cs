@@ -25,7 +25,7 @@ public abstract class LocalizationPackageModule : IModule
         services.AddErpLocalization();
         services.AddSingleton(Package);
         services.AddTranslations(GetType().Assembly);
-        Configure(new LocalizationPackageBuilder(services, Package.Manifest.Code));
+        Configure(new LocalizationPackageBuilder(services, Package.Manifest.Code, configuration));
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

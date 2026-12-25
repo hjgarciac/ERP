@@ -1,0 +1,62 @@
+// TODO-LEGAL: TODAS las fechas son INVENTADAS (del 11 al 20 del mes, según el último dígito). Reemplácelas por las del decreto de plazos de
+// cada año y agregue los periodos que faltan: de un periodo que no esté aquí nadie avisa. También por confirmar: periodicidad y a quién obliga.
+// "dueDates" va por el último dígito del NIT, SIN el de verificación. Admite dos cifras ("07") y "*" para cualquiera.
+// "appliesTo" compara los datos fiscales de la empresa al cierre del periodo. "group" separa dos calendarios de una misma obligación.
+[
+  {
+    "obligation": "co.withholding",
+    "periodStart": "2026-12-01",
+    "periodEnd": "2026-12-31",
+    "appliesTo": { "co.withholding_agent": ["yes"] },
+    "dueDates": { "1": "2027-01-11", "2": "2027-01-12", "3": "2027-01-13", "4": "2027-01-14", "5": "2027-01-15", "6": "2027-01-16", "7": "2027-01-17", "8": "2027-01-18", "9": "2027-01-19", "0": "2027-01-20" }
+  },
+  {
+    "obligation": "co.withholding",
+    "periodStart": "2027-01-01",
+    "periodEnd": "2027-01-31",
+    "appliesTo": { "co.withholding_agent": ["yes"] },
+    "dueDates": { "1": "2027-02-11", "2": "2027-02-12", "3": "2027-02-13", "4": "2027-02-14", "5": "2027-02-15", "6": "2027-02-16", "7": "2027-02-17", "8": "2027-02-18", "9": "2027-02-19", "0": "2027-02-20" }
+  },
+  {
+    "obligation": "co.withholding",
+    "periodStart": "2027-02-01",
+    "periodEnd": "2027-02-28",
+    "appliesTo": { "co.withholding_agent": ["yes"] },
+    "dueDates": { "1": "2027-03-11", "2": "2027-03-12", "3": "2027-03-13", "4": "2027-03-14", "5": "2027-03-15", "6": "2027-03-16", "7": "2027-03-17", "8": "2027-03-18", "9": "2027-03-19", "0": "2027-03-20" }
+  },
+  {
+    "obligation": "co.withholding",
+    "periodStart": "2027-03-01",
+    "periodEnd": "2027-03-31",
+    "appliesTo": { "co.withholding_agent": ["yes"] },
+    "dueDates": { "1": "2027-04-11", "2": "2027-04-12", "3": "2027-04-13", "4": "2027-04-14", "5": "2027-04-15", "6": "2027-04-16", "7": "2027-04-17", "8": "2027-04-18", "9": "2027-04-19", "0": "2027-04-20" }
+  },
+  {
+    "obligation": "co.vat",
+    "periodStart": "2026-11-01",
+    "periodEnd": "2026-12-31",
+    "appliesTo": { "co.vat_regime": ["responsible"] },
+    "dueDates": { "1": "2027-01-11", "2": "2027-01-12", "3": "2027-01-13", "4": "2027-01-14", "5": "2027-01-15", "6": "2027-01-16", "7": "2027-01-17", "8": "2027-01-18", "9": "2027-01-19", "0": "2027-01-20" }
+  },
+  {
+    "obligation": "co.vat",
+    "periodStart": "2027-01-01",
+    "periodEnd": "2027-02-28",
+    "appliesTo": { "co.vat_regime": ["responsible"] },
+    "dueDates": { "1": "2027-03-11", "2": "2027-03-12", "3": "2027-03-13", "4": "2027-03-14", "5": "2027-03-15", "6": "2027-03-16", "7": "2027-03-17", "8": "2027-03-18", "9": "2027-03-19", "0": "2027-03-20" }
+  },
+  {
+    "obligation": "co.income_tax",
+    "periodStart": "2026-01-01",
+    "periodEnd": "2026-12-31",
+    "appliesTo": { "co.income_regime": ["filer"] },
+    "dueDates": { "1": "2027-04-11", "2": "2027-04-12", "3": "2027-04-13", "4": "2027-04-14", "5": "2027-04-15", "6": "2027-04-16", "7": "2027-04-17", "8": "2027-04-18", "9": "2027-04-19", "0": "2027-04-20" }
+  },
+  {
+    "obligation": "co.exogenous",
+    "periodStart": "2026-01-01",
+    "periodEnd": "2026-12-31",
+    "appliesTo": { "co.income_regime": ["filer", "simple"] },
+    "dueDates": { "1": "2027-05-11", "2": "2027-05-12", "3": "2027-05-13", "4": "2027-05-14", "5": "2027-05-15", "6": "2027-05-16", "7": "2027-05-17", "8": "2027-05-18", "9": "2027-05-19", "0": "2027-05-20" }
+  }
+]

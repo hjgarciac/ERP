@@ -20,6 +20,9 @@ internal interface IPartyRepository
     /// <summary>Todo el historial, del inicio más reciente al más antiguo.</summary>
     Task<IReadOnlyList<PartyTaxEntry>> ListTaxAttributesAsync(Guid partyId, CancellationToken cancellationToken);
 
+    /// <summary>Los de varios terceros, solo para leer.</summary>
+    Task<IReadOnlyList<PartyTaxEntry>> ListTaxAttributesAsync(IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken);
+
     /// <summary>
     /// Si otro tercero que <paramref name="companyId"/> ve ya tiene ese tipo y número: los comunes y los suyos. Con
     /// <c>null</c>, cualquiera del tenant.

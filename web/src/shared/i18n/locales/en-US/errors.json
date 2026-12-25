@@ -301,6 +301,14 @@
       "test_mailbox_missing": "The test mailbox is not set up: outside production nothing is sent to the customer.",
       "not_deliverable": "Only validated documents that must be delivered to the customer are sent.",
       "delivery_in_progress": "The document is already being sent."
+    },
+    "report": {
+      "not_found": "The company does not have that report.",
+      "format_not_found": "There is no {{format}} format for {{year}}.",
+      "format_required": "Choose the report format.",
+      "value_unmapped": "Document {{document}} has a value without an official code in “{{column}}”: {{value}}.",
+      "period_invalid": "Enter the year, for a yearly report, or two dates in order.",
+      "period_too_long": "The period cannot be longer than one year."
     }
   },
   "mail": {
