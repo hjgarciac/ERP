@@ -639,6 +639,7 @@
     "note_too_long": "The note is too long.",
     "nothing_pending": "Nothing is pending in the source document.",
     "reason_required": "Enter the reason.",
+    "source_header_locked": "The document comes from receipts: its supplier, branch and currency cannot be changed.",
     "source_invalid": "The source document must be issued, not voided, and of the expected type.",
     "source_line_invalid": "Line {{line}} does not belong to the source document.",
     "sources_mixed": "Receipts must share supplier, branch and currency.",

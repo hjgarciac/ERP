@@ -53,7 +53,9 @@
       "saved": "Orden guardada como borrador.",
       "editTitle": "Editar orden de compra",
       "editDescription": "Borrador para {{supplier}}. Al guardar se recalculan impuestos y totales.",
-      "savedChanges": "Cambios guardados."
+      "savedChanges": "Cambios guardados.",
+      "notEditable": "Solo se puede editar una orden en borrador. Emitida, se corrige con otro documento.",
+      "backToList": "Volver a las órdenes"
     },
     "invoices": {
       "title": "Compra directa",
@@ -61,9 +63,11 @@
       "issue": "Emitir y dar entrada",
       "issued": "Factura {{number}} emitida: la mercancía entró al inventario.",
       "saved": "Factura guardada como borrador.",
-      "editTitle": "Editar compra directa",
-      "editDescription": "Borrador para {{supplier}}.",
-      "savedChanges": "Cambios guardados."
+      "editTitle": "Editar factura de proveedor",
+      "editDescription": "Borrador de {{supplier}}: lo inventariable entra al inventario al emitirla.",
+      "savedChanges": "Cambios guardados.",
+      "notEditable": "Solo se puede editar una factura en borrador. Emitida, se corrige con una nota crédito.",
+      "backToList": "Volver a las facturas"
     },
     "supplier": "Proveedor",
     "supplierSearch": "Buscar proveedor por nombre o documento",
@@ -100,8 +104,7 @@
     "requestApproval": "Solicitar aprobación",
     "approvalRequested": "Aprobación solicitada.",
     "saveChanges": "Guardar cambios",
-    "notEditable": "Solo se puede editar una orden en borrador. Emitida, se corrige con otro documento.",
-    "backToList": "Volver a las órdenes"
+    "linked": "Las líneas de este borrador vienen de otro documento (una recepción o una solicitud) y no se cambian aquí."
   },
   "list": {
     "orders": {

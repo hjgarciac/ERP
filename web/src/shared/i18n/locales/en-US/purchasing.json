@@ -53,7 +53,9 @@
       "saved": "Order saved as draft.",
       "editTitle": "Edit purchase order",
       "editDescription": "Draft for {{supplier}}. Taxes and totals are recalculated on save.",
-      "savedChanges": "Changes saved."
+      "savedChanges": "Changes saved.",
+      "notEditable": "Only a draft order can be edited. Once issued, it is corrected with another document.",
+      "backToList": "Back to orders"
     },
     "invoices": {
       "title": "Direct purchase",
@@ -61,9 +63,11 @@
       "issue": "Issue and receive",
       "issued": "Invoice {{number}} issued: the goods are now in stock.",
       "saved": "Invoice saved as draft.",
-      "editTitle": "Edit direct purchase",
-      "editDescription": "Draft for {{supplier}}.",
-      "savedChanges": "Changes saved."
+      "editTitle": "Edit supplier invoice",
+      "editDescription": "Draft from {{supplier}}: stocked items enter inventory when it is issued.",
+      "savedChanges": "Changes saved.",
+      "notEditable": "Only a draft invoice can be edited. Once issued, it is corrected with a credit note.",
+      "backToList": "Back to invoices"
     },
     "supplier": "Supplier",
     "supplierSearch": "Search supplier by name or ID",
@@ -100,8 +104,7 @@
     "requestApproval": "Request approval",
     "approvalRequested": "Approval requested.",
     "saveChanges": "Save changes",
-    "notEditable": "Only a draft order can be edited. Once issued, it is corrected with another document.",
-    "backToList": "Back to orders"
+    "linked": "The lines of this draft come from another document (a receipt or a requisition) and are not changed here."
   },
   "list": {
     "orders": {

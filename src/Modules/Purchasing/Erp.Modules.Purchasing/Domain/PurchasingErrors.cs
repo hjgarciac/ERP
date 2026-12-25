@@ -50,6 +50,10 @@ public static class PurchasingErrors
     public static readonly Error LinesLocked = Error.Conflict(
         "purchasing.lines_locked", "Las líneas de un documento creado desde otro no se pueden cambiar.");
 
+    /// <summary>La factura o el documento soporte de una recepción es de quien entregó, donde se recibió y en su moneda.</summary>
+    public static readonly Error SourceHeaderLocked = Error.Conflict(
+        "purchasing.source_header_locked", "El proveedor, la sucursal y la moneda de un documento creado desde recepciones no se pueden cambiar.");
+
     /// <summary>Con <c>documentId</c>, <c>amount</c> y <c>currency</c>: el borrador queda guardado para pedir la aprobación.</summary>
     public static readonly Error ApprovalRequired = Error.Conflict(
         "purchasing.order.approval_required", "Las reglas de compras piden aprobar esta orden antes de emitirla.");

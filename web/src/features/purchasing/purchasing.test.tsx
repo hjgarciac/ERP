@@ -39,7 +39,9 @@ const order = {
   payableTotal: '120000', baseTotal: '120000', rowVersion: 3, supplierName: 'Lácteos del Valle', ordered: '48', received: '12', pendingLines: 1,
 } as PurchaseSummary;
 
-const pendingOrders: Handler = ({ url }) => [200, { items: url.searchParams.get('branchId') === 'b-1' ? [order] : [], nextCursor: null }];
+/** Solo con la sucursal ya cargada: antes, la tabla se vuelve a montar y el clic caería en una fila que ya no está. */
+const listOf = (item: object): Handler => ({ url }) => [200, { items: url.searchParams.get('branchId') === 'b-1' ? [item] : [], nextCursor: null }];
+const pendingOrders = listOf(order);
 
 const yogurt = (pending: number): ReceivableLine => ({
   lineId: 'ol-1', lineNumber: 1, description: 'Yogur 200 g', unit: 'unit', quantity: '48', done: String(48 - pending), pending: String(pending),
@@ -392,7 +394,7 @@ describe('Detalle y edición de la orden de compra', () => {
     mockApi(me, {
       ...context,
       'GET /parties': suppliers,
-      'GET /purchasing/orders': () => [200, { items: [draftOrder], nextCursor: null }],
+      'GET /purchasing/orders': listOf(draftOrder),
       'GET /purchasing/orders/o-5': () => [200, orderDocument(draftOrder)],
       'PUT /purchasing/orders/o-5': ({ body, key }) => {
         replaced.push({ body, key: key !== null });
@@ -417,7 +419,7 @@ describe('Detalle y edición de la orden de compra', () => {
     expect(replaced).toEqual([
       {
         body: {
-          branchId: 'b-1', supplierId: 's-1', warehouseId: 'w-a', notes: 'Entregar en la mañana', rowVersion: 4,
+          branchId: 'b-1', supplierId: 's-1', warehouseId: 'w-a', notes: 'Entregar en la mañana', rowVersion: 4, documentDate: '2026-12-18',
           lines: [{ productId: 'p-9', quantity: '12', unit: 'unit', unitPrice: '12000', discountPercent: '0.8333' }],
         },
         key: true,
@@ -452,6 +454,151 @@ describe('Detalle y edición de la orden de compra', () => {
     renderApp('/purchasing/orders/o-1/edit');
 
     expect(await screen.findByText(/Solo se puede editar una orden en borrador/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
+  });
+});
+
+const draftInvoice = { ...draftOrder, id: 'i-5', type: 'purchasing.invoice', documentDate: null };
+const invoiceDocument = (header: object = {}, lines: object[] = [{ ...orderLine, lotNumber: 'Q-9', expiresOn: '2027-02-28' }]) =>
+  orderDocument({ ...draftInvoice, ...header }, {
+    notes: null, supplierNumber: 'FV-889', supplierDate: '2026-12-17', lines,
+  });
+
+describe('Edición de la factura de proveedor en borrador', () => {
+  it('se abre desde el detalle con lo guardado, lote y vencimiento incluidos, y se guarda sin emitir', async () => {
+    const replaced: unknown[] = [];
+    mockApi(me, {
+      ...context,
+      'GET /parties': suppliers,
+      'GET /purchasing/invoices': listOf(draftInvoice),
+      'GET /purchasing/invoices/i-5': () => [200, invoiceDocument()],
+      'PUT /purchasing/invoices/i-5': ({ body, key }) => {
+        replaced.push({ body, key: key !== null });
+        return [200, invoiceDocument({ rowVersion: 5 })];
+      },
+    });
+    const user = userEvent.setup();
+    const router = renderApp('/purchasing/invoices');
+
+    await user.click((await screen.findAllByRole('cell', { name: 'Borrador' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Factura de proveedor' });
+    await user.click(await within(dialog).findByRole('link', { name: 'Editar' }));
+
+    expect(await screen.findByRole('heading', { name: 'Editar factura de proveedor' })).toBeVisible();
+    const number = screen.getByLabelText('N.º factura del proveedor');
+    expect(number).toHaveValue('FV-889');
+    expect(screen.getByLabelText('Vencimiento de Queso campesino')).toHaveValue('2027-02-28');
+    const lot = screen.getByLabelText('Lote de Queso campesino');
+    expect(lot).toHaveValue('Q-9');
+    await user.clear(number);
+    await user.type(number, 'FV-890');
+    await user.clear(lot);
+    await user.type(lot, 'Q-10');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() => expect(toasts()).toContain('Cambios guardados.'));
+    expect(replaced).toEqual([
+      {
+        body: {
+          branchId: 'b-1', supplierId: 's-1', warehouseId: 'w-a', notes: null, supplierNumber: 'FV-890', supplierDate: '2026-12-17', rowVersion: 4,
+          lines: [
+            { productId: 'p-9', quantity: '10', unit: 'unit', unitPrice: '12000', discountPercent: '0.8333', lotNumber: 'Q-10', expiresOn: '2027-02-28' },
+          ],
+        },
+        key: true,
+      },
+    ]);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/purchasing/invoices'));
+  });
+
+  it('conserva la variante, el almacén de cada línea, la fecha y la moneda que la pantalla no captura', async () => {
+    const replaced: Record<string, unknown>[] = [];
+    const header = { documentDate: '2026-12-15', currency: 'USD' };
+    mockApi(me, {
+      ...context,
+      'GET /parties': suppliers,
+      'GET /purchasing/invoices': () => [200, { items: [], nextCursor: null }],
+      'GET /purchasing/invoices/i-5': () => [
+        200,
+        invoiceDocument(header, [
+          { ...orderLine, id: 'l-1', productId: 'p-f', description: 'Flete', warehouseId: null },
+          { ...orderLine, id: 'l-2', productId: 'p-padre', variantId: 'p-roja', description: 'Camisa roja' },
+          { ...orderLine, id: 'l-3', productId: 'p-8', description: 'Taladro', quantity: '2', warehouseId: 'w-b', serials: ['S1', 'S2'] },
+        ]),
+      ],
+      'PUT /purchasing/invoices/i-5': ({ body }) => {
+        replaced.push(body as Record<string, unknown>);
+        return [200, invoiceDocument({ ...header, rowVersion: 5 })];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/purchasing/invoices/i-5/edit');
+
+    expect(await screen.findByLabelText('Series de Taladro')).toHaveValue('S1 S2');
+    expect(screen.queryByLabelText('Lote de Flete')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() => expect(replaced).toHaveLength(1));
+    const line = { unit: 'unit', unitPrice: '12000', discountPercent: '0.8333' };
+    expect(replaced[0]).toMatchObject({ documentDate: '2026-12-15', currency: 'USD', warehouseId: 'w-a' });
+    expect(replaced[0]!['lines']).toEqual([
+      { ...line, productId: 'p-f', quantity: '10' },
+      { ...line, productId: 'p-roja', quantity: '10' },
+      { ...line, productId: 'p-8', quantity: '2', serials: ['S1', 'S2'], warehouseId: 'w-b' },
+    ]);
+  });
+
+  it('si se guarda pero no se emite, el siguiente intento parte de la versión guardada', async () => {
+    const versions: unknown[] = [];
+    let version = 4;
+    mockApi(me, {
+      ...context,
+      'GET /parties': suppliers,
+      'GET /purchasing/invoices': () => [200, { items: [], nextCursor: null }],
+      'GET /purchasing/invoices/i-5': () => [200, invoiceDocument()],
+      'PUT /purchasing/invoices/i-5': ({ body }) => {
+        versions.push((body as { rowVersion: number }).rowVersion);
+        version += 1;
+        return [200, invoiceDocument({ rowVersion: version })];
+      },
+      'POST /purchasing/invoices/i-5/issue': () =>
+        version === 5
+          ? problem(409, 'purchasing.invoice.supplier_number_duplicated', { args: { number: 'FV-889' } })
+          : [200, invoiceDocument({ status: 'issued', number: 'FP-6', rowVersion: 7 })],
+    });
+    const user = userEvent.setup();
+    renderApp('/purchasing/invoices/i-5/edit');
+
+    const issue = await screen.findByRole('button', { name: 'Emitir y dar entrada' });
+    await user.click(issue);
+    expect(await screen.findByRole('alert')).toBeVisible();
+    await user.type(screen.getByLabelText('N.º factura del proveedor'), '-A');
+    await user.click(issue);
+
+    await waitFor(() => expect(toasts()).toContain('Factura FP-6 emitida: la mercancía entró al inventario.'));
+    expect(versions).toEqual([4, 5]);
+  });
+
+  it('no se edita emitida ni cuando sus líneas vienen de una recepción', async () => {
+    mockApi(me, {
+      ...context,
+      'GET /purchasing/invoices': listOf(draftInvoice),
+      'GET /purchasing/invoices/i-1': () => [200, invoiceDocument({ id: 'i-1', status: 'issued', number: 'FP-1' })],
+      'GET /purchasing/invoices/i-5': () => [200, invoiceDocument({}, [{ ...orderLine, sourceLineId: 'rl-1' }])],
+    });
+    const user = userEvent.setup();
+    const router = renderApp('/purchasing/invoices/i-1/edit');
+    expect(await screen.findByText(/Solo se puede editar una factura en borrador/)).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Volver a las facturas' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/purchasing/invoices'));
+
+    await user.click((await screen.findAllByRole('cell', { name: 'Borrador' }))[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Factura de proveedor' });
+    expect(await within(dialog).findByRole('button', { name: 'Emitir' })).toBeVisible();
+    expect(within(dialog).queryByRole('link', { name: 'Editar' })).toBeNull();
+
+    await router.navigate({ to: '/purchasing/invoices/$id/edit', params: { id: 'i-5' } });
+    expect(await screen.findByText(/vienen de otro documento/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
   });
 });

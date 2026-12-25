@@ -408,6 +408,94 @@ public sealed class PurchasingApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_draft_supplier_invoice_is_edited_with_its_lots_and_only_what_was_left_enters_the_stock()
+    {
+        var cheese = await _stock.CreateProductAsync("QUESOEDITAR", lots: true, expiry: true);
+        var other = await _stock.CreateProductAsync("OTROEDITAR");
+        object Cheese(string quantity, string lot) => new { productId = cheese.Id, quantity, unitPrice = "8000", lotNumber = lot, expiresOn = "2027-02-28" };
+        object Body(string number, long? rowVersion, params object[] lines) => new
+        {
+            branchId = _stock.Structure.BranchA, supplierId = _supplier, supplierNumber = number, supplierDate = "2026-12-01",
+            warehouseId = _stock.A.WarehouseId, lines, rowVersion,
+        };
+
+        var draft = await OkAsync<PurchaseDocumentResponse>("POST", $"{Route}/invoices", Body("E-1", null, Cheese("10", "Q-1"), Line(other, "1", "500")));
+        var path = $"{Route}/invoices/{draft.Header.Id}";
+        draft.Header.Status.ShouldBe("draft");
+
+        await OkAsync<PurchaseDocumentResponse>("PUT", path, Body("E-2", draft.Header.RowVersion, Cheese("4", "Q-2")));
+        var edited = await GetAsync<PurchaseDocumentResponse>(path);
+        (edited.Header.Status, edited.Header.Total, edited.SupplierNumber).ShouldBe(("draft", 32000m, "E-2"));
+        var line = edited.Lines.ShouldHaveSingleItem();
+        (line.Quantity, line.LotNumber, line.ExpiresOn).ShouldBe((4m, "Q-2", new DateOnly(2027, 2, 28)));
+        (await _stock.BalanceAsync(cheese)).OnHand.ShouldBe(0m, "Un borrador no mueve el inventario.");
+
+        (await CodeAsync("PUT", path, HttpStatusCode.Conflict, Body("E-3", draft.Header.RowVersion, Cheese("1", "Q-3")))).ShouldBe("concurrency.conflict");
+        using (var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
+                   fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true)))
+        {
+            (await CodeAsync("PUT", path, HttpStatusCode.NotFound, Body("E-3", null, Cheese("1", "Q-3")), intruder))
+                .ShouldBe("purchasing.document.not_found", "Otro tenant no edita el borrador.");
+        }
+
+        var issued = await OkAsync<PurchaseDocumentResponse>("POST", $"{path}/issue", new { rowVersion = edited.Header.RowVersion });
+        issued.Header.Status.ShouldBe("issued");
+        (await _stock.BalanceAsync(cheese)).OnHand.ShouldBe(4m, "Entra lo que quedó en el borrador.");
+        (await _stock.BalanceAsync(other)).OnHand.ShouldBe(0m, "La línea quitada no entra.");
+        (await CodeAsync("PUT", path, HttpStatusCode.Conflict, Body("E-3", issued.Header.RowVersion, Cheese("1", "Q-3")))).ShouldBe("documents.not_editable");
+    }
+
+    [Fact]
+    public async Task The_lines_of_a_draft_invoice_that_come_from_a_receipt_are_not_replaced()
+    {
+        var product = await _stock.CreateProductAsync("ENLAZADA");
+        var order = await OrderAsync(Line(product, "6", "1000"));
+        var receipt = await ReceiveAsync(order, (order.Lines.Single().Id, "6"));
+        var draft = await OkAsync<PurchaseDocumentResponse>(
+            "POST", $"{Route}/invoices/from-receipts", new { receiptIds = new[] { receipt.Header.Id }, supplierNumber = "L-1" });
+
+        (await CodeAsync("PUT", $"{Route}/invoices/{draft.Header.Id}", HttpStatusCode.Conflict, new
+        {
+            branchId = _stock.Structure.BranchA, supplierId = _supplier, supplierNumber = "L-1", warehouseId = _stock.A.WarehouseId,
+            lines = new[] { Line(product, "1", "1000") }, rowVersion = draft.Header.RowVersion,
+        })).ShouldBe("purchasing.lines_locked");
+    }
+
+    [Theory]
+    [InlineData("invoices")]
+    [InlineData("support-documents")]
+    public async Task A_draft_bill_of_a_receipt_keeps_its_supplier_branch_and_currency(string kind)
+    {
+        var product = await _stock.CreateProductAsync("MISMOPROV");
+        var order = await OrderAsync(Line(product, "6", "1000"));
+        var receipt = await ReceiveAsync(order, (order.Lines.Single().Id, "6"));
+        var draft = await OkAsync<PurchaseDocumentResponse>(
+            "POST", $"{Route}/{kind}/from-receipts", new { receiptIds = new[] { receipt.Header.Id }, supplierNumber = "M-1" });
+        var other = await IdOfAsync("POST", "/api/v1/parties", new { kind = "organization", idType = "tax_id", idNumber = "800300", legalName = "Proveedor 800300", isActive = true });
+        await SendOkAsync("PUT", $"/api/v1/parties/{other}/roles/supplier", new { isActive = true, paymentTermDays = 30 });
+        await SendOkAsync("PUT", "/api/v1/currencies/USD", new { rounding = "half_up", isActive = true });
+        var path = $"{Route}/{kind}/{draft.Header.Id}";
+        object Header(Guid? supplier = null, Guid? branch = null, string? currency = null) => new
+        {
+            branchId = branch ?? _stock.Structure.BranchA, supplierId = supplier ?? _supplier, currency, supplierNumber = "M-2", notes = "Corregida",
+        };
+
+        foreach (var (changed, body) in new[]
+                 {
+                     ("proveedor", Header(supplier: other)), ("sucursal", Header(branch: _stock.Structure.BranchB)), ("moneda", Header(currency: "USD")),
+                 })
+        {
+            (await CodeAsync("PUT", path, HttpStatusCode.Conflict, body)).ShouldBe("purchasing.source_header_locked", changed);
+        }
+
+        var untouched = await GetAsync<PurchaseDocumentResponse>(path);
+        (untouched.Header.SupplierId, untouched.SupplierNumber, untouched.Header.RowVersion).ShouldBe((_supplier, "M-1", draft.Header.RowVersion));
+
+        var edited = await OkAsync<PurchaseDocumentResponse>("PUT", path, Header());
+        (edited.SupplierNumber, edited.Notes, edited.Lines.Single().Quantity).ShouldBe(("M-2", "Corregida", 6m), "Lo demás del encabezado sí se corrige.");
+    }
+
+    [Fact]
     public async Task Raising_an_approved_draft_above_the_approved_amount_needs_a_new_approval()
     {
         await PublishApprovalRuleAsync(minimum: 5_000_000m);

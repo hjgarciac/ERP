@@ -198,6 +198,10 @@ export const documentKey = (kind: PurchaseKind, id: string) => [...documentsKey(
 export const fetchPurchaseDocument = (kind: PurchaseKind, id: string, signal: AbortSignal): Promise<PurchaseDocument> =>
   unwrap(api.GET(document(kind), { signal, params: { path: { id } } }));
 
+/** Borrador de líneas propias: las que vienen de otro documento (recepción, solicitud) no se cambian, así que no se edita. */
+export const isEditableDraft = (document: PurchaseDocument) =>
+  document.header.status === 'draft' && document.lines.every((l) => l.sourceLineId === null);
+
 export type ReplacePurchaseDraft = Schemas['ReplacePurchaseDocumentRequest'];
 
 /** Reemplaza encabezado y líneas de un borrador; `rowVersion` evita pisar cambios de otra persona. */

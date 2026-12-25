@@ -187,6 +187,12 @@ const directPurchaseRoute = createRoute({
   beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceCreate }),
   component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'DirectPurchasePage'),
 });
+const editPurchaseInvoiceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/invoices/$id/edit',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.invoiceCreate }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseEntryPage'), 'EditInvoicePage'),
+});
 const invoiceReceiptsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/purchasing/invoices/from-receipts',
@@ -531,6 +537,7 @@ export const routeTree = rootRoute.addChildren([
     editPurchaseOrderRoute,
     purchaseInvoicesRoute,
     directPurchaseRoute,
+    editPurchaseInvoiceRoute,
     invoiceReceiptsRoute,
     purchaseApprovalsRoute,
     receivableRoute,

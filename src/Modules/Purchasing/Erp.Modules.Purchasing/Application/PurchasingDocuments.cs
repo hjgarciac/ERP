@@ -108,7 +108,8 @@ internal sealed class PurchasingDocuments(
             store.ExpectVersion(document, expected);
         }
 
-        if (input.Lines is not null && (await store.LinksAsync(id, cancellationToken)).Count > 0)
+        var linked = (await store.LinksAsync(id, cancellationToken)).Count > 0;
+        if (input.Lines is not null && linked)
         {
             return Result.Failure<Document>(PurchasingErrors.LinesLocked);
         }
@@ -117,6 +118,14 @@ internal sealed class PurchasingDocuments(
         if (header.IsFailure)
         {
             return Result.Failure<Document>(header.Error);
+        }
+
+        // Al crearla se exige que coincidan con sus recepciones: editarla no puede romperlo. Una orden sí cambia el proveedor de su solicitud.
+        if (linked && PurchasingDocumentTypes.IsBill(input.Type) &&
+            (header.Value.Header.PartyId != document.PartyId || header.Value.Header.BranchId != document.BranchId ||
+             header.Value.Header.CurrencyCode != document.CurrencyCode))
+        {
+            return Result.Failure<Document>(PurchasingErrors.SourceHeaderLocked);
         }
 
         var changed = document.UpdateHeader(header.Value.Header);
