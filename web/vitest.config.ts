@@ -9,7 +9,7 @@ export default defineConfig((env) =>
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
-      testTimeout: 20_000,
+      testTimeout: 30_000,
       restoreMocks: true,
     },
   }),

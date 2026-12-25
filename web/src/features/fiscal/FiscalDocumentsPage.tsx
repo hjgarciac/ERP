@@ -22,7 +22,7 @@ import { downloadFile } from '@/features/data-transfer/api';
 import { notifyError } from '@/shared/api/queryClient';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg, useOrgContext } from '@/shared/layout/org';
+import { useActiveOrg, useOrgContext, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -38,6 +38,7 @@ export function FiscalDocumentsPage() {
   const format = useFormat();
   const search = useSearch({ from: '/app/fiscal/documents' });
   const companyId = useActiveOrg()?.company.id;
+  const orgReady = useOrgReady();
   const branches = useOrgContext().data?.branches;
   const providers = useUsedProviders().data;
   const [open, setOpen] = useState<string | null>(null);
@@ -101,6 +102,7 @@ export function FiscalDocumentsPage() {
       <PageHeader title={t('documents.title')} description={t('documents.description')} />
       <DataTable
         key={`${companyId ?? ''}|${search.number ?? ''}|${search.status ?? ''}`}
+        waiting={!orgReady}
         caption={t('documents.title')}
         columns={columns}
         queryKey={[...documentsKey, 'list', companyId ?? null]}

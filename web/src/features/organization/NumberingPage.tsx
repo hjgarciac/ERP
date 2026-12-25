@@ -7,7 +7,7 @@ import { SeriesForm } from './SeriesForm';
 import { BranchSelect } from './StructureForms';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg, useOrgContext } from '@/shared/layout/org';
+import { useActiveOrg, useOrgContext, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -25,6 +25,7 @@ export function NumberingPage() {
   const alerts = useNumberingAlerts().data ?? [];
   const [chosen, setChosen] = useState<string | null>(null);
   const branchId = chosen ?? active?.branch?.id ?? '';
+  const orgReady = useOrgReady();
   const [editing, setEditing] = useState<NumberingSeries | 'new' | null>(null);
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchSeries(branchId, query, signal), [branchId]);
   usePageTitle(t('numbering.title'));
@@ -123,6 +124,7 @@ export function NumberingPage() {
       </div>
       <DataTable
         key={branchId}
+        waiting={!orgReady}
         caption={t('numbering.title')}
         columns={columns}
         queryKey={[...keys.series, 'list', branchId]}

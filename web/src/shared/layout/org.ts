@@ -64,6 +64,9 @@ export function resolveActiveOrg(context: OrgContext | undefined, selection: Org
   return { company, branch: branches.find((b) => b.id === selection?.branchId) ?? branches[0] ?? null };
 }
 
+/** Si ya se sabe la sucursal activa, o que no se podrá saber: antes no hay que pedir lo que se filtra por ella. */
+export const useOrgReady = (): boolean => !useOrgContext().isPending;
+
 /** Empresa y sucursal en las que se está trabajando; null mientras cargan o si no hay ninguna. */
 export function useActiveOrg(): ActiveOrg | null {
   const context = useOrgContext().data;

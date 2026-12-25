@@ -6,8 +6,8 @@ import { initI18n } from '@/shared/i18n';
 // Las pruebas corren en es-CO (idioma por defecto) con los JSON reales: una clave faltante se nota.
 await initI18n('es-CO');
 
-// Las pantallas se cargan en diferido: con varias pruebas en paralelo, la primera carga supera 1 s.
-configure({ asyncUtilTimeout: 5_000 });
+// Las pantallas se cargan en diferido: con varias pruebas en paralelo, la primera de cada archivo ha llegado a superar 5 s.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();

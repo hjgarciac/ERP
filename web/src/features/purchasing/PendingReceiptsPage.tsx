@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchPendingReceipts, pendingReceiptsKey, type PurchaseSummary } from './api';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg } from '@/shared/layout/org';
+import { useActiveOrg, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -16,6 +16,7 @@ export function PendingReceiptsPage() {
   usePageTitle(t('pending.title'));
   const format = useFormat();
   const branchId = useActiveOrg()?.branch?.id;
+  const orgReady = useOrgReady();
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchPendingReceipts(branchId, query, signal), [branchId]);
 
   const columns = useMemo<DataTableColumn<PurchaseSummary>[]>(() => {
@@ -77,6 +78,7 @@ export function PendingReceiptsPage() {
       <PageHeader title={t('pending.title')} description={t('pending.description')} />
       <DataTable
         key={branchId ?? ''}
+        waiting={!orgReady}
         caption={t('pending.title')}
         columns={columns}
         queryKey={pendingReceiptsKey(branchId)}

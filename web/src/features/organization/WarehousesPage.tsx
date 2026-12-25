@@ -6,7 +6,7 @@ import { FormDialog } from '@/shared/ui/form-dialog';
 import { Locations } from './Locations';
 import { BranchSelect, WarehouseForm } from './StructureForms';
 import { usePermissions } from '@/shared/auth/me';
-import { useActiveOrg, useOrgContext } from '@/shared/layout/org';
+import { useActiveOrg, useOrgContext, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -22,6 +22,7 @@ export function WarehousesPage() {
   const [chosen, setChosen] = useState<string | null>(null);
   // Mientras no se elija otra, la sucursal de la cabecera.
   const branchId = chosen ?? active?.branch?.id ?? '';
+  const orgReady = useOrgReady();
   const [editing, setEditing] = useState<Warehouse | 'new' | null>(null);
   const [open, setOpen] = useState<Warehouse | null>(null);
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchWarehouses(branchId, query, signal), [branchId]);
@@ -87,6 +88,7 @@ export function WarehousesPage() {
       </div>
       <DataTable
         key={branchId}
+        waiting={!orgReady}
         caption={t('warehouses.title')}
         columns={columns}
         queryKey={[...keys.warehouses, branchId]}
