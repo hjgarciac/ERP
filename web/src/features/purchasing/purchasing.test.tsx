@@ -39,7 +39,9 @@ const order = {
   payableTotal: '120000', baseTotal: '120000', rowVersion: 3, supplierName: 'Lácteos del Valle', ordered: '48', received: '12', pendingLines: 1,
 } as PurchaseSummary;
 
-const pendingOrders: Handler = ({ url }) => [200, { items: url.searchParams.get('branchId') === 'b-1' ? [order] : [], nextCursor: null }];
+/** Solo con la sucursal ya cargada: antes, la tabla se vuelve a montar y el clic caería en una fila que ya no está. */
+const listOf = (item: object): Handler => ({ url }) => [200, { items: url.searchParams.get('branchId') === 'b-1' ? [item] : [], nextCursor: null }];
+const pendingOrders = listOf(order);
 
 const yogurt = (pending: number): ReceivableLine => ({
   lineId: 'ol-1', lineNumber: 1, description: 'Yogur 200 g', unit: 'unit', quantity: '48', done: String(48 - pending), pending: String(pending),
@@ -392,7 +394,7 @@ describe('Detalle y edición de la orden de compra', () => {
     mockApi(me, {
       ...context,
       'GET /parties': suppliers,
-      'GET /purchasing/orders': () => [200, { items: [draftOrder], nextCursor: null }],
+      'GET /purchasing/orders': listOf(draftOrder),
       'GET /purchasing/orders/o-5': () => [200, orderDocument(draftOrder)],
       'PUT /purchasing/orders/o-5': ({ body, key }) => {
         replaced.push({ body, key: key !== null });
@@ -468,7 +470,7 @@ describe('Edición de la factura de proveedor en borrador', () => {
     mockApi(me, {
       ...context,
       'GET /parties': suppliers,
-      'GET /purchasing/invoices': () => [200, { items: [draftInvoice], nextCursor: null }],
+      'GET /purchasing/invoices': listOf(draftInvoice),
       'GET /purchasing/invoices/i-5': () => [200, invoiceDocument()],
       'PUT /purchasing/invoices/i-5': ({ body, key }) => {
         replaced.push({ body, key: key !== null });
@@ -580,7 +582,7 @@ describe('Edición de la factura de proveedor en borrador', () => {
   it('no se edita emitida ni cuando sus líneas vienen de una recepción', async () => {
     mockApi(me, {
       ...context,
-      'GET /purchasing/invoices': () => [200, { items: [draftInvoice], nextCursor: null }],
+      'GET /purchasing/invoices': listOf(draftInvoice),
       'GET /purchasing/invoices/i-1': () => [200, invoiceDocument({ id: 'i-1', status: 'issued', number: 'FP-1' })],
       'GET /purchasing/invoices/i-5': () => [200, invoiceDocument({}, [{ ...orderLine, sourceLineId: 'rl-1' }])],
     });
