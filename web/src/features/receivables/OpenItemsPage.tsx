@@ -23,7 +23,7 @@ import { Allocations, ApplyCredit } from './Allocations';
 import { usePermissions } from '@/shared/auth/me';
 import { todayIn } from '@/shared/i18n/today';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg } from '@/shared/layout/org';
+import { useActiveOrg, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -83,6 +83,7 @@ function Items({ side }: { side: Side }) {
   const format = useFormat();
   const today = todayIn(format.timeZone);
   const branchId = useActiveOrg()?.branch?.id;
+  const orgReady = useOrgReady();
   const [open, setOpen] = useState<string | null>(null);
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchItems(side, branchId, query, signal), [side, branchId]);
 
@@ -133,6 +134,7 @@ function Items({ side }: { side: Side }) {
     <>
       <DataTable
         key={branchId ?? ''}
+        waiting={!orgReady}
         caption={t(`${side}.title`)}
         columns={columns}
         queryKey={[...itemsKey(side), branchId ?? null]}

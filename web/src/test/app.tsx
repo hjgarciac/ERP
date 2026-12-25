@@ -6,7 +6,8 @@ import { createQueryClient } from '@/shared/api/queryClient';
 import type { CurrentIdentity } from '@/shared/auth/me';
 import type { MenuItem } from '@/shared/layout/menu';
 
-export type Handler = (request: { body: unknown; url: URL; key: string | null }) => [status: number, body?: unknown];
+type Reply = [status: number, body?: unknown];
+export type Handler = (request: { body: unknown; url: URL; key: string | null }) => Reply | Promise<Reply>;
 
 /** Lo que pide la carcasa en cualquier pantalla: la identidad, un menú vacío y ninguna empresa. */
 function shellRoute(route: string, me: CurrentIdentity): Handler | undefined {
@@ -31,7 +32,7 @@ export function mockApi(me: CurrentIdentity, routes: Record<string, Handler>) {
     // Los archivos (importaciones) llegan tal cual; el resto es JSON.
     const json = request.headers.get('Content-Type')?.includes('json') ?? true;
     const parsed = text && json ? (JSON.parse(text) as unknown) : text || null;
-    const [status, body] = handler({ body: parsed, url, key: request.headers.get('Idempotency-Key') });
+    const [status, body] = await handler({ body: parsed, url, key: request.headers.get('Idempotency-Key') });
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' },

@@ -7,7 +7,7 @@ import { Allocations, ApplyCredit } from './Allocations';
 import { createPermission, fetchPayment, fetchPayments, partyChoices, paymentsKey, permissions, sideOf, type PaymentKind, type PaymentSummary } from './api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg } from '@/shared/layout/org';
+import { useActiveOrg, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -27,6 +27,7 @@ function PaymentsPage({ kind }: { kind: PaymentKind }) {
   const format = useFormat();
   const can = usePermissions();
   const branchId = useActiveOrg()?.branch?.id;
+  const orgReady = useOrgReady();
   const side = sideOf[kind];
   const [open, setOpen] = useState<string | null>(null);
   const fetchPage = useCallback((query: DataTableQuery, signal: AbortSignal) => fetchPayments(kind, branchId, query, signal), [kind, branchId]);
@@ -68,6 +69,7 @@ function PaymentsPage({ kind }: { kind: PaymentKind }) {
       />
       <DataTable
         key={branchId ?? ''}
+        waiting={!orgReady}
         caption={t(`${kind}.title`)}
         columns={columns}
         queryKey={[...paymentsKey(kind), branchId ?? null]}

@@ -17,7 +17,7 @@ import {
 import { ApiError } from '@/shared/api/problem';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg } from '@/shared/layout/org';
+import { useActiveOrg, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -41,6 +41,7 @@ function PurchaseDocumentsPage({ kind }: { kind: EntryKind }) {
   const can = usePermissions();
   const canCreate = can(createPermission[kind]);
   const branchId = useActiveOrg()?.branch?.id;
+  const orgReady = useOrgReady();
   const issue = useIssuePurchaseDocument(kind);
   const requestApproval = useRequestPurchaseApproval();
   const [needsApproval, setNeedsApproval] = useState<PurchaseSummary | null>(null);
@@ -145,6 +146,7 @@ function PurchaseDocumentsPage({ kind }: { kind: EntryKind }) {
         {requestApproval.error ? <ErrorState error={requestApproval.error} /> : null}
         <DataTable
           key={branchId ?? ''}
+          waiting={!orgReady}
           caption={t(`list.${kind}.title`)}
           columns={columns}
           queryKey={[...documentsKey(kind), branchId ?? null]}

@@ -31,6 +31,11 @@ export interface DataTableProps<T> {
   getRowId: (row: T) => string;
   /** Cada cuántos milisegundos se vuelve a leer sola, para lo que cambia sin que el usuario haga nada. */
   refreshMs?: number;
+  /**
+   * Aún no se sabe con qué filtrar (p. ej. la sucursal activa, con `!useOrgReady()`): se ve cargando y no pide nada, en vez de
+   * mostrar un momento la lista sin ese filtro y perder el clic de quien ya eligió una fila.
+   */
+  waiting?: boolean;
   /** Muestra la búsqueda general (filtro "q"). */
   searchable?: boolean;
   initialSort?: SortState | null;
@@ -92,6 +97,7 @@ export function DataTable<T>({
   fetchPage,
   getRowId,
   refreshMs,
+  waiting = false,
   searchable = true,
   initialSort = null,
   initialPageSize = 25,
@@ -128,6 +134,7 @@ export function DataTable<T>({
     queryKey: [...queryKey, query],
     queryFn: ({ signal }) => fetchPage(query, signal),
     placeholderData: keepPreviousData,
+    enabled: !waiting,
     // Si falla, espera a que el usuario reintente en vez de repetir el error.
     refetchInterval: (q) => (refreshMs === undefined || q.state.status === 'error' ? false : refreshMs),
   });
@@ -336,7 +343,7 @@ export function DataTable<T>({
           </div>
         ) : null}
         {exportFileName ? (
-          <Button variant="outline" className={serverExport ? undefined : 'ml-auto'} onClick={() => void exportCsv()} disabled={exporting}>
+          <Button variant="outline" className={serverExport ? undefined : 'ml-auto'} onClick={() => void exportCsv()} disabled={exporting || waiting}>
             <Download aria-hidden />
             {exporting ? t('table.exporting') : t('table.exportCsv')}
           </Button>
@@ -349,7 +356,7 @@ export function DataTable<T>({
         <div className="overflow-x-auto rounded-lg border border-border">
           <table
             className="w-full border-collapse text-sm"
-            aria-busy={result.isFetching}
+            aria-busy={waiting || result.isFetching}
             aria-describedby={statusId}
           >
             <caption className="sr-only">{caption}</caption>

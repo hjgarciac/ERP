@@ -29,7 +29,7 @@ import { DocumentTransmission } from '@/features/fiscal/FiscalStatus';
 import { useWarehouses } from '@/features/inventory/api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
-import { useActiveOrg } from '@/shared/layout/org';
+import { useActiveOrg, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
@@ -62,6 +62,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
   const format = useFormat();
   const can = usePermissions();
   const branchId = useActiveOrg()?.branch?.id;
+  const orgReady = useOrgReady();
   const [open, setOpen] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const show = (id: string | null) => {
@@ -198,6 +199,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
       />
       <DataTable
         key={branchId ?? ''}
+        waiting={!orgReady}
         caption={t(`${kind}.title`)}
         columns={columns}
         queryKey={[...documentsKey(kind), branchId ?? null]}
