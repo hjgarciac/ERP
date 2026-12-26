@@ -15,6 +15,8 @@ ser vendedora en una sucursal y supervisora en otra. Quitar un permiso debe nota
   sirve en la A. Una asignación tiene un solo alcance; para dos sucursales hay dos asignaciones.
 - **Roles predefinidos no editables**, calculados de lo que declaran los módulos (`DefaultRoles`): un módulo nuevo los
   amplía sin migrar datos. Para personalizar uno se duplica.
+- **Vendedor y Cajero son roles distintos.** El vendedor vende y no registra cobros; el cajero emite tiquetes de mostrador y
+  registra recibos, pero no factura, no anula, no hace notas ni desaplica pagos. Quien hace las dos cosas tiene los dos roles.
 - **Administrador** es el indicador `app_user.is_administrator`: siempre de todo el tenant, solo lo da o quita otro
   administrador y siempre queda al menos uno activo.
 - **Sin escalada.** Quien administra roles sin ser administrador no puede conceder más permisos, alcance ni límite de los que

@@ -71,7 +71,10 @@ public sealed class CurrenciesModule : IModule
 
     private static void AddCurrenciesPermissions(IServiceCollection services)
     {
-        string[] everyone = [DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant];
+        string[] everyone =
+        [
+            DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant,
+        ];
         services.AddPermissions(
             ModuleName,
             Permission(CurrenciesPermissions.SettingsRead, ModuleName, everyone),

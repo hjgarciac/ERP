@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Persistence;
 using Erp.IntegrationTests.Identity;
@@ -10,6 +11,7 @@ using Erp.IntegrationTests.Inventory;
 using Erp.IntegrationTests.Organization;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog.Domain.Products;
+using Erp.Modules.Identity.Domain.Roles;
 using Erp.Modules.Organization.Domain;
 using Erp.Modules.Purchasing.Contracts;
 using Erp.Modules.Purchasing.Endpoints;
@@ -342,6 +344,41 @@ public sealed class ReceivablesApiTests(PostgresFixture fixture) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task The_predefined_cashier_collects_an_invoice_but_cannot_invoice_void_unapply_nor_pay_out()
+    {
+        var product = await ProductAsync("CAJERO", price: "10000");
+        var invoice = await InvoiceAsync(product, "1");
+        var item = (await ItemsAsync("receivable", _customer)).Single();
+        using var cashier = await PredefinedAsync(DefaultRoles.Cashier);
+
+        var receipt = await OkAsync<PaymentResponse>(
+            "POST", $"{Route}/receipts", ReceiptBody(new { method = "cash", amount = "10000" }, item.Id, null, _customer, null), cashier);
+        (await ItemAsync("receivable", item.Id)).Item.Balance.ShouldBe(0m);
+
+        foreach (var (route, body) in new (string, object)[]
+        {
+            ($"{SalesEndpoints.RoutePrefix}/invoices", InvoiceBody(product, "1")),
+            ($"{SalesEndpoints.RoutePrefix}/invoices/{invoice.Header.Id}/void", new { reason = "x" }),
+            ($"{Route}/receivable/allocations/{receipt.Allocations.Single().Id}/reverse", new { }),
+            ($"{Route}/disbursements", ReceiptBody(new { method = "cash", amount = "1" }, null, null, _supplier, null)),
+        })
+        {
+            (await CodeAsync("POST", route, HttpStatusCode.Forbidden, body, cashier)).ShouldBe("auth.permission_denied", route);
+        }
+    }
+
+    [Fact]
+    public async Task The_predefined_seller_sees_the_debt_but_does_not_collect_it()
+    {
+        var invoice = await ChargeAsync(LedgerSide.Receivable, _customer, "COP", 10000m, 10000m, Today);
+        using var seller = await PredefinedAsync(DefaultRoles.Seller);
+
+        (await GetAsync<OpenItemDetailResponse>($"{Route}/receivable/items/{invoice}", seller)).Item.Balance.ShouldBe(10000m);
+        (await CodeAsync("POST", $"{Route}/receipts", HttpStatusCode.Forbidden, ReceiptBody(new { method = "cash", amount = "1" }, invoice, null, _customer, null), seller))
+            .ShouldBe("auth.permission_denied");
+    }
+
+    [Fact]
     public async Task A_cashier_of_another_branch_does_not_see_nor_collect_in_this_one()
     {
         var invoice = await ChargeAsync(LedgerSide.Receivable, _customer, "COP", 10000m, 10000m, Today);
@@ -378,6 +415,14 @@ public sealed class ReceivablesApiTests(PostgresFixture fixture) : IAsyncLifetim
             .ShouldBe("receivables.company_not_found", "Una empresa de otro tenant no existe para él.");
 
         (await ItemAsync("receivable", invoice)).Item.Balance.ShouldBe(6000m);
+    }
+
+    /// <summary>Un usuario con ese rol predefinido en la sucursal A.</summary>
+    private async Task<HttpClient> PredefinedAsync(string role)
+    {
+        var user = await IdentityTestData.CreateUserAsync(fixture.AppServices, _admin.TenantId);
+        await AccessTestData.AssignAsync(_client, user.Id, PredefinedRoles.All.Single(r => r.Value == role).Key, "branch", _stock.Structure.BranchA);
+        return _api.ClientFor(user);
     }
 
     private async Task<Guid> ChargeAsync(LedgerSide side, Guid party, string currency, decimal amount, decimal baseAmount, DateOnly date)

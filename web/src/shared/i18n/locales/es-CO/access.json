@@ -260,6 +260,10 @@
       "name": "Vendedor",
       "description": "Vende y consulta lo necesario para hacerlo."
     },
+    "cashier": {
+      "name": "Cajero",
+      "description": "Cobra: emite tiquetes de mostrador y registra recibos. No factura ni anula."
+    },
     "warehouse_keeper": {
       "name": "Bodeguero",
       "description": "Recibe, despacha y controla existencias."

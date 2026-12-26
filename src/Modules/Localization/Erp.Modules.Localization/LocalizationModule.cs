@@ -102,9 +102,9 @@ public sealed class LocalizationModule : IModule
             ModuleName,
             Permission(FiscalPermissions.ConnectionRead, DefaultRoles.Accountant),
             Permission(FiscalPermissions.ConnectionManage),
-            Permission(FiscalPermissions.DocumentRead, DefaultRoles.Seller, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.DocumentRead, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(FiscalPermissions.DocumentResend, DefaultRoles.Accountant),
-            Permission(FiscalPermissions.DocumentDeliver, DefaultRoles.Seller, DefaultRoles.Accountant),
+            Permission(FiscalPermissions.DocumentDeliver, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.Accountant),
             Permission(FiscalPermissions.CalendarRead, DefaultRoles.Accountant),
             Permission(FiscalPermissions.ReportExport, DefaultRoles.Accountant));
         services.AddMenuItems(

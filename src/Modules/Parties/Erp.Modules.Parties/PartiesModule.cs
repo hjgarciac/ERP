@@ -74,7 +74,8 @@ public sealed class PartiesModule : IModule
         services.AddPermissions(
             ModuleName,
             Permission(
-                PartiesPermissions.Read, DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+                PartiesPermissions.Read, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing,
+                DefaultRoles.Accountant),
             Permission(PartiesPermissions.Manage, DefaultRoles.Seller, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(PartiesPermissions.CreditManage, DefaultRoles.Accountant),
             Permission(PartiesPermissions.TaxAttributesManage, DefaultRoles.Accountant));

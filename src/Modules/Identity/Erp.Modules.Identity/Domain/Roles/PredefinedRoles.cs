@@ -15,6 +15,7 @@ public static class PredefinedRoles
     {
         [AdministratorId] = DefaultRoles.Administrator,
         [new("00000000-0000-0000-0000-000000000102")] = DefaultRoles.Seller,
+        [new("00000000-0000-0000-0000-000000000107")] = DefaultRoles.Cashier,
         [new("00000000-0000-0000-0000-000000000103")] = DefaultRoles.WarehouseKeeper,
         [new("00000000-0000-0000-0000-000000000104")] = DefaultRoles.Purchasing,
         [new("00000000-0000-0000-0000-000000000105")] = DefaultRoles.Accountant,

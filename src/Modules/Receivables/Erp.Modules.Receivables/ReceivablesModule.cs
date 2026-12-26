@@ -60,10 +60,10 @@ public sealed class ReceivablesModule : IModule
         services.AddRuleDefinitions(Name, PaymentTaxRules.Definition);
         services.AddPermissions(
             Name,
-            Permission(ReceivablesPermissions.ReceivableRead, DefaultRoles.Seller, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.ReceivableRead, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.PayableRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
-            Permission(ReceivablesPermissions.ReceiptRead, DefaultRoles.Seller, DefaultRoles.Accountant),
-            Permission(ReceivablesPermissions.ReceiptCreate, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.ReceiptRead, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.ReceiptCreate, DefaultRoles.Cashier, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.DisbursementRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.DisbursementCreate, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.ApplicationCreate, DefaultRoles.Accountant),

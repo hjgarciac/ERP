@@ -260,6 +260,10 @@
       "name": "Seller",
       "description": "Sells and views what is needed to do so."
     },
+    "cashier": {
+      "name": "Cashier",
+      "description": "Collects: issues counter receipts and records customer payments. Does not invoice or void."
+    },
     "warehouse_keeper": {
       "name": "Warehouse keeper",
       "description": "Receives, ships and controls stock."
