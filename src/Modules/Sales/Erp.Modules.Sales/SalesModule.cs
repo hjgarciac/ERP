@@ -71,6 +71,7 @@ public sealed class SalesModule : IModule
         services.AddScoped<ISalesStore>(sp => sp.GetRequiredService<SalesDetails>());
         services.AddScoped<ICorrectedDocumentSource>(sp => sp.GetRequiredService<SalesDetails>());
         services.AddScoped<ISalesEngine, SalesEngine>();
+        services.AddScoped<ISalesSummarySource, SalesSummarySource>();
         services.AddScoped<ReferenceRates>();
         services.AddScoped<SalesLineBuilder>();
         services.AddScoped<SalesApprovals>();
@@ -97,9 +98,11 @@ public sealed class SalesModule : IModule
         services.AddScoped<IDocumentEffect, InvoiceStockEffect>();
         services.AddScoped<IDocumentEffect, ReturnStockEffect>();
         services.AddScoped<IDocumentEffect, ReceivableItemEffect>();
+        services.AddScoped<IDocumentEffect, SalesDayChangedEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReleaseOrderReservationsEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReverseInvoiceStockEffect>();
         services.AddScoped<IDocumentTransitionEffect, CancelReceivableItemEffect>();
+        services.AddScoped<IDocumentTransitionEffect, SalesDayRevertedEffect>();
         services.AddDocumentAccounting<SalesDbContext>(
             Name,
             new DocumentPostingProfile(SalesDocumentTypes.Invoice, PartyIsDebit: true, "sales", "revenue", "receivables.customer"),
