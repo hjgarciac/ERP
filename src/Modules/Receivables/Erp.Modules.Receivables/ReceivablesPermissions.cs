@@ -33,4 +33,19 @@ public static class ReceivablesPermissions
 
     /// <summary>Configurar los formatos de exportación (columnas y cuentas).</summary>
     public const string AccountingConfigure = "receivables.accounting.configure";
+
+    /// <summary>Ver las cajas de las sucursales donde se tiene.</summary>
+    public const string CashRegisterRead = "receivables.cash_register.read";
+
+    /// <summary>Crear, renombrar y desactivar cajas.</summary>
+    public const string CashRegisterManage = "receivables.cash_register.manage";
+
+    /// <summary>Ver los turnos de todos los cajeros. El propio se ve sin este permiso.</summary>
+    public const string CashSessionRead = "receivables.cash_session.read";
+
+    /// <summary>Abrir un turno propio, registrar en él entradas y salidas de efectivo, contarlo y cerrarlo.</summary>
+    public const string CashSessionOperate = "receivables.cash_session.operate";
+
+    /// <summary>Revisar la diferencia de un turno que cerró otra persona.</summary>
+    public const string CashSessionReview = "receivables.cash_session.review";
 }

@@ -223,6 +223,15 @@
       "accounting": {
         "export": "Generate the accounting movements file",
         "configure": "Configure accounting export layouts"
+      },
+      "cash_register": {
+        "read": "View cash registers",
+        "manage": "Create, edit and deactivate cash registers"
+      },
+      "cash_session": {
+        "read": "View every cashier's sessions",
+        "operate": "Open and close their own cash session and record cash in and out",
+        "review": "Review the differences of other people's sessions"
       }
     },
     "localization": {

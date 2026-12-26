@@ -180,10 +180,10 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
             [
                 "catalog.prices.read", "catalog.products.read", "currencies.rates.read", "currencies.settings.read",
                 "localization.fiscal_document.deliver", "localization.fiscal_document.read", "organization.structure.read",
-                "parties.parties.read", "receivables.receipt.create", "receivables.receipt.read", "receivables.receivable.read",
+                "parties.parties.read", "receivables.cash_register.read", "receivables.cash_session.operate", "receivables.receipt.create", "receivables.receipt.read", "receivables.receivable.read",
                 "sales.invoice.read", "sales.pos_ticket.create", "sales.pos_ticket.read",
             ],
-            "Cobra, pero no factura, no anula, no hace notas ni desaplica pagos.");
+            "Cobra y maneja su propia caja, pero no factura, no anula, no hace notas, no desaplica pagos ni ve los turnos de otros.");
 
         await ShouldFailAsync(
             await SendAsync(Admin, "PUT", $"{Roles}/{SellerId}", new { name = "X", permissions = Array.Empty<string>(), version = 0 }),

@@ -124,11 +124,11 @@ public sealed record AgingResponse(
 [JsonNumberHandling(Json.Decimal)]
 public sealed record PaymentSummaryResponse(
     Guid Id, string Kind, string Number, Guid CompanyId, Guid BranchId, Guid PartyId, DateOnly Date, string Currency, decimal Amount,
-    string BaseCurrency, decimal Rate, decimal BaseAmount, string? PartyName)
+    string BaseCurrency, decimal Rate, decimal BaseAmount, string? PartyName, Guid? CashSessionId)
 {
     internal static PaymentSummaryResponse From(Payment p, string? partyName) => new(
         p.Id, ReceivablesNames.Write(p.Kind), p.NumberText, p.CompanyId, p.BranchId, p.PartyId, p.PaymentDate, p.Currency, p.Amount,
-        p.BaseCurrency, p.Rate, p.BaseAmount, partyName);
+        p.BaseCurrency, p.Rate, p.BaseAmount, partyName, p.CashSessionId);
 }
 
 [JsonNumberHandling(Json.Decimal)]

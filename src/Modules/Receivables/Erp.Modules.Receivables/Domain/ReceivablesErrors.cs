@@ -66,6 +66,60 @@ public static class ReceivablesErrors
 
     public static readonly Error RevaluationNotFound = Error.NotFound("receivables.revaluation.not_found", "La revaluación no existe.");
 
+    public static readonly Error RegisterNotFound = Error.NotFound("receivables.cash_register.not_found", "La caja no existe.");
+
+    public static readonly Error RegisterInvalid = Error.Validation(
+        "receivables.cash_register.invalid", "La caja necesita un código y un nombre, dentro del largo permitido.");
+
+    public static readonly Error RegisterCodeTaken = Error.Conflict(
+        "receivables.cash_register.code_taken", "Ya hay una caja con ese código en la sucursal.");
+
+    public static readonly Error RegisterInactive = Error.Conflict("receivables.cash_register.inactive", "La caja está inactiva.");
+
+    /// <summary>No se desactiva una caja con un turno abierto.</summary>
+    public static readonly Error RegisterInUse = Error.Conflict(
+        "receivables.cash_register.in_use", "La caja tiene un turno abierto: ciérrelo antes de desactivarla.");
+
+    /// <summary>Otra persona ya abrió esa caja.</summary>
+    public static readonly Error RegisterBusy = Error.Conflict("receivables.cash_session.register_busy", "La caja ya tiene un turno abierto.");
+
+    /// <summary>Quien abre ya tiene un turno en otra caja (o en esta).</summary>
+    public static readonly Error CashierBusy = Error.Conflict("receivables.cash_session.cashier_busy", "Ya tiene un turno de caja abierto.");
+
+    /// <summary>También el de otra persona, para quien solo puede operar el suyo.</summary>
+    public static readonly Error SessionNotFound = Error.NotFound("receivables.cash_session.not_found", "El turno de caja no existe.");
+
+    public static readonly Error SessionClosed = Error.Conflict("receivables.cash_session.closed", "El turno de caja ya se cerró.");
+
+    /// <summary>La sucursal exige un turno propio abierto en ella para cobrar en efectivo.</summary>
+    public static readonly Error SessionRequired = Error.Conflict(
+        "receivables.cash_session.required", "Para cobrar en efectivo debe tener un turno de caja abierto en la sucursal.");
+
+    public static readonly Error SessionNotPending = Error.Conflict(
+        "receivables.cash_session.not_pending", "El turno no tiene una diferencia pendiente de revisar.");
+
+    /// <summary>Regla fija: ni un administrador revisa la diferencia de la que responde.</summary>
+    public static readonly Error SessionReviewOwn = Error.Conflict(
+        "receivables.cash_session.review_own", "La diferencia de un turno la revisa una persona distinta de quien lo cerró.");
+
+    /// <summary>Con <c>currencies</c>: tuvieron movimiento y no se contaron. No dice cuánto debería haber.</summary>
+    public static readonly Error CashCountMissing = Error.Validation(
+        "receivables.cash.count_missing", "Falta contar monedas que se movieron en el turno (ponga 0 si no hay).");
+
+    /// <summary>Con <c>currency</c>.</summary>
+    public static readonly Error CashAmountInvalid = Error.Validation(
+        "receivables.cash.amount_invalid", "El importe debe ser positivo y con los decimales de la moneda.");
+
+    /// <summary>Con <c>currency</c>: la base se declara una vez por moneda.</summary>
+    public static readonly Error CashCurrencyRepeated = Error.Validation("receivables.cash.currency_repeated", "La moneda está repetida.");
+
+    /// <summary>Con <c>concept</c>: no existe o no corresponde a una entrada o a una salida.</summary>
+    public static readonly Error CashConceptInvalid = Error.Validation(
+        "receivables.cash.concept_invalid", "El concepto no corresponde a ese movimiento de caja.");
+
+    public static readonly Error CashNoteRequired = Error.Validation(
+        "receivables.cash.note_required", "Explique el movimiento de caja, dentro del largo permitido.");
+
     public static readonly Error DateRangeInvalid = Error.Validation(
         "receivables.date_range_invalid", "La fecha desde no puede ser posterior a la fecha hasta.");
 

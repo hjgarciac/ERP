@@ -35,6 +35,10 @@ public static class ReceivablesNames
     public const string Revaluation = "receivables.revaluation";
     public const string RevaluationReversal = "receivables.revaluation_reversal";
 
+    /// <summary>Asiento de un movimiento de caja y el de las diferencias de un turno.</summary>
+    public const string CashMovement = "receivables.cash_movement";
+    public const string CashSession = "receivables.cash_session";
+
     public static string DocumentType(PaymentKind kind) => kind == PaymentKind.Receipt ? Receipt : Disbursement;
 
     public static LedgerSide SideOf(PaymentKind kind) => kind == PaymentKind.Receipt ? LedgerSide.Receivable : LedgerSide.Payable;
@@ -51,6 +55,38 @@ public static class ReceivablesNames
     public static string Write(LedgerNature nature) => nature == LedgerNature.Credit ? "credit" : "charge";
 
     public static string Write(PaymentKind kind) => kind == PaymentKind.Disbursement ? "disbursement" : "receipt";
+
+    public static string Write(CashMovementKind kind) => kind switch
+    {
+        CashMovementKind.In => "in",
+        CashMovementKind.Out => "out",
+        _ => "opening",
+    };
+
+    public static string Write(CashSessionStatus status) => status switch
+    {
+        CashSessionStatus.Open => "open",
+        CashSessionStatus.PendingReview => "pending_review",
+        CashSessionStatus.Reviewed => "reviewed",
+        _ => "closed",
+    };
+
+    public static CashSessionStatus? ReadSessionStatus(string? status) => status switch
+    {
+        "open" => CashSessionStatus.Open,
+        "closed" => CashSessionStatus.Closed,
+        "pending_review" => CashSessionStatus.PendingReview,
+        "reviewed" => CashSessionStatus.Reviewed,
+        _ => null,
+    };
+
+    /// <summary>Sentido de un movimiento de caja que se puede registrar; la base (<c>opening</c>) solo se registra al abrir.</summary>
+    public static CashMovementKind? ReadCashKind(string? kind) => kind switch
+    {
+        "in" => CashMovementKind.In,
+        "out" => CashMovementKind.Out,
+        _ => null,
+    };
 }
 
 /// <summary>Categorías contables propias de cartera (se mapean a cuentas en el formato de exportación).</summary>
@@ -62,6 +98,14 @@ public static class ReceivablesCategories
     public const string RealizedLoss = "fx.realized.loss";
     public const string UnrealizedGain = "fx.unrealized.gain";
     public const string UnrealizedLoss = "fx.unrealized.loss";
+
+    /// <summary>Contrapartida de una entrada o salida de caja: <c>cash.in.{concepto}.{moneda}</c> o <c>cash.out.{concepto}.{moneda}</c>.</summary>
+    public static string CashMovement(CashMovementKind kind, string concept, string currency) =>
+        $"cash.{(kind == CashMovementKind.Out ? "out" : "in")}.{concept}.{currency.ToLowerInvariant()}";
+
+    /// <summary>Sobrante (<c>cash.over.{moneda}</c>) o faltante (<c>cash.short.{moneda}</c>) de un arqueo.</summary>
+    public static string CashDifference(decimal difference, string currency) =>
+        $"cash.{(difference > 0 ? "over" : "short")}.{currency.ToLowerInvariant()}";
 
     public static string Party(LedgerSide side) => side == LedgerSide.Payable ? Supplier : Customer;
 

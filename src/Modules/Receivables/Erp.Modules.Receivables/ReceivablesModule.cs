@@ -48,6 +48,9 @@ public sealed class ReceivablesModule : IModule
         services.AddScoped<AccountingExport>();
         services.AddScoped<ExportLayouts>();
         services.AddScoped<ReceivablesQueries>();
+        services.AddScoped<ICashStore, CashStore>();
+        services.AddScoped<CashDesk>();
+        services.AddScoped<CashQueries>();
         services.AddScoped<IAgingReport, AgingReport>();
         services.AddAccountingSource<ReceivablesAccountingSource>();
 
@@ -70,7 +73,12 @@ public sealed class ReceivablesModule : IModule
             Permission(ReceivablesPermissions.RevaluationRead, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.RevaluationCreate, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.AccountingExport, DefaultRoles.Accountant),
-            Permission(ReceivablesPermissions.AccountingConfigure, DefaultRoles.Accountant));
+            Permission(ReceivablesPermissions.AccountingConfigure, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.CashRegisterRead, DefaultRoles.Cashier, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.CashRegisterManage),
+            Permission(ReceivablesPermissions.CashSessionRead, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.CashSessionOperate, DefaultRoles.Cashier),
+            Permission(ReceivablesPermissions.CashSessionReview, DefaultRoles.Accountant));
         services.AddMenuItems(
             Name,
             typeof(ReceivablesModule).Assembly,
@@ -83,6 +91,14 @@ public sealed class ReceivablesModule : IModule
             {
                 Parent = Section, Route = "/receivables/receipts", Permission = ReceivablesPermissions.ReceiptRead,
             },
+            new MenuItemDefinition("receivables.my_cash", 22, "coins")
+            {
+                Parent = Section, Route = "/receivables/cash", Permission = ReceivablesPermissions.CashSessionOperate,
+            },
+            new MenuItemDefinition("receivables.cash_sessions", 24, "clipboard-list")
+            {
+                Parent = Section, Route = "/receivables/cash-sessions", Permission = ReceivablesPermissions.CashSessionRead,
+            },
             new MenuItemDefinition("receivables.payable", 30, "file-clock")
             {
                 Parent = Section, Route = "/receivables/payable", Permission = ReceivablesPermissions.PayableRead,
@@ -94,10 +110,14 @@ public sealed class ReceivablesModule : IModule
             new MenuItemDefinition("receivables.accounting_export", 50, "file-spreadsheet")
             {
                 Parent = Section, Route = "/receivables/accounting-export", Permission = ReceivablesPermissions.AccountingExport,
+            },
+            new MenuItemDefinition("receivables.cash_registers", 60, "calculator")
+            {
+                Parent = Section, Route = "/receivables/cash-registers", Permission = ReceivablesPermissions.CashRegisterManage,
             });
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapReceivablesEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapReceivablesEndpoints().MapCashEndpoints();
 
     private static PermissionDefinition Permission(string code, params string[] roles) =>
         new(code, "permissions." + code, ModuleName) { DefaultRoles = roles };

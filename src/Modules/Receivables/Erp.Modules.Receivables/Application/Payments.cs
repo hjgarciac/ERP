@@ -212,7 +212,8 @@ internal sealed class PaymentsService(
     IPartiesApi parties,
     INumberingService numbering,
     IRuleEvaluator rules,
-    ILocalizationExtensions localization)
+    ILocalizationExtensions localization,
+    IParameters parameters)
 {
     public async Task<Result<Guid>> IssueAsync(PaymentInput input, CancellationToken cancellationToken)
     {
@@ -250,11 +251,21 @@ internal sealed class PaymentsService(
             return Result.Failure<Guid>(series.Error);
         }
 
+        var needsSession = input.Kind == PaymentKind.Receipt && paymentLines.Exists(l => l.Method == PaymentMethods.Cash) &&
+            await parameters.GetAsync(
+                ReceivablesParameters.CashSessionRequired, ParameterScope.Branch(branch.CompanyId, branch.Id), cancellationToken);
         var paymentId = Guid.CreateVersion7();
         var itemId = Guid.CreateVersion7();
         return await writers.InTransactionAsync<Guid>(
             async (ledger, transaction) =>
             {
+                // Antes del consecutivo: si el turno se está cerrando, se espera sin frenar a los demás cajeros.
+                var session = input.Kind == PaymentKind.Receipt ? await ledger.LockOwnCashSessionAsync(branch.Id) : null;
+                if (needsSession && session is null)
+                {
+                    return Result.Failure<Guid>(ReceivablesErrors.SessionRequired);
+                }
+
                 var number = await numbering.NextAsync(series.Value.SeriesId, transaction, cancellationToken);
                 if (number.IsFailure)
                 {
@@ -269,7 +280,7 @@ internal sealed class PaymentsService(
                     new NewPayment(
                         paymentId, input.Kind, branch.CompanyId, branch.Id, input.PartyId, date, number.Value.SeriesId, number.Value.Number,
                         number.Value.Text, currency.Code, total, branch.CompanyBaseCurrency, rate, rateId, baseAmount, itemId,
-                        taxes.Value.RuleSetId, string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim()),
+                        taxes.Value.RuleSetId, string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim(), session),
                     paymentLines,
                     taxes.Value.Taxes);
 

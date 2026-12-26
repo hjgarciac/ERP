@@ -729,6 +729,29 @@
     "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."
   },
   "receivables": {
+    "cash_register": {
+      "not_found": "La caja no existe o no está a tu alcance.",
+      "invalid": "La caja necesita un código y un nombre.",
+      "code_taken": "Ya hay una caja con ese código en la sucursal.",
+      "inactive": "La caja está inactiva.",
+      "in_use": "La caja tiene un turno abierto: ciérralo antes de desactivarla."
+    },
+    "cash_session": {
+      "not_found": "El turno de caja no existe o no está a tu alcance.",
+      "closed": "El turno de caja ya se cerró.",
+      "register_busy": "Otra persona ya tiene abierta esa caja.",
+      "cashier_busy": "Ya tienes un turno abierto: ciérralo antes de abrir otro.",
+      "required": "Para cobrar en efectivo debes tener un turno de caja abierto en la sucursal.",
+      "not_pending": "El turno no tiene una diferencia pendiente de revisar.",
+      "review_own": "La diferencia de un turno la revisa una persona distinta de quien lo cerró."
+    },
+    "cash": {
+      "amount_invalid": "El valor en {{currency}} debe ser positivo y con los decimales de su moneda.",
+      "currency_repeated": "La moneda {{currency}} está repetida.",
+      "concept_invalid": "El concepto no corresponde a ese movimiento de caja.",
+      "note_required": "Escribe una explicación.",
+      "count_missing": "Falta contar: {{currencies}}. Escribe 0 si no hay."
+    },
     "item": {
       "not_found": "La partida no existe o no está a tu alcance.",
       "has_applications": "El documento tiene pagos aplicados: desaplíquelos primero.",

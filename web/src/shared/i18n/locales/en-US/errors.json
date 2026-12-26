@@ -729,6 +729,29 @@
     "validity_invalid": "The validity date cannot be before the document date."
   },
   "receivables": {
+    "cash_register": {
+      "not_found": "The cash register does not exist or is out of your reach.",
+      "invalid": "The cash register needs a code and a name.",
+      "code_taken": "The branch already has a cash register with that code.",
+      "inactive": "The cash register is inactive.",
+      "in_use": "The cash register has an open session: close it before deactivating it."
+    },
+    "cash_session": {
+      "not_found": "The cash session does not exist or is out of your reach.",
+      "closed": "The cash session is already closed.",
+      "register_busy": "Someone else already has that cash register open.",
+      "cashier_busy": "You already have an open session: close it before opening another.",
+      "required": "To collect cash you need an open cash session in the branch.",
+      "not_pending": "The session has no difference pending review.",
+      "review_own": "A session difference is reviewed by someone other than whoever closed it."
+    },
+    "cash": {
+      "amount_invalid": "The {{currency}} amount must be positive and use the decimals of its currency.",
+      "currency_repeated": "Currency {{currency}} is repeated.",
+      "concept_invalid": "The concept does not match that cash movement.",
+      "note_required": "Write an explanation.",
+      "count_missing": "Still to count: {{currencies}}. Enter 0 if there is none."
+    },
     "item": {
       "not_found": "The open item does not exist or is out of your scope.",
       "has_applications": "The document has applied payments: unapply them first.",

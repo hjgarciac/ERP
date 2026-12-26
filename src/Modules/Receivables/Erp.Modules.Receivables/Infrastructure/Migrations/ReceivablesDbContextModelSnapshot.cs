@@ -214,6 +214,378 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashCount", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("Counted")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("counted");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency")
+                        .IsFixedLength();
+
+                    b.Property<decimal>("Difference")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("difference");
+
+                    b.Property<decimal>("DifferenceBase")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("difference_base");
+
+                    b.Property<decimal>("Expected")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("expected");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(24, 10)
+                        .HasColumnType("numeric(24,10)")
+                        .HasColumnName("rate");
+
+                    b.Property<Guid?>("RateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rate_id");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cash_count");
+
+                    b.HasIndex(new[] { "TenantId", "SessionId", "Currency" }, "ix_cash_count_session")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cash_count_session");
+
+                    b.ToTable("cash_count", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_count_amounts", "counted >= 0 AND difference = counted - expected");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se inserta una vez y nunca cambia (lo impide un trigger): la fila misma es el rastro.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashMovement", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("BaseAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("base_amount");
+
+                    b.Property<string>("Concept")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("concept");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency")
+                        .IsFixedLength();
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(24, 10)
+                        .HasColumnType("numeric(24,10)")
+                        .HasColumnName("rate");
+
+                    b.Property<Guid?>("RateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rate_id");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cash_movement");
+
+                    b.HasIndex(new[] { "TenantId", "PostingDate" }, "ix_cash_movement_date")
+                        .HasDatabaseName("ix_cash_movement_date");
+
+                    b.HasIndex(new[] { "TenantId", "SessionId" }, "ix_cash_movement_session")
+                        .HasDatabaseName("ix_cash_movement_session");
+
+                    b.ToTable("cash_movement", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_movement_amount", "amount > 0 AND kind IN (1, 2, 3)");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se inserta una vez y nunca cambia (lo impide un trigger): la fila misma es el rastro.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashRegister", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cash_register");
+
+                    b.HasIndex(new[] { "TenantId", "BranchId", "Code" }, "ix_cash_register_code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cash_register_code");
+
+                    b.ToTable("cash_register", "receivables");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashSession", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("CashierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cashier_id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateOnly?>("ClosedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_on");
+
+                    b.Property<string>("ClosingNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("closing_note");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_review");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<DateOnly>("OpenedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("opened_on");
+
+                    b.Property<Guid>("RegisterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("register_id");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("review_note");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_cash_session");
+
+                    b.HasIndex(new[] { "TenantId", "BranchId", "OpenedOn" }, "ix_cash_session_branch")
+                        .HasDatabaseName("ix_cash_session_branch");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "ClosedOn" }, "ix_cash_session_closed")
+                        .HasDatabaseName("ix_cash_session_closed")
+                        .HasFilter("closed_on IS NOT NULL");
+
+                    b.HasIndex(new[] { "TenantId", "CashierId" }, "ix_cash_session_open_cashier")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cash_session_open_cashier")
+                        .HasFilter("closed_at IS NULL");
+
+                    b.HasIndex(new[] { "TenantId", "RegisterId" }, "ix_cash_session_open_register")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cash_session_open_register")
+                        .HasFilter("closed_at IS NULL");
+
+                    b.HasIndex(new[] { "TenantId", "BranchId" }, "ix_cash_session_pending")
+                        .HasDatabaseName("ix_cash_session_pending")
+                        .HasFilter("needs_review AND reviewed_at IS NULL");
+
+                    b.HasIndex(new[] { "TenantId", "RegisterId", "OpenedOn" }, "ix_cash_session_register")
+                        .HasDatabaseName("ix_cash_session_register");
+
+                    b.ToTable("cash_session", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_session_closed", "(closed_at IS NULL) = (closed_on IS NULL) AND (closed_at IS NULL OR closed_at >= opened_at)");
+
+                            t.HasCheckConstraint("ck_cash_session_review", "(reviewed_at IS NULL AND reviewed_by IS NULL) OR (closed_at IS NOT NULL AND needs_review AND reviewed_at IS NOT NULL AND reviewed_by IS NOT NULL AND reviewed_by <> cashier_id)");
+                        });
+                });
+
             modelBuilder.Entity("Erp.Modules.Receivables.Domain.ExportLayout", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -547,6 +919,10 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
+                    b.Property<Guid?>("CashSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cash_session_id");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("company_id");
@@ -627,6 +1003,10 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
 
                     b.HasIndex("TenantId", "OpenItemId")
                         .HasDatabaseName("ix_payment_tenant_id_open_item_id");
+
+                    b.HasIndex(new[] { "TenantId", "CashSessionId" }, "ix_payment_cash_session")
+                        .HasDatabaseName("ix_payment_cash_session")
+                        .HasFilter("cash_session_id IS NOT NULL");
 
                     b.HasIndex(new[] { "TenantId", "CompanyId", "PaymentDate" }, "ix_payment_company_date")
                         .HasDatabaseName("ix_payment_company_date");
@@ -1010,6 +1390,36 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
                         .HasConstraintName("fk_allocation_open_item_tenant_id_credit_item_id");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashCount", b =>
+                {
+                    b.HasOne("Erp.Modules.Receivables.Domain.CashSession", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_count_cash_session_tenant_id_session_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashMovement", b =>
+                {
+                    b.HasOne("Erp.Modules.Receivables.Domain.CashSession", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_movement_cash_session_tenant_id_session_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.CashSession", b =>
+                {
+                    b.HasOne("Erp.Modules.Receivables.Domain.CashRegister", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RegisterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_session_cash_register_tenant_id_register_id");
+                });
+
             modelBuilder.Entity("Erp.Modules.Receivables.Domain.ItemInstallment", b =>
                 {
                     b.HasOne("Erp.Modules.Receivables.Domain.OpenItem", null)
@@ -1022,6 +1432,12 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
 
             modelBuilder.Entity("Erp.Modules.Receivables.Domain.Payment", b =>
                 {
+                    b.HasOne("Erp.Modules.Receivables.Domain.CashSession", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CashSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_cash_session_tenant_id_cash_session_id");
+
                     b.HasOne("Erp.Modules.Receivables.Domain.OpenItem", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "OpenItemId")

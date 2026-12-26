@@ -85,7 +85,8 @@ internal sealed record NewPayment(
     decimal BaseAmount,
     Guid OpenItemId,
     Guid? TaxRuleSetId,
-    string? Notes);
+    string? Notes,
+    Guid? CashSessionId);
 
 internal sealed record NewPaymentLine(
     Guid Id, int LineNumber, string Method, string Currency, decimal Amount, decimal Rate, Guid? RateId, decimal PaymentAmount,
@@ -128,6 +129,11 @@ internal interface ILedgerWriter
     Task ReverseAllocationAsync(AllocationRow allocation, DateOnly reversedOn, string? reason);
 
     Task CancelItemAsync(Guid itemId);
+
+    /// <summary>
+    /// El turno de caja abierto del usuario en esa sucursal, bloqueado contra su cierre; <c>null</c> si no tiene (o se acaba de cerrar).
+    /// </summary>
+    Task<Guid?> LockOwnCashSessionAsync(Guid branchId);
 
     Task InsertPaymentAsync(NewPayment payment, IReadOnlyList<NewPaymentLine> lines, IReadOnlyList<NewPaymentTax> taxes);
 

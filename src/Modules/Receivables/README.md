@@ -9,4 +9,6 @@ Ver [ADR-0027](../../../docs/adr/0027-cartera-y-cuentas-por-pagar.md).
   diferencia en cambio realizada, revaluación de cierre, antigüedad y la exportación contable (`/api/v1/receivables/...`).
 
 Parámetros: `receivables.balance.indexed` (saldo indexado en la moneda de referencia) y `receivables.rates.rate_type`
-(tipo de tasa para pagos y revaluaciones). Impuestos sobre pagos: conjunto de reglas `payment_taxes`.
+(tipo de tasa para pagos y revaluaciones). De las cajas ([ADR-0033](../../../docs/adr/0033-cajas-y-turnos.md)):
+`receivables.cash.session_required` (turno obligatorio para cobrar en efectivo) y `receivables.cash.tolerance` (diferencia sin revisión).
+Categorías contables de las cajas: `cash.in.*`, `cash.out.*`, `cash.over.*` y `cash.short.*`. Impuestos sobre pagos: conjunto de reglas `payment_taxes`.

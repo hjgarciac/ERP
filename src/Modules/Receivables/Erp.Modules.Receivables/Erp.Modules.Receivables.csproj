@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\Currencies\Erp.Modules.Currencies.Contracts\Erp.Modules.Currencies.Contracts.csproj" />
     <!-- Sucursal, empresa, su moneda y su fecha; consecutivos de recibos y egresos. -->
     <ProjectReference Include="..\..\Organization\Erp.Modules.Organization.Contracts\Erp.Modules.Organization.Contracts.csproj" />
+    <!-- Nombre del cajero de cada turno. -->
+    <ProjectReference Include="..\..\Identity\Erp.Modules.Identity.Contracts\Erp.Modules.Identity.Contracts.csproj" />
     <!-- Clientes y proveedores; límite de crédito. -->
     <ProjectReference Include="..\..\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
     <!-- Impuestos sobre pagos por reglas (ADR-0014). -->

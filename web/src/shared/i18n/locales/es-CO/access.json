@@ -223,6 +223,15 @@
       "accounting": {
         "export": "Generar el archivo de movimientos contables",
         "configure": "Configurar los formatos de exportación contable"
+      },
+      "cash_register": {
+        "read": "Consultar las cajas",
+        "manage": "Crear, editar y desactivar cajas"
+      },
+      "cash_session": {
+        "read": "Consultar los turnos de caja de todos los cajeros",
+        "operate": "Abrir y cerrar su turno de caja y registrar entradas y salidas de efectivo",
+        "review": "Revisar las diferencias de los turnos de otros"
       }
     },
     "localization": {

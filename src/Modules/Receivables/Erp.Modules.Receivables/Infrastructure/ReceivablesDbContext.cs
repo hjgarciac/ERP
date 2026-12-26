@@ -19,7 +19,10 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
 {
     public const string SchemaName = "receivables";
 
-    /// <summary>Tablas que nunca cambian después de insertadas (un trigger lo impide).</summary>
+    /// <summary>
+    /// Tablas que nunca cambian después de insertadas (un trigger lo impide). La migración inicial recorre esta lista: una tabla
+    /// nueva no va aquí, pone su trigger en su propia migración (como <c>cash_movement</c>).
+    /// </summary>
     public static readonly IReadOnlyList<string> InsertOnlyTables =
         ["item_installment", "payment", "payment_line", "payment_tax", "revaluation", "revaluation_line"];
 
@@ -45,6 +48,14 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
 
     public DbSet<ExportLayout> Layouts => Set<ExportLayout>();
 
+    public DbSet<CashRegister> CashRegisters => Set<CashRegister>();
+
+    public DbSet<CashSession> CashSessions => Set<CashSession>();
+
+    public DbSet<CashMovement> CashMovements => Set<CashMovement>();
+
+    public DbSet<CashCount> CashCounts => Set<CashCount>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         Configure(modelBuilder.Entity<OpenItem>());
@@ -56,6 +67,81 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         Configure(modelBuilder.Entity<Revaluation>());
         Configure(modelBuilder.Entity<RevaluationLine>());
         Configure(modelBuilder.Entity<ExportLayout>());
+        Configure(modelBuilder.Entity<CashRegister>());
+        Configure(modelBuilder.Entity<CashSession>());
+        Configure(modelBuilder.Entity<CashMovement>());
+        Configure(modelBuilder.Entity<CashCount>());
+    }
+
+    private static void Configure(EntityTypeBuilder<CashRegister> builder)
+    {
+        builder.ToTable("cash_register");
+        builder.HasTenantKey();
+        builder.UseXminConcurrency();
+        builder.Property(r => r.Code).HasMaxLength(CashRegister.CodeMaxLength);
+        builder.Property(r => r.Name).HasMaxLength(CashRegister.NameMaxLength);
+        builder.HasIndex(r => new { r.TenantId, r.BranchId, r.Code }, CashStore.RegisterCodeIndex).IsUnique();
+    }
+
+    private static void Configure(EntityTypeBuilder<CashSession> builder)
+    {
+        builder.ToTable("cash_session", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_cash_session_closed", "(closed_at IS NULL) = (closed_on IS NULL) AND (closed_at IS NULL OR closed_at >= opened_at)");
+
+            // La regla que nadie se puede saltar: quien responde por la diferencia no la revisa.
+            table.HasCheckConstraint(
+                "ck_cash_session_review",
+                "(reviewed_at IS NULL AND reviewed_by IS NULL) OR (closed_at IS NOT NULL AND needs_review AND reviewed_at IS NOT NULL AND reviewed_by IS NOT NULL AND reviewed_by <> cashier_id)");
+        });
+        builder.HasTenantKey();
+        builder.UseXminConcurrency();
+        builder.Ignore(s => s.IsOpen);
+        builder.Ignore(s => s.Status);
+        builder.Property(s => s.ClosingNote).HasMaxLength(CashSession.NoteMaxLength);
+        builder.Property(s => s.ReviewNote).HasMaxLength(CashSession.NoteMaxLength);
+        builder.BelongsTo<CashSession, CashRegister>(s => s.RegisterId, DeleteBehavior.Restrict);
+
+        // Un turno abierto por caja y uno por cajero: lo decide la base, aunque dos lo intenten a la vez.
+        builder.HasIndex(s => new { s.TenantId, s.RegisterId }, CashStore.OpenByRegisterIndex).IsUnique().HasFilter("closed_at IS NULL");
+        builder.HasIndex(s => new { s.TenantId, s.CashierId }, CashStore.OpenByCashierIndex).IsUnique().HasFilter("closed_at IS NULL");
+        builder.HasIndex(s => new { s.TenantId, s.BranchId, s.OpenedOn }, "ix_cash_session_branch");
+        builder.HasIndex(s => new { s.TenantId, s.RegisterId, s.OpenedOn }, "ix_cash_session_register");
+        builder.HasIndex(s => new { s.TenantId, s.CompanyId, s.ClosedOn }, "ix_cash_session_closed").HasFilter("closed_on IS NOT NULL");
+        builder.HasIndex(s => new { s.TenantId, s.BranchId }, "ix_cash_session_pending").HasFilter("needs_review AND reviewed_at IS NULL");
+    }
+
+    private static void Configure(EntityTypeBuilder<CashCount> builder)
+    {
+        builder.ToTable("cash_count", table => table.HasCheckConstraint("ck_cash_count_amounts", "counted >= 0 AND difference = counted - expected"));
+        builder.HasTenantKey();
+        builder.Property(c => c.Currency).HasMaxLength(3).IsFixedLength();
+        builder.Property(c => c.Expected).HasPrecision(19, 4);
+        builder.Property(c => c.Counted).HasPrecision(19, 4);
+        builder.Property(c => c.Difference).HasPrecision(19, 4);
+        builder.Property(c => c.DifferenceBase).HasPrecision(19, 4);
+        builder.Property(c => c.Rate).HasPrecision(24, 10);
+        builder.BelongsTo<CashCount, CashSession>(c => c.SessionId, DeleteBehavior.Restrict);
+        builder.HasIndex(c => new { c.TenantId, c.SessionId, c.Currency }, "ix_cash_count_session").IsUnique();
+        builder.ExcludeFromAudit(ReceivablesColumns.Immutable);
+    }
+
+    private static void Configure(EntityTypeBuilder<CashMovement> builder)
+    {
+        builder.ToTable("cash_movement", table => table.HasCheckConstraint("ck_cash_movement_amount", "amount > 0 AND kind IN (1, 2, 3)"));
+        builder.HasTenantKey();
+        builder.Property(m => m.Kind).HasConversion<short>();
+        builder.Property(m => m.Concept).HasMaxLength(CashMovement.ConceptMaxLength);
+        builder.Property(m => m.Currency).HasMaxLength(3).IsFixedLength();
+        builder.Property(m => m.Amount).HasPrecision(19, 4);
+        builder.Property(m => m.Note).HasMaxLength(CashMovement.NoteMaxLength);
+        builder.Property(m => m.BaseAmount).HasPrecision(19, 4);
+        builder.Property(m => m.Rate).HasPrecision(24, 10);
+        builder.BelongsTo<CashMovement, CashSession>(m => m.SessionId, DeleteBehavior.Restrict);
+        builder.HasIndex(m => new { m.TenantId, m.SessionId }, "ix_cash_movement_session");
+        builder.HasIndex(m => new { m.TenantId, m.PostingDate }, "ix_cash_movement_date");
+        builder.ExcludeFromAudit(ReceivablesColumns.Immutable);
     }
 
     private static void Configure(EntityTypeBuilder<OpenItem> builder)
@@ -108,6 +194,9 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         builder.HasIndex(p => new { p.TenantId, p.SeriesId, p.Number }, "ix_payment_number").IsUnique();
         builder.HasIndex(p => new { p.TenantId, p.CompanyId, p.PaymentDate }, "ix_payment_company_date");
         builder.HasIndex(p => new { p.TenantId, p.PartyId, p.PaymentDate }, "ix_payment_party");
+        builder.HasOne<CashSession>().WithMany()
+            .HasForeignKey(p => new { p.TenantId, p.CashSessionId }).HasPrincipalKey(s => new { s.TenantId, s.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => new { p.TenantId, p.CashSessionId }, "ix_payment_cash_session").HasFilter("cash_session_id IS NOT NULL");
         builder.ExcludeFromAudit(ReceivablesColumns.Immutable);
     }
 
