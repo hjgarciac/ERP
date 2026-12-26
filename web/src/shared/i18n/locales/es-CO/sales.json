@@ -10,6 +10,10 @@
     "newCustomerHelp": "Queda registrado como tercero con el rol de cliente y elegido en este documento. Su plazo, cupo y lista de precios se completan en su ficha.",
     "customerNotFound": "No hay clientes con «{{text}}».",
     "makingCustomer": "Registrando a {{name}} como cliente…",
+    "salesperson": "Vendedor",
+    "salespersonAssigned": "{{name}} (asignado al cliente)",
+    "salespersonOfCustomer": "El asignado al cliente",
+    "noSalesperson": "Sin vendedor",
     "warehouse": "Almacén",
     "payment": "Forma de pago",
     "creditDays": "Días de crédito",
@@ -137,6 +141,7 @@
   },
   "detail": {
     "customer": "Cliente:",
+    "salesperson": "Vendedor:",
     "dueDate": "vence el {{date}}",
     "title": {
       "quotes": "Cotización",

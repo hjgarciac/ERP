@@ -723,7 +723,7 @@
     },
     "quote": { "expired": "The quote expired on {{validUntil}}." },
     "reference_currency_invalid": "The reference currency is not enabled.",
-    "salesperson_invalid": "The salesperson is not an active party with that role.",
+    "salesperson_invalid": "The salesperson is not an active party with that role in this company.",
     "source_invalid": "The source document must be issued and neither voided nor cancelled.",
     "source_line_invalid": "Line {{line}} does not belong to the source document or exceeds what is pending.",
     "validity_invalid": "The validity date cannot be before the document date."

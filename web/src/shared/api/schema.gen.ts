@@ -7157,6 +7157,8 @@ export interface components {
             /** Format: date */
             documentDate?: null | string;
             notes?: null | string;
+            /** @default false */
+            withoutSalesperson?: boolean;
         };
         ReplenishmentReportResponse: {
             /** Format: date-time */
@@ -7478,6 +7480,8 @@ export interface components {
             notes?: null | string;
             /** @default false */
             issue?: boolean;
+            /** @default false */
+            withoutSalesperson?: boolean;
         };
         SalesDocumentResponse: {
             header: components["schemas"]["SalesDocumentSummary"];
@@ -7504,6 +7508,7 @@ export interface components {
             approvals: components["schemas"]["ApprovalResponse"][];
             pending: null | components["schemas"]["PendingLineResponse"][];
             correction?: null | components["schemas"]["CorrectionResponse"];
+            salespersonName?: null | string;
         };
         SalesDocumentSummary: {
             /** Format: uuid */

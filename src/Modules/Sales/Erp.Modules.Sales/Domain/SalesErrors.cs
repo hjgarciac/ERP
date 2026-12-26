@@ -19,7 +19,7 @@ public static class SalesErrors
     public static readonly Error CustomerInvalid = Error.Validation("sales.customer_invalid", "El tercero no es un cliente activo.");
 
     public static readonly Error SalespersonInvalid = Error.Validation(
-        "sales.salesperson_invalid", "El vendedor no existe, no está activo o no tiene el papel de vendedor.");
+        "sales.salesperson_invalid", "El vendedor no existe, no está activo, no tiene el papel de vendedor o es de otra empresa.");
 
     public static readonly Error PaymentTermsInvalid = Error.Validation(
         "sales.payment_terms_invalid",

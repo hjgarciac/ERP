@@ -86,10 +86,12 @@ export function partySource(role: 'customer' | 'supplier' | 'salesperson'): Choi
   };
 }
 
-export function useParty(partyId: string) {
+/** Sin tercero elegido (`undefined`) no consulta. */
+export function useParty(partyId: string | undefined) {
   return useQuery({
     queryKey: [...partiesKey, 'detail', partyId],
-    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/parties/{partyId}', { signal, params: { path: { partyId } } })),
+    enabled: partyId !== undefined,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/parties/{partyId}', { signal, params: { path: { partyId: partyId! } } })),
   });
 }
 

@@ -10,6 +10,10 @@
     "newCustomerHelp": "They are saved as a party with the customer role and chosen for this document. Payment terms, credit limit and price list are set on their record.",
     "customerNotFound": "No customers match “{{text}}”.",
     "makingCustomer": "Registering {{name}} as a customer…",
+    "salesperson": "Salesperson",
+    "salespersonAssigned": "{{name}} (assigned to the customer)",
+    "salespersonOfCustomer": "The one assigned to the customer",
+    "noSalesperson": "No salesperson",
     "warehouse": "Warehouse",
     "payment": "Payment terms",
     "creditDays": "Credit days",
@@ -137,6 +141,7 @@
   },
   "detail": {
     "customer": "Customer:",
+    "salesperson": "Salesperson:",
     "dueDate": "due {{date}}",
     "title": {
       "quotes": "Quote",

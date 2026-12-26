@@ -493,6 +493,64 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_sale_takes_the_salesperson_of_its_customer_unless_another_or_none_is_chosen()
+    {
+        var product = await ProductAsync("VENDEDOR", price: "1000", stock: 20);
+        var assigned = await SalespersonAsync("700100", "Luis");
+        var other = await SalespersonAsync("700200", "Marta");
+        var customer = await CustomerAsync("900700", creditLimit: null, salesperson: assigned);
+
+        var order = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/orders", Draft(Line(product, "2"), issue: true, customer: customer));
+        (order.SalespersonId, order.SalespersonName).ShouldBe((assigned, "Luis Rojas"), "Sin indicarlo, el asignado al cliente.");
+        var invoice = await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices/from-order", new { orderId = order.Header.Id, issue = true });
+        invoice.SalespersonId.ShouldBe(assigned, "La factura del pedido conserva su vendedor.");
+
+        var quote = await OkAsync<SalesDocumentResponse>(
+            "POST", $"{Route}/quotes", Draft(Line(product, "1"), customer: customer, salesperson: other));
+        (quote.SalespersonId, quote.SalespersonName).ShouldBe((other, "Marta Rojas"), "El elegido manda sobre el del cliente.");
+        var without = await OkAsync<SalesDocumentResponse>("PUT", $"{Route}/quotes/{quote.Header.Id}", new
+        {
+            branchId = _stock.Structure.BranchA,
+            partyId = customer,
+            payment = new { kind = "cash" },
+            withoutSalesperson = true,
+            rowVersion = quote.Header.RowVersion,
+        });
+        (without.SalespersonId, without.SalespersonName).ShouldBe((null, null), "Se puede dejar sin vendedor aunque el cliente tenga uno.");
+
+        (await OkAsync<SalesDocumentResponse>("POST", $"{Route}/quotes", Draft(Line(product, "1")))).SalespersonId
+            .ShouldBeNull("Un cliente sin vendedor asignado no impide vender.");
+    }
+
+    [Fact]
+    public async Task A_retired_salesperson_is_not_proposed_nor_accepted()
+    {
+        var product = await ProductAsync("RETIRADO", price: "1000", stock: 5);
+        var retired = await SalespersonAsync("700300", "Iván");
+        var customer = await CustomerAsync("900800", creditLimit: null, salesperson: retired);
+        await SetSalespersonRoleAsync(retired, isActive: false);
+
+        (await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "1"), issue: true, customer: customer))).SalespersonId
+            .ShouldBeNull("El asignado que ya no vende no bloquea la factura ni se lleva la venta.");
+        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.BadRequest, Draft(Line(product, "1"), customer: customer, salesperson: retired)))
+            .ShouldBe("sales.salesperson_invalid", "Elegirlo a propósito sí es un error.");
+        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.BadRequest, Draft(Line(product, "1"), salesperson: _customer)))
+            .ShouldBe("sales.salesperson_invalid", "Un tercero sin el papel de vendedor tampoco vale.");
+    }
+
+    [Fact]
+    public async Task The_salesperson_of_another_tenant_is_not_accepted()
+    {
+        var product = await ProductAsync("VENDAJENO", price: "1000", stock: 5);
+        using var intruder = _api.ClientFor(await IdentityTestData.CreateUserAsync(
+            fixture.AppServices, await fixture.CreateTenantAsync(plan: "sme"), administrator: true));
+        var foreign = await SalespersonAsync("700400", "Ajeno", intruder);
+
+        (await CodeAsync("POST", $"{Route}/invoices", HttpStatusCode.BadRequest, Draft(Line(product, "1"), salesperson: foreign)))
+            .ShouldBe("sales.salesperson_invalid");
+    }
+
+    [Fact]
     public async Task A_seller_of_another_branch_does_not_see_nor_sell_in_this_one()
     {
         var product = await ProductAsync("SUCURSAL", price: "100", stock: 5);
@@ -539,7 +597,8 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     private object Draft(
-        object line, bool issue = false, object? payment = null, string? globalDiscount = null, string? referenceCurrency = null, Guid? customer = null) =>
+        object line, bool issue = false, object? payment = null, string? globalDiscount = null, string? referenceCurrency = null, Guid? customer = null,
+        Guid? salesperson = null) =>
         new
         {
             branchId = _stock.Structure.BranchA,
@@ -549,6 +608,7 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
             lines = new[] { line },
             globalDiscountPercent = globalDiscount ?? "0",
             referenceCurrency,
+            salespersonId = salesperson,
             issue,
         };
 
@@ -567,11 +627,28 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
         return product;
     }
 
-    private async Task<Guid> CustomerAsync(string number, string? creditLimit)
+    private async Task<Guid> CustomerAsync(string number, string? creditLimit, Guid? salesperson = null)
     {
         var id = await IdOfAsync("POST", "/api/v1/parties", new { kind = "organization", idType = "tax_id", idNumber = number, legalName = "Cliente " + number, isActive = true });
-        await IdOfAsync("PUT", $"/api/v1/parties/{id}/roles/customer", new { isActive = true, paymentTermDays = 30, creditLimit, creditCurrency = creditLimit is null ? null : "COP" }, idProperty: null);
+        await IdOfAsync("PUT", $"/api/v1/parties/{id}/roles/customer", new { isActive = true, paymentTermDays = 30, creditLimit, creditCurrency = creditLimit is null ? null : "COP", salespersonId = salesperson }, idProperty: null);
         return id;
+    }
+
+    private async Task<Guid> SalespersonAsync(string number, string firstName, HttpClient? client = null)
+    {
+        var party = await OkAsync<JsonElement>(
+            "POST", "/api/v1/parties", new { kind = "person", idType = "tax_id", idNumber = number, firstName, lastName = "Rojas", isActive = true }, client);
+        var id = party.GetProperty("id").GetGuid();
+        await SetSalespersonRoleAsync(id, isActive: true, client);
+        return id;
+    }
+
+    private async Task SetSalespersonRoleAsync(Guid party, bool isActive, HttpClient? client = null)
+    {
+        var current = await GetAsync<JsonElement>($"/api/v1/parties/{party}", client);
+        var role = current.GetProperty("roles").EnumerateArray().Where(r => r.GetProperty("role").GetString() == "salesperson").ToList();
+        uint? rowVersion = role.Count == 0 ? null : role[0].GetProperty("rowVersion").GetUInt32();
+        await OkAsync<JsonElement>("PUT", $"/api/v1/parties/{party}/roles/salesperson", new { isActive, rowVersion }, client);
     }
 
     private Task<Guid> RateAsync(string rate, string time) => IdOfAsync("POST", "/api/v1/currencies/rates", new

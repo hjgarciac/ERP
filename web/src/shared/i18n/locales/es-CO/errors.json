@@ -723,7 +723,7 @@
     },
     "quote": { "expired": "La cotización venció el {{validUntil}}." },
     "reference_currency_invalid": "La moneda de referencia no está habilitada.",
-    "salesperson_invalid": "El vendedor no es un tercero activo con ese rol.",
+    "salesperson_invalid": "El vendedor no es un tercero activo con ese rol en esta empresa.",
     "source_invalid": "El documento de origen debe estar emitido y sin anular ni cancelar.",
     "source_line_invalid": "La línea {{line}} no pertenece al documento de origen o supera lo pendiente.",
     "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."

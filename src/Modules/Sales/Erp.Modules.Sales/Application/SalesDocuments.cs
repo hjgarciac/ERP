@@ -15,8 +15,10 @@ namespace Erp.Modules.Sales.Application;
 /// <param name="Currency"><c>null</c> = la de la empresa.</param>
 /// <param name="ReferenceCurrency"><c>null</c> = la del parámetro <c>sales.bimonetary.reference_currency</c>; vacío = ninguna.</param>
 /// <param name="WarehouseId">Almacén de las líneas que no indiquen otro.</param>
+/// <param name="SalespersonId"><c>null</c> = el asignado al cliente, si sigue siendo un vendedor activo.</param>
 /// <param name="ValidUntil">Solo cotizaciones; <c>null</c> = la fecha más los días del parámetro.</param>
 /// <param name="Lines"><c>null</c> al reemplazar = no tocar las líneas.</param>
+/// <param name="WithoutSalesperson">Sin vendedor, aunque el cliente tenga uno; no cuenta si se indica <paramref name="SalespersonId"/>.</param>
 public sealed record SalesDraftInput(
     string Type,
     Guid BranchId,
@@ -30,7 +32,8 @@ public sealed record SalesDraftInput(
     decimal GlobalDiscountPercent = 0m,
     DateOnly? ValidUntil = null,
     DateOnly? DocumentDate = null,
-    string? Notes = null);
+    string? Notes = null,
+    bool WithoutSalesperson = false);
 
 /// <summary>Línea de un pedido que se factura, en la unidad de la línea del pedido.</summary>
 public sealed record InvoiceLineRequest(Guid OrderLineId, decimal Quantity);
@@ -526,11 +529,20 @@ internal sealed class SalesDocuments(
             return Result.Failure<DraftHeader>(SalesErrors.CustomerInvalid);
         }
 
-        if (input.SalespersonId is { } salespersonId &&
-            (await parties.FindAsync(salespersonId, cancellationToken) is not { IsActive: true } salesperson ||
-             !salesperson.Roles.Contains(PartyRoles.Salesperson)))
+        var salespersonId = input.SalespersonId;
+        if (salespersonId is { } chosen)
         {
-            return Result.Failure<DraftHeader>(SalesErrors.SalespersonInvalid);
+            if (!await CanSellAsync(chosen, branch.CompanyId, cancellationToken))
+            {
+                return Result.Failure<DraftHeader>(SalesErrors.SalespersonInvalid);
+            }
+        }
+        else if (!input.WithoutSalesperson &&
+                 await parties.GetSalespersonIdAsync(partyId, cancellationToken) is { } assigned &&
+                 await CanSellAsync(assigned, branch.CompanyId, cancellationToken))
+        {
+            // El asignado que ya no vende no impide la venta: nadie lo eligió para este documento.
+            salespersonId = assigned;
         }
 
         var currency = input.Currency ?? branch.CompanyBaseCurrency;
@@ -565,9 +577,15 @@ internal sealed class SalesDocuments(
             Notes = input.Notes,
         };
         return Result.Success(new DraftHeader(
-            header, new SalesTermsData(input.Payment, input.SalespersonId, input.GlobalDiscountPercent, validUntil), branch.CompanyId, date,
+            header, new SalesTermsData(input.Payment, salespersonId, input.GlobalDiscountPercent, validUntil), branch.CompanyId, date,
             input.WarehouseId));
     }
+
+    /// <summary>Si es un vendedor activo, común a todas las empresas o de la que vende.</summary>
+    private async Task<bool> CanSellAsync(Guid partyId, Guid companyId, CancellationToken cancellationToken) =>
+        await parties.FindAsync(partyId, cancellationToken) is { IsActive: true } party &&
+        party.Roles.Contains(PartyRoles.Salesperson) &&
+        (party.CompanyId is null || party.CompanyId == companyId);
 
     /// <summary>Tras una falla, el motor (o este servicio) pudo descartar lo seguido: hay que volver a cargarlo.</summary>
     private T Forget<T>(T result)

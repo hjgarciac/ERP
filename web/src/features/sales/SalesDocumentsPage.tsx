@@ -307,6 +307,11 @@ function DocumentDetail({
           <span className="text-muted-foreground">{t('detail.customer')}</span> {customerLabel(header.customerName, header.customerIdNumber)}
         </p>
       ) : null}
+      {doc.salespersonName ? (
+        <p className="text-sm">
+          <span className="text-muted-foreground">{t('detail.salesperson')}</span> {doc.salespersonName}
+        </p>
+      ) : null}
       {doc.correction?.invoiceNumber ? (
         <p className="text-sm">{t(kind === 'returns' ? 'corrections.returnOf' : 'corrections.correctsInvoice', { number: doc.correction.invoiceNumber })}</p>
       ) : null}

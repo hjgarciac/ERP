@@ -65,6 +65,8 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
         var pending = document.DocumentType == Contracts.SalesDocumentTypes.Order && !document.IsEditable
             ? await PendingAsync(document.Id, cancellationToken)
             : null;
+        var names = await parties.GetNamesAsync(
+            [.. new[] { document.PartyId, parts.Terms?.SalespersonId }.OfType<Guid>()], cancellationToken);
         return new SalesDocumentView(
             document,
             db.GetVersion(document),
@@ -81,9 +83,8 @@ internal sealed class SalesQueries(SalesDbContext db, SalesDetails details, IAcc
                     ct => db.Documents.IgnoreAutoIncludes().Where(d => d.Id == correction.InvoiceId).Select(d => d.NumberText).FirstOrDefaultAsync(ct),
                     cancellationToken)
                 : null,
-            document.PartyId is { } partyId
-                ? (await parties.GetNamesAsync([partyId], cancellationToken)).GetValueOrDefault(partyId)
-                : null);
+            document.PartyId is { } customer ? names.GetValueOrDefault(customer) : null,
+            parts.Terms?.SalespersonId is { } salesperson ? names.GetValueOrDefault(salesperson) : null);
     }
 
     /// <summary>Lo que falta facturar de cada línea del pedido, en unidad base.</summary>

@@ -46,6 +46,10 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
         (await repository.ListRolesAsync(partyId, cancellationToken))
             .FirstOrDefault(r => r is { Role: PartyRoles.Customer, IsActive: true })?.PriceListId;
 
+    public async Task<Guid?> GetSalespersonIdAsync(Guid partyId, CancellationToken cancellationToken) =>
+        (await repository.ListRolesAsync(partyId, cancellationToken))
+            .FirstOrDefault(r => r is { Role: PartyRoles.Customer, IsActive: true })?.SalespersonId;
+
     public async Task<int?> GetPaymentTermDaysAsync(Guid partyId, string role, CancellationToken cancellationToken) =>
         (await repository.ListRolesAsync(partyId, cancellationToken))
             .FirstOrDefault(r => r.Role == role && r.IsActive)?.PaymentTermDays;

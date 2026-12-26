@@ -34,6 +34,12 @@ public interface IPartiesApi
     Task<Guid?> GetPriceListIdAsync(Guid partyId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Vendedor asignado; <c>null</c> si no es un cliente activo o no tiene uno. No dice si ese vendedor sigue activo: se comprueba
+    /// con <see cref="FindAsync"/>.
+    /// </summary>
+    Task<Guid?> GetSalespersonIdAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Días de plazo de pago que tiene el tercero en ese papel (<see cref="PartyRoles.Customer"/> o <see cref="PartyRoles.Supplier"/>);
     /// <c>null</c> si no lo tiene activo o no tiene plazo definido. 0 = contado.
     /// </summary>

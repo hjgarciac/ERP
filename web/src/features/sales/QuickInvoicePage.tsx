@@ -21,7 +21,7 @@ import {
   type EntryKind,
 } from './api';
 import { NewCustomerDialog } from './NewCustomerDialog';
-import { fetchParties, permissions as partyPermissions, useParty } from '@/features/parties/api';
+import { fetchParties, permissions as partyPermissions, useParty, useSalespeople } from '@/features/parties/api';
 import { RATE_DECIMALS } from '@/features/currencies/useCurrencyText';
 import { useWarehouses } from '@/features/inventory/api';
 import { ApiError } from '@/shared/api/problem';
@@ -61,6 +61,9 @@ interface Payment {
   installmentCount: string;
   intervalDays: string;
 }
+
+/** El vendedor del documento: vacío = el asignado al cliente (lo resuelve la Api), «none» = ninguno, o el id del elegido. */
+const NO_SALESPERSON = 'none';
 
 const approvalCodes: Record<string, ApprovalKind> = {
   'sales.discount.approval_required': 'discount',
@@ -190,6 +193,12 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
   const [warehouseId, setWarehouseId] = useState(original?.lines[0]?.warehouseId ?? '');
   const warehouse = warehouses.find((w) => w.id === warehouseId) ?? warehouses[0];
   const [customer, setCustomer] = useState<Choice | null>(existing?.customer ?? null);
+  const [salesperson, setSalesperson] = useState(original ? (original.salespersonId ?? NO_SALESPERSON) : '');
+  // Con otro cliente se propone otra vez el suyo: no se le atribuye la venta al del anterior.
+  const chooseCustomer = (chosen: Choice | null) => {
+    setCustomer(chosen);
+    if (chosen?.id !== customer?.id) setSalesperson('');
+  };
   const queryClient = useQueryClient();
   const canCreateCustomer = usePermissions()(partyPermissions.manage);
   // Lo buscado al pedir el alta; null con el diálogo cerrado.
@@ -222,6 +231,7 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
       branchId: branch.id,
       partyId: customer.id,
       warehouseId: warehouse?.id ?? null,
+      ...(salesperson === NO_SALESPERSON ? { withoutSalesperson: true } : salesperson ? { salespersonId: salesperson } : {}),
       payment: {
         kind: payment.kind,
         // En cuotas, la primera vence hoy y las demás cada intervalo.
@@ -239,7 +249,7 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
       // Sin fecha, la Api toma la vigencia configurada para la sucursal.
       ...(kind === 'quotes' && validUntil ? { validUntil } : {}),
     };
-  }, [branch, customer, warehouse, payment, lines, globalDiscount, kind, validUntil]);
+  }, [branch, customer, salesperson, warehouse, payment, lines, globalDiscount, kind, validUntil]);
 
   const pendingDraft = useDebouncedValue(draft, 350);
   const totals = useQuery({
@@ -362,7 +372,7 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
               queryKey={[...salesKey, 'customers']}
               fetchPage={fetchCustomers}
               value={customer}
-              onChange={setCustomer}
+              onChange={chooseCustomer}
               create={
                 canCreateCustomer
                   ? { label: t('quick.newCustomer'), notFound: (text) => t('quick.customerNotFound', { text }), onCreate: setNewCustomer }
@@ -374,12 +384,19 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
               search={newCustomer ?? ''}
               onClose={() => setNewCustomer(null)}
               onCreated={(created) => {
-                setCustomer(created);
+                chooseCustomer(created);
                 setNewCustomer(null);
                 void queryClient.invalidateQueries({ queryKey: [...salesKey, 'customers'] });
               }}
             />
             <div className="grid gap-4 sm:grid-cols-3">
+              <SalespersonField
+                customerId={customer?.id}
+                companyId={branch.companyId}
+                saved={original?.salespersonId ? { id: original.salespersonId, name: original.salespersonName ?? original.salespersonId } : null}
+                value={salesperson}
+                onChange={setSalesperson}
+              />
               <Field label={t('quick.warehouse')}>
                 {(c) => (
                   <NativeSelect {...c} value={warehouse?.id ?? ''} onChange={(e) => setWarehouseId(e.target.value)}>
@@ -703,6 +720,56 @@ function ProductSearch({
         </ul>
       ) : null}
     </Card>
+  );
+}
+
+/** A quién se le atribuye la venta: se propone el vendedor asignado al cliente y se puede cambiar. */
+function SalespersonField({
+  customerId,
+  companyId,
+  saved,
+  value,
+  onChange,
+}: {
+  customerId: string | undefined;
+  companyId: string;
+  /** El que ya tenía el borrador: se sigue viendo aunque ya no esté activo. */
+  saved: { id: string; name: string } | null;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation('sales');
+  const customer = useParty(customerId);
+  const salespeople = useSalespeople(true);
+  const people = (salespeople.data ?? [])
+    .filter((p) => p.companyId === null || p.companyId === companyId)
+    .map((p) => ({ id: p.id, name: p.displayName }));
+  const assignedId = customer.data?.roles.find((r) => r.role === 'customer' && r.isActive)?.salespersonId;
+  // Solo si sigue vendiendo: uno retirado no se propone, igual que hace la Api.
+  const assigned = people.find((p) => p.id === assignedId);
+  const others = people.filter((p) => p !== assigned);
+  if (saved && value === saved.id && people.every((p) => p.id !== saved.id)) others.push(saved);
+  const loaded = customer.isSuccess && salespeople.isSuccess;
+  // El asignado al cliente y «Sin vendedor» no se ofrecen dos veces.
+  const isDefault = loaded && (assigned ? value === assigned.id : value === NO_SALESPERSON);
+  return (
+    <Field label={t('quick.salesperson')}>
+      {(c) => (
+        <NativeSelect {...c} value={isDefault ? '' : value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">
+            {assigned
+              ? t('quick.salespersonAssigned', { name: assigned.name })
+              : t(loaded ? 'quick.noSalesperson' : 'quick.salespersonOfCustomer')}
+          </option>
+          {loaded && !assigned ? null : <option value={NO_SALESPERSON}>{t('quick.noSalesperson')}</option>}
+          {others.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+    </Field>
   );
 }
 

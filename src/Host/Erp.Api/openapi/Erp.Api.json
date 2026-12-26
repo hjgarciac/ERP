@@ -24978,6 +24978,10 @@
               "null",
               "string"
             ]
+          },
+          "withoutSalesperson": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -26336,6 +26340,10 @@
           "issue": {
             "type": "boolean",
             "default": false
+          },
+          "withoutSalesperson": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -26472,6 +26480,12 @@
               {
                 "$ref": "#/components/schemas/CorrectionResponse"
               }
+            ]
+          },
+          "salespersonName": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

@@ -89,7 +89,9 @@ public sealed record SalesLineRequest(
 
 /// <summary>Borrador de cotización, pedido o factura (el tipo lo da la ruta).</summary>
 /// <param name="ReferenceCurrency"><c>null</c> = la del parámetro de la sucursal; <c>""</c> = sin moneda de referencia.</param>
+/// <param name="SalespersonId"><c>null</c> = el vendedor asignado al cliente, si tiene uno activo.</param>
 /// <param name="Issue">Emitir de una vez (la factura rápida).</param>
+/// <param name="WithoutSalesperson">Sin vendedor, aunque el cliente tenga uno; no cuenta si se indica <paramref name="SalespersonId"/>.</param>
 public sealed record SalesDocumentRequest(
     Guid BranchId,
     Guid? PartyId,
@@ -103,14 +105,17 @@ public sealed record SalesDocumentRequest(
     DateOnly? ValidUntil = null,
     DateOnly? DocumentDate = null,
     string? Notes = null,
-    bool Issue = false)
+    bool Issue = false,
+    bool WithoutSalesperson = false)
 {
     internal SalesDraftInput ToInput(string type) => new(
         type, BranchId, PartyId, Payment.ToTerms(), [.. Lines.Select(l => l.ToInput())], WarehouseId, Currency, ReferenceCurrency,
-        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes);
+        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes, WithoutSalesperson);
 }
 
 /// <param name="Lines"><c>null</c> = no tocar las líneas.</param>
+/// <param name="SalespersonId"><c>null</c> = el vendedor asignado al cliente, si tiene uno activo.</param>
+/// <param name="WithoutSalesperson">Sin vendedor, aunque el cliente tenga uno; no cuenta si se indica <paramref name="SalespersonId"/>.</param>
 public sealed record ReplaceSalesDocumentRequest(
     Guid BranchId,
     Guid? PartyId,
@@ -124,11 +129,12 @@ public sealed record ReplaceSalesDocumentRequest(
     [property: JsonNumberHandling(Json.Decimal)] decimal GlobalDiscountPercent = 0m,
     DateOnly? ValidUntil = null,
     DateOnly? DocumentDate = null,
-    string? Notes = null)
+    string? Notes = null,
+    bool WithoutSalesperson = false)
 {
     internal SalesDraftInput ToInput(string type) => new(
         type, BranchId, PartyId, Payment.ToTerms(), Lines?.Select(l => l.ToInput()).ToList(), WarehouseId, Currency, ReferenceCurrency,
-        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes);
+        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes, WithoutSalesperson);
 }
 
 public sealed record IssueSalesDocumentRequest(uint? RowVersion);
@@ -310,7 +316,8 @@ public sealed record SalesDocumentResponse(
     IReadOnlyList<InstallmentResponse> Installments,
     IReadOnlyList<ApprovalResponse> Approvals,
     IReadOnlyList<PendingLineResponse>? Pending,
-    CorrectionResponse? Correction = null)
+    CorrectionResponse? Correction = null,
+    string? SalespersonName = null)
 {
     internal static SalesDocumentResponse From(SalesDocumentView view, ReferenceEstimate? estimate, Func<SalesApproval, uint> versionOf)
     {
@@ -354,7 +361,8 @@ public sealed record SalesDocumentResponse(
             [.. view.Installments.Select(i => new InstallmentResponse(i.Number, i.DueDate, i.Amount))],
             [.. view.Approvals.OrderBy(a => a.RequestedAt).Select(a => ApprovalResponse.From(a, versionOf(a)))],
             view.Pending?.Select(PendingLineResponse.From).ToList(),
-            view.Parts.Correction is { } correction ? new CorrectionResponse(correction.InvoiceId, correction.Reason, view.CorrectedNumber) : null);
+            view.Parts.Correction is { } correction ? new CorrectionResponse(correction.InvoiceId, correction.Reason, view.CorrectedNumber) : null,
+            view.Salesperson?.DisplayName);
     }
 }
 
