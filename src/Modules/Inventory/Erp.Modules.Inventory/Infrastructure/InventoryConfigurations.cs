@@ -73,6 +73,21 @@ internal sealed class StockBalanceConfiguration : IEntityTypeConfiguration<Stock
     }
 }
 
+internal sealed class StockLevelConfiguration : IEntityTypeConfiguration<StockLevel>
+{
+    public void Configure(EntityTypeBuilder<StockLevel> builder)
+    {
+        builder.ToTable("stock_level", table => table.HasCheckConstraint(
+            "ck_stock_level_quantities", "min_quantity >= 0 AND (max_quantity IS NULL OR (max_quantity > 0 AND max_quantity >= min_quantity))"));
+        builder.HasTenantKey();
+        builder.Property(l => l.MinQuantity).IsQuantity();
+        builder.Property(l => l.MaxQuantity).HasPrecision(19, 6);
+        builder.HasIndex(l => new { l.TenantId, l.ProductId, l.WarehouseId }, "ix_stock_level_product").IsUnique();
+        builder.HasIndex(l => new { l.TenantId, l.CompanyId, l.ProductId, l.WarehouseId }, "ix_stock_level_company");
+        builder.UseXminConcurrency();
+    }
+}
+
 internal sealed class LotConfiguration : IEntityTypeConfiguration<Lot>
 {
     public void Configure(EntityTypeBuilder<Lot> builder)

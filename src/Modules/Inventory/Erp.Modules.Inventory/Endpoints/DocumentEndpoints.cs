@@ -88,7 +88,7 @@ internal static class DocumentEndpoints
         return result.IsSuccess
             ? TypedResults.Ok(new KardexResponse(
                 productId, warehouseId, from, to, result.Value.SnapshotEnd, result.Value.OpeningQuantity, result.Value.OpeningValue,
-                [.. result.Value.Lines.Select(KardexLineResponse.From)], result.Value.NextCursor))
+                [.. result.Value.Lines.Select(KardexLineResponse.From)], result.Value.NextCursor, result.Value.DataAsOf))
             : result.Error.ToTypedProblem();
     }
 

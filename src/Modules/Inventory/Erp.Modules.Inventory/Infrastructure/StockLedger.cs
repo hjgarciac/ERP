@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Catalog.Contracts.Products;
@@ -20,7 +21,8 @@ namespace Erp.Modules.Inventory.Infrastructure;
 /// </para>
 /// </summary>
 internal sealed class StockLedger(
-    ITenantContext tenant, ICurrentUser user, TimeProvider clock, ICatalogProductsApi catalog, ITenantConnectionFactory connections)
+    ITenantContext tenant, ICurrentUser user, TimeProvider clock, ICatalogProductsApi catalog, ITenantConnectionFactory connections,
+    IIntegrationEventPublisher events)
     : IStockLedger
 {
     private const string Savepoint = "stock_ledger";
@@ -28,7 +30,8 @@ internal sealed class StockLedger(
     public Task<Result<StockMoved>> MoveAsync(PreparedStock prepared, DbTransaction transaction, CancellationToken cancellationToken) =>
         MoveManyAsync([prepared], transaction, cancellationToken);
 
-    public Task<Result<StockMoved>> MoveManyAsync(
+    /// <summary>Quien llama debe guardar un DbContext en la misma transacción: ahí sale el aviso de los días que cambiaron.</summary>
+    public async Task<Result<StockMoved>> MoveManyAsync(
         IReadOnlyList<PreparedStock> operations, DbTransaction transaction, CancellationToken cancellationToken)
     {
         if (operations.Count == 0 || operations.Any(o => o.Operation == StockOperation.Reserve))
@@ -36,7 +39,22 @@ internal sealed class StockLedger(
             throw new ArgumentException("Indique al menos una entrada, salida o transferencia.", nameof(operations));
         }
 
-        return AtomicallyAsync(transaction, work => MoveAsync(work, operations), cancellationToken);
+        var moved = await AtomicallyAsync(transaction, work => MoveAsync(work, operations), cancellationToken);
+        if (moved.IsSuccess)
+        {
+            events.Publish(new StockDaysChanged([.. operations.SelectMany(o => o.Lines).SelectMany(DaysOf).Distinct()]));
+        }
+
+        return moved;
+    }
+
+    private static IEnumerable<StockDay> DaysOf(PreparedLine line)
+    {
+        yield return new StockDay(line.Cost.CompanyId, line.Place.WarehouseId, line.PostingDate);
+        if (line is { To: { } destination, ToCost: { } cost })
+        {
+            yield return new StockDay(cost.CompanyId, destination.WarehouseId, line.PostingDate);
+        }
     }
 
     public Task<Result<StockReserved>> ReserveAsync(

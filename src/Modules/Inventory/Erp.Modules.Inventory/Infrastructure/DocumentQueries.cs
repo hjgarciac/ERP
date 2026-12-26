@@ -22,12 +22,14 @@ internal sealed record KardexLine(
 
 /// <param name="OpeningQuantity">Saldo antes de la primera línea de esta página.</param>
 /// <param name="SnapshotEnd">Cierre del que arrancó el saldo inicial; <c>null</c> = desde el primer movimiento.</param>
+/// <param name="DataAsOf">Hasta cuándo llegan los datos si la réplica va retrasada; <c>null</c> si están al día.</param>
 internal sealed record KardexPage(
-    decimal OpeningQuantity, decimal OpeningValue, DateOnly? SnapshotEnd, IReadOnlyList<KardexLine> Lines, string? NextCursor);
+    decimal OpeningQuantity, decimal OpeningValue, DateOnly? SnapshotEnd, IReadOnlyList<KardexLine> Lines, string? NextCursor,
+    DateTimeOffset? DataAsOf);
 
 /// <summary>Consultas de pantalla de los documentos, del kardex y de los costos, limitadas a lo que el usuario alcanza.</summary>
 internal sealed class DocumentQueries(
-    InventoryDbContext db, ITenantContext tenant, IAccessControl access, IOrganizationDirectory organization)
+    InventoryDbContext db, ITenantContext tenant, IAccessControl access, IOrganizationDirectory organization, IReportConnectionFactory reports)
 {
     private static readonly Keyset<StockAdjustment> NewestAdjustments = Keyset.For<StockAdjustment>().Unique(a => a.Id, descending: true);
     private static readonly Keyset<StockCount> NewestCounts = Keyset.For<StockCount>().Unique(c => c.Id, descending: true);
@@ -69,68 +71,64 @@ internal sealed class DocumentQueries(
             return Result.Failure<KardexPage>(PaginationErrors.LimitInvalid.With("max", PageRequest.MaxLimit));
         }
 
-        return Result.Success(await db.ExecuteInTenantTransactionAsync(
-            async ct =>
-            {
-                var sql = new SqlSession(db.Database.CurrentTransaction!.GetDbTransaction(), Guid.Empty, Guid.Empty, default, ct);
-                var parameters = new
-                {
-                    Tenant = tenant.TenantId!.Value, Product = productId, Warehouse = warehouseId, Company = warehouse.CompanyId, From = from, To = to,
-                    AfterDate = after?.Date ?? from, AfterId = after?.Id ?? 0L, Limit = limit + 1,
-                };
-                var snapshotEnd = await sql.ScalarAsync<DateTime?>(
-                    """
-                    SELECT max(ends_on)::timestamp FROM inventory.inventory_period
-                     WHERE tenant_id = @Tenant AND company_id = @Company AND status = 'closed' AND ends_on < @From
-                    """,
-                    parameters);
-                var since = snapshotEnd is { } end ? DateOnly.FromDateTime(end) : (DateOnly?)null;
-                var opening = (await sql.RowsAsync(
-                    $"""
-                    SELECT coalesce(sum(k.quantity), 0), coalesce(sum(k.value), 0)
-                      FROM (SELECT s.quantity, s.value FROM inventory.stock_snapshot AS s
-                             WHERE s.tenant_id = @Tenant AND s.company_id = @Company AND s.period_end = @Since::date
-                               AND s.product_id = @Product AND s.warehouse_id = @Warehouse
-                            UNION ALL
-                            SELECT m.qty_base, coalesce({CostMovements.CurrentValue}, 0) FROM inventory.stock_movement AS m
-                             WHERE m.tenant_id = @Tenant AND m.product_id = @Product AND m.warehouse_id = @Warehouse
-                               AND (@Since::date IS NULL OR m.posting_date > @Since::date)
-                               AND (m.posting_date, m.id) <= (@AfterDate::date, @AfterId)) AS k
-                    """,
-                    new
-                    {
-                        parameters.Tenant, parameters.Company, parameters.Product, parameters.Warehouse, Since = since,
-                        parameters.AfterDate, parameters.AfterId,
-                    },
-                    r => (Quantity: r.GetDecimal(0), Value: r.GetDecimal(1)))).Single();
-                var rows = await sql.RowsAsync(
-                    $"""
-                    SELECT m.id, m.posting_date, m.kind, m.source_type, m.source_id, m.location_id, l.number, m.qty_base,
-                           coalesce({CostMovements.CurrentValue}, 0)
-                      FROM inventory.stock_movement AS m
-                      LEFT JOIN inventory.lot AS l ON l.tenant_id = m.tenant_id AND l.product_id = m.product_id AND l.id = m.lot_id
+        await using var report = await reports.OpenAsync(cancellationToken);
+        var parameters = new
+        {
+            Tenant = tenant.TenantId!.Value, Product = productId, Warehouse = warehouseId, Company = warehouse.CompanyId, From = from, To = to,
+            AfterDate = after?.Date ?? from, AfterId = after?.Id ?? 0L, Limit = limit + 1,
+        };
+        var snapshotEnd = await report.SingleAsync<DateTime?>(
+            """
+            SELECT max(ends_on)::timestamp FROM inventory.inventory_period
+             WHERE tenant_id = @Tenant AND company_id = @Company AND status = 'closed' AND ends_on < @From
+            """,
+            parameters, cancellationToken);
+        var since = snapshotEnd is { } end ? DateOnly.FromDateTime(end) : (DateOnly?)null;
+        var opening = (await report.ReadAsync(
+            $"""
+            SELECT coalesce(sum(k.quantity), 0), coalesce(sum(k.value), 0)
+              FROM (SELECT s.quantity, s.value FROM inventory.stock_snapshot AS s
+                     WHERE s.tenant_id = @Tenant AND s.company_id = @Company AND s.period_end = @Since::date
+                       AND s.product_id = @Product AND s.warehouse_id = @Warehouse
+                    UNION ALL
+                    SELECT m.qty_base, coalesce({CostMovements.CurrentValue}, 0) FROM inventory.stock_movement AS m
                      WHERE m.tenant_id = @Tenant AND m.product_id = @Product AND m.warehouse_id = @Warehouse
-                       AND m.posting_date BETWEEN @From AND @To AND (m.posting_date, m.id) > (@AfterDate::date, @AfterId)
-                     ORDER BY m.posting_date, m.id
-                     LIMIT @Limit
-                    """,
-                    parameters,
-                    r => (Id: r.GetInt64(0), Date: r.Date(1), Kind: r.GetString(2), SourceType: r.GetString(3), SourceId: r.GetGuid(4),
-                        Location: r.NullableGuid(5), Lot: r.NullableString(6), Quantity: r.GetDecimal(7), Value: r.GetDecimal(8)));
-                var (quantity, value) = opening;
-                var lines = new List<KardexLine>();
-                foreach (var row in rows.Take(limit))
-                {
-                    (quantity, value) = (quantity + row.Quantity, value + row.Value);
-                    lines.Add(new KardexLine(
-                        row.Id, row.Date, row.Kind, row.SourceType, row.SourceId, row.Location, row.Lot, row.Quantity, row.Value,
-                        CostRounding.UnitCostOf(row.Value, row.Quantity), quantity, value));
-                }
-
-                return new KardexPage(
-                    opening.Quantity, opening.Value, since, lines, rows.Count > limit ? Encode(lines[^1].PostingDate, lines[^1].MovementId) : null);
+                       AND (@Since::date IS NULL OR m.posting_date > @Since::date)
+                       AND (m.posting_date, m.id) <= (@AfterDate::date, @AfterId)) AS k
+            """,
+            new
+            {
+                parameters.Tenant, parameters.Company, parameters.Product, parameters.Warehouse, Since = since,
+                parameters.AfterDate, parameters.AfterId,
             },
-            cancellationToken));
+            r => (Quantity: r.GetDecimal(0), Value: r.GetDecimal(1)), cancellationToken)).Single();
+        var rows = await report.ReadAsync(
+            $"""
+            SELECT m.id, m.posting_date, m.kind, m.source_type, m.source_id, m.location_id, l.number, m.qty_base,
+                   coalesce({CostMovements.CurrentValue}, 0)
+              FROM inventory.stock_movement AS m
+              LEFT JOIN inventory.lot AS l ON l.tenant_id = m.tenant_id AND l.product_id = m.product_id AND l.id = m.lot_id
+             WHERE m.tenant_id = @Tenant AND m.product_id = @Product AND m.warehouse_id = @Warehouse
+               AND m.posting_date BETWEEN @From AND @To AND (m.posting_date, m.id) > (@AfterDate::date, @AfterId)
+             ORDER BY m.posting_date, m.id
+             LIMIT @Limit
+            """,
+            parameters,
+            r => (Id: r.GetInt64(0), Date: r.Date(1), Kind: r.GetString(2), SourceType: r.GetString(3), SourceId: r.GetGuid(4),
+                Location: r.NullableGuid(5), Lot: r.NullableString(6), Quantity: r.GetDecimal(7), Value: r.GetDecimal(8)), cancellationToken);
+        var (quantity, value) = opening;
+        var lines = new List<KardexLine>();
+        foreach (var row in rows.Take(limit))
+        {
+            (quantity, value) = (quantity + row.Quantity, value + row.Value);
+            lines.Add(new KardexLine(
+                row.Id, row.Date, row.Kind, row.SourceType, row.SourceId, row.Location, row.Lot, row.Quantity, row.Value,
+                CostRounding.UnitCostOf(row.Value, row.Quantity), quantity, value));
+        }
+
+        return Result.Success(new KardexPage(
+            opening.Quantity, opening.Value, since, lines, rows.Count > limit ? Encode(lines[^1].PostingDate, lines[^1].MovementId) : null,
+            report.DataAsOf));
     }
 
     /// <param name="branchId">Solo los de los almacenes de esa sucursal, activos o no.</param>
