@@ -20,6 +20,8 @@ export type CountLine = Schemas['CountLineResponse'];
 export type CountCapture = Schemas['CountCaptureResponse'];
 export type Transfer = Schemas['TransferResponse'];
 export type TransferLine = Schemas['TransferLineResponse'];
+export type StockLevel = Schemas['StockLevelResponse'];
+export type StockLevelInput = Schemas['SaveStockLevelRequest'];
 export type Period = Schemas['PeriodResponse'];
 
 export const permissions = {
@@ -33,6 +35,7 @@ export const permissions = {
   transferReceive: 'inventory.transfer.receive',
   periodClose: 'inventory.period.close',
   periodReopen: 'inventory.period.reopen',
+  stockLevelManage: 'inventory.stock_level.manage',
 } as const;
 
 /** Motivos de ajuste que una persona elige; <c>transfer_difference</c> solo lo crea el cierre de una transferencia. */
@@ -45,6 +48,7 @@ export const adjustmentsKey = [...inventoryKey, 'adjustments'] as const;
 export const countsKey = [...inventoryKey, 'counts'] as const;
 export const transfersKey = [...inventoryKey, 'transfers'] as const;
 export const periodsKey = [...inventoryKey, 'periods'] as const;
+export const stockLevelsKey = [...inventoryKey, 'stock-levels'] as const;
 export const alertsKey = [...inventoryKey, 'alerts'] as const;
 
 const base = '/api/v1/inventory';
@@ -77,6 +81,29 @@ export async function fetchStockable(query: DataTableQuery, signal: AbortSignal)
 export function useWarehouses() {
   const warehouses = useOrgContext().data?.warehouses;
   return useMemo(() => warehouses ?? [], [warehouses]);
+}
+
+// ---------- Mínimos y máximos ----------
+
+export const fetchStockLevels = (warehouseId: string, query: DataTableQuery, signal: AbortSignal): Promise<CursorPage<StockLevel>> =>
+  unwrap(api.GET(`${base}/stock-levels`, { signal, params: { query: { ...(warehouseId ? { warehouseId } : {}), ...page(query) } } }));
+
+export function useSaveStockLevel() {
+  const client = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: (body: StockLevelInput, key: string) => unwrap(api.PUT(`${base}/stock-levels`, { headers: idempotencyHeaders(key), body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: stockLevelsKey }),
+  });
+}
+
+export function useDeleteStockLevel() {
+  const client = useQueryClient();
+  return useIdempotentMutation({
+    mutationFn: ({ id }: { id: string }, key: string) =>
+      unwrap(api.DELETE(`${base}/stock-levels/{stockLevelId}`, { params: { path: { stockLevelId: id } }, headers: idempotencyHeaders(key) })),
+    onSuccess: () => client.invalidateQueries({ queryKey: stockLevelsKey }),
+  });
 }
 
 // ---------- Kardex, costos y alertas ----------

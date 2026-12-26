@@ -1217,6 +1217,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/stock-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListStockLevels"];
+        put: operations["SaveStockLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stock-levels/{stockLevelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["DeleteStockLevel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/localization/fiscal/companies/{companyId}/connections": {
         parameters: {
             query?: never;
@@ -3153,6 +3185,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/receivables-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetReceivablesAgingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/payables-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPayablesAgingReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/stock-valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetStockValuationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/stock-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetStockMovementsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/turnover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetStockTurnoverReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/replenishment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetReplenishmentReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fiscal-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetFiscalDocumentsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules/sets": {
         parameters: {
             query?: never;
@@ -4533,6 +4709,44 @@ export interface components {
             /** Format: uint32 */
             rowVersion: number | string;
         };
+        AgingReportRow: {
+            /** Format: uuid */
+            partyId: string;
+            identification: null | string;
+            name: null | string;
+            /** Format: double */
+            current: number | string;
+            /** Format: double */
+            days1To30: number | string;
+            /** Format: double */
+            days31To60: number | string;
+            /** Format: double */
+            days61To90: number | string;
+            /** Format: double */
+            over90: number | string;
+            /** Format: double */
+            credits: number | string;
+            /** Format: double */
+            balance: number | string;
+        };
+        AgingReportTotals: {
+            /** Format: int32 */
+            parties: number | string;
+            /** Format: double */
+            current: number | string;
+            /** Format: double */
+            days1To30: number | string;
+            /** Format: double */
+            days31To60: number | string;
+            /** Format: double */
+            days61To90: number | string;
+            /** Format: double */
+            over90: number | string;
+            /** Format: double */
+            credits: number | string;
+            /** Format: double */
+            balance: number | string;
+        };
         AgingResponse: {
             /** Format: uuid */
             partyId: string;
@@ -4651,6 +4865,12 @@ export interface components {
             scopeKind: null | string;
             /** Format: uuid */
             scopeId: null | string;
+        };
+        BalanceIndicator: {
+            /** Format: double */
+            pending: number | string;
+            /** Format: double */
+            overdue: number | string;
         };
         BalanceResponse: {
             currency: string;
@@ -5232,6 +5452,11 @@ export interface components {
             nextCursor: null | string;
             hasMore?: boolean;
         };
+        CursorPageOfStockLevelResponse: {
+            items: components["schemas"]["StockLevelResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfTenantSummaryResponse: {
             items: components["schemas"]["TenantSummaryResponse"][];
             nextCursor: null | string;
@@ -5256,6 +5481,21 @@ export interface components {
             items: components["schemas"]["WarehouseResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
+        };
+        DashboardResponse: {
+            currency: string;
+            /** Format: date */
+            today: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            salesToday: null | components["schemas"]["SalesIndicator"];
+            salesMonth: null | components["schemas"]["SalesIndicator"];
+            receivable: null | components["schemas"]["BalanceIndicator"];
+            payable: null | components["schemas"]["BalanceIndicator"];
+            stock: null | components["schemas"]["StockIndicator"];
+            /** Format: int32 */
+            belowMinimum: null | number | string;
         };
         DebitNoteLineRequest: {
             /** Format: uuid */
@@ -5544,6 +5784,23 @@ export interface components {
             hasContent: boolean;
             hasReceipt: boolean;
         };
+        FiscalStatusCount: {
+            documentType: string;
+            status: string;
+            /** Format: int64 */
+            documents: number | string;
+            /** Format: int64 */
+            inContingency: number | string;
+        };
+        FiscalStatusReportResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            items: components["schemas"]["FiscalStatusCount"][];
+        };
         ImportDefinitionResponse: {
             key: string;
             name: string;
@@ -5787,6 +6044,8 @@ export interface components {
             openingValue: number | string;
             lines: components["schemas"]["KardexLineResponse"][];
             nextCursor: null | string;
+            /** Format: date-time */
+            dataAsOf: null | string;
         };
         KitComponentResponse: {
             /** Format: uuid */
@@ -6899,6 +7158,104 @@ export interface components {
             documentDate?: null | string;
             notes?: null | string;
         };
+        ReplenishmentReportResponse: {
+            /** Format: date-time */
+            dataAsOf: null | string;
+            items: components["schemas"]["ReplenishmentReportRow"][];
+            nextCursor: null | string;
+        };
+        ReplenishmentReportRow: {
+            /** Format: uuid */
+            productId: string;
+            sku: null | string;
+            name: null | string;
+            unit: null | string;
+            /** Format: uuid */
+            warehouseId: string;
+            warehouseCode: null | string;
+            warehouseName: null | string;
+            /** Format: double */
+            minQuantity: number | string;
+            /** Format: double */
+            maxQuantity: null | number | string;
+            /** Format: double */
+            onHand: number | string;
+            /** Format: double */
+            reserved: number | string;
+            /** Format: double */
+            available: number | string;
+            /** Format: double */
+            inTransit: number | string;
+            /** Format: double */
+            onOrder: number | string;
+            /** Format: double */
+            suggested: number | string;
+        };
+        ReportResponseOfAgingReportRowAndAgingReportTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["AgingReportRow"][];
+            totals: null | components["schemas"]["AgingReportTotals"];
+            nextCursor: null | string;
+        };
+        ReportResponseOfSalesReportRowAndSalesReportTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["SalesReportRow"][];
+            totals: null | components["schemas"]["SalesReportTotals"];
+            nextCursor: null | string;
+        };
+        ReportResponseOfStockMovementsRowAndStockMovementsTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["StockMovementsRow"][];
+            totals: null | components["schemas"]["StockMovementsTotals"];
+            nextCursor: null | string;
+        };
+        ReportResponseOfStockTurnoverRowAndStockTurnoverTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["StockTurnoverRow"][];
+            totals: null | components["schemas"]["StockTurnoverTotals"];
+            nextCursor: null | string;
+        };
+        ReportResponseOfStockValuationRowAndStockValuationTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["StockValuationRow"][];
+            totals: null | components["schemas"]["StockValuationTotals"];
+            nextCursor: null | string;
+        };
         RequestApprovalRequest: {
             kind: string;
             note: null | string;
@@ -7202,6 +7559,14 @@ export interface components {
             /** Format: date */
             dueDate?: null | string;
         };
+        SalesIndicator: {
+            /** Format: double */
+            total: number | string;
+            /** Format: int64 */
+            documents: number | string;
+            /** Format: double */
+            previous: number | string;
+        };
         SalesLineRequest: {
             /** Format: uuid */
             productId: string;
@@ -7273,6 +7638,40 @@ export interface components {
             disposition?: null | string;
             /** Format: uuid */
             returnWarehouseId?: null | string;
+        };
+        SalesReportRow: {
+            period: null | string;
+            /** Format: uuid */
+            id: null | string;
+            code: null | string;
+            name: null | string;
+            unit: null | string;
+            /** Format: int64 */
+            documents: null | number | string;
+            /** Format: double */
+            quantity: null | number | string;
+            /** Format: double */
+            discount: null | number | string;
+            /** Format: double */
+            net: number | string;
+            /** Format: double */
+            tax: number | string;
+            /** Format: double */
+            total: number | string;
+        };
+        SalesReportTotals: {
+            /** Format: int64 */
+            rows: number | string;
+            /** Format: int64 */
+            documents: null | number | string;
+            /** Format: double */
+            discount: null | number | string;
+            /** Format: double */
+            net: number | string;
+            /** Format: double */
+            tax: number | string;
+            /** Format: double */
+            total: number | string;
         };
         SalesTaxResponse: {
             taxCode: string;
@@ -7426,6 +7825,18 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        SaveStockLevelRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            warehouseId: string;
+            /** Format: double */
+            minQuantity: number | string;
+            /** Format: double */
+            maxQuantity: null | number | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         SaveVariantRequest: {
             sku: null | string;
             attributes: null | components["schemas"]["VariantAttributeDto"][];
@@ -7544,6 +7955,109 @@ export interface components {
             available: number | string;
             /** Format: double */
             inTransit: number | string;
+        };
+        StockIndicator: {
+            /** Format: double */
+            value: number | string;
+            /** Format: int64 */
+            products: number | string;
+        };
+        StockLevelResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productId: string;
+            sku: string;
+            productName: string;
+            unit: string;
+            /** Format: uuid */
+            warehouseId: string;
+            warehouseCode: string;
+            warehouseName: string;
+            /** Format: double */
+            minQuantity: number | string;
+            /** Format: double */
+            maxQuantity: null | number | string;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        StockMovementsRow: {
+            kind: string;
+            /** Format: uuid */
+            productId: null | string;
+            sku: null | string;
+            name: null | string;
+            unit: null | string;
+            /** Format: int64 */
+            movements: number | string;
+            /** Format: double */
+            quantityIn: null | number | string;
+            /** Format: double */
+            quantityOut: null | number | string;
+            /** Format: double */
+            valueIn: number | string;
+            /** Format: double */
+            valueOut: number | string;
+        };
+        StockMovementsTotals: {
+            /** Format: int64 */
+            rows: number | string;
+            /** Format: int64 */
+            movements: number | string;
+            /** Format: double */
+            valueIn: number | string;
+            /** Format: double */
+            valueOut: number | string;
+        };
+        StockTurnoverRow: {
+            /** Format: uuid */
+            productId: string;
+            sku: null | string;
+            name: null | string;
+            unit: null | string;
+            /** Format: double */
+            sold: number | string;
+            /** Format: double */
+            cost: number | string;
+            /** Format: double */
+            averageQuantity: number | string;
+            /** Format: double */
+            averageValue: number | string;
+            /** Format: double */
+            turnover: number | string;
+            /** Format: double */
+            daysOfStock: null | number | string;
+        };
+        StockTurnoverTotals: {
+            /** Format: int64 */
+            rows: number | string;
+            /** Format: double */
+            cost: number | string;
+            /** Format: double */
+            averageValue: number | string;
+            /** Format: double */
+            turnover: number | string;
+            /** Format: double */
+            daysOfStock: null | number | string;
+        };
+        StockValuationRow: {
+            /** Format: uuid */
+            id: string;
+            code: null | string;
+            name: null | string;
+            unit: null | string;
+            /** Format: double */
+            quantity: null | number | string;
+            /** Format: double */
+            unitCost: null | number | string;
+            /** Format: double */
+            value: number | string;
+        };
+        StockValuationTotals: {
+            /** Format: int64 */
+            rows: number | string;
+            /** Format: double */
+            value: number | string;
         };
         /** Format: binary */
         Stream: string;
@@ -10203,6 +10717,75 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PeriodResponse"];
                 };
+            };
+        };
+    };
+    ListStockLevels: {
+        parameters: {
+            query?: {
+                productId?: string;
+                warehouseId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfStockLevelResponse"];
+                };
+            };
+        };
+    };
+    SaveStockLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStockLevelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLevelResponse"];
+                };
+            };
+        };
+    };
+    DeleteStockLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockLevelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13795,6 +14378,251 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportLayoutResponse"];
+                };
+            };
+        };
+    };
+    GetDashboard: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
+    GetSalesReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                from?: string;
+                to?: string;
+                groupBy?: string;
+                salespersonId?: string;
+                customerId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfSalesReportRowAndSalesReportTotals"];
+                };
+            };
+        };
+    };
+    GetReceivablesAgingReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                partyId?: string;
+                asOf?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfAgingReportRowAndAgingReportTotals"];
+                };
+            };
+        };
+    };
+    GetPayablesAgingReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                partyId?: string;
+                asOf?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfAgingReportRowAndAgingReportTotals"];
+                };
+            };
+        };
+    };
+    GetStockValuationReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                warehouseId?: string;
+                asOf?: string;
+                groupBy?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfStockValuationRowAndStockValuationTotals"];
+                };
+            };
+        };
+    };
+    GetStockMovementsReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                warehouseId?: string;
+                from?: string;
+                to?: string;
+                kind?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfStockMovementsRowAndStockMovementsTotals"];
+                };
+            };
+        };
+    };
+    GetStockTurnoverReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                warehouseId?: string;
+                from?: string;
+                to?: string;
+                order?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfStockTurnoverRowAndStockTurnoverTotals"];
+                };
+            };
+        };
+    };
+    GetReplenishmentReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                warehouseId?: string;
+                status?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplenishmentReportResponse"];
+                };
+            };
+        };
+    };
+    GetFiscalDocumentsReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalStatusReportResponse"];
                 };
             };
         };

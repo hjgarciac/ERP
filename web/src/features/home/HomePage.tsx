@@ -1,7 +1,9 @@
 import { useAuth } from 'react-oidc-context';
 import { useTranslation } from 'react-i18next';
+import { Dashboard } from '@/features/reports/Dashboard';
+import { permissions as reportsPermissions } from '@/features/reports/api';
 import { userDisplay } from '@/shared/auth/claims';
-import { useMe } from '@/shared/auth/me';
+import { useMe, usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -15,12 +17,14 @@ export function HomePage() {
   usePageTitle(t('nav.home'));
 
   const me = useMe();
+  const canSeeDashboard = usePermissions()(reportsPermissions.dashboardRead);
 
   const sampleInstant = '2026-12-31T23:30:00Z';
 
   return (
     <>
       <PageHeader title={t('home.welcome', { name: user.name })} description={t('home.description')} />
+      {canSeeDashboard ? <Dashboard /> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card aria-labelledby="home-identity">
           <h2 id="home-identity" className="mb-3 font-semibold">

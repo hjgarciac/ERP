@@ -1,4 +1,8 @@
 {
+  "freshness": {
+    "asOf": "Datos al {{when}}",
+    "building": "Aún se está resumiendo el histórico: las cifras están incompletas."
+  },
   "app": { "name": "ERP" },
   "actions": { "close": "Cerrar", "retry": "Reintentar", "cancel": "Cancelar", "save": "Guardar" },
   "nav": {

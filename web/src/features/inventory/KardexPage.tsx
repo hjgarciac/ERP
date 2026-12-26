@@ -20,8 +20,10 @@ import { usePageTitle } from '@/shared/lib/usePageTitle';
 import { Button } from '@/shared/ui/button';
 import { DataTable } from '@/shared/ui/data-table/DataTable';
 import type { DataTableColumn, DataTableQuery } from '@/shared/ui/data-table/types';
+import { ServerExportButtons } from '@/shared/ui/data-table/ServerExportButtons';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Field } from '@/shared/ui/field';
+import { FreshnessNotice } from '@/shared/ui/FreshnessNotice';
 import { Input, NativeSelect } from '@/shared/ui/input';
 import { Card, PageHeader, Spinner } from '@/shared/ui/misc';
 import { SearchSelect, type Choice } from '@/shared/ui/search-select';
@@ -95,54 +97,60 @@ function KardexTable({ filter }: { filter: KardexFilter }) {
     <span className={cn('whitespace-nowrap', negative(value) && 'text-destructive')}>{format.number(value, { maximumFractionDigits: 2 })}</span>
   );
   return (
-    <Card className="mb-6 overflow-x-auto">
-      <table className="w-full text-sm">
-        <caption className="sr-only">{t('kardex.title')}</caption>
-        <thead className="border-b border-border text-left">
-          <tr>
-            {['date', 'kind', 'document', 'lot', 'quantity', 'unitCost', 'value', 'balanceQuantity', 'balanceValue'].map((id) => (
-              <th key={id} scope="col" className={cn('py-2 pr-4 font-medium', !['date', 'kind', 'document', 'lot'].includes(id) && 'text-right')}>
-                {t(`kardex.${id}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="border-b border-border bg-muted/40">
-            <td colSpan={7} className="py-2 pr-4 font-medium">
-              {first?.snapshotEnd ? t('kardex.openingFrom', { date: format.date(first.snapshotEnd) }) : t('kardex.opening')}
-            </td>
-            <td className="py-2 pr-4 text-right">{quantity(first?.openingQuantity ?? 0)}</td>
-            <td className="py-2 pr-4 text-right">{money(first?.openingValue ?? 0)}</td>
-          </tr>
-          {lines.map((line) => (
-            <tr key={line.movementId} className="border-b border-border last:border-0">
-              <td className="py-2 pr-4 whitespace-nowrap">{format.date(line.postingDate)}</td>
-              <td className="py-2 pr-4">{t(`kinds.${line.kind}`, { defaultValue: line.kind })}</td>
-              <td className="py-2 pr-4 font-mono text-xs">{t(`sources.${line.sourceType}`, { defaultValue: line.sourceType })}</td>
-              <td className="py-2 pr-4">{line.lotNumber ?? '—'}</td>
-              <td className="py-2 pr-4 text-right">{quantity(line.qtyBase)}</td>
-              <td className="py-2 pr-4 text-right">{money(line.unitCost)}</td>
-              <td className="py-2 pr-4 text-right">{money(line.value)}</td>
-              <td className="py-2 pr-4 text-right font-medium">{quantity(line.balanceQuantity)}</td>
-              <td className="py-2 pr-4 text-right font-medium">{money(line.balanceValue)}</td>
-            </tr>
-          ))}
-          {lines.length === 0 ? (
+    <>
+      <FreshnessNotice dataAsOf={first?.dataAsOf} />
+      <div className="mb-3 flex">
+        <ServerExportButtons list="inventory.kardex" parameters={() => ({ ...filter })} />
+      </div>
+      <Card className="mb-6 overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t('kardex.title')}</caption>
+          <thead className="border-b border-border text-left">
             <tr>
-              <td colSpan={9} className="py-4 text-center text-muted-foreground">{t('kardex.empty')}</td>
+              {['date', 'kind', 'document', 'lot', 'quantity', 'unitCost', 'value', 'balanceQuantity', 'balanceValue'].map((id) => (
+                <th key={id} scope="col" className={cn('py-2 pr-4 font-medium', !['date', 'kind', 'document', 'lot'].includes(id) && 'text-right')}>
+                  {t(`kardex.${id}`)}
+                </th>
+              ))}
             </tr>
-          ) : null}
-        </tbody>
-      </table>
-      {kardex.hasNextPage ? (
-        <div className="mt-3 flex justify-center">
-          <Button variant="outline" size="sm" disabled={kardex.isFetchingNextPage} onClick={() => void kardex.fetchNextPage()}>
-            {t('kardex.more')}
-          </Button>
-        </div>
-      ) : null}
-    </Card>
+          </thead>
+          <tbody>
+            <tr className="border-b border-border bg-muted/40">
+              <td colSpan={7} className="py-2 pr-4 font-medium">
+                {first?.snapshotEnd ? t('kardex.openingFrom', { date: format.date(first.snapshotEnd) }) : t('kardex.opening')}
+              </td>
+              <td className="py-2 pr-4 text-right">{quantity(first?.openingQuantity ?? 0)}</td>
+              <td className="py-2 pr-4 text-right">{money(first?.openingValue ?? 0)}</td>
+            </tr>
+            {lines.map((line) => (
+              <tr key={line.movementId} className="border-b border-border last:border-0">
+                <td className="py-2 pr-4 whitespace-nowrap">{format.date(line.postingDate)}</td>
+                <td className="py-2 pr-4">{t(`kinds.${line.kind}`, { defaultValue: line.kind })}</td>
+                <td className="py-2 pr-4 font-mono text-xs">{t(`sources.${line.sourceType}`, { defaultValue: line.sourceType })}</td>
+                <td className="py-2 pr-4">{line.lotNumber ?? '—'}</td>
+                <td className="py-2 pr-4 text-right">{quantity(line.qtyBase)}</td>
+                <td className="py-2 pr-4 text-right">{money(line.unitCost)}</td>
+                <td className="py-2 pr-4 text-right">{money(line.value)}</td>
+                <td className="py-2 pr-4 text-right font-medium">{quantity(line.balanceQuantity)}</td>
+                <td className="py-2 pr-4 text-right font-medium">{money(line.balanceValue)}</td>
+              </tr>
+            ))}
+            {lines.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="py-4 text-center text-muted-foreground">{t('kardex.empty')}</td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+        {kardex.hasNextPage ? (
+          <div className="mt-3 flex justify-center">
+            <Button variant="outline" size="sm" disabled={kardex.isFetchingNextPage} onClick={() => void kardex.fetchNextPage()}>
+              {t('kardex.more')}
+            </Button>
+          </div>
+        ) : null}
+      </Card>
+    </>
   );
 }
 

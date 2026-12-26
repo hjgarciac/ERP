@@ -1,4 +1,24 @@
 {
+  "levels": {
+    "title": "Minimums and maximums",
+    "description": "How much of each product there should be in each warehouse. The restocking report uses it to suggest what to order.",
+    "exportFileName": "minimums-and-maximums",
+    "minQuantity": "Minimum",
+    "maxQuantity": "Maximum",
+    "minHelp": "Below this quantity it needs restocking.",
+    "maxHelp": "How far to restock. Empty: up to the minimum.",
+    "actions": "Actions",
+    "new": "New minimum",
+    "edit": "Change minimum and maximum",
+    "formDescription": "In the base unit of the product.",
+    "editOf": "Change {{product}} in {{warehouse}}",
+    "deleteOf": "Delete {{product}} in {{warehouse}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete the minimum?",
+    "deleteDescription": "{{product}} will no longer appear in the restocking of {{warehouse}}.",
+    "deleted": "Minimum deleted.",
+    "saved": "Minimum saved."
+  },
   "stock": {
     "title": "Stock",
     "description": "What each warehouse, location and lot holds, in the base unit of each product.",

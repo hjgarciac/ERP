@@ -1,4 +1,24 @@
 {
+  "levels": {
+    "title": "Mínimos y máximos",
+    "description": "Cuánto debe haber de cada producto en cada almacén. Con esto el reporte de reposición sugiere qué pedir.",
+    "exportFileName": "minimos-y-maximos",
+    "minQuantity": "Mínimo",
+    "maxQuantity": "Máximo",
+    "minHelp": "Por debajo de esta cantidad hay que reponer.",
+    "maxHelp": "Hasta dónde reponer. Vacío: hasta el mínimo.",
+    "actions": "Acciones",
+    "new": "Nuevo mínimo",
+    "edit": "Cambiar mínimo y máximo",
+    "formDescription": "En la unidad base del producto.",
+    "editOf": "Cambiar {{product}} en {{warehouse}}",
+    "deleteOf": "Eliminar {{product}} en {{warehouse}}",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar el mínimo?",
+    "deleteDescription": "{{product}} dejará de aparecer en la reposición de {{warehouse}}.",
+    "deleted": "Mínimo eliminado.",
+    "saved": "Mínimo guardado."
+  },
   "stock": {
     "title": "Existencias",
     "description": "Lo que hay en cada almacén, ubicación y lote, en la unidad base de cada producto.",

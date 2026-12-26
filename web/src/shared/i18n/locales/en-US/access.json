@@ -1,5 +1,6 @@
 {
   "modules": {
+    "reports": "Reports",
     "inventory": "Inventory",
     "catalog": "Catalog",
     "identity": "Users and security",
@@ -11,7 +12,16 @@
     "localization": "E-invoicing"
   },
   "resources": {
+    "reports": {
+      "dashboard": "Dashboard",
+      "sales": "Sales",
+      "receivable": "Receivables",
+      "payable": "Payables",
+      "inventory": "Inventory",
+      "fiscal": "Fiscal documents"
+    },
     "inventory": {
+      "stock_level": "Minimums and maximums",
       "stock": "Stock"
     },
     "catalog": {
@@ -68,7 +78,30 @@
     "deliver": "Send"
   },
   "permissions": {
+    "reports": {
+      "dashboard": {
+        "read": "See the home dashboard, with the indicators allowed by their other report permissions"
+      },
+      "sales": {
+        "read": "View the sales report"
+      },
+      "receivable": {
+        "read": "View receivables aging"
+      },
+      "payable": {
+        "read": "View payables aging"
+      },
+      "inventory": {
+        "read": "View stock valuation, movements, turnover and restocking"
+      },
+      "fiscal": {
+        "read": "View fiscal documents by status"
+      }
+    },
     "inventory": {
+      "stock_level": {
+        "manage": "Set the minimum and maximum of each product in each warehouse"
+      },
       "stock": {
         "read": "View the stock of the warehouses within reach"
       }

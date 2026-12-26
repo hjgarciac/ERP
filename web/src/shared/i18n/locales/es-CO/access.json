@@ -1,5 +1,6 @@
 {
   "modules": {
+    "reports": "Reportes",
     "inventory": "Inventario",
     "catalog": "Catálogo",
     "identity": "Usuarios y seguridad",
@@ -11,7 +12,16 @@
     "localization": "Facturación electrónica"
   },
   "resources": {
+    "reports": {
+      "dashboard": "Tablero",
+      "sales": "Ventas",
+      "receivable": "Cartera",
+      "payable": "Cuentas por pagar",
+      "inventory": "Inventario",
+      "fiscal": "Documentos fiscales"
+    },
     "inventory": {
+      "stock_level": "Mínimos y máximos",
       "stock": "Existencias"
     },
     "catalog": {
@@ -68,7 +78,30 @@
     "deliver": "Enviar"
   },
   "permissions": {
+    "reports": {
+      "dashboard": {
+        "read": "Ver el tablero de inicio, con los indicadores que permitan sus demás permisos de reportes"
+      },
+      "sales": {
+        "read": "Consultar el reporte de ventas"
+      },
+      "receivable": {
+        "read": "Consultar la cartera por edades"
+      },
+      "payable": {
+        "read": "Consultar las cuentas por pagar por edades"
+      },
+      "inventory": {
+        "read": "Consultar existencias valorizadas, movimientos, rotación y reposición"
+      },
+      "fiscal": {
+        "read": "Consultar los documentos fiscales por estado"
+      }
+    },
     "inventory": {
+      "stock_level": {
+        "manage": "Definir el mínimo y el máximo de cada producto en cada almacén"
+      },
       "stock": {
         "read": "Consultar las existencias de los almacenes a su alcance"
       }

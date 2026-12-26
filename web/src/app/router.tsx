@@ -11,6 +11,7 @@ import { permissions as inventoryPermissions } from '@/features/inventory/api';
 import { permissions as purchasingPermissions } from '@/features/purchasing/api';
 import { permissions as fiscalPermissions, toFiscalDocumentsSearch } from '@/features/fiscal/api';
 import { permissions as receivablesPermissions } from '@/features/receivables/api';
+import { permissions as reportsPermissions } from '@/features/reports/api';
 import { permissions as salesPermissions, toSalesListSearch } from '@/features/sales/api';
 import { permissions as identityPermissions } from '@/features/identity/api';
 import { permissions as platformPermissions } from '@/features/platform/api';
@@ -142,6 +143,60 @@ const periodsRoute = createRoute({
   path: '/inventory/periods',
   beforeLoad: requireAccess({ permission: inventoryPermissions.periodClose }),
   component: lazyRouteComponent(() => import('@/features/inventory/PeriodsPage'), 'PeriodsPage'),
+});
+const stockLevelsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/inventory/stock-levels',
+  beforeLoad: requireAccess({ permission: inventoryPermissions.stockRead }),
+  component: lazyRouteComponent(() => import('@/features/inventory/StockLevelsPage'), 'StockLevelsPage'),
+});
+const salesReportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/sales',
+  beforeLoad: requireAccess({ permission: reportsPermissions.salesRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/SalesReportPage'), 'SalesReportPage'),
+});
+const receivablesAgingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/receivables-aging',
+  beforeLoad: requireAccess({ permission: reportsPermissions.receivableRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/AgingReportPage'), 'ReceivablesAgingPage'),
+});
+const payablesAgingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/payables-aging',
+  beforeLoad: requireAccess({ permission: reportsPermissions.payableRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/AgingReportPage'), 'PayablesAgingPage'),
+});
+const stockValuationRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/stock-valuation',
+  beforeLoad: requireAccess({ permission: reportsPermissions.inventoryRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/StockReportPages'), 'StockValuationPage'),
+});
+const stockMovementsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/stock-movements',
+  beforeLoad: requireAccess({ permission: reportsPermissions.inventoryRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/StockReportPages'), 'StockMovementsPage'),
+});
+const turnoverRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/turnover',
+  beforeLoad: requireAccess({ permission: reportsPermissions.inventoryRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/StockReportPages'), 'TurnoverPage'),
+});
+const replenishmentRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/replenishment',
+  beforeLoad: requireAccess({ permission: reportsPermissions.inventoryRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/StockReportPages'), 'ReplenishmentPage'),
+});
+const fiscalReportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/fiscal-documents',
+  beforeLoad: requireAccess({ permission: reportsPermissions.fiscalRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/FiscalReportPage'), 'FiscalReportPage'),
 });
 const pendingReceiptsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -541,6 +596,15 @@ export const routeTree = rootRoute.addChildren([
     countRoute,
     transfersRoute,
     periodsRoute,
+    stockLevelsRoute,
+    salesReportRoute,
+    receivablesAgingRoute,
+    payablesAgingRoute,
+    stockValuationRoute,
+    stockMovementsRoute,
+    turnoverRoute,
+    replenishmentRoute,
+    fiscalReportRoute,
     quickInvoiceRoute,
     pendingReceiptsRoute,
     quickReceiptRoute,

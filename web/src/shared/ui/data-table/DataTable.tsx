@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search, X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../button';
@@ -8,12 +8,11 @@ import { Input, NativeSelect } from '../input';
 import { toast } from '../toast-store';
 import { ChoiceFilter } from './ChoiceFilter';
 import { downloadCsv, toCsv } from './csv';
+import { ServerExportButtons } from './ServerExportButtons';
 import { DATE_PRESETS, presetRange, rangeKeys } from './dates';
 import type { CursorPage, DataTableColumn, DataTableQuery, SortState } from './types';
 import { useDebouncedValue } from './useDebouncedValue';
-import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import { notifyError } from '@/shared/api/queryClient';
-import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
 import { cn } from '@/shared/lib/cn';
 import { useShortcut } from '@/shared/shortcuts/context';
 
@@ -21,13 +20,15 @@ const PAGE_SIZES = [10, 25, 50, 100] as const;
 /** Máximo que admite la Api por página. */
 const EXPORT_PAGE_SIZE = 200;
 
-export interface DataTableProps<T> {
+export interface DataTableProps<T, P extends CursorPage<T> = CursorPage<T>> {
   /** Título accesible de la tabla (caption). */
   caption: string;
   columns: DataTableColumn<T>[];
   /** Prefijo de la clave de TanStack Query; se le añaden cursor, orden y filtros. */
   queryKey: readonly unknown[];
-  fetchPage: (query: DataTableQuery, signal: AbortSignal) => Promise<CursorPage<T>>;
+  fetchPage: (query: DataTableQuery, signal: AbortSignal) => Promise<P>;
+  /** Cada página que se muestra, para quien use algo más de ella que sus filas (totales, avisos). */
+  onPage?: (page: P) => void;
   getRowId: (row: T) => string;
   /** Cada cuántos milisegundos se vuelve a leer sola, para lo que cambia sin que el usuario haga nada. */
   refreshMs?: number;
@@ -67,16 +68,6 @@ export interface ServerExport {
   parameters: (filters: Record<string, string>) => Record<string, string>;
 }
 
-/** Pide la exportación al servidor; el worker la genera aunque se cierre la pantalla. */
-function useServerExport() {
-  const { t } = useTranslation();
-  return useIdempotentMutation({
-    mutationFn: (body: { list: string; format: 'xlsx' | 'csv'; parameters: Record<string, string> }, key: string) =>
-      unwrap(api.POST('/api/v1/exports', { headers: idempotencyHeaders(key), body })),
-    onSuccess: () => toast({ variant: 'success', title: t('table.exportQueued'), description: t('table.exportQueuedHelp') }),
-  });
-}
-
 function nextSort(current: SortState | null, columnId: string): SortState | null {
   if (current?.columnId !== columnId) return { columnId, direction: 'asc' };
   return current.direction === 'asc' ? { columnId, direction: 'desc' } : null;
@@ -90,11 +81,12 @@ function activeFilters(filters: Record<string, string>): Record<string, string> 
  * Tabla de datos con paginación por cursor (anterior/siguiente con pila de cursores), orden por columna, filtros
  * (búsqueda general, texto y lista por columna) y exportación CSV de todas las páginas.
  */
-export function DataTable<T>({
+export function DataTable<T, P extends CursorPage<T> = CursorPage<T>>({
   caption,
   columns,
   queryKey,
   fetchPage,
+  onPage,
   getRowId,
   refreshMs,
   waiting = false,
@@ -108,7 +100,7 @@ export function DataTable<T>({
   initialFilters,
   onFiltersChange,
   onRowClick,
-}: DataTableProps<T>) {
+}: DataTableProps<T, P>) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -118,14 +110,15 @@ export function DataTable<T>({
   // Pila de cursores: cursors[i] abre la página i (la primera es null).
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [exporting, setExporting] = useState(false);
-  const exportAll = useServerExport();
 
   const filters = useDebouncedValue(useMemo(() => activeFilters(rawFilters), [rawFilters]), 300);
   const pageIndex = cursors.length - 1;
   const changed = useRef(onFiltersChange);
-  // La última versión del aviso, sin volver a avisar solo porque el padre pasó otra función.
+  const shown = useRef(onPage);
+  // La última versión de cada aviso, sin volver a avisar solo porque el padre pasó otra función.
   useEffect(() => {
     changed.current = onFiltersChange;
+    shown.current = onPage;
   });
   useEffect(() => changed.current?.(filters), [filters]);
   const query: DataTableQuery = { cursor: cursors[pageIndex] ?? null, limit: pageSize, sort, filters };
@@ -140,6 +133,9 @@ export function DataTable<T>({
   });
 
   const page = result.data;
+  useEffect(() => {
+    if (page) shown.current?.(page);
+  }, [page]);
   const hasNext = Boolean(page?.nextCursor);
   const hasPrevious = pageIndex > 0;
   const resetPaging = () => setCursors([null]);
@@ -328,19 +324,7 @@ export function DataTable<T>({
           </Button>
         ) : null}
         {serverExport ? (
-          <div className="ml-auto flex gap-2">
-            {(['xlsx', 'csv'] as const).map((format) => (
-              <Button
-                key={format}
-                variant="outline"
-                disabled={exportAll.isPending}
-                onClick={() => exportAll.mutate({ list: serverExport.list, format, parameters: serverExport.parameters(filters) })}
-              >
-                <FileSpreadsheet aria-hidden />
-                {t(format === 'xlsx' ? 'table.exportAllXlsx' : 'table.exportAllCsv')}
-              </Button>
-            ))}
-          </div>
+          <ServerExportButtons list={serverExport.list} parameters={() => serverExport.parameters(filters)} />
         ) : null}
         {exportFileName ? (
           <Button variant="outline" className={serverExport ? undefined : 'ml-auto'} onClick={() => void exportCsv()} disabled={exporting || waiting}>
