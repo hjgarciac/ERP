@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
 using Erp.Migrator;
 using Erp.Modules.Catalog;
@@ -27,7 +28,10 @@ internal static class ErpServices
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(configuration);
-        services.AddModules(configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new Erp.Modules.Localization.LocalizationModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Modules.Receivables.ReceivablesModule(), new Erp.Localization.CO.ColombiaModule(), new Documents.DocumentsTestModule()]);
+
+        // Sin mensajería, mover existencias o vender no debe fallar; las pruebas que miran los eventos registran el suyo.
+        services.AddSingleton<IIntegrationEventPublisher, SummaryEventsIgnored>();
+        services.AddModules(configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new Erp.Modules.Localization.LocalizationModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Modules.Receivables.ReceivablesModule(), new Erp.Modules.Reports.ReportsModule(), new Erp.Localization.CO.ColombiaModule(), new Documents.DocumentsTestModule()]);
         // Mismas claves que quien cifró las cadenas de conexión de los shards.
         services.AddSingleton(dataProtection);
         return services;
