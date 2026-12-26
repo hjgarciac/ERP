@@ -23,6 +23,7 @@ public sealed record ReportResponse<TRow, TTotals>(
     string? NextCursor)
     where TTotals : class;
 
+/// <summary>Ventas de un periodo, producto, cliente o vendedor.</summary>
 /// <param name="Period"><c>2026-01-31</c> o <c>2026-01</c>, si se agrupa por día o mes.</param>
 /// <param name="Id">Producto, cliente o vendedor; <c>null</c> en las ventas sin él.</param>
 /// <param name="Code">SKU o identificación.</param>
@@ -55,6 +56,7 @@ public sealed record SalesReportTotals(
     [property: JsonNumberHandling(Json.Decimal)] decimal Tax,
     [property: JsonNumberHandling(Json.Decimal)] decimal Total);
 
+/// <summary>Saldo de un tercero según los días vencidos.</summary>
 /// <param name="Current">Aún no vence.</param>
 /// <param name="Credits">Saldos a favor sin aplicar.</param>
 /// <param name="Balance">Lo pendiente menos los saldos a favor.</param>
@@ -88,6 +90,7 @@ public sealed record AgingReportTotals(
         totals.Parties, totals.Current, totals.Days1To30, totals.Days31To60, totals.Days61To90, totals.Over90, totals.Credits, totals.Balance);
 }
 
+/// <summary>Existencias de un producto o de un almacén y su valor.</summary>
 /// <param name="Id">Producto o almacén.</param>
 /// <param name="Quantity">En <paramref name="Unit"/>; <c>null</c> por almacén.</param>
 /// <param name="UnitCost">Valor entre cantidad; <c>null</c> por almacén o sin existencias.</param>
@@ -106,6 +109,7 @@ public sealed record StockValuationRow(
 
 public sealed record StockValuationTotals(long Rows, [property: JsonNumberHandling(Json.Decimal)] decimal Value);
 
+/// <summary>Entradas y salidas de un tipo de movimiento o de un producto.</summary>
 /// <param name="Kind">Tipo de movimiento.</param>
 /// <param name="ProductId"><c>null</c> si la fila es de un tipo entero; entonces tampoco hay cantidades.</param>
 public sealed record StockMovementsRow(
@@ -131,6 +135,7 @@ public sealed record StockMovementsTotals(
     [property: JsonNumberHandling(Json.Decimal)] decimal ValueIn,
     [property: JsonNumberHandling(Json.Decimal)] decimal ValueOut);
 
+/// <summary>Rotación de un producto en el periodo.</summary>
 /// <param name="Sold">Vendido menos devuelto, en <paramref name="Unit"/>.</param>
 /// <param name="Cost">Costo de lo vendido.</param>
 /// <param name="AverageQuantity">Promedio diario de existencias.</param>
@@ -160,6 +165,7 @@ public sealed record StockTurnoverTotals(
     [property: JsonNumberHandling(Json.Decimal)] decimal Turnover,
     [property: JsonNumberHandling(Json.Decimal)] decimal? DaysOfStock);
 
+/// <summary>Existencias de un producto en un almacén frente a su mínimo y su máximo.</summary>
 /// <param name="Available">En mano menos lo reservado.</param>
 /// <param name="InTransit">Viene de otro almacén.</param>
 /// <param name="OnOrder">Pedido a proveedores y aún sin recibir.</param>
@@ -189,6 +195,7 @@ public sealed record ReplenishmentReportRow(
 
 public sealed record ReplenishmentReportResponse(DateTimeOffset? DataAsOf, IReadOnlyList<ReplenishmentReportRow> Items, string? NextCursor);
 
+/// <summary>Documentos electrónicos del periodo por estado.</summary>
 /// <param name="Items">Por tipo de documento y estado de su última transmisión.</param>
 public sealed record FiscalStatusReportResponse(DateOnly From, DateOnly To, DateTimeOffset? DataAsOf, IReadOnlyList<FiscalStatusCount> Items);
 
@@ -215,10 +222,12 @@ public sealed record DashboardResponse(
         view.Stock is { } stock ? new StockIndicator(stock.Value, stock.Rows) : null, view.BelowMinimum);
 }
 
+/// <summary>Ventas de un tramo y las del anterior, para compararlas.</summary>
 /// <param name="Previous">El mismo tramo del día o del mes anterior.</param>
 public sealed record SalesIndicator(
     [property: JsonNumberHandling(Json.Decimal)] decimal Total, long Documents, [property: JsonNumberHandling(Json.Decimal)] decimal Previous);
 
+/// <summary>Saldo pendiente y cuánto de él está vencido.</summary>
 /// <param name="Pending">Todo lo pendiente, sin restar saldos a favor.</param>
 public sealed record BalanceIndicator(
     [property: JsonNumberHandling(Json.Decimal)] decimal Pending, [property: JsonNumberHandling(Json.Decimal)] decimal Overdue)

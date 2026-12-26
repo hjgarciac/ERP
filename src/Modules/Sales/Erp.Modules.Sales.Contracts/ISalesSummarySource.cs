@@ -28,10 +28,12 @@ public sealed record SalesDay(Guid CompanyId, Guid BranchId, DateOnly Day);
 
 public sealed record SalesDayTotals(IReadOnlyList<ProductSales> Products, IReadOnlyList<PartySales> Parties);
 
+/// <summary>Lo vendido de un producto en el día.</summary>
 /// <param name="ProductId">La variante, si la línea es de una; <c>null</c> = líneas sin producto (cargos, redondeos).</param>
 /// <param name="Quantity">En la unidad base. Una nota que solo corrige el valor no la cambia.</param>
 /// <param name="Net">Después de descuentos y antes de impuestos.</param>
 public sealed record ProductSales(Guid? ProductId, decimal Quantity, decimal Discount, decimal Net, decimal Tax, decimal Total);
 
+/// <summary>Lo vendido en el día por un vendedor a un cliente.</summary>
 /// <param name="Documents">Facturas y tiquetes; las notas no cuentan.</param>
 public sealed record PartySales(Guid? SalespersonId, Guid? PartyId, int Documents, decimal Net, decimal Tax, decimal Total);

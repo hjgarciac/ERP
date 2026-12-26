@@ -8,6 +8,7 @@ namespace Erp.Modules.Inventory.Contracts;
 /// </summary>
 public sealed record StockDaysChanged(IReadOnlyList<StockDay> Days) : IIntegrationEvent;
 
+/// <summary>Un día con movimientos en un almacén.</summary>
 /// <param name="Day">Fecha contable del movimiento.</param>
 public sealed record StockDay(Guid CompanyId, Guid WarehouseId, DateOnly Day);
 

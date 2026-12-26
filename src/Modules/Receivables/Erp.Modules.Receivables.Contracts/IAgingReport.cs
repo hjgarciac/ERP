@@ -22,13 +22,16 @@ public interface IAgingReport
     Task<AgingTotals> TotalAsync(AgingReportFilter filter, CancellationToken cancellationToken);
 }
 
+/// <summary>Qué saldos se cuentan y a qué fecha.</summary>
 /// <param name="Branches">Solo las partidas de estas sucursales; <c>null</c> = todas las de la empresa.</param>
 /// <param name="AsOf">Fecha con la que se cuentan los días vencidos. Los saldos son siempre los de ahora.</param>
 public sealed record AgingReportFilter(LedgerSide Side, Guid CompanyId, IReadOnlyCollection<Guid>? Branches, Guid? PartyId, DateOnly AsOf);
 
+/// <summary>Una página del reporte y los totales de todo él.</summary>
 /// <param name="Totals"><c>null</c> desde la segunda página.</param>
 public sealed record AgingReportPage(ReportPage<AgingPartyRow> Page, AgingTotals? Totals);
 
+/// <summary>Saldo de un tercero según los días vencidos.</summary>
 /// <param name="Current">Aún no vence.</param>
 /// <param name="Credits">Saldos a favor sin aplicar (anticipos, notas); no están restados de los rangos.</param>
 /// <param name="Balance">Lo pendiente menos los saldos a favor.</param>

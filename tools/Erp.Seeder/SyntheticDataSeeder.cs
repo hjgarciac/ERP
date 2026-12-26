@@ -20,6 +20,7 @@ public sealed class SyntheticDataSeeder(TenantScopeFactory scopes)
     private const int DocumentsPerBatch = 12_500;
     private const int TimeoutSeconds = 3600;
 
+    /// <summary>Genera los datos en un tenant y calcula sus resúmenes diarios.</summary>
     /// <param name="tenantId">Tenant activo.</param>
     /// <param name="plan">Cuánto generar.</param>
     /// <param name="ownerConnectionString">Dueño de las tablas, para actualizar estadísticas al terminar; <c>null</c> = lo hará autovacuum.</param>

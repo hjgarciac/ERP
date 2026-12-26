@@ -11,5 +11,6 @@ public interface IOpenOrdersReport
         Guid companyId, IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 }
 
+/// <summary>Lo pedido a proveedores de un producto para un almacén y aún sin recibir.</summary>
 /// <param name="Quantity">En la unidad base del producto.</param>
 public sealed record PendingOrder(Guid ProductId, Guid WarehouseId, decimal Quantity);

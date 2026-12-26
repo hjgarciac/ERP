@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Sales.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Erp.Modules.Reports.Infrastructure;
 
@@ -41,17 +42,20 @@ internal sealed class PendingDays(ReportsDbContext db, ITenantContext tenant, Ti
 
     private async Task AddAsync(Domain.SummaryKind kind, Guid[] companies, Guid[] places, DateOnly[] days, CancellationToken cancellationToken)
     {
-        var (tenantId, kindId, now, user) = (tenant.TenantId!.Value, (short)kind, clock.GetUtcNow(), SystemUser.Id);
-
         // Ordenadas: dos mensajes con los mismos días toman las filas en el mismo orden y no se bloquean entre sí.
-        await db.Database.ExecuteSqlAsync(
-            $"""
+        await db.Database.ExecuteSqlRawAsync(
+            """
             INSERT INTO reports.pending_day (tenant_id, kind, company_id, place_id, day, version, requested_at, created_at, created_by)
-            SELECT DISTINCT {tenantId}, {kindId}, d.company_id, d.place_id, d.day, 1, {now}, {now}, {user}
-              FROM unnest({companies}, {places}, {days}) AS d (company_id, place_id, day)
+            SELECT DISTINCT @tenant, @kind, d.company_id, d.place_id, d.day, 1, @now, @now, @user
+              FROM unnest(@companies, @places, @days) AS d (company_id, place_id, day)
              ORDER BY d.company_id, d.place_id, d.day
-            ON CONFLICT (tenant_id, kind, company_id, place_id, day) DO UPDATE SET version = pending_day.version + 1, updated_at = {now}
+            ON CONFLICT (tenant_id, kind, company_id, place_id, day) DO UPDATE SET version = pending_day.version + 1, updated_at = @now
             """,
+            [
+                new NpgsqlParameter("tenant", tenant.TenantId!.Value), new NpgsqlParameter("kind", (short)kind),
+                new NpgsqlParameter("now", clock.GetUtcNow()), new NpgsqlParameter("user", SystemUser.Id),
+                new NpgsqlParameter("companies", companies), new NpgsqlParameter("places", places), new NpgsqlParameter("days", days),
+            ],
             cancellationToken);
     }
 }

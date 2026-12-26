@@ -79,6 +79,7 @@ public sealed record BranchDto(Guid Id, string Code, string Name, Guid CompanyId
 /// <param name="Branches">Todas sus sucursales, activas o no, por código.</param>
 public sealed record CompanyDto(Guid Id, string Name, string BaseCurrency, IReadOnlyList<CompanyBranchDto> Branches);
 
+/// <summary>Sucursal de una empresa, con su fecha de hoy.</summary>
 /// <param name="Today">Fecha de hoy en la zona horaria de la sucursal.</param>
 /// <param name="TimeZone">Zona horaria IANA.</param>
 public sealed record CompanyBranchDto(Guid Id, string Code, string Name, DateOnly Today, string TimeZone);

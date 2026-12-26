@@ -161,6 +161,7 @@ internal sealed class ReportQueries(
 
     // ---------- Existencias ----------
 
+    /// <summary>Existencias y su valor en una fecha.</summary>
     /// <param name="query"><c>To</c> es la fecha de corte; la opción, <c>product</c> o <c>warehouse</c>.</param>
     /// <param name="page">Página.</param>
     /// <param name="cancellationToken">Cancelación.</param>
@@ -192,6 +193,7 @@ internal sealed class ReportQueries(
         PrepareStockAsync(
             query with { From = null }, ReportOptions.IsSecond("groupBy", query.Option, ReportOptions.Product, ReportOptions.Warehouse), cancellationToken);
 
+    /// <summary>Movimientos de existencias del periodo.</summary>
     /// <param name="query">La opción es el tipo de movimiento: con él, una fila por producto; sin él, una por tipo.</param>
     /// <param name="page">Página.</param>
     /// <param name="cancellationToken">Cancelación.</param>
@@ -214,6 +216,7 @@ internal sealed class ReportQueries(
         (await PrepareStockAsync(query, Result.Success(false), cancellationToken)).Prepared.Map(p => names.StreamAsync(
             NameKind.Product, summaries.StreamMovementsAsync(query.Option, p.Filter, cancellationToken), r => r.Id, cancellationToken));
 
+    /// <summary>Rotación de las existencias por producto.</summary>
     /// <param name="query">La opción es el orden: <c>fastest</c> o <c>slowest</c>.</param>
     /// <param name="page">Página.</param>
     /// <param name="cancellationToken">Cancelación.</param>
@@ -273,6 +276,7 @@ internal sealed class ReportQueries(
 
     // ---------- Reposición ----------
 
+    /// <summary>Productos bajo el mínimo o sobre el máximo y cuánto pedir.</summary>
     /// <param name="query">La opción es el estado: <c>below_min</c>, <c>above_max</c> o <c>all</c>.</param>
     /// <param name="page">Página.</param>
     /// <param name="cancellationToken">Cancelación.</param>
@@ -350,7 +354,7 @@ internal sealed class ReportQueries(
         var found = await fiscal.CountAsync(
             new FiscalStatusFilter(company.Id, period.Places, period.From, period.To, timeZone), cancellationToken);
         return Result.Success(new ReportView<FiscalStatusCount, object>(
-            company, period.From, period.To, [.. found.Counts.Select(c => (c, (ReportName?)null))], null, null,
+            company, period.From, period.To, [.. found.Counts.Select(c => (c, default(ReportName)))], null, null,
             new Freshness(found.DataAsOf, Building: false)));
     }
 

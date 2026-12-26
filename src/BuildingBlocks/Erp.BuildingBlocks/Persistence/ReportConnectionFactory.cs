@@ -36,6 +36,7 @@ public sealed class ReportReadOptions
 /// </summary>
 public interface IReportConnectionFactory
 {
+    /// <summary>Abre una transacción de solo lectura del tenant actual.</summary>
     /// <param name="export">Lectura larga del worker: usa el tiempo máximo de las exportaciones.</param>
     Task<ReportConnection> OpenAsync(CancellationToken cancellationToken, bool export = false);
 }

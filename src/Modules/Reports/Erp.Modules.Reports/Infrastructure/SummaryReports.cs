@@ -182,6 +182,7 @@ internal sealed class SummaryReports(IReportConnectionFactory reports, ITenantCo
         """,
         Parameters(filter));
 
+    /// <summary>Entradas y salidas del periodo, por tipo o por producto.</summary>
     /// <param name="kind">Solo ese tipo, por producto; <c>null</c> = una fila por tipo.</param>
     public Task<SummaryPage<MovementRow, MovementTotals>> MovementsAsync(
         string? kind, SummaryFilter filter, PageRequest page, CancellationToken cancellationToken) =>

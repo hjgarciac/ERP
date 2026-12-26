@@ -48,6 +48,7 @@ internal static class StockLevelEndpoints
     }
 }
 
+/// <summary>Mínimo y máximo que se guardan para un producto en un almacén.</summary>
 /// <param name="MinQuantity">En la unidad base del producto.</param>
 /// <param name="MaxQuantity"><c>null</c> = sin máximo.</param>
 /// <param name="RowVersion">La que devolvió la lista; <c>null</c> para crear.</param>
@@ -69,6 +70,7 @@ internal sealed class SaveStockLevelRequestValidator : AbstractValidator<SaveSto
     }
 }
 
+/// <summary>Mínimo y máximo de un producto en un almacén.</summary>
 /// <param name="Unit">Unidad base del producto: en ella están las cantidades.</param>
 public sealed record StockLevelResponse(
     Guid Id,

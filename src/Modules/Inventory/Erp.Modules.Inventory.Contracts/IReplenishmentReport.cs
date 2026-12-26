@@ -12,6 +12,7 @@ public enum StockLevelStatus
     AboveMaximum = 2,
 }
 
+/// <summary>Qué mínimos y máximos se leen.</summary>
 /// <param name="Warehouses">Solo estos; <c>null</c> = todos los de la empresa.</param>
 /// <param name="Status"><c>null</c> = todos los que tienen mínimo o máximo.</param>
 public sealed record StockLevelFilter(Guid CompanyId, IReadOnlyCollection<Guid>? Warehouses, StockLevelStatus? Status);
