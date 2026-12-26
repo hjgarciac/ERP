@@ -1,3 +1,4 @@
+using Erp.BuildingBlocks.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +13,7 @@ public static class MigratorServiceCollectionExtensions
             .Bind(configuration.GetSection(MigratorSettings.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        services.AddSingleton<IIntegrationEventPublisher, SummaryEventsIgnored>();
         services.AddSingleton<MigrationRunner>();
         services.AddSingleton<DevelopmentTenantSeeder>();
         services.AddSingleton<DevelopmentStockSeeder>();

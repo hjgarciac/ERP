@@ -177,7 +177,12 @@ public sealed partial class MigrationRunner(
         var directory = scope.ServiceProvider.GetRequiredService<ITenantDatabaseDirectory>();
         foreach (var seed in seeds)
         {
-            await directory.RegisterAsync(new TenantShard(seed.Key, seed.ConnectionString, seed.Kind), cancellationToken);
+            await directory.RegisterAsync(
+                new TenantShard(seed.Key, seed.ConnectionString, seed.Kind)
+                {
+                    ReadConnectionString = string.IsNullOrWhiteSpace(seed.ReadConnectionString) ? null : seed.ReadConnectionString,
+                },
+                cancellationToken);
             LogShardRegistered(logger, seed.Key);
         }
     }

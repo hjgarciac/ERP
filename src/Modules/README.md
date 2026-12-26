@@ -20,3 +20,5 @@ Clientes, proveedores y demás terceros, con sus atributos fiscales a una fecha:
 Productos, conversión de unidades y precio de una venta: [Catalog](Catalog/README.md).
 
 Mover y reservar existencias: [Inventory](Inventory/README.md).
+
+Reportes, tablero y resúmenes diarios: [Reports](Reports/README.md).

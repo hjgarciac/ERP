@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Inventory.Contracts;
+using Erp.Modules.Reports.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -71,6 +72,10 @@ public sealed class DevelopmentStockSeeder(TenantScopeFactory scopes, IOptions<M
         _ = (await api.ReceiveAsync(receipt.Value, movements.Transaction, cancellationToken)).Value;
         _ = (await api.ReserveAsync(order.Value, movements.Transaction, cancellationToken)).Value;
         await movements.CommitAsync(cancellationToken);
+
+        // Aquí no hay mensajería: el día se deja pendiente a mano para que el worker lo sume en los reportes.
+        await services.GetRequiredService<IPendingDays>()
+            .AddAsync(await services.GetRequiredService<IStockSummarySource>().ListDaysAsync(cancellationToken), cancellationToken);
         return true;
     }
 

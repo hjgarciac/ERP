@@ -58,6 +58,9 @@ public sealed class MigratorSettings
         /// <summary>Cadena del rol de APLICACIÓN (se guarda cifrada en el catálogo).</summary>
         public string ConnectionString { get; set; } = string.Empty;
 
+        /// <summary>Réplica de lectura para reportes, con el mismo rol (también cifrada). Vacía = se leen de la misma base.</summary>
+        public string? ReadConnectionString { get; set; }
+
         public TenantDatabaseKind Kind { get; set; } = TenantDatabaseKind.Shared;
     }
 }
