@@ -13,4 +13,9 @@ internal sealed class ConnectionStringProtector(IDataProtectionProvider provider
     public string Protect(string connectionString) => _protector.Protect(connectionString);
 
     public string Unprotect(string protectedConnectionString) => _protector.Unprotect(protectedConnectionString);
+
+    public string? ProtectOptional(string? connectionString) => connectionString is null ? null : Protect(connectionString);
+
+    public string? UnprotectOptional(string? protectedConnectionString) =>
+        protectedConnectionString is null ? null : Unprotect(protectedConnectionString);
 }

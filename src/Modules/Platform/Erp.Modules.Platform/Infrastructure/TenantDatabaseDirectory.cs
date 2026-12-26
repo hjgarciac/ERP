@@ -16,7 +16,10 @@ internal sealed class TenantDatabaseDirectory(
     public async Task<IReadOnlyList<TenantShard>> ListAsync(CancellationToken cancellationToken)
     {
         var rows = await db.TenantDatabases.AsNoTracking().OrderBy(d => d.ShardKey).ToListAsync(cancellationToken);
-        return [.. rows.Select(d => new TenantShard(d.ShardKey, protector.Unprotect(d.ProtectedConnectionString), ToKind(d.Kind)))];
+        return [.. rows.Select(d => new TenantShard(d.ShardKey, protector.Unprotect(d.ProtectedConnectionString), ToKind(d.Kind))
+        {
+            ReadConnectionString = protector.UnprotectOptional(d.ProtectedReadConnectionString),
+        })];
     }
 
     public async Task RegisterAsync(TenantShard shard, CancellationToken cancellationToken)
@@ -26,11 +29,13 @@ internal sealed class TenantDatabaseDirectory(
         var existing = await db.TenantDatabases.FirstOrDefaultAsync(d => d.ShardKey == shard.ShardKey, cancellationToken);
         if (existing is null)
         {
-            db.TenantDatabases.Add(new TenantDatabase(shard.ShardKey, protector.Protect(shard.ConnectionString), kind));
+            db.TenantDatabases.Add(new TenantDatabase(
+                shard.ShardKey, protector.Protect(shard.ConnectionString), kind, protector.ProtectOptional(shard.ReadConnectionString)));
         }
-        else if (existing.Kind != kind || protector.Unprotect(existing.ProtectedConnectionString) != shard.ConnectionString)
+        else if (existing.Kind != kind || protector.Unprotect(existing.ProtectedConnectionString) != shard.ConnectionString ||
+                 protector.UnprotectOptional(existing.ProtectedReadConnectionString) != shard.ReadConnectionString)
         {
-            existing.Update(protector.Protect(shard.ConnectionString), kind);
+            existing.Update(protector.Protect(shard.ConnectionString), kind, protector.ProtectOptional(shard.ReadConnectionString));
         }
 
         await db.SaveChangesAsync(cancellationToken);

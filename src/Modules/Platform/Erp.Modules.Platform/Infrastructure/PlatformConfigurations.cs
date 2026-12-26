@@ -59,6 +59,7 @@ internal sealed class TenantDatabaseConfiguration : IEntityTypeConfiguration<Ten
         builder.HasKey(d => d.ShardKey);
         builder.Property(d => d.ShardKey).HasMaxLength(PlatformErrors.ShardKeyMaxLength).ValueGeneratedNever();
         builder.Property(d => d.ProtectedConnectionString).HasColumnName("connection_string_protected").IsRequired().IsAuditSensitive();
+        builder.Property(d => d.ProtectedReadConnectionString).HasColumnName("read_connection_string_protected").IsAuditSensitive();
         builder.Property(d => d.Kind)
             .HasConversion(k => TenantStatusNames.ToName(k), k => TenantStatusNames.ParseKind(k))
             .HasMaxLength(16)
