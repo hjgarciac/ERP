@@ -35,6 +35,10 @@ export const permissions = {
   revaluationCreate: 'receivables.revaluation.create',
   accountingExport: 'receivables.accounting.export',
   accountingConfigure: 'receivables.accounting.configure',
+  cashRegisterManage: 'receivables.cash_register.manage',
+  cashSessionRead: 'receivables.cash_session.read',
+  cashSessionOperate: 'receivables.cash_session.operate',
+  cashSessionReview: 'receivables.cash_session.review',
 } as const;
 
 export const createPermission = { receipts: permissions.receiptCreate, disbursements: permissions.disbursementCreate } as const;

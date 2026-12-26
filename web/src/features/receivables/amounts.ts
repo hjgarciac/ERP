@@ -4,6 +4,9 @@ export const toDecimal = (value: string) => value.trim().replace(',', '.');
 /** Un número positivo bien escrito. El valor que se envía es el texto: aquí solo se comprueba. */
 export const isPositive = (value: string) => /^\d+(\.\d+)?$/.test(toDecimal(value)) && Number(toDecimal(value)) > 0;
 
+/** Como `isPositive`, pero admite cero: lo que se cuenta puede no estar. */
+export const isAmount = (value: string) => isPositive(value) || /^0+(\.0+)?$/.test(toDecimal(value));
+
 const SCALE = 4;
 
 /** Suma exacta de importes decimales (4 decimales, numeric(19,4)), sin coma flotante. */

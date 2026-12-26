@@ -296,6 +296,24 @@ const newDisbursementRoute = createRoute({
   beforeLoad: requireAccess({ permission: receivablesPermissions.disbursementCreate }),
   component: lazyRouteComponent(() => import('@/features/receivables/PaymentEntryPage'), 'NewDisbursementPage'),
 });
+const myCashRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/cash',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.cashSessionOperate }),
+  component: lazyRouteComponent(() => import('@/features/receivables/MyCashPage'), 'MyCashPage'),
+});
+const cashSessionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/cash-sessions',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.cashSessionRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/CashSessionsPage'), 'CashSessionsPage'),
+});
+const cashRegistersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/cash-registers',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.cashRegisterManage }),
+  component: lazyRouteComponent(() => import('@/features/receivables/CashRegistersPage'), 'CashRegistersPage'),
+});
 const accountingExportRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/receivables/accounting-export',
@@ -623,6 +641,9 @@ export const routeTree = rootRoute.addChildren([
     disbursementsRoute,
     newDisbursementRoute,
     accountingExportRoute,
+    myCashRoute,
+    cashSessionsRoute,
+    cashRegistersRoute,
     invoicesRoute,
     ordersRoute,
     quotesRoute,
