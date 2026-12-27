@@ -11,6 +11,12 @@ public interface IPriceResolver
     /// su factor; el de la variante antes que el de su producto principal. Sin ninguno, falla con <c>catalog.price.not_found</c>.
     /// </summary>
     Task<Result<ResolvedPrice>> ResolveAsync(PriceRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lo mismo para varios a la vez, en el orden pedido. Un documento o una búsqueda deben usar este: el número de consultas no depende de
+    /// cuántos precios se pidan.
+    /// </summary>
+    Task<IReadOnlyList<Result<ResolvedPrice>>> ResolveManyAsync(IReadOnlyList<PriceRequest> requests, CancellationToken cancellationToken);
 }
 
 /// <summary>Precio que se pide.</summary>

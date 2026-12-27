@@ -30,7 +30,7 @@ internal sealed class StockLevels(
         var query = db.StockLevels.WhereInScope(allowed, l => l.WarehouseId);
         query = productId is null ? query : query.Where(l => l.ProductId == productId);
         query = warehouseId is null ? query : query.Where(l => l.WarehouseId == warehouseId);
-        var found = await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(ByProduct, page, ct), cancellationToken);
+        var found = await db.ReadInTenantAsync(ct => query.ToCursorPageAsync(ByProduct, page, ct), cancellationToken);
         var products = await catalog.FindManyAsync([.. found.Items.Select(l => l.ProductId).Distinct()], cancellationToken);
         var warehouses = await organization.FindWarehousesAsync([.. found.Items.Select(l => l.WarehouseId).Distinct()], cancellationToken);
         return found.Map(l => new StockLevelView(l, products[l.ProductId], warehouses[l.WarehouseId], db.GetVersion(l)));
@@ -102,7 +102,7 @@ internal sealed class StockLevels(
     /// <summary>El producto deja de tener mínimo y máximo en ese almacén.</summary>
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var level = await db.ExecuteInTenantTransactionAsync(ct => db.StockLevels.FirstOrDefaultAsync(l => l.Id == id, ct), cancellationToken);
+        var level = await db.ReadInTenantAsync(ct => db.StockLevels.FirstOrDefaultAsync(l => l.Id == id, ct), cancellationToken);
         if (level is null)
         {
             return Result.Failure(InventoryDocumentErrors.StockLevelNotFound);

@@ -44,21 +44,7 @@ public static class DocumentMigrations
               RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
             END $$;
             """);
-        migrationBuilder.Sql(
-            $$"""
-            CREATE OR REPLACE FUNCTION "{{schema}}".document_part_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-            BEGIN
-              IF EXISTS (
-                   SELECT 1 FROM "{{schema}}".document d
-                    WHERE d.issued_at IS NOT NULL
-                      AND ((TG_OP <> 'INSERT' AND d.tenant_id = OLD.tenant_id AND d.id = OLD.document_id)
-                        OR (TG_OP <> 'DELETE' AND d.tenant_id = NEW.tenant_id AND d.id = NEW.document_id))) THEN
-                RAISE EXCEPTION USING ERRCODE = '{{ImmutableSqlState}}', MESSAGE = '{{ImmutableMessage}}',
-                  DETAIL = format('La tabla %s pertenece a un documento ya emitido.', TG_TABLE_NAME);
-              END IF;
-              RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
-            END $$;
-            """);
+        migrationBuilder.CreateDocumentPartGuard(schema);
         migrationBuilder.Sql(
             $"""
             CREATE TRIGGER document_immutable BEFORE UPDATE OR DELETE ON "{schema}".{DocumentModel.DocumentTable}
@@ -72,6 +58,39 @@ public static class DocumentMigrations
                   FOR EACH ROW EXECUTE FUNCTION "{schema}".document_part_guard();
                 """);
         }
+    }
+
+    /// <summary>
+    /// Función del control de líneas, impuestos y vínculos; la reemplaza si ya existe. Corre por cada fila que se guarda, así que busca el
+    /// documento por su clave: con las dos filas (<c>OLD</c> y <c>NEW</c>) en un solo <c>OR</c>, PostgreSQL podía recorrer todos los
+    /// documentos del tenant por cada línea.
+    /// </summary>
+    public static void CreateDocumentPartGuard(this MigrationBuilder migrationBuilder, string schema)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(schema);
+        migrationBuilder.Sql(
+            $$"""
+            CREATE OR REPLACE FUNCTION "{{schema}}".document_part_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+            DECLARE
+              issued boolean := false;
+            BEGIN
+              IF TG_OP <> 'INSERT' THEN
+                issued := EXISTS (SELECT 1 FROM "{{schema}}".document d
+                                   WHERE d.tenant_id = OLD.tenant_id AND d.id = OLD.document_id AND d.issued_at IS NOT NULL);
+              END IF;
+              -- Al actualizar, solo si la fila cambia de documento hay otro que mirar.
+              IF NOT issued AND (TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.document_id <> OLD.document_id)) THEN
+                issued := EXISTS (SELECT 1 FROM "{{schema}}".document d
+                                   WHERE d.tenant_id = NEW.tenant_id AND d.id = NEW.document_id AND d.issued_at IS NOT NULL);
+              END IF;
+              IF issued THEN
+                RAISE EXCEPTION USING ERRCODE = '{{ImmutableSqlState}}', MESSAGE = '{{ImmutableMessage}}',
+                  DETAIL = format('La tabla %s pertenece a un documento ya emitido.', TG_TABLE_NAME);
+              END IF;
+              RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+            END $$;
+            """);
     }
 
     public static void DropDocumentGuards(this MigrationBuilder migrationBuilder, string schema)

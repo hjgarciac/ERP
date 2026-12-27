@@ -349,8 +349,7 @@ public sealed class Document : TenantOwnedEntity<Guid>
             _lines.Add(DocumentLine.RoundingAdjustment(Id, items.Count + 1, result.RoundingAdjustment, "documents.rounding_adjustment"));
         }
 
-        _taxes.Clear();
-        _taxes.AddRange(result.Taxes.Select(t => DocumentTax.Create(Id, t, result.TaxRuleSetId)));
+        Rows.Update(_taxes, result.Taxes, (row, tax) => row.Has(tax, result.TaxRuleSetId), tax => DocumentTax.Create(Id, tax, result.TaxRuleSetId));
         (Subtotal, DiscountTotal, NetTotal, TaxTotal, WithholdingTotal, RoundingAdjustment, Total, PayableTotal) = (
             result.Subtotal, result.DiscountTotal, result.NetTotal, result.TaxTotal, result.WithholdingTotal,
             result.RoundingAdjustment, result.Total, result.Total - result.WithholdingTotal);

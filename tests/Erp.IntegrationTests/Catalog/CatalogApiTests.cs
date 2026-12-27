@@ -8,6 +8,7 @@ using Erp.BuildingBlocks.Tenancy;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog;
+using Erp.Modules.Catalog.Contracts.Prices;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Endpoints;
 using Erp.Modules.Currencies.Endpoints;
@@ -82,6 +83,51 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
         (detail.Parent!.Id, detail.Units.Single().Unit).ShouldBe((shirt.Id, "box"), "La variante usa las unidades de su producto.");
         var rows = await GetAsync<CursorPage<PriceRowResponse>>($"{Prices}?productId={medium.Id}&on=2026-05-01");
         rows.Items.Select(r => r.Price.Price).ShouldBe([45000m, 50000m, 500000m], ignoreOrder: true, "También los de su producto principal.");
+    }
+
+    [Fact]
+    public async Task Many_prices_are_resolved_in_order_each_with_its_own_answer_and_without_more_queries_than_one()
+    {
+        var shirt = await CreateProductAsync("CAM", "Camisa polo");
+        await SaveUnitAsync(shirt.Id, "box", 12);
+        var medium = await CreateVariantAsync(shirt.Id, "CAM-M", ("Talla", "M"));
+        var unpriced = await CreateProductAsync("SIN-PRECIO", "Sin precio");
+        var general = await CreateListAsync("General", isDefault: true);
+        await RegisterAsync(general.Id, shirt.Id, "50000", "2026-01-01");
+        await RegisterAsync(general.Id, shirt.Id, "45000", "2026-01-01", min: "24");
+        PriceRequest[] requests =
+        [
+            Request(medium.Id), Request(Guid.CreateVersion7()), Request(shirt.Id, "box", 2), Request(shirt.Id, "kg"),
+            Request(unpriced.Id), Request(shirt.Id, quantity: 0), Request(medium.Id), Request(shirt.Id, date: "2025-12-31"),
+        ];
+
+        var many = await ResolveManyAsync(requests);
+
+        many.Select(r => r.IsSuccess ? r.Value.UnitPrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture) : r.Error.Code).ShouldBe(
+        [
+            "50000", ProductNotFound, "540000", "catalog.price.unit_not_for_sale", "catalog.price.not_found", "catalog.price.quantity_required",
+            "50000", "catalog.price.not_found",
+        ]);
+        (await ResolveManyAsync([])).ShouldBeEmpty();
+
+        var one = await CountAsync(requests[..1]);
+        one.ShouldBeGreaterThan(0);
+        (await CountAsync(requests)).ShouldBeLessThan(one + requests.Length - 1, "Una consulta por línea sumaría al menos una por cada una de las otras.");
+
+        // La menor de varias: una conexión recién abierta agrega sus propias consultas.
+        async Task<int> CountAsync(PriceRequest[] wanted)
+        {
+            var counts = new List<int>();
+            for (var i = 0; i < 3; i++)
+            {
+                counts.Add(await RecordedQueries.CountAsync(() => ResolveManyAsync(wanted)));
+            }
+
+            return counts.Min();
+        }
+
+        static PriceRequest Request(Guid product, string unit = "unit", decimal quantity = 1, string date = "2026-05-01") =>
+            new(product, unit, quantity, "COP", DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), null);
     }
 
     [Fact]
@@ -605,6 +651,10 @@ public sealed class CatalogApiTests(PostgresFixture fixture) : IAsyncLifetime
     private Task<T> ApiAsync<T>(Func<ICatalogProductsApi, CancellationToken, Task<T>> call) =>
         _api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
             _admin.TenantId, (services, ct) => call(services.GetRequiredService<ICatalogProductsApi>(), ct), Ct);
+
+    private Task<IReadOnlyList<Erp.SharedKernel.Results.Result<ResolvedPrice>>> ResolveManyAsync(IReadOnlyList<PriceRequest> requests) =>
+        _api.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
+            _admin.TenantId, (services, ct) => services.GetRequiredService<IPriceResolver>().ResolveManyAsync(requests, ct), Ct);
 
     private Task<ProductResponse> CreateProductAsync(
         string sku, string name, string type = "stockable", string unit = "unit", Guid? categoryId = null, bool tracksLots = false,

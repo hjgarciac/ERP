@@ -5,6 +5,7 @@ using System.Text.Json;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Pagination;
+using Erp.Documents.Issuing;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Inventory;
 using Erp.IntegrationTests.Organization;
@@ -138,6 +139,7 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
     {
         var product = await ProductAsync("ESCASO", price: "100", stock: 3);
 
+        using var metrics = new RecordedMetrics();
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var refused = await ProblemAsync("POST", $"{Route}/invoices", HttpStatusCode.Conflict, Draft(Line(product, "5"), issue: true));
@@ -148,6 +150,11 @@ public sealed class SalesApiTests(PostgresFixture fixture) : IAsyncLifetime
 
         (await GetAsync<CursorPage<SalesDocumentSummary>>($"{Route}/invoices")).Items.ShouldBeEmpty("Corregir y reintentar no acumula borradores.");
         (await AvailabilityAsync(product)).ShouldBe((3m, 0m));
+
+        metrics.Of(DocumentMetrics.IssuedMetric, _admin.TenantId).ShouldBeEmpty("Lo que no se emitió no se cuenta.");
+        await OkAsync<SalesDocumentResponse>("POST", $"{Route}/invoices", Draft(Line(product, "2"), issue: true));
+        metrics.Of(DocumentMetrics.IssuedMetric, _admin.TenantId).ShouldHaveSingleItem().Tag("document_type").ShouldBe(SalesDocumentTypes.Invoice);
+        metrics.Of(DocumentMetrics.DurationMetric).Select(m => m.Tag("outcome")).ShouldBeSubsetOf(["issued", "refused", "failed"]);
     }
 
     [Fact]

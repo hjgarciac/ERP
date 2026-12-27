@@ -2,6 +2,7 @@ using Dapper;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.Persistence;
+using Erp.Documents.Rendering;
 using Erp.Documents.States;
 using Erp.IntegrationTests.Support;
 using Npgsql;
@@ -60,6 +61,7 @@ public sealed class DocumentIssueTests(PostgresFixture fixture) : IAsyncLifetime
         });
         edited.Error.Code.ShouldBe(DocumentErrors.NotEditable.Code);
         (await _docs.IssueAsync(id)).Error.Code.ShouldBe(DocumentErrors.NotEditable.Code);
+        var draft = await _docs.DraftAsync(ServiceLine(1, 5m));
 
         await using var connection = await fixture.OpenAppConnectionAsync(_docs.TenantId);
         foreach (var sql in new[]
@@ -69,13 +71,23 @@ public sealed class DocumentIssueTests(PostgresFixture fixture) : IAsyncLifetime
                      "DELETE FROM doc_test.document WHERE id = @id",
                      "UPDATE doc_test.document_line SET quantity = 5 WHERE document_id = @id",
                      "DELETE FROM doc_test.document_line WHERE document_id = @id",
+                     // Tampoco recibe líneas: ni nuevas ni las de un borrador.
+                     """
+                     INSERT INTO doc_test.document_line
+                     SELECT (jsonb_populate_record(l, jsonb_build_object('id', gen_random_uuid(), 'line_number', 9))).* FROM doc_test.document_line AS l WHERE document_id = @id
+                     """,
+                     "UPDATE doc_test.document_line SET document_id = @id, line_number = 9 WHERE document_id = @draft",
+                     "UPDATE doc_test.document_line SET document_id = @draft, line_number = 9 WHERE document_id = @id",
                      "DELETE FROM doc_test.document_tax WHERE document_id = @id",
                      "DELETE FROM doc_test.document_line_tax WHERE document_id = @id",
                  })
         {
-            var error = await Should.ThrowAsync<PostgresException>(() => connection.ExecuteAsync(sql, new { id }), sql);
+            var error = await Should.ThrowAsync<PostgresException>(() => connection.ExecuteAsync(sql, new { id, draft }), sql);
             (error.SqlState, error.MessageText).ShouldBe((DocumentMigrations.ImmutableSqlState, DocumentMigrations.ImmutableMessage), sql);
         }
+
+        // Las de un borrador sí se tocan.
+        (await connection.ExecuteAsync("UPDATE doc_test.document_line SET description = 'otra' WHERE document_id = @draft", new { draft })).ShouldBe(1);
 
         // Lo que sí cambia después de emitir: el PDF (y los estados, por transición).
         (await connection.ExecuteAsync("UPDATE doc_test.document SET pdf_object_key = 'x.pdf' WHERE id = @id", new { id })).ShouldBe(1);
@@ -180,6 +192,27 @@ public sealed class DocumentIssueTests(PostgresFixture fixture) : IAsyncLifetime
         await using var connection = await fixture.OpenAppConnectionAsync(intruder);
         (await connection.ExecuteScalarAsync<long>("SELECT count(*) FROM doc_test.document WHERE id = @id", new { id })).ShouldBe(0);
         (await _docs.FindAsync(id))!.IsEditable.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, "nuevo")]
+    [InlineData(false, "de otro")]
+    public async Task A_pdf_is_attached_even_if_the_document_changed_while_it_was_generated(bool replace, string expected)
+    {
+        var id = await _docs.DraftAsync(ServiceLine(1, 10m));
+        (await _docs.IssueAsync(id)).IsSuccess.ShouldBeTrue();
+
+        var attached = await _docs.WithEngineAsync(async (engine, ct) =>
+        {
+            // Como el generador: lee el documento, tarda en convertirlo y entretanto alguien más lo cambia.
+            (await engine.FindAsync(id, ct)).ShouldNotBeNull();
+            await _docs.WithEngineAsync((other, token) => ((IDocumentStore)other).AttachPdfAsync(id, "de otro", true, token));
+            return await ((IDocumentStore)engine).AttachPdfAsync(id, "nuevo", replace, ct);
+        });
+
+        attached.IsSuccess.ShouldBeTrue();
+        var document = (await _docs.FindAsync(id))!;
+        (document.PdfObjectKey, document.Lines.Count).ShouldBe((expected, 1));
     }
 
     private Task<Guid> LinkedDraftAsync(Guid source, Guid sourceLine, decimal quantity) => _docs.WithEngineAsync(async (engine, ct) =>

@@ -31,6 +31,21 @@ public sealed class ReportReplicaTests(PostgresFixture fixture)
         error.SqlState.ShouldBe(PostgresErrorCodes.ReadOnlySqlTransaction);
     }
 
+    [Fact]
+    public async Task Reports_do_not_compile_their_queries_and_plan_them_for_the_size_of_each_tenant() =>
+        (await ReadAsync(
+            null,
+            (reports, _) => reports.SingleAsync<string>("SELECT concat_ws(' ', current_setting('jit'), current_setting('plan_cache_mode'))", null, Ct)))
+        .ShouldBe("off force_custom_plan");
+
+    [Fact]
+    public async Task A_database_that_is_not_behind_reports_no_lag()
+    {
+        var probe = ActivatorUtilities.CreateInstance<ReplicaLagProbe>(fixture.AppServices.CreateScope().ServiceProvider);
+
+        (await probe.MeasureAsync(fixture.AppConnectionString, fixture.AppConnectionString, Ct)).ShouldBe(0);
+    }
+
     private async Task<T> ReadAsync<T>(string? replica, Func<ReportConnection, Guid, Task<T>> read)
     {
         var tenantId = await fixture.CreateTenantAsync(plan: "sme");

@@ -59,10 +59,23 @@ internal sealed class SalesLineBuilder(
                           (await access.AuthorizeAsync(SalesPermissions.PriceOverride, SalesAccess.Branch(context.BranchId), cancellationToken)).IsSuccess;
         var allocation = await parameters.GetAsync(SalesParameters.KitAllocation, ParameterScope.Company(context.CompanyId), cancellationToken);
 
+        // Todo lo del catálogo se pide de una vez: una factura larga no debe hacer más consultas que una corta.
+        var units = inputs.Select(i => UnitOf(i, products.GetValueOrDefault(i.ProductId))).ToList();
+        var quantities = await catalog.ToBaseQuantitiesAsync(
+            [.. inputs.Select((input, i) => new ProductQuantity(input.ProductId, input.Quantity, units[i]))], cancellationToken);
+        var listed = inputs.Any(i => i.UnitPrice is null)
+            ? await prices.ResolveManyAsync(
+                [.. inputs.Select((input, i) => new PriceRequest(
+                    input.ProductId, units[i], input.Quantity, context.PriceCurrency, context.Date, context.PartyId))],
+                cancellationToken)
+            : [];
+
         var built = new List<BuiltLine>(inputs.Count);
         for (var i = 0; i < inputs.Count; i++)
         {
-            var line = await BuildAsync(context, inputs[i], products, warehouses, canOverride, allocation, cancellationToken);
+            var line = await BuildAsync(
+                context, inputs[i], units[i], quantities[i], listed.Count == 0 ? null : listed[i], products, warehouses, canOverride, allocation,
+                cancellationToken);
             if (line.IsFailure)
             {
                 return Result.Failure<IReadOnlyList<BuiltLine>>(line.Error.With("line", i + 1));
@@ -74,9 +87,16 @@ internal sealed class SalesLineBuilder(
         return Result.Success<IReadOnlyList<BuiltLine>>(built);
     }
 
+    /// <summary>La pedida o, si no se indica, la base. Un producto que no existe se rechaza después.</summary>
+    private static string UnitOf(SalesLineInput input, ProductDto? product) =>
+        string.IsNullOrWhiteSpace(input.Unit) ? product?.BaseUnit ?? string.Empty : input.Unit;
+
     private async Task<Result<BuiltLine>> BuildAsync(
         LineContext context,
         SalesLineInput input,
+        string unit,
+        Result<decimal> quantityBase,
+        Result<ResolvedPrice>? listed,
         IReadOnlyDictionary<Guid, ProductDto> products,
         IReadOnlyDictionary<Guid, WarehouseDto> warehouses,
         bool canOverride,
@@ -88,13 +108,11 @@ internal sealed class SalesLineBuilder(
             return Result.Failure<BuiltLine>(SalesErrors.ProductInvalid);
         }
 
-        var unit = string.IsNullOrWhiteSpace(input.Unit) ? product.BaseUnit : input.Unit;
         if (input.Quantity <= 0)
         {
             return Result.Failure<BuiltLine>(DocumentErrors.QuantityInvalid);
         }
 
-        var quantityBase = await catalog.ToBaseQuantityAsync(product.Id, input.Quantity, unit, cancellationToken);
         if (quantityBase.IsFailure)
         {
             return Result.Failure<BuiltLine>(quantityBase.Error);
@@ -132,8 +150,7 @@ internal sealed class SalesLineBuilder(
         }
         else
         {
-            var resolved = await prices.ResolveAsync(
-                new PriceRequest(product.Id, unit, input.Quantity, context.PriceCurrency, context.Date, context.PartyId), cancellationToken);
+            var resolved = listed!;
             if (resolved.IsFailure)
             {
                 return Result.Failure<BuiltLine>(resolved.Error);
@@ -189,8 +206,16 @@ internal sealed class SalesLineBuilder(
 
         var found = await catalog.FindManyAsync([.. components.Select(c => c.ComponentId)], cancellationToken);
         var weights = new List<decimal>(components.Count);
-        foreach (var component in components)
+        var listed = allocation == SalesParameters.ByQuantity
+            ? []
+            : await prices.ResolveManyAsync(
+                [.. components.Select(c => new PriceRequest(
+                    c.ComponentId, found.GetValueOrDefault(c.ComponentId)?.BaseUnit ?? string.Empty, c.BaseQuantity, context.PriceCurrency, context.Date,
+                    context.PartyId))],
+                cancellationToken);
+        for (var i = 0; i < components.Count; i++)
         {
+            var component = components[i];
             if (!found.TryGetValue(component.ComponentId, out var product))
             {
                 return Result.Failure<IReadOnlyList<KitPart>>(SalesErrors.ProductInvalid);
@@ -202,9 +227,7 @@ internal sealed class SalesLineBuilder(
                 continue;
             }
 
-            var price = await prices.ResolveAsync(
-                new PriceRequest(product.Id, product.BaseUnit, component.BaseQuantity, context.PriceCurrency, context.Date, context.PartyId),
-                cancellationToken);
+            var price = listed[i];
             if (price.IsFailure)
             {
                 return Result.Failure<IReadOnlyList<KitPart>>(SalesErrors.KitComponentPriceMissing.With("sku", product.Sku));

@@ -12,7 +12,7 @@ namespace Erp.Modules.Parties.Infrastructure;
 internal sealed class PartyRepository(PartiesDbContext db) : IPartyRepository
 {
     public Task<Party?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Parties.FirstOrDefaultAsync(p => p.Id == id, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Parties.FirstOrDefaultAsync(p => p.Id == id, ct), cancellationToken);
 
     public async Task<IReadOnlyList<Party>> FindManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         ids.Count == 0 ? [] : await ToListAsync(db.Parties.AsNoTracking().Where(p => ids.Contains(p.Id)), cancellationToken);
@@ -44,7 +44,7 @@ internal sealed class PartyRepository(PartiesDbContext db) : IPartyRepository
             same = same.Where(p => p.CompanyId == null || p.CompanyId == companyId);
         }
 
-        return db.ExecuteInTenantTransactionAsync(ct => same.AnyAsync(ct), cancellationToken);
+        return db.ReadInTenantAsync(ct => same.AnyAsync(ct), cancellationToken);
     }
 
     public void Add(object entity) => db.Add(entity);
@@ -83,5 +83,5 @@ internal sealed class PartyRepository(PartiesDbContext db) : IPartyRepository
             cancellationToken);
 
     private Task<IReadOnlyList<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<T>>(async ct => await query.ToListAsync(ct), cancellationToken);
+        db.ReadInTenantAsync<IReadOnlyList<T>>(async ct => await query.ToListAsync(ct), cancellationToken);
 }

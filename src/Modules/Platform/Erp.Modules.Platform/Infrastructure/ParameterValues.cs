@@ -15,13 +15,13 @@ namespace Erp.Modules.Platform.Infrastructure;
 internal sealed class ParameterValueRepository(PlatformTenantDbContext db) : IParameterValueRepository
 {
     public Task<IReadOnlyList<ParameterValue>> ListCurrentAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<ParameterValue>>(
+        db.ReadInTenantAsync<IReadOnlyList<ParameterValue>>(
             async ct => await db.ParameterValues.AsNoTracking().Where(v => v.ValidTo == null).ToListAsync(ct), cancellationToken);
 
     public Task<ParameterValue?> FindCurrentAsync(string key, Guid? companyId, Guid? branchId, CancellationToken cancellationToken)
     {
         var company = branchId is null ? companyId : null;
-        return db.ExecuteInTenantTransactionAsync(
+        return db.ReadInTenantAsync(
             ct => db.ParameterValues.FirstOrDefaultAsync(
                 v => v.Key == key && v.ValidTo == null && v.CompanyId == company && v.BranchId == branchId, ct),
             cancellationToken);
@@ -29,7 +29,7 @@ internal sealed class ParameterValueRepository(PlatformTenantDbContext db) : IPa
 
     public Task<IReadOnlyList<ParameterChange>> ListHistoryAsync(
         string key, Guid? companyId, Guid? branchId, int limit, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<ParameterChange>>(
+        db.ReadInTenantAsync<IReadOnlyList<ParameterChange>>(
             async ct => await db.ParameterValues.AsNoTracking()
                 .Where(v => v.Key == key && v.CompanyId == companyId && v.BranchId == branchId)
                 .OrderByDescending(v => v.ValidFrom).ThenByDescending(v => v.Id)

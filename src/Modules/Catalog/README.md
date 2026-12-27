@@ -15,6 +15,7 @@ var price = await prices.ResolveAsync(                                          
     new PriceRequest(productId, "box", 2, "COP", issuedOn, customerId), cancellationToken);
 ```
 
+- Para varias líneas, `ToBaseQuantitiesAsync` y `ResolveManyAsync`: responden en el mismo orden y con las mismas consultas que una sola.
 - Las existencias se llevan siempre en la unidad base: se guarda lo que devuelve `ToBaseQuantityAsync`.
 - `issuedOn` es la fecha del documento en la zona horaria de la sucursal.
 - `price.UnitPrice` es por la unidad pedida y viene sin redondear. El documento guarda `PriceId`.

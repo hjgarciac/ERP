@@ -71,14 +71,17 @@ internal abstract class CatalogStore(CatalogDbContext db) : ICatalogStore
 
     protected Task<T?> FirstOrDefaultAsync<T>(IQueryable<T> query, CancellationToken cancellationToken)
         where T : class =>
-        db.ExecuteInTenantTransactionAsync(ct => query.FirstOrDefaultAsync(ct), cancellationToken);
+        db.ReadInTenantAsync(ct => query.FirstOrDefaultAsync(ct), cancellationToken);
 
     protected Task<IReadOnlyList<T>> ToListAsync<T>(IQueryable<T> query, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<T>>(async ct => await query.ToListAsync(ct), cancellationToken);
+        db.ReadInTenantAsync<IReadOnlyList<T>>(async ct => await query.ToListAsync(ct), cancellationToken);
 }
 
 internal sealed class ProductRepository(CatalogDbContext db, ITenantContext tenant) : CatalogStore(db), IProductRepository
 {
+    private readonly RecentReads<Guid, Product> _products = new(db);
+    private readonly RecentReads<Guid, UnitSet> _units = new(db);
+
     private const string TrackingSql =
         """
         SELECT p.id, p.tracks_lots, p.tracks_serials, p.tracks_expiry,
@@ -95,17 +98,22 @@ internal sealed class ProductRepository(CatalogDbContext db, ITenantContext tena
         var wanted = skus.Distinct(StringComparer.Ordinal).ToList();
         return wanted.Count == 0
             ? new Dictionary<string, Guid>(StringComparer.Ordinal)
-            : await Db.ExecuteInTenantTransactionAsync(
+            : await Db.ReadInTenantAsync(
                 ct => Db.Products.AsNoTracking().Where(p => wanted.Contains(p.Sku))
                     .ToDictionaryAsync(p => p.Sku, p => p.Id, StringComparer.Ordinal, ct),
                 cancellationToken);
     }
 
-    public Task<IReadOnlyList<Product>> ListAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
-    {
-        var ids = productIds.ToList();
-        return ToListAsync(Db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)), cancellationToken);
-    }
+    public Task<IReadOnlyList<Product>> ListAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
+        _products.GetManyAsync(
+            productIds,
+            (missing, ct) =>
+            {
+                var ids = missing.ToList();
+                return ToListAsync(Db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)), ct);
+            },
+            p => p.Id,
+            cancellationToken);
 
     public async Task<IReadOnlyList<Guid>> SearchIdsAsync(IReadOnlyList<string> patterns, int limit, CancellationToken cancellationToken)
     {
@@ -170,10 +178,11 @@ internal sealed class ProductRepository(CatalogDbContext db, ITenantContext tena
         ToListAsync(Db.KitComponents.Where(c => c.KitId == kitId).OrderBy(c => c.Id), cancellationToken);
 
     public Task<bool> IsComponentAsync(Guid productId, CancellationToken cancellationToken) =>
-        Db.ExecuteInTenantTransactionAsync(ct => Db.KitComponents.AnyAsync(c => c.ComponentId == productId, ct), cancellationToken);
+        Db.ReadInTenantAsync(ct => Db.KitComponents.AnyAsync(c => c.ComponentId == productId, ct), cancellationToken);
 
     public async Task<UnitSet> GetUnitsAsync(CancellationToken cancellationToken) =>
-        new((await ListOwnUnitsAsync(cancellationToken)).Select(u => u.ToUnit()));
+        (await _units.GetAsync(
+            Guid.Empty, async ct => new UnitSet((await ListOwnUnitsAsync(ct)).Select(u => u.ToUnit())), cancellationToken))!;
 
     public Task<IReadOnlyList<UnitOfMeasure>> ListOwnUnitsAsync(CancellationToken cancellationToken) =>
         ToListAsync(Db.Units.OrderBy(u => u.Name), cancellationToken);

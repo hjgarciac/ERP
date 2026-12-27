@@ -16,7 +16,7 @@ internal sealed class SeededPrintTemplates(LocalizationDbContext db, Localizatio
             return null;
         }
 
-        var data = await db.ExecuteInTenantTransactionAsync(
+        var data = await db.ReadInTenantAsync(
             ct => db.Items.AsNoTracking()
                 .Where(i => i.CompanyId == request.CompanyId && i.Package == active.Code &&
                     i.Kind == PackageItemKinds.Template && i.Code == request.DocumentType)

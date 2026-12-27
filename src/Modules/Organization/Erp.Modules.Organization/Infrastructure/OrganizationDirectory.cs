@@ -19,7 +19,7 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
         IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken)
     {
         var wanted = locationIds.Distinct().ToList();
-        return await db.ExecuteInTenantTransactionAsync(
+        return await db.ReadInTenantAsync(
             ct => db.Locations.AsNoTracking().Where(l => wanted.Contains(l.Id))
                 .ToDictionaryAsync(l => l.Id, l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Name, l.IsActive), ct),
             cancellationToken);
@@ -40,26 +40,26 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
     }
 
     public async Task<IReadOnlyList<Guid>> ListBranchWarehousesAsync(Guid branchId, CancellationToken cancellationToken) =>
-        await db.ExecuteInTenantTransactionAsync(
+        await db.ReadInTenantAsync(
             ct => db.Warehouses.AsNoTracking().Where(w => w.BranchId == branchId).Select(w => w.Id).ToListAsync(ct), cancellationToken);
 
     public async Task<IReadOnlyList<LocationDto>> ListLocationsAsync(IReadOnlyCollection<Guid> warehouseIds, CancellationToken cancellationToken)
     {
         var wanted = warehouseIds.Distinct().ToList();
-        return await db.ExecuteInTenantTransactionAsync(
+        return await db.ReadInTenantAsync(
             ct => db.Locations.AsNoTracking().Where(l => wanted.Contains(l.WarehouseId))
                 .Select(l => new LocationDto(l.Id, l.WarehouseId, l.Code, l.Name, l.IsActive)).ToListAsync(ct),
             cancellationToken);
     }
 
     public async Task<Guid?> FindCompanyByTaxIdAsync(string taxId, CancellationToken cancellationToken) =>
-        await db.ExecuteInTenantTransactionAsync(
+        await db.ReadInTenantAsync(
             ct => db.Companies.AsNoTracking().Where(c => c.TaxId == taxId).OrderBy(c => c.Id).Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct),
             cancellationToken);
 
     public async Task<BranchDto?> FindBranchAsync(Guid branchId, CancellationToken cancellationToken)
     {
-        var found = await db.ExecuteInTenantTransactionAsync(
+        var found = await db.ReadInTenantAsync(
             ct => db.Branches.AsNoTracking().Where(b => b.Id == branchId)
                 .Join(db.Companies, b => b.CompanyId, c => c.Id, (Branch, Company) => new { Branch, Company.BaseCurrency, CompanyActive = Company.IsActive })
                 .FirstOrDefaultAsync(ct),
@@ -77,7 +77,7 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
 
     public async Task<CompanyDto?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken)
     {
-        var (company, branches) = await db.ExecuteInTenantTransactionAsync(
+        var (company, branches) = await db.ReadInTenantAsync(
             async ct => (
                 await db.Companies.AsNoTracking().Where(c => c.Id == companyId).Select(c => new { c.LegalName, c.BaseCurrency }).FirstOrDefaultAsync(ct),
                 await db.Branches.AsNoTracking().Where(b => b.CompanyId == companyId).OrderBy(b => b.Code)
@@ -100,12 +100,12 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
             : null;
 
     public async Task<IReadOnlyList<Guid>> ListCompaniesAsync(CancellationToken cancellationToken) =>
-        await db.ExecuteInTenantTransactionAsync(
+        await db.ReadInTenantAsync(
             ct => db.Companies.AsNoTracking().OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(ct), cancellationToken);
 
     private async Task<List<WarehouseDto>> ReadAsync(IQueryable<Warehouse> warehouses, CancellationToken cancellationToken)
     {
-        var found = await db.ExecuteInTenantTransactionAsync(
+        var found = await db.ReadInTenantAsync(
             ct => warehouses.AsNoTracking()
                 .Join(db.Branches, w => w.BranchId, b => b.Id, (Warehouse, Branch) => new { Warehouse, Branch })
                 .Join(db.Companies, x => x.Branch.CompanyId, c => c.Id, (x, Company) => new { x.Warehouse, x.Branch, Company.TaxId })

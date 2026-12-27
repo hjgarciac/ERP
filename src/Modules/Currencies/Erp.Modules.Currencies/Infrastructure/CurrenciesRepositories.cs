@@ -9,18 +9,23 @@ namespace Erp.Modules.Currencies.Infrastructure;
 
 internal sealed class CurrencySettingsRepository(CurrenciesDbContext db) : ICurrencySettingsRepository
 {
+    private readonly RecentReads<string, EnabledCurrency> _currencies = new(db);
+
     public Task<IReadOnlyList<EnabledCurrency>> ListCurrenciesAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<EnabledCurrency>>(
+        db.ReadInTenantAsync<IReadOnlyList<EnabledCurrency>>(
             async ct => await db.Currencies.Where(c => c.CompanyId == null).OrderBy(c => c.Code).ToListAsync(ct), cancellationToken);
 
     public Task<EnabledCurrency?> FindCurrencyAsync(string code, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
-            ct => db.Currencies.AsNoTracking().FirstOrDefaultAsync(c => c.CompanyId == null && c.Code == code, ct), cancellationToken);
+        _currencies.GetAsync(
+            code,
+            token => db.ReadInTenantAsync(
+                ct => db.Currencies.AsNoTracking().FirstOrDefaultAsync(c => c.CompanyId == null && c.Code == code, ct), token),
+            cancellationToken);
 
     public void Add(EnabledCurrency currency) => db.Currencies.Add(currency);
 
     public Task<IReadOnlyList<RateType>> ListRateTypesAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<RateType>>(
+        db.ReadInTenantAsync<IReadOnlyList<RateType>>(
             async ct => await db.RateTypes.OrderBy(t => t.Code).ToListAsync(ct), cancellationToken);
 
     public void Add(RateType type) => db.RateTypes.Add(type);
@@ -38,13 +43,13 @@ internal sealed class CurrencySettingsRepository(CurrenciesDbContext db) : ICurr
 internal sealed class ExchangeRateRepository(CurrenciesDbContext db) : IExchangeRateRepository
 {
     public Task<ExchangeRate?> FindAsync(Guid rateId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Rates.AsNoTracking().FirstOrDefaultAsync(r => r.Id == rateId, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Rates.AsNoTracking().FirstOrDefaultAsync(r => r.Id == rateId, ct), cancellationToken);
 
     public Task<bool> IsCurrentAsync(Guid rateId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.CurrentRates().AnyAsync(r => r.Id == rateId, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.CurrentRates().AnyAsync(r => r.Id == rateId, ct), cancellationToken);
 
     public Task<ExchangeRate?> FindCurrentAsync(RateSlot slot, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.CurrentRates().FirstOrDefaultAsync(
                 r => r.FromCurrency == slot.From && r.ToCurrency == slot.To && r.RateType == slot.RateType &&
                      r.ValueDate == slot.ValueDate && r.ValueTime == slot.ValueTime,
@@ -53,7 +58,7 @@ internal sealed class ExchangeRateRepository(CurrenciesDbContext db) : IExchange
 
     public Task<ExchangeRate?> FindLatestAsync(
         string from, string to, string rateType, DateOnly date, TimeOnly time, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.CurrentRates()
                 .Where(r => !r.IsVoid && r.RateType == rateType)
                 .Where(r => (r.FromCurrency == from && r.ToCurrency == to) || (r.FromCurrency == to && r.ToCurrency == from))
@@ -63,11 +68,11 @@ internal sealed class ExchangeRateRepository(CurrenciesDbContext db) : IExchange
             cancellationToken);
 
     public Task<IReadOnlyList<ExchangeRate>> ListCurrentAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<ExchangeRate>>(
+        db.ReadInTenantAsync<IReadOnlyList<ExchangeRate>>(
             async ct => await db.CurrentRates().Where(r => r.ValueDate >= from && r.ValueDate <= to).ToListAsync(ct), cancellationToken);
 
     public Task<IReadOnlySet<(string From, string To, string RateType)>> ListDirectionsAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlySet<(string From, string To, string RateType)>>(
+        db.ReadInTenantAsync<IReadOnlySet<(string From, string To, string RateType)>>(
             async ct => (await db.CurrentRates().Where(r => !r.IsVoid)
                     .Select(r => new { r.FromCurrency, r.ToCurrency, r.RateType }).Distinct().ToListAsync(ct))
                 .Select(r => (r.FromCurrency, r.ToCurrency, r.RateType)).ToHashSet(),

@@ -182,12 +182,15 @@ internal sealed class ReportConnectionFactory(
 {
     /// <summary>
     /// <c>pg_last_xact_replay_timestamp</c> es la hora de la última transacción aplicada: con la principal sin actividad se
-    /// queda quieta y se avisa de más, nunca de menos.
+    /// queda quieta y se avisa de más, nunca de menos. Sin <c>jit</c>: los reportes leen resúmenes y compilar cada consulta tardaba más que
+    /// ejecutarla (docs/performance). Y con un plan para los valores de cada consulta: el genérico sirve para el tenant medio y puede ser
+    /// desastroso para el que tiene mil veces más datos.
     /// </summary>
     private const string SetUpSql =
         """
         SELECT set_config('transaction_read_only', 'on', true), set_config('statement_timeout', @timeout, true),
-               CASE WHEN pg_is_in_recovery() THEN pg_last_xact_replay_timestamp() END
+               CASE WHEN pg_is_in_recovery() THEN pg_last_xact_replay_timestamp() END, set_config('jit', 'off', true),
+               set_config('plan_cache_mode', 'force_custom_plan', true)
         """;
 
     public async Task<ReportConnection> OpenAsync(CancellationToken cancellationToken, bool export = false)

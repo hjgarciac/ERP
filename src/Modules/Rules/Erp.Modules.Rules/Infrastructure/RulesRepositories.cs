@@ -22,7 +22,7 @@ internal sealed class RuleSetRepository(RulesDbContext db) : IRuleSetRepository
         FindAsync(sets => sets.Where(s => s.Code == code && s.Status == RuleSetStatus.Published), cancellationToken);
 
     public Task<Guid?> FindCurrentIdAsync(string code, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.RuleSets.Where(s => s.Code == code && s.Status == RuleSetStatus.Published)
                 .OrderByDescending(s => s.Version).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
             cancellationToken);
@@ -67,7 +67,7 @@ internal sealed class RuleSetRepository(RulesDbContext db) : IRuleSetRepository
         db.ExecuteInTenantTransactionAsync(work, cancellationToken);
 
     private Task<RuleSet?> FindAsync(Func<IQueryable<RuleSet>, IQueryable<RuleSet>> filter, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => filter(db.RuleSets).Include(s => s.Rules).OrderByDescending(s => s.Version).FirstOrDefaultAsync(ct), cancellationToken);
 
     private void Touch(RuleSet ruleSet)
@@ -94,7 +94,7 @@ internal sealed class RuleSetRepository(RulesDbContext db) : IRuleSetRepository
 internal sealed class ValueUnitRepository(RulesDbContext db) : IValueUnitRepository
 {
     public Task<IReadOnlyList<ValueUnitValue>> ListAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<ValueUnitValue>>(
+        db.ReadInTenantAsync<IReadOnlyList<ValueUnitValue>>(
             async ct => await db.ValueUnits.OrderBy(u => u.Code).ThenBy(u => u.ValidFrom).ToListAsync(ct), cancellationToken);
 
     public void Add(ValueUnitValue value) => db.ValueUnits.Add(value);
