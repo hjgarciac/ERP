@@ -9,6 +9,7 @@ public sealed class ShardConnectionValidator(IOptions<TenantConnectionOptions> o
 {
     private readonly ConcurrentDictionary<string, string> _validated = new(StringComparer.Ordinal);
 
+    /// <summary>Rechaza la cadena si no aísla el estado de la sesión; si es válida, le agrega las sentencias preparadas cuando aplican.</summary>
     /// <returns>La cadena que hay que usar para conectarse.</returns>
     public string Validate(string connectionString) =>
         _validated.TryGetValue(connectionString, out var ready)

@@ -161,7 +161,7 @@ internal static class SeederProgram
 
     private static async Task<SeedPackage> ReadPackageAsync(string code, CancellationToken cancellationToken)
     {
-        await using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Packages", $"{code}.json"));
+        await using var file = File.OpenRead(Path.Join(AppContext.BaseDirectory, "Packages", $"{code}.json"));
         return (await JsonSerializer.DeserializeAsync<SeedPackage>(file, PackageFormat, cancellationToken))!;
     }
 

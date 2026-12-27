@@ -21,6 +21,7 @@ public interface IPendingTenants<TWork>
 
 public static class PendingTenantsServiceCollectionExtensions
 {
+    /// <summary>Registra la pregunta con la que <see cref="IPendingTenants{TWork}"/> sabe qué tenants tienen trabajo de <typeparamref name="TWork"/>.</summary>
     /// <param name="services">Servicios.</param>
     /// <param name="pendingSql">
     /// Consulta que devuelve alguna fila si el tenant <c>$1</c> tiene trabajo a la hora <c>$2</c>. Corre con el tenant ya fijado, así que las

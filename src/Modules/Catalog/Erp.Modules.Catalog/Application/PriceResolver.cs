@@ -37,16 +37,16 @@ internal sealed class PriceResolver(IPriceRepository prices, IProductRepository 
             {
                 var items = (await prices.ListPricesAsync(
                     group.Key, [.. group.SelectMany(s => s.Query.ProductIds).Distinct()], cancellationToken)).ToLookup(i => i.ProductId);
-                foreach (var search in group)
+                var matches = group
+                    .Select(s => (Search: s, Match: PriceSelection.Find([.. s.Query.ProductIds.SelectMany(id => items[id])], s.Query)))
+                    .Where(f => f.Match is not null);
+                foreach (var (search, match) in matches)
                 {
-                    if (PriceSelection.Find([.. search.Query.ProductIds.SelectMany(id => items[id])], search.Query) is { } match)
-                    {
-                        var list = search.Lists[turn];
-                        results[search.Index] = Result.Success(new ResolvedPrice(
-                            match.Item.Id, list.Id, list.Name, match.UnitPrice, list.Currency, list.PricesIncludeTax, match.Item.MinQuantity,
-                            match.Item.Unit, search.Query.BaseQuantity));
-                        searches.Remove(search);
-                    }
+                    var list = search.Lists[turn];
+                    results[search.Index] = Result.Success(new ResolvedPrice(
+                        match!.Item.Id, list.Id, list.Name, match.UnitPrice, list.Currency, list.PricesIncludeTax, match.Item.MinQuantity,
+                        match.Item.Unit, search.Query.BaseQuantity));
+                    searches.Remove(search);
                 }
             }
         }

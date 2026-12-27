@@ -24,10 +24,7 @@ internal sealed class ActivityContextProcessor : BaseProcessor<Activity>
         Inherit(data);
         foreach (var tag in Personal)
         {
-            if (data.GetTagItem(tag) is not null)
-            {
-                data.SetTag(tag, null);
-            }
+            data.SetTag(tag, null); // Lo quita si está; si no, no hace nada.
         }
     }
 

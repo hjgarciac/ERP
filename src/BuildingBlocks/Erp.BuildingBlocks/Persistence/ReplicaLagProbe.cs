@@ -18,14 +18,11 @@ internal sealed class ReplicaLagProbe(ITenantDatabaseDirectory shards, ShardConn
 
     public async Task CollectAsync(CancellationToken cancellationToken)
     {
-        foreach (var shard in await shards.ListAsync(cancellationToken))
+        foreach (var shard in (await shards.ListAsync(cancellationToken)).Where(s => s.ReadConnectionString is not null))
         {
-            if (shard.ReadConnectionString is { } replica)
-            {
-                Lag.Record(
-                    await MeasureAsync(shard.ConnectionString, replica, cancellationToken),
-                    new KeyValuePair<string, object?>("shard", shard.ShardKey));
-            }
+            Lag.Record(
+                await MeasureAsync(shard.ConnectionString, shard.ReadConnectionString!, cancellationToken),
+                new KeyValuePair<string, object?>("shard", shard.ShardKey));
         }
     }
 
