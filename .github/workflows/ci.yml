@@ -166,6 +166,26 @@ jobs:
         run: cat artifacts/architecture-results/architecture.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
   # ---------------------------------------------------------------------------------------------------------------
+  # Reglas de alerta: que se disparen y se callen cuando deben. Y que los escenarios de carga sigan siendo válidos.
+  observability:
+    name: Alertas y escenarios de carga
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Alertas (promtool)
+        run: >-
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/observability/alerts:/rules:ro" prom/prometheus:v3.16.0
+          test rules /rules/erp.rules.test.yaml
+
+      - name: Escenarios (k6 inspect)
+        run: |
+          mkdir -p artifacts/load
+          echo '[]' | tee artifacts/load/tenants.json > artifacts/load/large.json
+          docker run --rm -v "$PWD/tests/load:/scripts:ro" -v "$PWD/artifacts/load:/work:ro" grafana/k6:2.4.0 inspect /scripts/month-end.js
+
+  # ---------------------------------------------------------------------------------------------------------------
   # Frontend. Mientras web/ no tenga package.json el job pasa sin ejecutar nada.
   web:
     name: Frontend (web/)

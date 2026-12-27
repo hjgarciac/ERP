@@ -16,9 +16,6 @@ internal static class SeedSql
 
     private const string By = "created_at, created_by";
 
-    /// <summary>Existencia inicial de cada producto en cada almacén; lo demás se repone según lo que se vende.</summary>
-    private const int Opening = 30;
-
     /// <summary>Entero de 0 a <paramref name="modulo"/> - 1 que depende de <paramref name="n"/>.</summary>
     private static string Pick(string n, int salt, int modulo) => string.Create(
         CultureInfo.InvariantCulture, $"((hashint8extended(({n})::bigint, {salt}) & 9223372036854775807) % {modulo})::int");
@@ -68,6 +65,8 @@ internal static class SeedSql
     /// <summary>Un lote de ventas, en una transacción: borradores, líneas, emisión, existencias, cartera y transmisión.</summary>
     public static readonly string Sales =
         $"""
+        -- Compilar las expresiones de un lote pequeño tarda más que generarlo.
+        SET LOCAL jit = off;
         CREATE TEMP TABLE seed_document (
           n bigint, id uuid, document_type text, day date, issued_at timestamptz, branch int, warehouse int, customer int, salesperson int,
           on_credit boolean, voided boolean, line_count int) ON COMMIT DROP;
@@ -178,9 +177,12 @@ internal static class SeedSql
     /// </summary>
     public static readonly string Supply =
         $"""
+        -- Los ids se calculan en cada comparación: con bucles anidados, un hash por cada par de filas.
+        SET LOCAL jit = off;
+        SET LOCAL enable_nestloop = off;
         CREATE TEMP TABLE seed_supply (product int, warehouse int, kind text, day date, quantity numeric, source_type text, basis text) ON COMMIT DROP;
         INSERT INTO seed_supply
-        SELECT p, w, 'opening_balance', @Start, {Opening}, 'inventory.adjustment', 'document'
+        SELECT p, w, 'opening_balance', @Start, @Opening, 'inventory.adjustment', 'document'
           FROM generate_series(1, @Products) AS p, generate_series(1, @Warehouses) AS w
         UNION ALL
         SELECT p.n, w.n, 'purchase_receipt', greatest(m.month, @Start), m.sold, 'purchasing.receipt', 'document'
@@ -271,6 +273,61 @@ internal static class SeedSql
         UPDATE purchasing.document AS d
            SET status = CASE WHEN {Pick("o.n", 54, 50)} = 0 THEN 'issued' ELSE 'closed' END, issued_at = now(), issued_by = @By, number = o.n, number_text = 'SIN-' || o.n
           FROM seed_order AS o WHERE d.tenant_id = @Tenant AND d.id = o.id;
+        """;
+
+    /// <summary>
+    /// Lo que hace falta para operar la empresa por la Api y no solo consultarla: administrador, moneda, precios y numeración. Con un
+    /// paquete de localización, además sus datos fiscales y una conexión con el proveedor simulado.
+    /// </summary>
+    public static readonly string Operations =
+        $"""
+        INSERT INTO identity.app_user
+               (tenant_id, id, keycloak_subject, email, first_name, last_name, display_name, status, language, time_zone, is_administrator, sync_status,
+                activated_at, {By})
+        SELECT @Tenant, a.id, a.id, 'admin@' || @Tenant || '.example', 'Admin', 'Sintético', 'Admin Sintético', 'active', 'es-CO', 'America/Bogota', true, 'synced',
+               now(), now(), @By
+          FROM (SELECT {Master("admin", "1")} AS id) AS a;
+
+        INSERT INTO currencies.enabled_currency (tenant_id, id, code, decimal_places, rounding, is_active, {By})
+        VALUES (@Tenant, {Master("currency", "1")}, 'COP', 2, 'half_up', true, now(), @By);
+
+        INSERT INTO catalog.price_list (tenant_id, id, name, currency, prices_include_tax, is_default, is_active, {By})
+        VALUES (@Tenant, {Master("price-list", "1")}, 'Precios sintéticos', 'COP', false, true, true, now(), @By);
+
+        INSERT INTO catalog.price_list_item (tenant_id, id, price_list_id, product_id, uom, min_quantity, price, valid_from, is_voided, {By})
+        SELECT @Tenant, {Master("price", "n")}, {Master("price-list", "1")}, {Master("product", "n")}, 'unit', 0, (1 + {Pick("n", 13, 400)}) * 500, @Start, false,
+               now(), @By
+          FROM generate_series(1, @Products) AS n;
+
+        INSERT INTO organization.numbering_series
+               (tenant_id, id, company_id, branch_id, document_type, code, prefix, range_from, next_number, valid_from, is_fiscal, is_active, version, {By})
+        SELECT @Tenant, {Master("series", "b * 100 + t.n")}, {Master("company", "1")}, {Master("branch", "b")}, t.type, 'S' || t.n, 'S' || t.n || b || '-', 1, 1,
+               @Start, false, true, 1, now(), @By
+          FROM generate_series(1, 2) AS b, unnest(@DocumentTypes::text[]) WITH ORDINALITY AS t (type, n);
+
+        UPDATE catalog.products SET tax_category = @TaxCategory WHERE tenant_id = @Tenant AND @TaxCategory::text IS NOT NULL;
+
+        UPDATE organization.company
+           SET localization_package = @Package, localization_version = @PackageVersion, tax_id_type = @TaxIdType, tax_id = @TaxId, ext = @Ext::jsonb
+         WHERE tenant_id = @Tenant AND id = {Master("company", "1")} AND @Package::text IS NOT NULL;
+
+        INSERT INTO localization.fiscal_connection
+               (tenant_id, id, company_id, package, provider, environment, contract, status, settings, tested_at, activated_at, {By})
+        SELECT @Tenant, {Master("fiscal-connection", "1")}, {Master("company", "1")}, @Package, @FiscalProvider, 'simulated', 'default', 'active', '{"{}"}', now(),
+               now(), now(), @By
+         WHERE @FiscalProvider::text IS NOT NULL;
+        """;
+
+    /// <summary>Los ids con los que una prueba de carga usa el tenant: los productos y clientes que más se venden.</summary>
+    public const string Operable =
+        """
+        SELECT (SELECT keycloak_subject FROM identity.app_user WHERE tenant_id = @Tenant AND is_administrator LIMIT 1) AS "Administrator",
+               (SELECT id FROM organization.company WHERE tenant_id = @Tenant AND legal_name = @CompanyName) AS "Company",
+               ARRAY(SELECT id FROM organization.branch WHERE tenant_id = @Tenant AND code LIKE 'SIN-%' ORDER BY code) AS "Branches",
+               ARRAY(SELECT id FROM organization.warehouse WHERE tenant_id = @Tenant AND code LIKE 'SIN-%' ORDER BY code) AS "Warehouses",
+               ARRAY(SELECT id FROM catalog.products WHERE tenant_id = @Tenant AND sku LIKE 'SIN-%' ORDER BY sku LIMIT 60) AS "Products",
+               ARRAY(SELECT p.id FROM parties.party AS p JOIN parties.party_role AS r ON r.tenant_id = p.tenant_id AND r.party_id = p.id AND r.role = 'customer'
+                      WHERE p.tenant_id = @Tenant ORDER BY length(p.id_number), p.id_number LIMIT 30) AS "Customers"
         """;
 
     public const string Count =

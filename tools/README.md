@@ -12,4 +12,6 @@ Herramientas de desarrollo y operación que no forman parte del runtime.
   `dotnet run --project tools/Erp.Seeder -c Release -- --lines 2000000` crea un tenant y siembra 2 millones de líneas;
   `--tenants N` crea varios y `--tenant <id>` usa uno que ya existe. También `--products`, `--customers`, `--days` y
   `--parallelism`. Los datos son inventados y siempre los mismos para los mismos valores. Un tenant que no es de prueba
-  exige `--force`: los documentos emitidos no se pueden borrar.
+  exige `--force`: los documentos emitidos no se pueden borrar. `--operable archivo.json` los deja además listos para facturar por la Api
+  (administrador, moneda, precios, numeración) y escribe sus ids; con `--package co` les activa ese paquete y su proveedor fiscal simulado.
+  `--concurrent N` llena N tenants a la vez. Así prepara sus datos la prueba de carga ([tests/load](../tests/load/README.md)).

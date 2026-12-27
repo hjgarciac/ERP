@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using Dapper;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Modules;
@@ -16,19 +18,27 @@ namespace Erp.Seeder;
 
 /// <summary>
 /// Datos sintéticos para medir rendimiento. Uso: <c>dotnet run --project tools/Erp.Seeder -- [--tenants N | --tenant id] [--lines N]
-/// [--products N] [--customers N] [--days N] [--parallelism N] [--plan código] [--shard clave]</c>. Sin <c>--tenant</c> crea tenants de prueba.
+/// [--products N] [--customers N] [--days N] [--parallelism N] [--plan código] [--shard clave] [--stock N] [--concurrent N] [--operable archivo [--package código]]</c>.
+/// Sin <c>--tenant</c> crea tenants de prueba.
 /// </summary>
 internal static class SeederProgram
 {
     private const string Usage =
         """
-        Uso: Erp.Seeder [--tenants N | --tenant id] [--lines N] [--products N] [--customers N] [--days N] [--parallelism N] [--plan código] [--shard clave] [--force]
+        Uso: Erp.Seeder [--tenants N | --tenant id] [--lines N] [--products N] [--customers N] [--days N] [--parallelism N] [--plan código] [--shard clave] [--stock N]
+                       [--concurrent N] [--operable archivo [--package código]] [--force]
           --tenants N   Crea N tenants de prueba, cada uno con todo lo demás (por defecto, 1).
           --tenant id   Llena uno que ya existe. Si no es de prueba, exige además --force.
           --lines N     Líneas de venta por tenant (por defecto, 2.000.000).
+          --stock N     Existencia inicial de cada producto en cada almacén (por defecto, 30).
+          --concurrent N  Tenants que se llenan a la vez (por defecto, 1).
+          --operable a  Los deja listos para operar por la Api (administrador, moneda, precios, numeración) y escribe sus ids en ese archivo JSON.
+          --package c   Con --operable: activa el paquete de localización, con los datos de Packages/<código>.json y el proveedor fiscal simulado.
         """;
 
-    private static readonly string[] Names = ["tenants", "tenant", "lines", "products", "customers", "days", "parallelism", "plan", "shard"];
+    private static readonly JsonSerializerOptions PackageFormat = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip };
+
+    private static readonly string[] Names = ["tenants", "tenant", "lines", "products", "customers", "days", "parallelism", "plan", "shard", "stock", "concurrent", "operable", "package"];
 
     public static async Task<int> Main(string[] args)
     {
@@ -55,8 +65,10 @@ internal static class SeederProgram
         {
             Lines = Number("lines", defaults.Lines), Products = Number("products", defaults.Products), Customers = Number("customers", defaults.Customers),
             Days = Number("days", defaults.Days), Parallelism = Number("parallelism", defaults.Parallelism),
+            OpeningStock = Number("stock", defaults.OpeningStock),
         };
         plan.Validate();
+        var package = options.TryGetValue("package", out var code) ? await ReadPackageAsync(code, cancellation.Token) : null;
 
         await using var catalog = new NpgsqlConnection(
             builder.Configuration.GetConnectionString(PersistenceServiceCollectionExtensions.PlatformConnectionStringName));
@@ -88,20 +100,69 @@ internal static class SeederProgram
         }
 
         var seeder = host.Services.GetRequiredService<SyntheticDataSeeder>();
-        foreach (var tenant in tenants)
+        var watch = Stopwatch.StartNew();
+        var owner = await OwnerConnectionAsync(host.Services, tenants[0], cancellation.Token);
+        if (tenants.Count == 1)
         {
-            var watch = Stopwatch.StartNew();
-            var owner = await OwnerConnectionAsync(host.Services, tenant, cancellation.Token);
-            var result = await seeder.SeedAsync(tenant, plan, owner, step => Console.WriteLine($"[{watch.Elapsed:mm\\:ss}] {step}"), cancellation.Token);
-            Console.WriteLine(
-                $"[{watch.Elapsed:mm\\:ss}] Tenant {tenant}, empresa {result.CompanyId}: {result.Documents:N0} documentos, {result.Lines:N0} líneas, " +
-                $"{result.Movements:N0} movimientos y {result.SummarizedDays:N0} días resumidos.");
+            Report(tenants[0], await seeder.SeedAsync(tenants[0], plan, owner, Step, cancellation.Token));
+        }
+        else
+        {
+            // El primero solo, para que los demás encuentren estadísticas.
+            await seeder.GenerateAsync(tenants[0], plan, owner, null, cancellation.Token);
+            await ForEachTenantAsync("con datos", tenants.Skip(1), (tenant, ct) => seeder.GenerateAsync(tenant, plan, null, null, ct));
+            await SyntheticDataSeeder.AnalyzeAsync(owner, cancellation.Token);
+            await ForEachTenantAsync("con resúmenes", tenants, async (tenant, ct) => Report(tenant, await seeder.SummarizeAsync(tenant, ct)));
         }
 
+        if (options.TryGetValue("operable", out var path))
+        {
+            var operable = new ConcurrentBag<OperableTenant>();
+            await ForEachTenantAsync("listos", tenants, async (tenant, ct) => operable.Add(await seeder.PrepareAsync(tenant, plan, package, ct)));
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(operable.OrderBy(t => t.Tenant), JsonSerializerOptions.Web), cancellation.Token);
+        }
+
+        await SyntheticDataSeeder.AnalyzeAsync(owner, cancellation.Token);
+        Step("Listo");
         return 0;
+
+        void Step(string text) => Console.WriteLine($"[{watch.Elapsed:mm\\:ss}] {text}");
+
+        void Report(Guid tenant, SeedResult result)
+        {
+            // Con muchos tenants iguales, el detalle de cada uno no dice nada.
+            if (tenants.Count <= 10)
+            {
+                Step(
+                    $"Tenant {tenant}, empresa {result.CompanyId}: {result.Documents:N0} documentos, {result.Lines:N0} líneas, " +
+                    $"{result.Movements:N0} movimientos y {result.SummarizedDays:N0} días resumidos.");
+            }
+        }
+
+        async Task ForEachTenantAsync(string done, IEnumerable<Guid> some, Func<Guid, CancellationToken, Task> work)
+        {
+            var count = 0;
+            await Parallel.ForEachAsync(
+                some,
+                new ParallelOptions { MaxDegreeOfParallelism = Number("concurrent", 1), CancellationToken = cancellation.Token },
+                async (tenant, ct) =>
+                {
+                    await work(tenant, ct);
+                    if (Interlocked.Increment(ref count) % 100 == 0)
+                    {
+                        Step($"{count:N0} {done}");
+                    }
+                });
+        }
 
         int Number(string name, int byDefault) =>
             options.TryGetValue(name, out var value) ? int.Parse(value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture) : byDefault;
+    }
+
+    private static async Task<SeedPackage> ReadPackageAsync(string code, CancellationToken cancellationToken)
+    {
+        await using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Packages", $"{code}.json"));
+        return (await JsonSerializer.DeserializeAsync<SeedPackage>(file, PackageFormat, cancellationToken))!;
     }
 
     /// <returns><c>null</c> si hay una opción que no existe o sin valor.</returns>
