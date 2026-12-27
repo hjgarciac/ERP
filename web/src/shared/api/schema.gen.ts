@@ -3105,6 +3105,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receivables/receipts/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConvertReceiptAmount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receivables/revaluations": {
         parameters: {
             query?: never;
@@ -6229,6 +6245,7 @@ export interface components {
             lines: null | components["schemas"]["InvoiceOrderLineRequest"][];
             /** @default false */
             issue?: boolean;
+            payments?: null | components["schemas"]["SalePaymentRequest"][];
         };
         IsoCurrencyResponse: {
             code: string;
@@ -6242,6 +6259,7 @@ export interface components {
         IssueSalesDocumentRequest: {
             /** Format: uint32 */
             rowVersion: null | number | string;
+            payments?: null | components["schemas"]["SalePaymentRequest"][];
         };
         JsonElement: unknown;
         KardexLineResponse: {
@@ -7262,6 +7280,12 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        ReceiptConversionResponse: {
+            /** Format: double */
+            amount: number | string;
+            /** Format: double */
+            rate: number | string;
+        };
         ReceiptCostResponse: {
             /** Format: double */
             purchaseUnitCost: number | string;
@@ -7705,6 +7729,20 @@ export interface components {
             publishedBy: null | string;
             publishReason: null | string;
         };
+        SalePaymentRequest: {
+            method: string;
+            /** Format: double */
+            amount: number | string;
+            currency?: null | string;
+            /** Format: double */
+            rate?: null | number | string;
+            reference?: null | string;
+        };
+        SaleReceiptResponse: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+        };
         SalesDocumentRequest: {
             /** Format: uuid */
             branchId: string;
@@ -7732,6 +7770,7 @@ export interface components {
             issue?: boolean;
             /** @default false */
             withoutSalesperson?: boolean;
+            payments?: null | components["schemas"]["SalePaymentRequest"][];
         };
         SalesDocumentResponse: {
             header: components["schemas"]["SalesDocumentSummary"];
@@ -7759,6 +7798,7 @@ export interface components {
             pending: null | components["schemas"]["PendingLineResponse"][];
             correction?: null | components["schemas"]["CorrectionResponse"];
             salespersonName?: null | string;
+            receipt?: null | components["schemas"]["SaleReceiptResponse"];
         };
         SalesDocumentSummary: {
             /** Format: uuid */
@@ -14094,6 +14134,7 @@ export interface operations {
                 partyId?: string;
                 companyId?: string;
                 branchId?: string;
+                documentId?: string[];
                 open?: boolean;
                 Cursor?: string;
                 Limit?: number | string;
@@ -14241,6 +14282,7 @@ export interface operations {
                 partyId?: string;
                 companyId?: string;
                 branchId?: string;
+                documentId?: string[];
                 open?: boolean;
                 Cursor?: string;
                 Limit?: number | string;
@@ -14526,6 +14568,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentResponse"];
+                };
+            };
+        };
+    };
+    ConvertReceiptAmount: {
+        parameters: {
+            query: {
+                branchId: string;
+                from: string;
+                to: string;
+                amount: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptConversionResponse"];
                 };
             };
         };

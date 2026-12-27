@@ -25,6 +25,17 @@ public static class SalesErrors
         "sales.payment_terms_invalid",
         "Condición de pago inválida: contado, crédito de 1 a 365 días, o de 2 a 60 cuotas cada 1 a 365 días.");
 
+    public static readonly Error CollectionNotAllowed = Error.Validation(
+        "sales.collection.not_allowed", "Solo se cobran al emitir las facturas y los tiquetes de mostrador.");
+
+    /// <summary>La venta es a crédito o en cuotas.</summary>
+    public static readonly Error CollectionNotCash = Error.Validation(
+        "sales.collection.not_cash", "Al emitir solo se cobran ventas de contado: cambie la condición de pago o registre el recibo después.");
+
+    /// <summary>Se mandaron pagos con un borrador.</summary>
+    public static readonly Error CollectionNeedsIssue = Error.Validation(
+        "sales.collection.needs_issue", "Un borrador no se cobra: hay que emitirlo en la misma petición.");
+
     public static readonly Error GlobalDiscountInvalid = Error.Validation(
         "sales.global_discount_invalid", "El descuento global debe estar entre 0 % y 100 %, con máximo 6 decimales.");
 

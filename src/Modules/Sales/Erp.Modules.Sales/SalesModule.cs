@@ -83,6 +83,8 @@ public sealed class SalesModule : IModule
         services.TryAddScoped<ICustomerCreditApi, PartiesCustomerCredit>();
         services.TryAddScoped<IInvoicePaymentsApi, NoInvoicePayments>();
         services.TryAddScoped<IReceivablesLedger, NoReceivablesLedger>();
+        services.TryAddScoped<IDocumentReceiptsApi, NoDocumentReceipts>();
+        services.AddScoped<SaleCollection>();
         services.RemoveAll<IAnnulmentPolicy>().AddScoped<IAnnulmentPolicy, ConfigurableAnnulmentPolicy>();
 
         services.AddScoped<IDocumentCalculationStep, ReferencePriceStep>();
@@ -98,6 +100,7 @@ public sealed class SalesModule : IModule
         services.AddScoped<IDocumentEffect, InvoiceStockEffect>();
         services.AddScoped<IDocumentEffect, ReturnStockEffect>();
         services.AddScoped<IDocumentEffect, ReceivableItemEffect>();
+        services.AddScoped<IDocumentEffect, CollectionEffect>();
         services.AddScoped<IDocumentEffect, SalesDayChangedEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReleaseOrderReservationsEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReverseInvoiceStockEffect>();
@@ -146,6 +149,10 @@ public sealed class SalesModule : IModule
             Name,
             typeof(SalesModule).Assembly,
             new MenuItemDefinition(Section, 150, "receipt"),
+            new MenuItemDefinition("sales.pos", 5, "shopping-basket")
+            {
+                Parent = Section, Route = "/sales/pos", Permission = SalesPermissions.PosTicketCreate,
+            },
             new MenuItemDefinition("sales.quick_invoice", 10, "zap")
             {
                 Parent = Section, Route = "/sales/quick-invoice", Permission = SalesPermissions.InvoiceCreate,
@@ -153,6 +160,10 @@ public sealed class SalesModule : IModule
             new MenuItemDefinition("sales.invoices", 20, "file-text")
             {
                 Parent = Section, Route = "/sales/invoices", Permission = SalesPermissions.InvoiceRead,
+            },
+            new MenuItemDefinition("sales.pos_tickets", 21, "receipt")
+            {
+                Parent = Section, Route = "/sales/pos-tickets", Permission = SalesPermissions.PosTicketRead,
             },
             new MenuItemDefinition("sales.credit_notes", 22, "file-minus")
             {

@@ -4,6 +4,7 @@ using Erp.Documents.Model;
 using Erp.Documents.States;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Parties.Contracts;
+using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Sales.Contracts;
 using Erp.Modules.Sales.Domain;
 using Erp.SharedKernel.Results;
@@ -51,9 +52,18 @@ internal sealed class SalesDocuments(
     IOrganizationDirectory organization,
     IPartiesApi parties,
     IDocumentCurrencies currencies,
-    IParameters parameters)
+    IParameters parameters,
+    SaleCollection collection)
 {
-    public async Task<Result<Document>> CreateAsync(SalesDraftInput input, bool issue, CancellationToken cancellationToken)
+    /// <summary>El recibo del cobro, si en esta petición se emitió y se cobró una venta.</summary>
+    public CollectedReceipt? Receipt => collection.Receipt;
+
+    /// <param name="input">El borrador.</param>
+    /// <param name="issue">Emitirlo de una vez.</param>
+    /// <param name="payments">Lo que paga el cliente, si además se cobra; <c>null</c> = emitir sin cobrar.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    public async Task<Result<Document>> CreateAsync(
+        SalesDraftInput input, bool issue, IReadOnlyList<CollectedPayment>? payments, CancellationToken cancellationToken)
     {
         var draft = await BuildDraftAsync(input, cancellationToken);
         if (draft.IsFailure)
@@ -62,7 +72,7 @@ internal sealed class SalesDocuments(
         }
 
         await engine.SaveAsync(cancellationToken);
-        return issue ? await IssueNewAsync(draft.Value.Id, cancellationToken) : draft;
+        return issue ? await IssueNewAsync(draft.Value.Id, payments, cancellationToken) : draft;
     }
 
     /// <summary>Calcula sin guardar nada: totales en vivo de la pantalla.</summary>
@@ -135,12 +145,24 @@ internal sealed class SalesDocuments(
         return Result.Success(document);
     }
 
-    public async Task<Result<Document>> IssueAsync(Guid id, uint? version, CancellationToken cancellationToken)
+    /// <param name="id">El borrador.</param>
+    /// <param name="version">Versión que vio el cliente.</param>
+    /// <param name="payments">Lo que paga el cliente; <c>null</c> = emitir sin cobrar. Si el cobro falla, no se emite.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    public async Task<Result<Document>> IssueAsync(
+        Guid id, uint? version, IReadOnlyList<CollectedPayment>? payments, CancellationToken cancellationToken)
     {
         if (await FindAsync(id, cancellationToken) is not { } document)
         {
             return Result.Failure<Document>(SalesErrors.NotFound);
         }
+
+        if (payments is not null && await CannotCollectAsync(document, cancellationToken) is { } reason)
+        {
+            return Forget(Result.Failure<Document>(reason.With("documentId", id)));
+        }
+
+        (collection.Payments, collection.Receipt) = (payments, null);
 
         var issued = await engine.IssueAsync(document.Id, version, cancellationToken);
 
@@ -152,9 +174,10 @@ internal sealed class SalesDocuments(
     /// Emite lo que se acaba de crear en la misma petición. Si falta una aprobación, el borrador queda para pedirla sobre él; si
     /// falla por otra causa (existencias, numeración...), se borra: corregir y reintentar no debe ir acumulando borradores.
     /// </summary>
-    public async Task<Result<Document>> IssueNewAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<Result<Document>> IssueNewAsync(
+        Guid id, IReadOnlyList<CollectedPayment>? payments, CancellationToken cancellationToken)
     {
-        var issued = await IssueAsync(id, null, cancellationToken);
+        var issued = await IssueAsync(id, null, payments, cancellationToken);
         if (issued.IsSuccess || NeedsApproval(issued.Error))
         {
             return issued;
@@ -162,6 +185,17 @@ internal sealed class SalesDocuments(
 
         var deleted = await DeleteDraftAsync(id, cancellationToken);
         return Result.Failure<Document>(deleted.IsSuccess ? WithoutDocument(issued.Error) : issued.Error);
+    }
+
+    /// <summary>Al emitir solo se cobran ventas de contado: cobrar una a crédito contradice los vencimientos que lleva impresos.</summary>
+    private async Task<Error?> CannotCollectAsync(Document document, CancellationToken cancellationToken)
+    {
+        if (!SalesDocumentTypes.IsBill(document.DocumentType))
+        {
+            return SalesErrors.CollectionNotAllowed;
+        }
+
+        return (await details.GetAsync(document.Id, cancellationToken)).Terms?.Payment.UsesCredit == true ? SalesErrors.CollectionNotCash : null;
     }
 
     private static bool NeedsApproval(Error error) =>
@@ -212,12 +246,13 @@ internal sealed class SalesDocuments(
         var pending = (await engine.GetPendingAsync(quoteId, DocumentLinkKinds.Convert, cancellationToken))
             .Where(p => p.Pending > 0).ToDictionary(p => p.SourceLineId, p => p.Pending);
         return await CopyAsync(
-            quote, SalesDocumentTypes.Order, DocumentLinkKinds.Convert, pending.ToDictionary(p => p.Key, p => (decimal?)null), issue, cancellationToken);
+            quote, SalesDocumentTypes.Order, DocumentLinkKinds.Convert, pending.ToDictionary(p => p.Key, p => (decimal?)null), issue, null, cancellationToken);
     }
 
     /// <summary>Factura un pedido confirmado: todo lo pendiente o las cantidades pedidas por línea.</summary>
     public async Task<Result<Document>> InvoiceOrderAsync(
-        Guid orderId, IReadOnlyList<InvoiceLineRequest>? requested, bool issue, CancellationToken cancellationToken)
+        Guid orderId, IReadOnlyList<InvoiceLineRequest>? requested, bool issue, IReadOnlyList<CollectedPayment>? payments,
+        CancellationToken cancellationToken)
     {
         var order = await FindAsync(orderId, cancellationToken);
         if (order is null || order.DocumentType != SalesDocumentTypes.Order || order.IsEditable || order.IsVoided)
@@ -250,7 +285,7 @@ internal sealed class SalesDocuments(
             }
         }
 
-        return await CopyAsync(order, SalesDocumentTypes.Invoice, DocumentLinkKinds.Invoice, wanted, issue, cancellationToken, pending);
+        return await CopyAsync(order, SalesDocumentTypes.Invoice, DocumentLinkKinds.Invoice, wanted, issue, payments, cancellationToken, pending);
     }
 
     public async Task<Result<Document>> CancelOrderAsync(Guid id, string? reason, uint? version, CancellationToken cancellationToken)
@@ -441,6 +476,7 @@ internal sealed class SalesDocuments(
         string linkKind,
         Dictionary<Guid, decimal?> wanted,
         bool issue,
+        IReadOnlyList<CollectedPayment>? payments,
         CancellationToken cancellationToken,
         Dictionary<Guid, LinePending>? pending = null)
     {
@@ -512,7 +548,7 @@ internal sealed class SalesDocuments(
         }
 
         await engine.SaveAsync(cancellationToken);
-        return issue ? await IssueNewAsync(target.Id, cancellationToken) : Result.Success(target);
+        return issue ? await IssueNewAsync(target.Id, payments, cancellationToken) : Result.Success(target);
     }
 
     private async Task<Result<DraftHeader>> HeaderAsync(SalesDraftInput input, CancellationToken cancellationToken)
