@@ -3105,6 +3105,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receivables/receipts/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConvertReceiptAmount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receivables/revaluations": {
         parameters: {
             query?: never;
@@ -3179,6 +3195,134 @@ export interface paths {
         get?: never;
         put: operations["SaveAccountingExportLayout"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCashRegisters"];
+        put?: never;
+        post: operations["CreateCashRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-registers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateCashRegister"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCashSessions"];
+        put?: never;
+        post: operations["OpenCashSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCashSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCurrentCashSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-sessions/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateCashMovement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-sessions/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CloseCashSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/cash-sessions/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReviewCashSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4926,6 +5070,97 @@ export interface components {
             /** @default false */
             replace?: boolean;
         };
+        CashAmountRequest: {
+            currency: null | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        CashCollectedResponse: {
+            method: string;
+            currency: string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: int32 */
+            receipts: number | string;
+        };
+        CashCountResponse: {
+            currency: string;
+            /** Format: double */
+            expected: number | string;
+            /** Format: double */
+            counted: number | string;
+            /** Format: double */
+            difference: number | string;
+            /** Format: double */
+            differenceBase: number | string;
+        };
+        CashMovementRequest: {
+            kind: string;
+            concept: string;
+            currency: null | string;
+            /** Format: double */
+            amount: number | string;
+            note: string;
+        };
+        CashMovementResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            concept: string;
+            currency: string;
+            /** Format: double */
+            amount: number | string;
+            note: null | string;
+        };
+        CashRegisterResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            name: string;
+            isActive: boolean;
+            inUse: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        CashSessionResponse: {
+            session: components["schemas"]["CashSessionSummaryResponse"];
+            movements: components["schemas"]["CashMovementResponse"][];
+            counts: components["schemas"]["CashCountResponse"][];
+            collected: components["schemas"]["CashCollectedResponse"][];
+            closingNote: null | string;
+            /** Format: uuid */
+            reviewedBy: null | string;
+            reviewerName: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            reviewNote: null | string;
+        };
+        CashSessionSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            registerId: string;
+            registerCode: string;
+            registerName: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            cashierId: string;
+            cashierName: null | string;
+            /** Format: date */
+            openedOn: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: date-time */
+            closedAt: null | string;
+            status: string;
+        };
         CatalogPriceListResponse: {
             /** Format: uuid */
             id: string;
@@ -4964,6 +5199,10 @@ export interface components {
             value: null | number | string;
             /** Format: uint32 */
             rowVersion: null | number | string;
+        };
+        CloseCashSessionRequest: {
+            counts: components["schemas"]["CashAmountRequest"][];
+            note: null | string;
         };
         ClosePeriodRequest: {
             /** Format: uuid */
@@ -5154,6 +5393,13 @@ export interface components {
             timeZone: null | string;
             isActive: null | boolean;
         };
+        CreateCashRegisterRequest: {
+            /** Format: uuid */
+            branchId: string;
+            code: string;
+            name: string;
+            isActive: boolean;
+        };
         CreateCountRequest: {
             /** Format: uuid */
             warehouseId: string;
@@ -5334,6 +5580,16 @@ export interface components {
         };
         CursorPageOfBranchResponse: {
             items: components["schemas"]["BranchResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfCashRegisterResponse: {
+            items: components["schemas"]["CashRegisterResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfCashSessionSummaryResponse: {
+            items: components["schemas"]["CashSessionSummaryResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -5989,6 +6245,7 @@ export interface components {
             lines: null | components["schemas"]["InvoiceOrderLineRequest"][];
             /** @default false */
             issue?: boolean;
+            payments?: null | components["schemas"]["SalePaymentRequest"][];
         };
         IsoCurrencyResponse: {
             code: string;
@@ -6002,6 +6259,7 @@ export interface components {
         IssueSalesDocumentRequest: {
             /** Format: uint32 */
             rowVersion: null | number | string;
+            payments?: null | components["schemas"]["SalePaymentRequest"][];
         };
         JsonElement: unknown;
         KardexLineResponse: {
@@ -6197,6 +6455,11 @@ export interface components {
             alerts: string[];
             /** Format: int32 */
             version: number | string;
+        };
+        OpenCashSessionRequest: {
+            /** Format: uuid */
+            registerId: string;
+            opening: null | components["schemas"]["CashAmountRequest"][];
         };
         OpenItemDetailResponse: {
             item: components["schemas"]["OpenItemResponse"];
@@ -6487,6 +6750,8 @@ export interface components {
             /** Format: double */
             baseAmount: number | string;
             partyName: null | string;
+            /** Format: uuid */
+            cashSessionId: null | string;
         };
         PaymentTaxResponse: {
             /** Format: int32 */
@@ -7015,6 +7280,12 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        ReceiptConversionResponse: {
+            /** Format: double */
+            amount: number | string;
+            /** Format: double */
+            rate: number | string;
+        };
         ReceiptCostResponse: {
             /** Format: double */
             purchaseUnitCost: number | string;
@@ -7157,6 +7428,8 @@ export interface components {
             /** Format: date */
             documentDate?: null | string;
             notes?: null | string;
+            /** @default false */
+            withoutSalesperson?: boolean;
         };
         ReplenishmentReportResponse: {
             /** Format: date-time */
@@ -7352,6 +7625,9 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        ReviewCashSessionRequest: {
+            note: string;
+        };
         RoleLimitDto: {
             key: null | string;
             /** Format: double */
@@ -7453,6 +7729,20 @@ export interface components {
             publishedBy: null | string;
             publishReason: null | string;
         };
+        SalePaymentRequest: {
+            method: string;
+            /** Format: double */
+            amount: number | string;
+            currency?: null | string;
+            /** Format: double */
+            rate?: null | number | string;
+            reference?: null | string;
+        };
+        SaleReceiptResponse: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+        };
         SalesDocumentRequest: {
             /** Format: uuid */
             branchId: string;
@@ -7478,6 +7768,9 @@ export interface components {
             notes?: null | string;
             /** @default false */
             issue?: boolean;
+            /** @default false */
+            withoutSalesperson?: boolean;
+            payments?: null | components["schemas"]["SalePaymentRequest"][];
         };
         SalesDocumentResponse: {
             header: components["schemas"]["SalesDocumentSummary"];
@@ -7504,6 +7797,8 @@ export interface components {
             approvals: components["schemas"]["ApprovalResponse"][];
             pending: null | components["schemas"]["PendingLineResponse"][];
             correction?: null | components["schemas"]["CorrectionResponse"];
+            salespersonName?: null | string;
+            receipt?: null | components["schemas"]["SaleReceiptResponse"];
         };
         SalesDocumentSummary: {
             /** Format: uuid */
@@ -8238,6 +8533,13 @@ export interface components {
             municipalityCode: null | string;
             timeZone: null | string;
             isActive: null | boolean;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
+        UpdateCashRegisterRequest: {
+            code: string;
+            name: string;
+            isActive: boolean;
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
@@ -13832,6 +14134,7 @@ export interface operations {
                 partyId?: string;
                 companyId?: string;
                 branchId?: string;
+                documentId?: string[];
                 open?: boolean;
                 Cursor?: string;
                 Limit?: number | string;
@@ -13979,6 +14282,7 @@ export interface operations {
                 partyId?: string;
                 companyId?: string;
                 branchId?: string;
+                documentId?: string[];
                 open?: boolean;
                 Cursor?: string;
                 Limit?: number | string;
@@ -14125,6 +14429,7 @@ export interface operations {
             query?: {
                 partyId?: string;
                 branchId?: string;
+                cashSessionId?: string;
                 from?: string;
                 to?: string;
                 Cursor?: string;
@@ -14198,6 +14503,7 @@ export interface operations {
             query?: {
                 partyId?: string;
                 branchId?: string;
+                cashSessionId?: string;
                 from?: string;
                 to?: string;
                 Cursor?: string;
@@ -14262,6 +14568,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentResponse"];
+                };
+            };
+        };
+    };
+    ConvertReceiptAmount: {
+        parameters: {
+            query: {
+                branchId: string;
+                from: string;
+                to: string;
+                amount: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptConversionResponse"];
                 };
             };
         };
@@ -14378,6 +14709,259 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportLayoutResponse"];
+                };
+            };
+        };
+    };
+    ListCashRegisters: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                active?: boolean;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfCashRegisterResponse"];
+                };
+            };
+        };
+    };
+    CreateCashRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCashRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegisterResponse"];
+                };
+            };
+        };
+    };
+    UpdateCashRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCashRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegisterResponse"];
+                };
+            };
+        };
+    };
+    ListCashSessions: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                registerId?: string;
+                cashierId?: string;
+                status?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfCashSessionSummaryResponse"];
+                };
+            };
+        };
+    };
+    OpenCashSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenCashSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionResponse"];
+                };
+            };
+        };
+    };
+    GetCashSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionResponse"];
+                };
+            };
+        };
+    };
+    GetCurrentCashSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionResponse"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreateCashMovement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionResponse"];
+                };
+            };
+        };
+    };
+    CloseCashSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCashSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionResponse"];
+                };
+            };
+        };
+    };
+    ReviewCashSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCashSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionResponse"];
                 };
             };
         };

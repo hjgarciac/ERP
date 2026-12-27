@@ -45,6 +45,7 @@
       "tablePrevious": "Previous page",
       "invoiceSearch": "Find a product by barcode, SKU or name",
       "invoiceIssue": "Issue the document",
+      "invoiceCollect": "Enter what the customer hands over",
       "invoiceMore": "Add one to the line quantity",
       "invoiceLess": "Subtract one from the line quantity",
       "invoiceRemove": "Remove the line"

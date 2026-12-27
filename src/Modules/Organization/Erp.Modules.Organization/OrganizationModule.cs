@@ -81,7 +81,10 @@ public sealed class OrganizationModule : IModule
 
     private static void AddOrganizationPermissions(IServiceCollection services)
     {
-        string[] everyone = [DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant];
+        string[] everyone =
+        [
+            DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant,
+        ];
         services.AddPermissions(
             ModuleName,
             Permission(OrganizationPermissions.StructureRead, everyone),

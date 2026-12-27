@@ -204,6 +204,88 @@ describe('Recibo de caja', () => {
     });
   });
 
+  describe('abierto desde una factura', () => {
+    const detail = (over: Partial<OpenItem> = {}): Handler => () => [200, { item: item(over), installments: [], allocations: [] }];
+
+    it('viene con el cliente, el saldo y la factura marcada: solo falta registrarlo', async () => {
+      const sent: unknown[] = [];
+      mockApi(me, {
+        ...base,
+        'GET /receivables/receivable/items/i-1': detail({ balance: '60000.5000' }),
+        'GET /receivables/receivable/items': () => [200, { items: [item({ balance: '60000.5000' }), item({ id: 'i-2', number: 'FAC-2' })], nextCursor: null }],
+        'GET /receivables/receipts': emptyPage,
+        'POST /receivables/receipts': ({ body }) => {
+          sent.push(body);
+          return [201, { payment: { number: 'RC-5', amount: '60000.5', currency: 'COP' } }];
+        },
+      });
+      const user = userEvent.setup();
+      const router = renderApp('/receivables/receipts/new?item=i-1');
+
+      expect(await screen.findByLabelText('Valor')).toHaveValue('60000,5');
+      expect(screen.getByLabelText('Cliente')).toHaveValue('p-1');
+      expect(await screen.findByRole('checkbox', { name: 'FAC-1' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'FAC-2' })).not.toBeChecked();
+      await user.click(screen.getByRole('button', { name: 'Registrar recibo' }));
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/receivables/receipts'));
+      expect(sent).toEqual([
+        expect.objectContaining({
+          partyId: 'p-1', currency: 'COP',
+          lines: [{ method: 'cash', amount: '60000.5', currency: 'COP', rate: null, reference: null }],
+          applications: [{ itemId: 'i-1', amount: null, creditAmount: null }],
+        }),
+      ]);
+    });
+
+    it('un saldo indexado se cobra en la moneda de la factura, a lo que vale hoy', async () => {
+      const indexed = { indexed: true, currency: 'USD', documentCurrency: 'COP', balance: '4.5' };
+      const calls = mockApi(me, {
+        ...base,
+        'GET /receivables/receivable/items/i-1': detail(indexed),
+        'GET /receivables/receivable/items': () => [200, { items: [item(indexed)], nextCursor: null }],
+        'GET /receivables/receipts/conversion': () => [200, { amount: '15525.0000', rate: '3450' }],
+      });
+      renderApp('/receivables/receipts/new?item=i-1');
+      expect(await screen.findByLabelText('Valor')).toHaveValue('15525');
+      expect(screen.getByLabelText('Moneda')).toHaveValue('COP');
+      expect(calls.find((c) => c.includes('/conversion?'))).toMatch(/from=USD&to=COP&amount=4.5/);
+    });
+
+    it('si ya no tiene saldo lo dice y no marca nada', async () => {
+      mockApi(me, { ...base, 'GET /receivables/receivable/items/i-1': detail({ balance: '0' }) });
+      renderApp('/receivables/receipts/new?item=i-1');
+      expect(await screen.findByText('Esa factura ya no tiene saldo por cobrar en esta empresa.')).toBeVisible();
+      expect(screen.getByLabelText('Cliente')).toHaveValue('');
+      expect(screen.getByLabelText('Valor')).toHaveValue('');
+    });
+
+    it('si alguien la cobra mientras tanto no registra un anticipo sin avisar', async () => {
+      mockApi(me, {
+        ...base,
+        'GET /receivables/receivable/items/i-1': detail(),
+        'GET /receivables/receivable/items': () => [200, { items: [item({ id: 'i-2', number: 'FAC-2' })], nextCursor: null }],
+      });
+      const user = userEvent.setup();
+      renderApp('/receivables/receipts/new?item=i-1');
+      expect(await screen.findByText(/La factura elegida ya no tiene saldo/)).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Registrar recibo' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Seguir sin ella' }));
+      expect(screen.getByRole('button', { name: 'Registrar recibo' })).toBeEnabled();
+    });
+
+    it('la muestra aunque el cliente tenga más facturas de las que caben en la lista', async () => {
+      mockApi(me, {
+        ...base,
+        'GET /receivables/receivable/items/i-1': detail(),
+        'GET /receivables/receivable/items': () => [200, { items: [item({ id: 'i-2', number: 'FAC-2' })], nextCursor: 'mas' }],
+      });
+      renderApp('/receivables/receipts/new?item=i-1');
+      expect(await screen.findByRole('checkbox', { name: 'FAC-1' })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Registrar recibo' })).toBeEnabled();
+    });
+  });
+
   it('muestra por qué la Api no lo aceptó y conserva lo escrito', async () => {
     mockApi(me, { ...base, 'POST /receivables/receipts': () => problem(409, 'receivables.application.exceeds_balance', { args: { item: 'FAC-1', balance: '10' } }) });
     const user = userEvent.setup();

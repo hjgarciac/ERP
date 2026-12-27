@@ -17,7 +17,7 @@ internal sealed class LedgerSql(DbTransaction transaction, Guid tenantId, Guid u
     private const string ItemColumns =
         """
         id, company_id, branch_id, party_id, side, nature, source_type, source_id, number, document_date, currency, amount, applied,
-        base_currency, base_amount, base_applied, cancelled_at IS NOT NULL
+        base_currency, base_amount, base_applied, cancelled_at IS NOT NULL, document_currency
         """;
 
     private readonly DbConnection _connection = transaction.Connection
@@ -154,22 +154,38 @@ internal sealed class LedgerSql(DbTransaction transaction, Guid tenantId, Guid u
             "UPDATE receivables.open_item SET cancelled_at = @Now, updated_at = @Now, updated_by = @User WHERE tenant_id = @Tenant AND id = @Id",
             new { Tenant = tenantId, Id = itemId, Now = now, User = userId });
 
+    /// <summary>
+    /// FOR SHARE: varios recibos del mismo turno no se estorban, pero cerrarlo los espera. Si el cierre iba primero, al soltar la fila
+    /// PostgreSQL vuelve a mirar la condición y ya no la devuelve.
+    /// </summary>
+    public Task<Guid?> LockOwnCashSessionAsync(Guid branchId) => _connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(
+        """
+        SELECT id FROM receivables.cash_session
+         WHERE tenant_id = @Tenant AND cashier_id = @User AND branch_id = @Branch AND closed_at IS NULL
+           FOR SHARE
+        """,
+        new { Tenant = tenantId, User = userId, Branch = branchId },
+        transaction,
+        cancellationToken: cancellationToken));
+
     public async Task InsertPaymentAsync(NewPayment payment, IReadOnlyList<NewPaymentLine> lines, IReadOnlyList<NewPaymentTax> taxes)
     {
         await ExecuteAsync(
             """
             INSERT INTO receivables.payment
                 (tenant_id, id, kind, company_id, branch_id, party_id, payment_date, series_id, number, number_text, currency, amount,
-                 base_currency, rate, rate_id, base_amount, open_item_id, tax_rule_set_id, notes, created_at, created_by)
+                 base_currency, rate, rate_id, base_amount, open_item_id, tax_rule_set_id, notes, cash_session_id,
+                 created_at, created_by)
             VALUES (@Tenant, @Id, @Kind, @CompanyId, @BranchId, @PartyId, @PaymentDate, @SeriesId, @Number, @NumberText, @Currency, @Amount,
-                    @BaseCurrency, @Rate, @RateId, @BaseAmount, @OpenItemId, @TaxRuleSetId, @Notes, @Now, @User)
+                    @BaseCurrency, @Rate, @RateId, @BaseAmount, @OpenItemId, @TaxRuleSetId, @Notes, @CashSessionId,
+                    @Now, @User)
             """,
             new
             {
                 Tenant = tenantId, payment.Id, Kind = (short)payment.Kind, payment.CompanyId, payment.BranchId, payment.PartyId,
                 payment.PaymentDate, payment.SeriesId, payment.Number, payment.NumberText, payment.Currency, payment.Amount,
                 payment.BaseCurrency, payment.Rate, payment.RateId, payment.BaseAmount, payment.OpenItemId, payment.TaxRuleSetId,
-                payment.Notes, Now = now, User = userId,
+                payment.Notes, payment.CashSessionId, Now = now, User = userId,
             });
         await ExecuteAsync(
             """
@@ -308,7 +324,8 @@ internal sealed class LedgerSql(DbTransaction transaction, Guid tenantId, Guid u
                 reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetGuid(3), (LedgerSide)reader.GetInt16(4),
                 (LedgerNature)reader.GetInt16(5), reader.GetString(6), reader.GetGuid(7), reader.IsDBNull(8) ? null : reader.GetString(8),
                 reader.GetFieldValue<DateOnly>(9), reader.GetString(10), reader.GetDecimal(11), reader.GetDecimal(12), reader.GetString(13),
-                reader.GetDecimal(14), reader.GetDecimal(15), reader.GetBoolean(16)));
+                reader.GetDecimal(14), reader.GetDecimal(15), reader.GetBoolean(16),
+                reader.IsDBNull(17) ? null : reader.GetString(17)));
         }
 
         return rows;

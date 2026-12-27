@@ -1,5 +1,9 @@
 {
   "menu.sales.section": "Ventas",
+  "menu.sales.pos": "Venta de mostrador",
+  "menu.sales.pos.keywords": "caja,cajero,punto de venta,pos,tiquete,vender,cobrar,vuelto",
+  "menu.sales.pos_tickets": "Tiquetes de mostrador",
+  "menu.sales.pos_tickets.keywords": "documento de punto de venta,pos,tiquete,ventas de caja",
   "menu.sales.quick_invoice": "Factura rápida",
   "menu.sales.quick_invoice.keywords": "facturar,caja,punto de venta,pos,código de barras,vender",
   "menu.sales.invoices": "Facturas",

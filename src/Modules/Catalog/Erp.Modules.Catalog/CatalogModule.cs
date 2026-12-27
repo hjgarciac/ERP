@@ -57,10 +57,10 @@ public sealed class CatalogModule : IModule
         services.AddPermissions(
             Name,
             Permission(
-                CatalogPermissions.ProductsRead, DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing,
-                DefaultRoles.Accountant),
+                CatalogPermissions.ProductsRead, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.WarehouseKeeper,
+                DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(CatalogPermissions.ProductsWrite, DefaultRoles.Purchasing),
-            Permission(CatalogPermissions.PricesRead, DefaultRoles.Seller, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+            Permission(CatalogPermissions.PricesRead, DefaultRoles.Seller, DefaultRoles.Cashier, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(CatalogPermissions.PricesWrite, DefaultRoles.Accountant));
         services.AddMenuItems(
             Name,

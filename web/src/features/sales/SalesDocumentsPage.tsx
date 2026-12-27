@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Ban, Eye, FileMinus, FilePlus, PackageOpen, Pencil, Plus, Zap } from 'lucide-react';
+import { Ban, Eye, FileMinus, FilePlus, HandCoins, PackageOpen, Pencil, Plus, ShoppingBasket, Zap } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -25,8 +25,10 @@ import {
 } from './api';
 import { CreditNoteForm, DebitNoteForm, ReturnForm, VoidForm } from './CorrectionForms';
 import { Totals } from './QuickInvoicePage';
+import { useDebts } from './useDebts';
 import { DocumentTransmission } from '@/features/fiscal/FiscalStatus';
 import { useWarehouses } from '@/features/inventory/api';
+import { permissions as receivablesPermissions, type OpenItem } from '@/features/receivables/api';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { useActiveOrg, useOrgReady } from '@/shared/layout/org';
@@ -43,6 +45,7 @@ const statuses: Record<SalesKind, string[]> = {
   quotes: ['draft', 'issued', 'voided'],
   orders: ['draft', 'issued', 'cancelled'],
   invoices: ['draft', 'issued', 'voided'],
+  'pos-tickets': ['draft', 'issued', 'voided'],
   'credit-notes': ['draft', 'issued', 'voided'],
   'debit-notes': ['draft', 'issued', 'voided'],
   returns: ['draft', 'issued'],
@@ -51,9 +54,13 @@ const statuses: Record<SalesKind, string[]> = {
 export const QuotesPage = () => <SalesDocumentsPage kind="quotes" />;
 export const OrdersPage = () => <SalesDocumentsPage kind="orders" />;
 export const InvoicesPage = () => <SalesDocumentsPage kind="invoices" />;
+export const PosTicketsPage = () => <SalesDocumentsPage kind="pos-tickets" />;
 export const CreditNotesPage = () => <SalesDocumentsPage kind="credit-notes" />;
 export const DebitNotesPage = () => <SalesDocumentsPage kind="debit-notes" />;
 export const ReturnsPage = () => <SalesDocumentsPage kind="returns" />;
+
+/** Los que dejan una deuda del cliente en cartera. */
+const debtKinds: readonly SalesKind[] = ['invoices', 'pos-tickets', 'debit-notes'];
 
 /** Documentos de venta de la sucursal activa, con su detalle y lo que se puede hacer con cada uno. */
 function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
@@ -65,6 +72,9 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
   const orgReady = useOrgReady();
   const [open, setOpen] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
+  // De la página a la vista, cuáles faltan por cobrar: se pregunta una vez por página.
+  const [issuedIds, setIssuedIds] = useState<string[]>([]);
+  const debts = useDebts(issuedIds, debtKinds.includes(kind) && can(receivablesPermissions.receiptCreate));
   const show = (id: string | null) => {
     setAction(null);
     setOpen(id);
@@ -114,9 +124,11 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         id: 'status',
         header: t('list.status'),
         cell: (d) => (
-          <span className="inline-flex flex-wrap gap-1">
+          <span className="inline-flex items-center gap-1">
             <StatusBadge status={d.status} />
             <InvoicingBadge invoicing={d.invoicing} />
+            {/* Aquí y no en «Acciones»: en una pantalla angosta esa columna queda fuera de la vista. */}
+            <CollectLink debt={debts.get(d.id)} variant="outline" />
           </span>
         ),
         csv: (d) => [t(`status.${d.status}`), ...(d.invoicing ? [t(`invoicing.${d.invoicing}`)] : [])].join(' · '),
@@ -164,7 +176,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         ),
       },
     ],
-    [t, format, kind],
+    [t, format, kind, debts],
   );
 
   return (
@@ -178,6 +190,13 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
               <Link to="/sales/quick-invoice">
                 <Zap aria-hidden />
                 {t('quick.title')}
+              </Link>
+            </Button>
+          ) : kind === 'pos-tickets' && can(permissions.posTicketCreate) ? (
+            <Button asChild>
+              <Link to="/sales/pos">
+                <ShoppingBasket aria-hidden />
+                {t('entry.pos-tickets.title')}
               </Link>
             </Button>
           ) : kind === 'quotes' && can(permissions.quoteCreate) ? (
@@ -209,6 +228,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         exportFileName={t(`${kind}.title`)}
         initialFilters={search}
         onFiltersChange={saveFilters}
+        onPage={(page) => setIssuedIds(page.items.filter((d) => d.status === 'issued').map((d) => d.id))}
         onRowClick={(d) => show(d.id)}
       />
       <FormDialog
@@ -216,7 +236,7 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
         title={action ? t(`corrections.titles.${action}`) : t(`detail.title.${kind}`)}
         description={action ? t(`corrections.descriptions.${action}`) : t(`${kind}.description`)}
         onClose={() => show(null)}
-        wide={kind === 'invoices' || kind === 'credit-notes' || action === 'credit' || action === 'debit'}
+        wide={kind === 'invoices' || kind === 'pos-tickets' || kind === 'credit-notes' || action === 'credit' || action === 'debit'}
       >
         {open ? <DocumentDetail kind={kind} id={open} action={action} onAction={setAction} onDone={() => show(null)} /> : null}
       </FormDialog>
@@ -224,10 +244,13 @@ function SalesDocumentsPage({ kind }: { kind: SalesKind }) {
   );
 }
 
-const editLink: Partial<Record<SalesKind, '/sales/quotes/$id/edit' | '/sales/orders/$id/edit' | '/sales/invoices/$id/edit'>> = {
+const editLink: Partial<
+  Record<SalesKind, '/sales/quotes/$id/edit' | '/sales/orders/$id/edit' | '/sales/invoices/$id/edit' | '/sales/pos-tickets/$id/edit'>
+> = {
   quotes: '/sales/quotes/$id/edit',
   orders: '/sales/orders/$id/edit',
   invoices: '/sales/invoices/$id/edit',
+  'pos-tickets': '/sales/pos-tickets/$id/edit',
 };
 
 /** Lo que el detalle muestra en lugar del documento: un formulario que actúa sobre él. */
@@ -244,7 +267,22 @@ const createdTitle: Record<'credit' | 'debit' | 'return', string> = {
 const expectsGoods = (document: SalesDocument) => document.lines.some((l) => l.disposition && l.disposition !== 'none');
 
 /** Los que un país puede exigir transmitir; si no lo exige, el detalle no muestra nada de más. */
-const electronicKinds: readonly SalesKind[] = ['invoices', 'credit-notes', 'debit-notes'];
+const electronicKinds: readonly SalesKind[] = ['invoices', 'pos-tickets', 'credit-notes', 'debit-notes'];
+
+/** Abre el recibo de caja con la factura ya marcada y su saldo; sin deuda o sin permiso de cobrar no muestra nada. */
+function CollectLink({ debt, variant }: { debt: OpenItem | undefined; variant?: 'outline' }) {
+  const { t } = useTranslation('sales');
+  const can = usePermissions();
+  if (!debt || !can(receivablesPermissions.receiptCreate)) return null;
+  return (
+    <Button size={variant ? 'sm' : undefined} variant={variant} asChild>
+      <Link to="/receivables/receipts/new" search={{ item: debt.id }} aria-label={t('list.collectOf', { number: debt.number ?? '' })}>
+        <HandCoins aria-hidden />
+        {t('list.collect')}
+      </Link>
+    </Button>
+  );
+}
 
 function DocumentDetail({
   kind,
@@ -268,6 +306,8 @@ function DocumentDetail({
   const convert = useConvertQuote();
   const invoice = useInvoiceOrder();
   const warehouses = useWarehouses();
+  const issuedIds = document.data?.header.status === 'issued' ? [id] : [];
+  const debt = useDebts(issuedIds, debtKinds.includes(kind)).get(id);
   if (document.isPending) return <Spinner label={t('common:table.loading')} />;
   if (document.isError) return <ErrorState error={document.error} onRetry={() => void document.refetch()} />;
   const doc = document.data;
@@ -305,6 +345,11 @@ function DocumentDetail({
       {header.customerName ? (
         <p className="text-sm">
           <span className="text-muted-foreground">{t('detail.customer')}</span> {customerLabel(header.customerName, header.customerIdNumber)}
+        </p>
+      ) : null}
+      {doc.salespersonName ? (
+        <p className="text-sm">
+          <span className="text-muted-foreground">{t('detail.salesperson')}</span> {doc.salespersonName}
         </p>
       ) : null}
       {doc.correction?.invoiceNumber ? (
@@ -361,8 +406,10 @@ function DocumentDetail({
         </tbody>
       </table>
       <Totals calculation={doc} loading={false} />
+      {debt ? <p className="text-right text-sm font-medium">{t('detail.owed', { amount: format.money(debt.balance, debt.currency) })}</p> : null}
       {error ? <ErrorState error={error} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
+        <CollectLink debt={debt} />
         {/* Solo el borrador se edita (emitido es inmutable y se corrige con otro documento), y no si sus líneas vienen de otro. */}
         {editTo && isEditableDraft(doc) && can(createPermission[kind]) ? (
           <Button variant="outline" asChild>

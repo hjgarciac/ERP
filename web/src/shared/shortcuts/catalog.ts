@@ -25,6 +25,7 @@ export const shortcutCatalog = [
   { id: 'table.previous', keys: '[', group: 'table', descriptionKey: 'shortcuts.items.tablePrevious' },
   { id: 'invoice.search', keys: 'f2', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceSearch', allowInInputs: true },
   { id: 'invoice.issue', keys: 'mod+enter', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceIssue', allowInInputs: true },
+  { id: 'invoice.collect', keys: 'f4', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceCollect', allowInInputs: true },
   // Los dos siguientes los atiende el campo de cantidad de cada línea; aquí solo se documentan.
   { id: 'invoice.more', keys: '+', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceMore' },
   { id: 'invoice.less', keys: '-', group: 'invoice', descriptionKey: 'shortcuts.items.invoiceLess' },

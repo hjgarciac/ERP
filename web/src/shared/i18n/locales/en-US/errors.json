@@ -267,7 +267,7 @@
       "not_started": "The series is not valid yet.",
       "expired": "The series has expired. Register a new one to keep issuing.",
       "exhausted": "The series has used up its range. Register a new one to keep issuing.",
-      "not_configured": "The branch has no valid series for this document type.",
+      "not_configured": "Branch {{branchCode}} – {{branchName}} has no valid series for “$t(organization:documentTypes.{{documentType}})”. Register one in Numbering.",
       "ambiguous": "There are several valid series and no numbering rule says which one to use.",
       "rule_series_not_found": "The numbering rule asks for series {{series}}, which the branch does not have.",
       "document_type_unknown": "Choose a document type from the list.",
@@ -701,6 +701,11 @@
     "order": { "invoiced": "The order already has issued invoices: it cannot be cancelled." },
     "list": { "date_range_invalid": "The from date cannot be after the to date." },
     "payment_terms_invalid": "Check the payment terms: credit needs days and installments need a count and an interval.",
+    "collection": {
+      "not_allowed": "Only invoices and counter receipts can be collected when issued.",
+      "not_cash": "Only cash sales can be collected when issued: change the payment terms or record the receipt later.",
+      "needs_issue": "A draft cannot be collected: issue it first."
+    },
     "correction": {
       "invoice_invalid": "Only an issued, non-voided invoice can be corrected.",
       "reason_required": "Enter the reason (up to 500 characters)."
@@ -723,12 +728,35 @@
     },
     "quote": { "expired": "The quote expired on {{validUntil}}." },
     "reference_currency_invalid": "The reference currency is not enabled.",
-    "salesperson_invalid": "The salesperson is not an active party with that role.",
+    "salesperson_invalid": "The salesperson is not an active party with that role in this company.",
     "source_invalid": "The source document must be issued and neither voided nor cancelled.",
     "source_line_invalid": "Line {{line}} does not belong to the source document or exceeds what is pending.",
     "validity_invalid": "The validity date cannot be before the document date."
   },
   "receivables": {
+    "cash_register": {
+      "not_found": "The cash register does not exist or is out of your reach.",
+      "invalid": "The cash register needs a code and a name.",
+      "code_taken": "The branch already has a cash register with that code.",
+      "inactive": "The cash register is inactive.",
+      "in_use": "The cash register has an open session: close it before deactivating it."
+    },
+    "cash_session": {
+      "not_found": "The cash session does not exist or is out of your reach.",
+      "closed": "The cash session is already closed.",
+      "register_busy": "Someone else already has that cash register open.",
+      "cashier_busy": "You already have an open session: close it before opening another.",
+      "required": "To collect cash you need an open cash session in the branch.",
+      "not_pending": "The session has no difference pending review.",
+      "review_own": "A session difference is reviewed by someone other than whoever closed it."
+    },
+    "cash": {
+      "amount_invalid": "The {{currency}} amount must be positive and use the decimals of its currency.",
+      "currency_repeated": "Currency {{currency}} is repeated.",
+      "concept_invalid": "The concept does not match that cash movement.",
+      "note_required": "Write an explanation.",
+      "count_missing": "Still to count: {{currencies}}. Enter 0 if there is none."
+    },
     "item": {
       "not_found": "The open item does not exist or is out of your scope.",
       "has_applications": "The document has applied payments: unapply them first.",
@@ -738,7 +766,8 @@
       "not_found": "The receipt or disbursement does not exist or is out of your scope.",
       "method_invalid": "Line {{line}} has an unknown payment method.",
       "amount_invalid": "The amount of line {{line}} must be positive and use its currency decimals.",
-      "no_lines": "Add at least one payment method."
+      "no_lines": "Add at least one payment method.",
+      "total_mismatch": "The amount received ({{received}}) must equal the amount due ({{expected}})."
     },
     "application": {
       "not_found": "The application does not exist or is out of your scope.",

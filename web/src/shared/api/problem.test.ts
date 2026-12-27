@@ -66,6 +66,21 @@ describe('traducción de errores', () => {
     );
   });
 
+  it('dice qué sucursal y qué tipo de documento no tienen serie de numeración', async () => {
+    const error = new ApiError(422, {
+      code: 'organization.numbering.not_configured',
+      args: { documentType: 'sales.pos_ticket', branchCode: 'BAQ', branchName: 'Barranquilla' },
+    });
+    expect(translateError(error)).toBe(
+      'La sucursal BAQ – Barranquilla no tiene una serie vigente para «Documento de punto de venta». Regístrala en Numeración.',
+    );
+    await i18n.changeLanguage('en-US');
+    expect(translateError(error)).toBe(
+      'Branch BAQ – Barranquilla has no valid series for “Point-of-sale ticket”. Register one in Numbering.',
+    );
+    await i18n.changeLanguage('es-CO');
+  });
+
   it('sigue el idioma activo', async () => {
     await i18n.changeLanguage('en-US');
     expect(translateError(ApiError.network())).toBe('Cannot reach the server. Check your network and try again.');

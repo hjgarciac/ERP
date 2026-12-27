@@ -19,11 +19,22 @@ public static class SalesErrors
     public static readonly Error CustomerInvalid = Error.Validation("sales.customer_invalid", "El tercero no es un cliente activo.");
 
     public static readonly Error SalespersonInvalid = Error.Validation(
-        "sales.salesperson_invalid", "El vendedor no existe, no está activo o no tiene el papel de vendedor.");
+        "sales.salesperson_invalid", "El vendedor no existe, no está activo, no tiene el papel de vendedor o es de otra empresa.");
 
     public static readonly Error PaymentTermsInvalid = Error.Validation(
         "sales.payment_terms_invalid",
         "Condición de pago inválida: contado, crédito de 1 a 365 días, o de 2 a 60 cuotas cada 1 a 365 días.");
+
+    public static readonly Error CollectionNotAllowed = Error.Validation(
+        "sales.collection.not_allowed", "Solo se cobran al emitir las facturas y los tiquetes de mostrador.");
+
+    /// <summary>La venta es a crédito o en cuotas.</summary>
+    public static readonly Error CollectionNotCash = Error.Validation(
+        "sales.collection.not_cash", "Al emitir solo se cobran ventas de contado: cambie la condición de pago o registre el recibo después.");
+
+    /// <summary>Se mandaron pagos con un borrador.</summary>
+    public static readonly Error CollectionNeedsIssue = Error.Validation(
+        "sales.collection.needs_issue", "Un borrador no se cobra: hay que emitirlo en la misma petición.");
 
     public static readonly Error GlobalDiscountInvalid = Error.Validation(
         "sales.global_discount_invalid", "El descuento global debe estar entre 0 % y 100 %, con máximo 6 decimales.");

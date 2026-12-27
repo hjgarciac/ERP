@@ -459,7 +459,7 @@ internal sealed class SalesCorrections(
         }
 
         await engine.SaveAsync(cancellationToken);
-        return issue ? await documents.IssueNewAsync(document.Id, cancellationToken) : Result.Success(document);
+        return issue ? await documents.IssueNewAsync(document.Id, null, cancellationToken) : Result.Success(document);
     }
 
     private T Forget<T>(T result)

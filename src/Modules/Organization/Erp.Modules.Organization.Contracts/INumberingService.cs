@@ -66,7 +66,10 @@ public static class NumberingErrors
     public static readonly Error Exhausted = new(
         "organization.numbering.exhausted", "La serie de numeración agotó su rango. Registre una nueva para seguir emitiendo.");
 
-    /// <summary>No hay ninguna serie vigente para ese tipo de documento y sucursal.</summary>
+    /// <summary>
+    /// No hay ninguna serie vigente para ese tipo de documento y sucursal. Lleva <c>documentType</c>, <c>branchCode</c> y
+    /// <c>branchName</c> para el mensaje.
+    /// </summary>
     public static readonly Error NotConfigured = new(
         "organization.numbering.not_configured", "La sucursal no tiene una serie vigente para este tipo de documento.");
 

@@ -267,7 +267,7 @@
       "not_started": "La vigencia de la serie aún no empieza.",
       "expired": "La serie venció. Registra una nueva para seguir emitiendo.",
       "exhausted": "La serie agotó su rango. Registra una nueva para seguir emitiendo.",
-      "not_configured": "La sucursal no tiene una serie vigente para este tipo de documento.",
+      "not_configured": "La sucursal {{branchCode}} – {{branchName}} no tiene una serie vigente para «$t(organization:documentTypes.{{documentType}})». Regístrala en Numeración.",
       "ambiguous": "Hay varias series vigentes y ninguna regla de numeración indica cuál usar.",
       "rule_series_not_found": "La regla de numeración indica la serie {{series}}, que la sucursal no tiene.",
       "document_type_unknown": "Elige un tipo de documento de la lista.",
@@ -701,6 +701,11 @@
     "order": { "invoiced": "El pedido ya tiene facturas emitidas: no se puede anular." },
     "list": { "date_range_invalid": "La fecha desde no puede ser posterior a la fecha hasta." },
     "payment_terms_invalid": "Revisa la forma de pago: crédito necesita días y cuotas necesita número e intervalo.",
+    "collection": {
+      "not_allowed": "Solo se cobran al emitir las facturas y los tiquetes de mostrador.",
+      "not_cash": "Al emitir solo se cobran ventas de contado: cambia la forma de pago o registra el recibo después.",
+      "needs_issue": "Un borrador no se cobra: emítelo para poder cobrarlo."
+    },
     "correction": {
       "invoice_invalid": "Solo se corrige una factura emitida y no anulada.",
       "reason_required": "Indica el motivo (máximo 500 caracteres)."
@@ -723,12 +728,35 @@
     },
     "quote": { "expired": "La cotización venció el {{validUntil}}." },
     "reference_currency_invalid": "La moneda de referencia no está habilitada.",
-    "salesperson_invalid": "El vendedor no es un tercero activo con ese rol.",
+    "salesperson_invalid": "El vendedor no es un tercero activo con ese rol en esta empresa.",
     "source_invalid": "El documento de origen debe estar emitido y sin anular ni cancelar.",
     "source_line_invalid": "La línea {{line}} no pertenece al documento de origen o supera lo pendiente.",
     "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."
   },
   "receivables": {
+    "cash_register": {
+      "not_found": "La caja no existe o no está a tu alcance.",
+      "invalid": "La caja necesita un código y un nombre.",
+      "code_taken": "Ya hay una caja con ese código en la sucursal.",
+      "inactive": "La caja está inactiva.",
+      "in_use": "La caja tiene un turno abierto: ciérralo antes de desactivarla."
+    },
+    "cash_session": {
+      "not_found": "El turno de caja no existe o no está a tu alcance.",
+      "closed": "El turno de caja ya se cerró.",
+      "register_busy": "Otra persona ya tiene abierta esa caja.",
+      "cashier_busy": "Ya tienes un turno abierto: ciérralo antes de abrir otro.",
+      "required": "Para cobrar en efectivo debes tener un turno de caja abierto en la sucursal.",
+      "not_pending": "El turno no tiene una diferencia pendiente de revisar.",
+      "review_own": "La diferencia de un turno la revisa una persona distinta de quien lo cerró."
+    },
+    "cash": {
+      "amount_invalid": "El valor en {{currency}} debe ser positivo y con los decimales de su moneda.",
+      "currency_repeated": "La moneda {{currency}} está repetida.",
+      "concept_invalid": "El concepto no corresponde a ese movimiento de caja.",
+      "note_required": "Escribe una explicación.",
+      "count_missing": "Falta contar: {{currencies}}. Escribe 0 si no hay."
+    },
     "item": {
       "not_found": "La partida no existe o no está a tu alcance.",
       "has_applications": "El documento tiene pagos aplicados: desaplíquelos primero.",
@@ -738,7 +766,8 @@
       "not_found": "El recibo o egreso no existe o no está a tu alcance.",
       "method_invalid": "La línea {{line}} tiene un medio de pago que no existe.",
       "amount_invalid": "El valor de la línea {{line}} debe ser positivo y con los decimales de su moneda.",
-      "no_lines": "Indique al menos un medio de pago."
+      "no_lines": "Indique al menos un medio de pago.",
+      "total_mismatch": "Lo recibido ({{received}}) debe ser igual a lo que se cobra ({{expected}})."
     },
     "application": {
       "not_found": "La aplicación no existe o no está a tu alcance.",

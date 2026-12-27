@@ -10,6 +10,10 @@
     "newCustomerHelp": "Queda registrado como tercero con el rol de cliente y elegido en este documento. Su plazo, cupo y lista de precios se completan en su ficha.",
     "customerNotFound": "No hay clientes con «{{text}}».",
     "makingCustomer": "Registrando a {{name}} como cliente…",
+    "salesperson": "Vendedor",
+    "salespersonAssigned": "{{name}} (asignado al cliente)",
+    "salespersonOfCustomer": "El asignado al cliente",
+    "noSalesperson": "Sin vendedor",
     "warehouse": "Almacén",
     "payment": "Forma de pago",
     "creditDays": "Días de crédito",
@@ -41,13 +45,39 @@
     "chooseCustomer": "Elige el cliente para ver los totales y emitir.",
     "issue": "Emitir",
     "issued": "Factura {{number}} emitida",
-    "keysHelp": "F2 buscar · Enter agregar · ↑↓ moverse · + y − cantidad · Supr al final del campo quita la línea · ? todos los atajos",
+    "keysHelp": "F2 buscar · Enter agregar · F4 recibido · ↑↓ moverse · + y − cantidad · Supr al final del campo quita la línea · ? todos los atajos",
     "requestApproval": {
       "discount": "Solicitar aprobación del descuento",
       "credit": "Solicitar aprobación de crédito"
     },
     "approvalRequested": "Solicitud enviada",
     "approvalRequestedHelp": "La factura quedó en borrador: emítela desde Facturas cuando la aprueben."
+  },
+  "collect": {
+    "now": "Cobrar ahora",
+    "nowHelp": "Emite la venta y su recibo de caja a la vez. Sin marcar, queda por cobrar.",
+    "notAllowed": "No tienes permiso para cobrar: la venta queda por cobrar.",
+    "line": "Medio de pago {{line}}",
+    "method": "Paga con",
+    "currency": "Moneda",
+    "received": "Recibido",
+    "amount": "Valor",
+    "reference": "Referencia",
+    "blank": "Vacío: justo lo que falta.",
+    "calculating": "{{amount}}: calculando cuánto vale…",
+    "readAs": "Se toma como {{amount}}.",
+    "worth": "{{amount}} = {{worth}} (tasa {{rate}}).",
+    "amountInvalid": "Escribe un valor mayor que cero.",
+    "addLine": "Agregar medio de pago",
+    "removeLine": "Quitar el medio de pago {{line}}",
+    "change": "Vuelto",
+    "missing": "Faltan {{amount}}.",
+    "over": "Sobran {{amount}}. Solo se calcula vuelto del efectivo en {{currency}}: en los demás medios escribe justo lo que se cobra.",
+    "issue": "Emitir y cobrar",
+    "done": "{{number}} cobrada con el recibo {{receipt}}",
+    "noSession": "No tienes un turno de caja abierto: este efectivo no entrará en ningún arqueo.",
+    "sessionElsewhere": "Tu turno de caja está abierto en otra sucursal: este efectivo no entrará en su arqueo.",
+    "goToCash": "Ir a mi caja"
   },
   "payment": {
     "cash": "Contado",
@@ -103,13 +133,28 @@
     "invoices": {
       "editTitle": "Editar factura",
       "saved": "Factura guardada en borrador"
+    },
+    "pos-tickets": {
+      "title": "Venta de mostrador",
+      "description": "Venta de contado en {{branch}}: escanea, cobra y sigue con el siguiente cliente.",
+      "lines": "Líneas del tiquete",
+      "issued": "Tiquete {{number}} emitido",
+      "saved": "Tiquete guardado en borrador",
+      "approvalRequestedHelp": "El tiquete quedó en borrador y sin cobrar: emítelo desde Tiquetes de mostrador cuando lo aprueben.",
+      "editTitle": "Editar tiquete"
     }
   },
   "invoices": {
     "title": "Facturas",
     "description": "Facturas de venta directas o desde pedidos."
   },
+  "pos-tickets": {
+    "title": "Tiquetes de mostrador",
+    "description": "Ventas de contado hechas en el punto de venta."
+  },
   "list": {
+    "collect": "Cobrar",
+    "collectOf": "Cobrar {{number}}",
     "customer": "Cliente",
     "dueDate": "Vence",
     "number": "Número",
@@ -136,7 +181,9 @@
     "full": "Facturado"
   },
   "detail": {
+    "owed": "Por cobrar: {{amount}}",
     "customer": "Cliente:",
+    "salesperson": "Vendedor:",
     "dueDate": "vence el {{date}}",
     "title": {
       "quotes": "Cotización",
@@ -144,7 +191,8 @@
       "invoices": "Factura",
       "credit-notes": "Nota crédito",
       "debit-notes": "Nota débito",
-      "returns": "Devolución"
+      "returns": "Devolución",
+      "pos-tickets": "Tiquete de mostrador"
     },
     "validUntil": "vigente hasta {{date}}",
     "pending": "Pendiente",

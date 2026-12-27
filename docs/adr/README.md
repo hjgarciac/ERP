@@ -40,3 +40,5 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0030](0030-proveedor-fiscal-por-empresa.md) | Proveedor de documentos electrónicos por empresa | Propuesto |
 | [0031](0031-reportes-calendario-e-impresion-como-datos.md) | Calendario, reportes legales, impresión y conservación como datos del paquete | Propuesto |
 | [0032](0032-reportes-operativos.md) | Reportes operativos con réplica de lectura y resúmenes diarios | Propuesto |
+| [0033](0033-cajas-y-turnos.md) | Cajas, turnos y arqueo de efectivo | Propuesto |
+| [0034](0034-cobro-al-emitir.md) | Cobrar la venta de contado al emitirla | Propuesto |

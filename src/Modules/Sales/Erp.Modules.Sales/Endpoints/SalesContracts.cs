@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Erp.Documents.Model;
+using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Domain;
 using Erp.Modules.Sales.Infrastructure;
@@ -87,9 +88,22 @@ public sealed record SalesLineRequest(
         new(ProductId, Quantity, Unit, UnitPrice, DiscountPercent, DiscountAmount, WarehouseId, LocationId, LotNumber, Description);
 }
 
+/// <summary>Un medio de pago con el que se cobra la venta al emitirla.</summary>
+/// <param name="Amount">Lo que se cobra, ya sin el vuelto.</param>
+/// <param name="Currency"><c>null</c> = la del documento.</param>
+/// <param name="Rate">Tasa pactada (unidades de la moneda del documento por una de la del pago); <c>null</c> = la registrada.</param>
+[JsonNumberHandling(Json.Decimal)]
+public sealed record SalePaymentRequest(string Method, decimal Amount, string? Currency = null, decimal? Rate = null, string? Reference = null)
+{
+    internal CollectedPayment ToPayment() => new(Method, Amount, Currency?.ToUpperInvariant(), Rate, Reference);
+}
+
 /// <summary>Borrador de cotización, pedido o factura (el tipo lo da la ruta).</summary>
 /// <param name="ReferenceCurrency"><c>null</c> = la del parámetro de la sucursal; <c>""</c> = sin moneda de referencia.</param>
+/// <param name="SalespersonId"><c>null</c> = el vendedor asignado al cliente, si tiene uno activo.</param>
 /// <param name="Issue">Emitir de una vez (la factura rápida).</param>
+/// <param name="WithoutSalesperson">Sin vendedor, aunque el cliente tenga uno; no cuenta si se indica <paramref name="SalespersonId"/>.</param>
+/// <param name="Payments">Cobrar la factura o el tiquete de contado al emitirlo: deben sumar lo que se cobra. <c>null</c> = sin cobrar.</param>
 public sealed record SalesDocumentRequest(
     Guid BranchId,
     Guid? PartyId,
@@ -103,14 +117,18 @@ public sealed record SalesDocumentRequest(
     DateOnly? ValidUntil = null,
     DateOnly? DocumentDate = null,
     string? Notes = null,
-    bool Issue = false)
+    bool Issue = false,
+    bool WithoutSalesperson = false,
+    IReadOnlyList<SalePaymentRequest>? Payments = null)
 {
     internal SalesDraftInput ToInput(string type) => new(
         type, BranchId, PartyId, Payment.ToTerms(), [.. Lines.Select(l => l.ToInput())], WarehouseId, Currency, ReferenceCurrency,
-        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes);
+        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes, WithoutSalesperson);
 }
 
 /// <param name="Lines"><c>null</c> = no tocar las líneas.</param>
+/// <param name="SalespersonId"><c>null</c> = el vendedor asignado al cliente, si tiene uno activo.</param>
+/// <param name="WithoutSalesperson">Sin vendedor, aunque el cliente tenga uno; no cuenta si se indica <paramref name="SalespersonId"/>.</param>
 public sealed record ReplaceSalesDocumentRequest(
     Guid BranchId,
     Guid? PartyId,
@@ -124,19 +142,23 @@ public sealed record ReplaceSalesDocumentRequest(
     [property: JsonNumberHandling(Json.Decimal)] decimal GlobalDiscountPercent = 0m,
     DateOnly? ValidUntil = null,
     DateOnly? DocumentDate = null,
-    string? Notes = null)
+    string? Notes = null,
+    bool WithoutSalesperson = false)
 {
     internal SalesDraftInput ToInput(string type) => new(
         type, BranchId, PartyId, Payment.ToTerms(), Lines?.Select(l => l.ToInput()).ToList(), WarehouseId, Currency, ReferenceCurrency,
-        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes);
+        SalespersonId, GlobalDiscountPercent, ValidUntil, DocumentDate, Notes, WithoutSalesperson);
 }
 
-public sealed record IssueSalesDocumentRequest(uint? RowVersion);
+/// <param name="Payments">Cobrar la factura o el tiquete de contado al emitirlo: deben sumar lo que se cobra. <c>null</c> = sin cobrar.</param>
+public sealed record IssueSalesDocumentRequest(uint? RowVersion, IReadOnlyList<SalePaymentRequest>? Payments = null);
 
 public sealed record ConvertQuoteRequest(Guid QuoteId, bool Issue = false);
 
 /// <param name="Lines"><c>null</c> = todo lo pendiente del pedido.</param>
-public sealed record InvoiceOrderRequest(Guid OrderId, IReadOnlyList<InvoiceOrderLineRequest>? Lines, bool Issue = false);
+/// <param name="Payments">Cobrar la factura de contado al emitirla: deben sumar lo que se cobra. <c>null</c> = sin cobrar.</param>
+public sealed record InvoiceOrderRequest(
+    Guid OrderId, IReadOnlyList<InvoiceOrderLineRequest>? Lines, bool Issue = false, IReadOnlyList<SalePaymentRequest>? Payments = null);
 
 /// <param name="Quantity">En la unidad de la línea del pedido.</param>
 public sealed record InvoiceOrderLineRequest(Guid OrderLineId, [property: JsonNumberHandling(Json.Decimal)] decimal Quantity);
@@ -293,6 +315,10 @@ public sealed record SalesDocumentSummary(
         dueDate);
 }
 
+/// <summary>El recibo con el que se cobró la venta.</summary>
+public sealed record SaleReceiptResponse(Guid Id, string Number);
+
+/// <param name="Receipt">Solo en la respuesta de la petición que emitió y cobró la venta.</param>
 public sealed record SalesDocumentResponse(
     SalesDocumentSummary Header,
     string? Notes,
@@ -310,7 +336,9 @@ public sealed record SalesDocumentResponse(
     IReadOnlyList<InstallmentResponse> Installments,
     IReadOnlyList<ApprovalResponse> Approvals,
     IReadOnlyList<PendingLineResponse>? Pending,
-    CorrectionResponse? Correction = null)
+    CorrectionResponse? Correction = null,
+    string? SalespersonName = null,
+    SaleReceiptResponse? Receipt = null)
 {
     internal static SalesDocumentResponse From(SalesDocumentView view, ReferenceEstimate? estimate, Func<SalesApproval, uint> versionOf)
     {
@@ -354,7 +382,8 @@ public sealed record SalesDocumentResponse(
             [.. view.Installments.Select(i => new InstallmentResponse(i.Number, i.DueDate, i.Amount))],
             [.. view.Approvals.OrderBy(a => a.RequestedAt).Select(a => ApprovalResponse.From(a, versionOf(a)))],
             view.Pending?.Select(PendingLineResponse.From).ToList(),
-            view.Parts.Correction is { } correction ? new CorrectionResponse(correction.InvoiceId, correction.Reason, view.CorrectedNumber) : null);
+            view.Parts.Correction is { } correction ? new CorrectionResponse(correction.InvoiceId, correction.Reason, view.CorrectedNumber) : null,
+            view.Salesperson?.DisplayName);
     }
 }
 
@@ -402,6 +431,27 @@ internal sealed class SalesLineRequestValidator : AbstractValidator<SalesLineReq
     }
 }
 
+internal sealed class SalePaymentsValidator : AbstractValidator<IReadOnlyList<SalePaymentRequest>>
+{
+    public const int MaxPayments = 20;
+
+    public SalePaymentsValidator()
+    {
+        RuleFor(p => p.Count).InclusiveBetween(1, MaxPayments).WithName("payments");
+        RuleForEach(p => p).ChildRules(payment =>
+        {
+            payment.RuleFor(p => p.Method).NotEmpty().MaximumLength(20);
+            payment.RuleFor(p => p.Amount).GreaterThan(0m).PrecisionScale(19, 4, ignoreTrailingZeros: true);
+            payment.RuleFor(p => p.Currency).Length(3).When(p => p.Currency is not null);
+            payment.RuleFor(p => p.Rate).GreaterThan(0m).PrecisionScale(24, 10, ignoreTrailingZeros: true).When(p => p.Rate is not null);
+            payment.RuleFor(p => p.Reference).MaximumLength(ReferenceMaxLength);
+        }).OverridePropertyName("payments");
+    }
+
+    /// <summary>La del recibo en cartera.</summary>
+    private const int ReferenceMaxLength = 100;
+}
+
 internal sealed class SalesDocumentRequestValidator : AbstractValidator<SalesDocumentRequest>
 {
     public const int MaxLines = 500;
@@ -417,6 +467,8 @@ internal sealed class SalesDocumentRequestValidator : AbstractValidator<SalesDoc
         RuleFor(r => r.Currency).Length(3).When(r => r.Currency is not null);
         RuleFor(r => r.ReferenceCurrency).Must(c => c!.Length is 0 or 3).When(r => r.ReferenceCurrency is not null);
         RuleFor(r => r.Notes).MaximumLength(Document.NotesMaxLength);
+        RuleFor(r => r.Payments).Null().When(r => !r.Issue).WithErrorCode(SalesErrors.CollectionNeedsIssue.Code);
+        RuleFor(r => r.Payments!).SetValidator(new SalePaymentsValidator()).When(r => r.Payments is not null);
     }
 }
 
@@ -436,7 +488,11 @@ internal sealed class ReplaceSalesDocumentRequestValidator : AbstractValidator<R
     }
 }
 
-internal sealed class IssueSalesDocumentRequestValidator : AbstractValidator<IssueSalesDocumentRequest>;
+internal sealed class IssueSalesDocumentRequestValidator : AbstractValidator<IssueSalesDocumentRequest>
+{
+    public IssueSalesDocumentRequestValidator() =>
+        RuleFor(r => r.Payments!).SetValidator(new SalePaymentsValidator()).When(r => r.Payments is not null);
+}
 
 internal sealed class ConvertQuoteRequestValidator : AbstractValidator<ConvertQuoteRequest>
 {
@@ -454,6 +510,8 @@ internal sealed class InvoiceOrderRequestValidator : AbstractValidator<InvoiceOr
             line.RuleFor(l => l.OrderLineId).NotEmpty();
             line.RuleFor(l => l.Quantity).GreaterThan(0m).PrecisionScale(19, 6, ignoreTrailingZeros: true);
         });
+        RuleFor(r => r.Payments).Null().When(r => !r.Issue).WithErrorCode(SalesErrors.CollectionNeedsIssue.Code);
+        RuleFor(r => r.Payments!).SetValidator(new SalePaymentsValidator()).When(r => r.Payments is not null);
     }
 }
 

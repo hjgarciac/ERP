@@ -282,6 +282,9 @@ const newReceiptRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/receivables/receipts/new',
   beforeLoad: requireAccess({ permission: receivablesPermissions.receiptCreate }),
+  // La partida que se va a cobrar: el recibo se abre con ella.
+  validateSearch: (search: Record<string, unknown>): { item?: string } =>
+    typeof search['item'] === 'string' && search['item'] ? { item: search['item'] } : {},
   component: lazyRouteComponent(() => import('@/features/receivables/PaymentEntryPage'), 'NewReceiptPage'),
 });
 const disbursementsRoute = createRoute({
@@ -296,12 +299,52 @@ const newDisbursementRoute = createRoute({
   beforeLoad: requireAccess({ permission: receivablesPermissions.disbursementCreate }),
   component: lazyRouteComponent(() => import('@/features/receivables/PaymentEntryPage'), 'NewDisbursementPage'),
 });
+const myCashRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/cash',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.cashSessionOperate }),
+  component: lazyRouteComponent(() => import('@/features/receivables/MyCashPage'), 'MyCashPage'),
+});
+const cashSessionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/cash-sessions',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.cashSessionRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/CashSessionsPage'), 'CashSessionsPage'),
+});
+const cashRegistersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/cash-registers',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.cashRegisterManage }),
+  component: lazyRouteComponent(() => import('@/features/receivables/CashRegistersPage'), 'CashRegistersPage'),
+});
 const accountingExportRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/receivables/accounting-export',
   beforeLoad: requireAccess({ permission: receivablesPermissions.accountingExport }),
   component: lazyRouteComponent(() => import('@/features/receivables/AccountingExportPage'), 'AccountingExportPage'),
 });
+const counterSaleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/pos',
+  beforeLoad: requireAccess({ permission: salesPermissions.posTicketCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'CounterSalePage'),
+});
+
+const posTicketsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/pos-tickets',
+  beforeLoad: requireAccess({ permission: salesPermissions.posTicketRead }),
+  validateSearch: toSalesListSearch,
+  component: lazyRouteComponent(() => import('@/features/sales/SalesDocumentsPage'), 'PosTicketsPage'),
+});
+
+const editPosTicketRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/pos-tickets/$id/edit',
+  beforeLoad: requireAccess({ permission: salesPermissions.posTicketCreate }),
+  component: lazyRouteComponent(() => import('@/features/sales/QuickInvoicePage'), 'EditPosTicketPage'),
+});
+
 const quickInvoiceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/sales/quick-invoice',
@@ -605,6 +648,9 @@ export const routeTree = rootRoute.addChildren([
     turnoverRoute,
     replenishmentRoute,
     fiscalReportRoute,
+    counterSaleRoute,
+    posTicketsRoute,
+    editPosTicketRoute,
     quickInvoiceRoute,
     pendingReceiptsRoute,
     quickReceiptRoute,
@@ -623,6 +669,9 @@ export const routeTree = rootRoute.addChildren([
     disbursementsRoute,
     newDisbursementRoute,
     accountingExportRoute,
+    myCashRoute,
+    cashSessionsRoute,
+    cashRegistersRoute,
     invoicesRoute,
     ordersRoute,
     quotesRoute,

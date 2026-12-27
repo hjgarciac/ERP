@@ -79,6 +79,11 @@ public sealed record OpenItemResponse(
         i.DocumentCurrency, i.CancelledAt is not null, partyName);
 }
 
+/// <summary>Un importe en otra moneda, como quedaría en un recibo de hoy.</summary>
+/// <param name="Rate">Unidades de la moneda del recibo por una de la del pago.</param>
+[JsonNumberHandling(Json.Decimal)]
+public sealed record ReceiptConversionResponse(decimal Amount, decimal Rate);
+
 [JsonNumberHandling(Json.Decimal)]
 public sealed record InstallmentResponse(int Number, DateOnly DueDate, decimal Amount);
 
@@ -124,11 +129,11 @@ public sealed record AgingResponse(
 [JsonNumberHandling(Json.Decimal)]
 public sealed record PaymentSummaryResponse(
     Guid Id, string Kind, string Number, Guid CompanyId, Guid BranchId, Guid PartyId, DateOnly Date, string Currency, decimal Amount,
-    string BaseCurrency, decimal Rate, decimal BaseAmount, string? PartyName)
+    string BaseCurrency, decimal Rate, decimal BaseAmount, string? PartyName, Guid? CashSessionId)
 {
     internal static PaymentSummaryResponse From(Payment p, string? partyName) => new(
         p.Id, ReceivablesNames.Write(p.Kind), p.NumberText, p.CompanyId, p.BranchId, p.PartyId, p.PaymentDate, p.Currency, p.Amount,
-        p.BaseCurrency, p.Rate, p.BaseAmount, partyName);
+        p.BaseCurrency, p.Rate, p.BaseAmount, partyName, p.CashSessionId);
 }
 
 [JsonNumberHandling(Json.Decimal)]

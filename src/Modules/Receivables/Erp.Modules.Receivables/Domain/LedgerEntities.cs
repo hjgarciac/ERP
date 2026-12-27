@@ -128,6 +128,9 @@ public sealed class Payment : TenantOwnedEntity<Guid>
     public Guid? TaxRuleSetId { get; private set; }
 
     public string? Notes { get; private set; }
+
+    /// <summary>Turno de caja en que se cobró; <c>null</c> si quien cobró no tenía uno abierto en la sucursal.</summary>
+    public Guid? CashSessionId { get; private set; }
 }
 
 /// <summary>Un medio de pago del recibo, en su moneda (puede ser una divisa distinta a la del recibo).</summary>

@@ -1,5 +1,9 @@
 {
   "menu.sales.section": "Sales",
+  "menu.sales.pos": "Counter sale",
+  "menu.sales.pos.keywords": "cash,cashier,point of sale,pos,ticket,sell,collect,change",
+  "menu.sales.pos_tickets": "Counter tickets",
+  "menu.sales.pos_tickets.keywords": "point-of-sale ticket,pos,ticket,register sales",
   "menu.sales.quick_invoice": "Quick invoice",
   "menu.sales.quick_invoice.keywords": "invoice,checkout,point of sale,pos,barcode,sell",
   "menu.sales.invoices": "Invoices",

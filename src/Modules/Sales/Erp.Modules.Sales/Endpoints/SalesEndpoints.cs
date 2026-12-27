@@ -6,6 +6,7 @@ using Erp.BuildingBlocks.Validation;
 using Erp.Documents.Model;
 using Erp.Modules.Identity.Contracts.Users;
 using Erp.Modules.Parties.Contracts;
+using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Sales.Application;
 using Erp.Modules.Sales.Contracts;
 using Erp.Modules.Sales.Domain;
@@ -99,7 +100,9 @@ internal static class SalesEndpoints
                 .Writes<DecideApprovalRequest>(permission).WithName($"Reject{name}");
         }
 
-        sales.MapGet("/products/lookup", LookupAsync).RequirePermissionInAnyScope(SalesPermissions.InvoiceCreate).WithName("LookupSalesProducts");
+        sales.MapGet("/products/lookup", LookupAsync)
+            .AllowWithoutPermission("Basta uno de dos permisos (emitir facturas o tiquetes) en la sucursal: lo comprueba la acción.")
+            .WithName("LookupSalesProducts");
         return endpoints;
     }
 
@@ -294,13 +297,13 @@ internal static class SalesEndpoints
             return allowed.Error.ToTypedProblem();
         }
 
-        var created = await documents.CreateAsync(request.ToInput(type), request.Issue, cancellationToken);
+        var created = await documents.CreateAsync(request.ToInput(type), request.Issue, PaymentsOf(request.Payments), cancellationToken);
         if (created.IsFailure)
         {
             return created.Error.ToTypedProblem();
         }
 
-        var response = await RespondAsync(created.Value, queries, rates, cancellationToken);
+        var response = WithReceipt(await RespondAsync(created.Value, queries, rates, cancellationToken), documents);
         return TypedResults.Created($"{RoutePrefix}/{route}/{created.Value.Id}", response);
     }
 
@@ -356,7 +359,15 @@ internal static class SalesEndpoints
             return found.Error.ToTypedProblem();
         }
 
-        return await RespondAsync(await documents.IssueAsync(id, request.RowVersion, cancellationToken), queries, rates, cancellationToken);
+        var issued = await documents.IssueAsync(id, request.RowVersion, PaymentsOf(request.Payments), cancellationToken);
+        if (issued.IsFailure)
+        {
+            return issued.Error.ToTypedProblem();
+        }
+
+        return WithReceipt(await RespondAsync(issued.Value, queries, rates, cancellationToken), documents) is { } response
+            ? TypedResults.Ok(response)
+            : SalesErrors.NotFound.ToTypedProblem();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAsync(
@@ -415,9 +426,12 @@ internal static class SalesEndpoints
         }
 
         var created = await documents.InvoiceOrderAsync(
-            request.OrderId, request.Lines?.Select(l => new InvoiceLineRequest(l.OrderLineId, l.Quantity)).ToList(), request.Issue, cancellationToken);
+            request.OrderId, request.Lines?.Select(l => new InvoiceLineRequest(l.OrderLineId, l.Quantity)).ToList(), request.Issue,
+            PaymentsOf(request.Payments), cancellationToken);
         return created.IsSuccess
-            ? TypedResults.Created($"{RoutePrefix}/invoices/{created.Value.Id}", await RespondAsync(created.Value, queries, rates, cancellationToken))
+            ? TypedResults.Created(
+                $"{RoutePrefix}/invoices/{created.Value.Id}",
+                WithReceipt(await RespondAsync(created.Value, queries, rates, cancellationToken), documents))
             : created.Error.ToTypedProblem();
     }
 
@@ -494,8 +508,10 @@ internal static class SalesEndpoints
             return CommonErrors.InvalidRequest.ToTypedProblem();
         }
 
+        // Quien atiende el mostrador emite tiquetes, no facturas.
         var allowed = await access.AuthorizeAsync(SalesPermissions.InvoiceCreate, SalesAccess.Branch(branchId), cancellationToken);
-        if (allowed.IsFailure)
+        if (allowed.IsFailure &&
+            (await access.AuthorizeAsync(SalesPermissions.PosTicketCreate, SalesAccess.Branch(branchId), cancellationToken)).IsFailure)
         {
             return allowed.Error.ToTypedProblem();
         }
@@ -505,6 +521,14 @@ internal static class SalesEndpoints
             ? TypedResults.Ok<IReadOnlyList<ProductLookupResponse>>([.. found.Value.Select(ProductLookupResponse.From)])
             : found.Error.ToTypedProblem();
     }
+
+    private static List<CollectedPayment>? PaymentsOf(IReadOnlyList<SalePaymentRequest>? payments) => payments?.Select(p => p.ToPayment()).ToList();
+
+    /// <summary>Si la petición también cobró la venta, dice con qué recibo.</summary>
+    private static SalesDocumentResponse? WithReceipt(SalesDocumentResponse? response, SalesDocuments documents) =>
+        response is not null && documents.Receipt is { } receipt
+            ? response with { Receipt = new SaleReceiptResponse(receipt.Id, receipt.Number) }
+            : response;
 
     /// <summary>El documento del tipo, en una sucursal donde el usuario puede crear ese tipo; si ni lo puede leer, no existe.</summary>
     private static async Task<Result<Document>> FindWritableAsync(

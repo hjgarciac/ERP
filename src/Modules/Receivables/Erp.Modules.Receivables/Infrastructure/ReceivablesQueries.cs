@@ -10,8 +10,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Erp.Modules.Receivables.Infrastructure;
 
 /// <summary>Filtro de partidas.</summary>
+/// <param name="DocumentIds">Solo las de estos documentos (ventas, compras); vacío, todas.</param>
 /// <param name="OpenOnly">Solo las que tienen saldo (y no están anuladas).</param>
-internal sealed record ItemFilter(LedgerSide Side, Guid? PartyId, Guid? CompanyId, Guid? BranchId, bool OpenOnly);
+internal sealed record ItemFilter(LedgerSide Side, Guid? PartyId, Guid? CompanyId, Guid? BranchId, IReadOnlyList<Guid> DocumentIds, bool OpenOnly);
 
 /// <summary>Una partida con sus vencimientos y aplicaciones.</summary>
 internal sealed record ItemView(OpenItem Item, IReadOnlyList<ItemInstallment> Installments, IReadOnlyList<(Allocation Allocation, OpenItem Other)> Allocations);
@@ -58,6 +59,7 @@ internal sealed class ReceivablesQueries(ReceivablesDbContext db, IAccessControl
         query = filter.PartyId is null ? query : query.Where(i => i.PartyId == filter.PartyId);
         query = filter.CompanyId is null ? query : query.Where(i => i.CompanyId == filter.CompanyId);
         query = filter.BranchId is null ? query : query.Where(i => i.BranchId == filter.BranchId);
+        query = filter.DocumentIds.Count == 0 ? query : query.Where(i => filter.DocumentIds.Contains(i.SourceId));
         query = filter.OpenOnly ? query.Where(i => i.CancelledAt == null && i.Applied < i.Amount) : query;
         return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(ByDue, page, ct), cancellationToken);
     }
@@ -163,12 +165,14 @@ internal sealed class ReceivablesQueries(ReceivablesDbContext db, IAccessControl
     }
 
     public async Task<CursorPage<Payment>> ListPaymentsAsync(
-        PaymentKind kind, Guid? partyId, Guid? branchId, DateOnly? from, DateOnly? to, PageRequest page, CancellationToken cancellationToken)
+        PaymentKind kind, Guid? partyId, Guid? branchId, Guid? cashSessionId, DateOnly? from, DateOnly? to, PageRequest page,
+        CancellationToken cancellationToken)
     {
         var allowed = await access.GetAllowedScopesAsync(ReadPermission(kind), DataScopeKind.Branch, cancellationToken);
         var query = db.Payments.AsNoTracking().Where(p => p.Kind == kind).WhereInScope(allowed, p => p.BranchId);
         query = partyId is null ? query : query.Where(p => p.PartyId == partyId);
         query = branchId is null ? query : query.Where(p => p.BranchId == branchId);
+        query = cashSessionId is null ? query : query.Where(p => p.CashSessionId == cashSessionId);
         query = from is null ? query : query.Where(p => p.PaymentDate >= from);
         query = to is null ? query : query.Where(p => p.PaymentDate <= to);
         return await db.ExecuteInTenantTransactionAsync(ct => query.ToCursorPageAsync(NewestPayments, page, ct), cancellationToken);

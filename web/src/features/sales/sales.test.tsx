@@ -33,14 +33,31 @@ const context: Record<string, Handler> = {
       ],
     },
   ],
-  'GET /parties': () => [
+  'GET /parties': ({ url }) => [
     200,
     {
-      items: [{ id: 'pa-1', companyId: null, kind: 'organization', idType: 'tax_id', idNumber: '900100', idCheckDigit: null, displayName: 'Tienda Uno', tradeName: null, isActive: true, roles: ['customer'] }],
+      items:
+        url.searchParams.get('role') === 'salesperson'
+          ? [salesperson('v-1', 'Luis Rojas'), salesperson('v-2', 'Marta Díaz'), salesperson('v-3', 'De otra empresa', 'c-2')]
+          : [customerItem('pa-1', 'Tienda Uno', '900100')],
       nextCursor: null,
     },
   ],
+  'GET /parties/pa-1': () => customerDetail('pa-1', 'Tienda Uno', '900100'),
 };
+
+function customerItem(id: string, displayName: string, idNumber: string) {
+  return { id, companyId: null, kind: 'organization', idType: 'tax_id', idNumber, idCheckDigit: null, displayName, tradeName: null, isActive: true, roles: ['customer'] };
+}
+
+function salesperson(id: string, displayName: string, companyId: string | null = null) {
+  return { ...customerItem(id, displayName, id), companyId, kind: 'person', roles: ['salesperson'] };
+}
+
+/** Ficha del cliente con su vendedor asignado, si tiene. */
+function customerDetail(id: string, displayName: string, idNumber: string, salespersonId: string | null = null): [number, unknown] {
+  return [200, { party: { id, displayName, idNumber }, roles: [{ role: 'customer', isActive: true, salespersonId }], contacts: [], addresses: [] }];
+}
 
 const milk: ProductHit = {
   productId: 'p-1', sku: 'LECHE', name: 'Leche entera', type: 'stockable', unit: 'unit', baseUnit: 'unit',
@@ -281,6 +298,79 @@ describe('Factura rápida', () => {
 
     const totals = await screen.findByRole('complementary', { name: 'Totales' });
     expect(await within(totals).findByText('Estimado a 1 EUR = 0,00025 COP; la tasa se fija al emitir.')).toBeVisible();
+  });
+});
+
+describe('Vendedor de la venta', () => {
+  /** Dos clientes: Tienda Uno, de Luis; Tienda Dos, sin vendedor. */
+  const twoCustomers: Record<string, Handler> = {
+    ...context,
+    'GET /parties': (request) =>
+      request.url.searchParams.get('role') === 'salesperson'
+        ? context['GET /parties']!(request)
+        : [200, { items: [customerItem('pa-1', 'Tienda Uno', '900100'), customerItem('pa-2', 'Tienda Dos', '900200')], nextCursor: null }],
+    'GET /parties/pa-1': () => customerDetail('pa-1', 'Tienda Uno', '900100', 'v-1'),
+    'GET /parties/pa-2': () => customerDetail('pa-2', 'Tienda Dos', '900200'),
+    'GET /sales/products/lookup': lookup,
+  };
+
+  /** Lo que se envía del vendedor en el último cálculo. */
+  function open() {
+    const sent: SalesDraft[] = [];
+    mockApi(me, {
+      ...twoCustomers,
+      'POST /sales/invoices/calculate': ({ body }) => {
+        sent.push(body as SalesDraft);
+        return [200, calculated(body as SalesDraft)];
+      },
+    });
+    renderApp('/sales/quick-invoice');
+    return () => {
+      const last = sent.at(-1);
+      return last && { partyId: last.partyId, salespersonId: last.salespersonId, withoutSalesperson: last.withoutSalesperson };
+    };
+  }
+
+  it('propone el del cliente, deja elegir otro o ninguno, y vuelve a proponer al cambiar de cliente', async () => {
+    const lastSent = open();
+    const user = userEvent.setup();
+    await chooseCustomer(user);
+    await user.type(await screen.findByRole('combobox', { name: /código de barras/i }), '7701234567890{Enter}');
+
+    const select = screen.getByLabelText('Vendedor');
+    expect(await within(select).findByRole('option', { name: 'Luis Rojas (asignado al cliente)' })).toBeInTheDocument();
+    expect(select).toHaveDisplayValue('Luis Rojas (asignado al cliente)');
+    expect(within(select).queryByRole('option', { name: 'De otra empresa' })).not.toBeInTheDocument();
+    // Sin elegirlo no se envía: lo resuelve la Api.
+    await waitFor(() => expect(lastSent()).toEqual({ partyId: 'pa-1', salespersonId: undefined, withoutSalesperson: undefined }));
+
+    await user.selectOptions(select, 'Marta Díaz');
+    await waitFor(() => expect(lastSent()).toEqual({ partyId: 'pa-1', salespersonId: 'v-2', withoutSalesperson: undefined }));
+
+    await user.selectOptions(select, 'Sin vendedor');
+    await waitFor(() => expect(lastSent()).toEqual({ partyId: 'pa-1', salespersonId: undefined, withoutSalesperson: true }));
+
+    await user.selectOptions(select, 'Marta Díaz');
+    await user.selectOptions(screen.getByLabelText('Cliente'), 'pa-2');
+    await waitFor(() => expect(select).toHaveDisplayValue('Sin vendedor'));
+    expect(within(select).getAllByRole('option', { name: 'Sin vendedor' })).toHaveLength(1);
+    await waitFor(() => expect(lastSent()).toEqual({ partyId: 'pa-2', salespersonId: undefined, withoutSalesperson: undefined }));
+  });
+
+  it('el detalle muestra el vendedor', async () => {
+    const base = calculated({ branchId: 'b-1', partyId: 'pa-1', payment: { kind: 'cash' }, lines: [{ productId: 'p-1', quantity: '1' }] });
+    const header = { ...base.header, id: 'f-1', number: 'FV-1', status: 'issued' };
+    mockApi(me, {
+      ...context,
+      'GET /sales/invoices': () => [200, { items: [header], nextCursor: null }],
+      'GET /sales/invoices/f-1': () => [200, { ...base, header, salespersonId: 'v-1', salespersonName: 'Luis Rojas' }],
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/invoices');
+
+    await user.click(await screen.findByRole('button', { name: 'Ver FV-1' }));
+
+    expect(await within(await screen.findByRole('dialog')).findByText('Luis Rojas')).toBeVisible();
   });
 });
 
@@ -644,6 +734,8 @@ describe('Edición de borradores', () => {
         lines: [{ productId: 'p-1', quantity: '3', discountPercent: '5', unit: 'unit' }],
         globalDiscountPercent: '3',
         validUntil: '2027-01-15',
+        // Se guardó sin vendedor: editarla no le pone el del cliente sin avisar.
+        withoutSalesperson: true,
         rowVersion: 7,
       }),
     );
@@ -732,6 +824,28 @@ describe('Edición de borradores', () => {
       lines: base.lines.map((l) => ({ ...l, sourceLineId: fromOrder ? 'ol-1' : null })),
     };
   }
+
+  it('conserva el vendedor guardado aunque ya no esté activo', async () => {
+    let saved: Record<string, unknown> | null = null;
+    mockApi(me, {
+      ...context,
+      'GET /sales/quotes/q-1': () => [200, { ...draftQuote(), salespersonId: 'v-9', salespersonName: 'Vendedor retirado' }],
+      'GET /sales/quotes': emptyPage,
+      'POST /sales/quotes/calculate': ({ body }) => [200, calculated(body as SalesDraft)],
+      'PUT /sales/quotes/q-1': ({ body }) => {
+        saved = body as Record<string, unknown>;
+        return problem(400, 'sales.salesperson_invalid');
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/sales/quotes/q-1/edit');
+
+    expect(await screen.findByLabelText('Vendedor')).toHaveDisplayValue('Vendedor retirado');
+    await user.click(await screen.findByRole('button', { name: 'Guardar borrador' }));
+
+    await waitFor(() => expect(saved).toMatchObject({ salespersonId: 'v-9' }));
+    expect(await screen.findByText('El vendedor no es un tercero activo con ese rol en esta empresa.')).toBeVisible();
+  });
 
   it('edita una factura en borrador y vuelve a la lista de facturas', async () => {
     let saved: Record<string, unknown> | null = null;

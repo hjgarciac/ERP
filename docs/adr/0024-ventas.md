@@ -54,6 +54,10 @@ transacción de emisión.
    * Todo es por teclado: F2, Enter, + y −, Supr, Ctrl+Enter.
    * Los totales vienen de `POST …/calculate`, que calcula sin guardar.
    * La emisión usa `Idempotency-Key`, así que un doble envío devuelve la misma factura.
+9. **Vendedor del documento** (el tercero al que se le atribuye la venta, no el usuario que la registra):
+   * Si no se indica, la Api toma el asignado al cliente. Si ese ya no es un vendedor activo de la empresa, queda sin vendedor.
+   * Se puede indicar otro, o `withoutSalesperson` para dejarlo sin ninguno.
+   * El pedido, la factura y las notas creados desde otro documento conservan el suyo.
 
 ## Consecuencias
 * Positivas:

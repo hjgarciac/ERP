@@ -9,7 +9,8 @@ namespace Erp.Modules.Receivables.Infrastructure;
 
 /// <summary>
 /// Asientos de cartera: recibos y egresos (caja o banco contra el tercero), impuestos sobre pagos, diferencia en cambio realizada
-/// al aplicar (y su reverso al desaplicar) y la no realizada de las revaluaciones (y su reverso).
+/// al aplicar (y su reverso al desaplicar), la no realizada de las revaluaciones (y su reverso) y, de las cajas, las entradas y
+/// salidas que no son cobros y las diferencias de cada arqueo.
 /// </summary>
 internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAccountingMovementSource
 {
@@ -23,6 +24,8 @@ internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAc
                 await PaymentsAsync(result, companyId, from, to, ct);
                 await AllocationsAsync(result, companyId, from, to, ct);
                 await RevaluationsAsync(result, companyId, from, to, ct);
+                await CashMovementsAsync(result, companyId, from, to, ct);
+                await CashDifferencesAsync(result, companyId, from, to, ct);
                 return result;
             },
             cancellationToken);
@@ -124,6 +127,58 @@ internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAc
                     revaluation.PostingDate, Source, type, revaluation.Id, null, line.PartyId, category, -line.Difference, line.Currency, 0m, line.Rate));
             }
         }
+    }
+
+    /// <summary>
+    /// <c>treasury.cash</c> es todo el efectivo de la empresa, esté en un cajón o en la caja fuerte. Por eso la base de apertura, su
+    /// reposición y la entrega al cerrar no generan asiento: ese dinero solo cambia de sitio.
+    /// </summary>
+    private async Task CashMovementsAsync(List<AccountingMovement> result, Guid companyId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var movements = await (from movement in db.CashMovements.AsNoTracking()
+                               join session in db.CashSessions on movement.SessionId equals session.Id
+                               join register in db.CashRegisters on session.RegisterId equals register.Id
+                               where session.CompanyId == companyId && movement.PostingDate >= @from && movement.PostingDate <= to
+                                   && movement.Kind != CashMovementKind.Opening && movement.Concept != CashConcepts.Replenishment
+                               select new { Movement = movement, register.Code }).ToListAsync(ct);
+        foreach (var (movement, code) in movements.Select(m => (m.Movement, m.Code)))
+        {
+            var sign = movement.Kind == CashMovementKind.Out ? -1m : 1m;
+            AddCash(
+                result, movement.PostingDate, ReceivablesNames.CashMovement, movement.Id, code,
+                ReceivablesCategories.CashMovement(movement.Kind, movement.Concept, movement.Currency),
+                sign * movement.BaseAmount, movement.Currency, sign * movement.Amount, movement.Rate, movement.Note);
+        }
+    }
+
+    /// <summary>
+    /// Sobrantes y faltantes, el día en que se contó y sin esperar la revisión: el efectivo ya no cuadra desde entonces. Si la revisión
+    /// decide otra cosa (cobrárselo a alguien), se reclasifica en la contabilidad.
+    /// </summary>
+    private async Task CashDifferencesAsync(List<AccountingMovement> result, Guid companyId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var counts = await (from count in db.CashCounts.AsNoTracking()
+                            join session in db.CashSessions on count.SessionId equals session.Id
+                            join register in db.CashRegisters on session.RegisterId equals register.Id
+                            where session.CompanyId == companyId && session.ClosedOn >= @from && session.ClosedOn <= to && count.Difference != 0
+                            select new { Count = count, session.ClosedOn, session.ClosingNote, register.Code }).ToListAsync(ct);
+        foreach (var row in counts)
+        {
+            AddCash(
+                result, row.ClosedOn!.Value, ReceivablesNames.CashSession, row.Count.SessionId, row.Code,
+                ReceivablesCategories.CashDifference(row.Count.Difference, row.Count.Currency),
+                row.Count.DifferenceBase, row.Count.Currency, row.Count.Difference, row.Count.Rate, row.ClosingNote);
+        }
+    }
+
+    /// <summary>El efectivo que entra (positivo) o sale y su contrapartida.</summary>
+    private void AddCash(
+        List<AccountingMovement> result, DateOnly date, string type, Guid id, string number, string category, decimal baseAmount,
+        string currency, decimal amount, decimal rate, string? text)
+    {
+        result.Add(AccountingMovement.Of(
+            date, Source, type, id, number, null, ReceivablesCategories.Treasury(PaymentMethods.Cash, currency), baseAmount, currency, amount, rate, text));
+        result.Add(AccountingMovement.Of(date, Source, type, id, number, null, category, -baseAmount, currency, -amount, rate, text));
     }
 
     /// <summary>Id estable del asiento del reverso de una aplicación (distinto del de la aplicación).</summary>

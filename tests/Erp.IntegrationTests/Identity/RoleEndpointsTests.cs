@@ -175,6 +175,15 @@ public sealed class RoleEndpointsTests(PostgresFixture fixture) : IAsyncLifetime
                 "reports.dashboard.read", "reports.receivable.read", "reports.sales.read", "sales.credit_note.read", "sales.debit_note.read", "sales.invoice.create", "sales.invoice.read", "sales.order.cancel", "sales.order.create", "sales.order.read",
                 "sales.pos_ticket.create", "sales.pos_ticket.read", "sales.quote.create", "sales.quote.read",
             ]);
+        var cashier = items.Single(r => r.TemplateKey == DefaultRoles.Cashier).Id;
+        (await Admin.GetFromJsonAsync<RoleResponse>($"{Roles}/{cashier}", Ct))!.Permissions.ShouldBe(
+            [
+                "catalog.prices.read", "catalog.products.read", "currencies.rates.read", "currencies.settings.read",
+                "localization.fiscal_document.deliver", "localization.fiscal_document.read", "organization.structure.read",
+                "parties.parties.read", "receivables.cash_register.read", "receivables.cash_session.operate", "receivables.receipt.create", "receivables.receipt.read", "receivables.receivable.read",
+                "sales.invoice.read", "sales.pos_ticket.create", "sales.pos_ticket.read",
+            ],
+            "Cobra y maneja su propia caja, pero no factura, no anula, no hace notas, no desaplica pagos ni ve los turnos de otros.");
 
         await ShouldFailAsync(
             await SendAsync(Admin, "PUT", $"{Roles}/{SellerId}", new { name = "X", permissions = Array.Empty<string>(), version = 0 }),

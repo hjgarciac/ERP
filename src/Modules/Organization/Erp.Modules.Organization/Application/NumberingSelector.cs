@@ -57,7 +57,7 @@ internal sealed class NumberingSelector(
 
         return evaluated.Value is { } choice
             ? ByRule(candidates, choice.Series, choice.RuleSetId, today)
-            : OnlyOne(candidates, today);
+            : OnlyOne(candidates, request.DocumentType, branch, today);
     }
 
     private static Result<NumberingSelection> ByRule(IReadOnlyList<NumberingSeries> candidates, string code, Guid ruleSetId, DateOnly today)
@@ -73,7 +73,8 @@ internal sealed class NumberingSelector(
             : Result.Success(new NumberingSelection(chosen.Id, chosen.Code, ruleSetId));
     }
 
-    private static Result<NumberingSelection> OnlyOne(IReadOnlyList<NumberingSeries> candidates, DateOnly today)
+    private static Result<NumberingSelection> OnlyOne(
+        IReadOnlyList<NumberingSeries> candidates, string documentType, Branch branch, DateOnly today)
     {
         var usable = candidates.Where(s => s.Unavailability(today) is null).ToList();
         if (usable.Count == 1)
@@ -88,7 +89,10 @@ internal sealed class NumberingSelector(
 
         // Con una sola activa, se dice qué le pasa: «venció» ayuda más que «no hay serie».
         var active = candidates.Where(s => s.IsActive).ToList();
-        return Result.Failure<NumberingSelection>(active.Count == 1 ? active[0].Unavailability(today)! : NumberingErrors.NotConfigured);
+        return Result.Failure<NumberingSelection>(active.Count == 1
+            ? active[0].Unavailability(today)!
+            : NumberingErrors.NotConfigured
+                .With("documentType", documentType).With("branchCode", branch.Code).With("branchName", branch.Name));
     }
 
     private async Task<Result<(string Series, Guid RuleSetId)?>> EvaluateAsync(

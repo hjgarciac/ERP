@@ -10,6 +10,10 @@
     "newCustomerHelp": "They are saved as a party with the customer role and chosen for this document. Payment terms, credit limit and price list are set on their record.",
     "customerNotFound": "No customers match “{{text}}”.",
     "makingCustomer": "Registering {{name}} as a customer…",
+    "salesperson": "Salesperson",
+    "salespersonAssigned": "{{name}} (assigned to the customer)",
+    "salespersonOfCustomer": "The one assigned to the customer",
+    "noSalesperson": "No salesperson",
     "warehouse": "Warehouse",
     "payment": "Payment terms",
     "creditDays": "Credit days",
@@ -41,13 +45,39 @@
     "chooseCustomer": "Choose the customer to see the totals and issue.",
     "issue": "Issue",
     "issued": "Invoice {{number}} issued",
-    "keysHelp": "F2 search · Enter add · ↑↓ move · + and − quantity · Del at the end of the field removes the line · ? all shortcuts",
+    "keysHelp": "F2 search · Enter add · F4 received · ↑↓ move · + and − quantity · Del at the end of the field removes the line · ? all shortcuts",
     "requestApproval": {
       "discount": "Request discount approval",
       "credit": "Request credit approval"
     },
     "approvalRequested": "Request sent",
     "approvalRequestedHelp": "The invoice stays as a draft: issue it from Invoices once approved."
+  },
+  "collect": {
+    "now": "Collect now",
+    "nowHelp": "Issues the sale and its cash receipt together. If unchecked, it stays unpaid.",
+    "notAllowed": "You are not allowed to collect: the sale stays unpaid.",
+    "line": "Payment method {{line}}",
+    "method": "Pays with",
+    "currency": "Currency",
+    "received": "Received",
+    "amount": "Amount",
+    "reference": "Reference",
+    "blank": "Empty: exactly what is missing.",
+    "calculating": "{{amount}}: working out its value…",
+    "readAs": "Read as {{amount}}.",
+    "worth": "{{amount}} = {{worth}} (rate {{rate}}).",
+    "amountInvalid": "Enter an amount greater than zero.",
+    "addLine": "Add payment method",
+    "removeLine": "Remove payment method {{line}}",
+    "change": "Change",
+    "missing": "{{amount}} missing.",
+    "over": "{{amount}} too much. Change is only worked out from cash in {{currency}}: for other methods enter exactly what is collected.",
+    "issue": "Issue and collect",
+    "done": "{{number}} collected with receipt {{receipt}}",
+    "noSession": "You have no open cash session: this cash will not be part of any count.",
+    "sessionElsewhere": "Your cash session is open in another branch: this cash will not be part of its count.",
+    "goToCash": "Go to my cash register"
   },
   "payment": {
     "cash": "Cash",
@@ -103,13 +133,28 @@
     "invoices": {
       "editTitle": "Edit invoice",
       "saved": "Invoice saved as a draft"
+    },
+    "pos-tickets": {
+      "title": "Counter sale",
+      "description": "Cash sale in {{branch}}: scan, collect and move on to the next customer.",
+      "lines": "Ticket lines",
+      "issued": "Ticket {{number}} issued",
+      "saved": "Ticket saved as a draft",
+      "approvalRequestedHelp": "The ticket stayed as an uncollected draft: issue it from Counter tickets once approved.",
+      "editTitle": "Edit ticket"
     }
   },
   "invoices": {
     "title": "Invoices",
     "description": "Sales invoices, direct or from orders."
   },
+  "pos-tickets": {
+    "title": "Counter tickets",
+    "description": "Cash sales made at the point of sale."
+  },
   "list": {
+    "collect": "Collect",
+    "collectOf": "Collect {{number}}",
     "customer": "Customer",
     "dueDate": "Due",
     "number": "Number",
@@ -136,7 +181,9 @@
     "full": "Invoiced"
   },
   "detail": {
+    "owed": "To collect: {{amount}}",
     "customer": "Customer:",
+    "salesperson": "Salesperson:",
     "dueDate": "due {{date}}",
     "title": {
       "quotes": "Quote",
@@ -144,7 +191,8 @@
       "invoices": "Invoice",
       "credit-notes": "Credit note",
       "debit-notes": "Debit note",
-      "returns": "Return"
+      "returns": "Return",
+      "pos-tickets": "Counter ticket"
     },
     "validUntil": "valid until {{date}}",
     "pending": "Pending",

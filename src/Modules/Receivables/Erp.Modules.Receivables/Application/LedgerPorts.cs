@@ -6,6 +6,7 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Receivables.Application;
 
 /// <summary>Una partida leída (y bloqueada) dentro de la transacción.</summary>
+/// <param name="DocumentCurrency">La del documento cuando el saldo se lleva en otra (indexado).</param>
 internal sealed record ItemRow(
     Guid Id,
     Guid CompanyId,
@@ -23,7 +24,8 @@ internal sealed record ItemRow(
     string BaseCurrency,
     decimal BaseAmount,
     decimal BaseApplied,
-    bool Cancelled)
+    bool Cancelled,
+    string? DocumentCurrency)
 {
     public decimal Balance => Amount - Applied;
 
@@ -85,7 +87,8 @@ internal sealed record NewPayment(
     decimal BaseAmount,
     Guid OpenItemId,
     Guid? TaxRuleSetId,
-    string? Notes);
+    string? Notes,
+    Guid? CashSessionId);
 
 internal sealed record NewPaymentLine(
     Guid Id, int LineNumber, string Method, string Currency, decimal Amount, decimal Rate, Guid? RateId, decimal PaymentAmount,
@@ -128,6 +131,11 @@ internal interface ILedgerWriter
     Task ReverseAllocationAsync(AllocationRow allocation, DateOnly reversedOn, string? reason);
 
     Task CancelItemAsync(Guid itemId);
+
+    /// <summary>
+    /// El turno de caja abierto del usuario en esa sucursal, bloqueado contra su cierre; <c>null</c> si no tiene (o se acaba de cerrar).
+    /// </summary>
+    Task<Guid?> LockOwnCashSessionAsync(Guid branchId);
 
     Task InsertPaymentAsync(NewPayment payment, IReadOnlyList<NewPaymentLine> lines, IReadOnlyList<NewPaymentTax> taxes);
 

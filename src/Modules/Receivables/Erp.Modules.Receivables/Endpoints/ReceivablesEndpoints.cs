@@ -44,8 +44,8 @@ internal static class ReceivablesEndpoints
             var read = ReceivablesQueries.ReadPermission(side);
             var name = side == LedgerSide.Receivable ? "Receivable" : "Payable";
             var group = receivables.MapGroup("/" + route);
-            group.MapGet("/items", (Guid? partyId, Guid? companyId, Guid? branchId, bool? open, [AsParameters] PageRequest page, ReceivablesQueries queries, IPartiesApi parties, CancellationToken ct) =>
-                    ListItemsAsync(side, partyId, companyId, branchId, open, page, queries, parties, ct))
+            group.MapGet("/items", (Guid? partyId, Guid? companyId, Guid? branchId, Guid[]? documentId, bool? open, [AsParameters] PageRequest page, ReceivablesQueries queries, IPartiesApi parties, CancellationToken ct) =>
+                    ListItemsAsync(side, partyId, companyId, branchId, documentId, open, page, queries, parties, ct))
                 .RequirePermissionInAnyScope(read).WithName($"List{name}Items");
             group.MapGet("/items/{id:guid}", (Guid id, ReceivablesQueries queries, IPartiesApi parties, CancellationToken ct) => GetItemAsync(side, id, queries, parties, ct))
                 .RequirePermissionInAnyScope(read).WithName($"Get{name}Item");
@@ -69,10 +69,10 @@ internal static class ReceivablesEndpoints
             var read = ReceivablesQueries.ReadPermission(kind);
             var create = kind == PaymentKind.Receipt ? ReceivablesPermissions.ReceiptCreate : ReceivablesPermissions.DisbursementCreate;
             var group = receivables.MapGroup("/" + route);
-            group.MapGet("/", async (Guid? partyId, Guid? branchId, DateOnly? from, DateOnly? to, [AsParameters] PageRequest page, ReceivablesQueries queries, IPartiesApi parties, CancellationToken ct) =>
+            group.MapGet("/", async (Guid? partyId, Guid? branchId, Guid? cashSessionId, DateOnly? from, DateOnly? to, [AsParameters] PageRequest page, ReceivablesQueries queries, IPartiesApi parties, CancellationToken ct) =>
                     from > to
                         ? (Results<Ok<CursorPage<PaymentSummaryResponse>>, ProblemHttpResult>)ReceivablesErrors.DateRangeInvalid.ToTypedProblem()
-                        : TypedResults.Ok(await ListPaymentsAsync(kind, partyId, branchId, from, to, page, queries, parties, ct)))
+                        : TypedResults.Ok(await ListPaymentsAsync(kind, partyId, branchId, cashSessionId, from, to, page, queries, parties, ct)))
                 .RequirePermissionInAnyScope(read).WithName($"List{name}s");
             group.MapGet("/{id:guid}", async (Guid id, ReceivablesQueries queries, IPartiesApi parties, CancellationToken ct) =>
                     await queries.FindPaymentAsync(kind, id, ct) is { } view
@@ -84,6 +84,9 @@ internal static class ReceivablesEndpoints
                     IssueAsync(kind, route, request, payments, queries, parties, access, create, ct))
                 .Writes<PaymentRequest>(create).WithName($"Create{name}");
         }
+
+        receivables.MapGet("/receipts/conversion", ConvertAsync)
+            .RequirePermissionInAnyScope(ReceivablesPermissions.ReceiptCreate).WithName("ConvertReceiptAmount");
 
         var revaluations = receivables.MapGroup("/revaluations");
         revaluations.MapPost("/", RevalueAsync)
@@ -102,24 +105,40 @@ internal static class ReceivablesEndpoints
         return endpoints;
     }
 
-    private static RouteHandlerBuilder Writes<TRequest>(this RouteHandlerBuilder endpoint, string permission)
+    internal static RouteHandlerBuilder Writes<TRequest>(this RouteHandlerBuilder endpoint, string permission)
         where TRequest : class =>
         endpoint.RequirePermissionInAnyScope(permission).RequireIdempotency<TRequest>().WithValidation<TRequest>();
 
+    /// <summary>Lo que valdría un pago en otra moneda en un recibo de hoy: la misma cuenta que se hace al registrarlo.</summary>
+    private static async Task<Results<Ok<ReceiptConversionResponse>, ProblemHttpResult>> ConvertAsync(
+        Guid branchId, string from, string to, decimal amount, PaymentsService payments, IAccessControl access, CancellationToken cancellationToken)
+    {
+        var allowed = await access.AuthorizeAsync(ReceivablesPermissions.ReceiptCreate, ReceivablesAccess.Branch(branchId), cancellationToken);
+        if (allowed.IsFailure)
+        {
+            return allowed.Error.ToTypedProblem();
+        }
+
+        var converted = await payments.ConvertAsync(branchId, from, to, amount, cancellationToken);
+        return converted.IsSuccess
+            ? TypedResults.Ok(new ReceiptConversionResponse(converted.Value.Amount, converted.Value.Rate))
+            : converted.Error.ToTypedProblem();
+    }
+
     private static async Task<Ok<CursorPage<OpenItemResponse>>> ListItemsAsync(
-        LedgerSide side, Guid? partyId, Guid? companyId, Guid? branchId, bool? open, PageRequest page, ReceivablesQueries queries,
+        LedgerSide side, Guid? partyId, Guid? companyId, Guid? branchId, Guid[]? documentId, bool? open, PageRequest page, ReceivablesQueries queries,
         IPartiesApi parties, CancellationToken cancellationToken)
     {
-        var found = await queries.ListItemsAsync(new ItemFilter(side, partyId, companyId, branchId, open ?? true), page, cancellationToken);
+        var found = await queries.ListItemsAsync(new ItemFilter(side, partyId, companyId, branchId, documentId ?? [], open ?? true), page, cancellationToken);
         var names = await NamesAsync(parties, found.Items.Select(i => i.PartyId), cancellationToken);
         return TypedResults.Ok(found.Map(i => OpenItemResponse.From(i, names.GetValueOrDefault(i.PartyId)?.DisplayName)));
     }
 
     private static async Task<CursorPage<PaymentSummaryResponse>> ListPaymentsAsync(
-        PaymentKind kind, Guid? partyId, Guid? branchId, DateOnly? from, DateOnly? to, PageRequest page, ReceivablesQueries queries,
-        IPartiesApi parties, CancellationToken cancellationToken)
+        PaymentKind kind, Guid? partyId, Guid? branchId, Guid? cashSessionId, DateOnly? from, DateOnly? to, PageRequest page,
+        ReceivablesQueries queries, IPartiesApi parties, CancellationToken cancellationToken)
     {
-        var found = await queries.ListPaymentsAsync(kind, partyId, branchId, from, to, page, cancellationToken);
+        var found = await queries.ListPaymentsAsync(kind, partyId, branchId, cashSessionId, from, to, page, cancellationToken);
         var names = await NamesAsync(parties, found.Items.Select(p => p.PartyId), cancellationToken);
         return found.Map(p => PaymentSummaryResponse.From(p, names.GetValueOrDefault(p.PartyId)?.DisplayName));
     }

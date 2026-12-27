@@ -215,6 +215,22 @@
         "price_tolerance_percent_help": "Cuánto puede subir el precio facturado sobre el de la orden sin bloquear la factura. Cobrar de menos nunca bloquea."
       }
     },
+    "receivables": {
+      "balance": {
+        "indexed": "Saldo en la moneda de referencia",
+        "indexed_help": "Lleva la cartera de las ventas bimonetarias en la moneda de referencia en vez de la del documento."
+      },
+      "cash": {
+        "session_required": "Exigir turno de caja para cobrar en efectivo",
+        "session_required_help": "Sin un turno propio abierto en la sucursal no se registran recibos en efectivo.",
+        "tolerance": "Diferencia de caja sin revisión",
+        "tolerance_help": "Diferencia por moneda, en la moneda de la empresa, hasta la que un turno se cierra sin que otra persona lo revise. 0: toda diferencia se revisa."
+      },
+      "rates": {
+        "rate_type": "Tipo de tasa de los pagos",
+        "rate_type_help": "Código del tipo de tasa con que se convierten los pagos y las revaluaciones."
+      }
+    },
     "sales": {
       "bimonetary": {
         "rate_fixing": "Fijación de la tasa de referencia",

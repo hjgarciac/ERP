@@ -19,7 +19,17 @@ internal static class ReceivablesParameters
     public static readonly Parameter<string> RateType =
         ParameterDefinition.Text("receivables.rates.rate_type", "official", ParameterLevel.Tenant, v => v is { Length: > 0 and <= 30 });
 
-    public static readonly ParameterDefinition[] All = [IndexedBalance, RateType];
+    /// <summary>Si para cobrar en efectivo hay que tener un turno de caja abierto en la sucursal (ADR-0033).</summary>
+    public static readonly Parameter<bool> CashSessionRequired =
+        ParameterDefinition.Boolean("receivables.cash.session_required", false, ParameterLevel.Branch);
+
+    /// <summary>
+    /// Diferencia por moneda, expresada en la moneda de la empresa, hasta la que un turno se cierra sin que nadie lo revise.
+    /// </summary>
+    public static readonly Parameter<decimal> CashTolerance =
+        ParameterDefinition.DecimalNumber("receivables.cash.tolerance", 0m, ParameterLevel.Branch, 0m, 1_000_000_000m);
+
+    public static readonly ParameterDefinition[] All = [IndexedBalance, RateType, CashSessionRequired, CashTolerance];
 }
 
 /// <summary>Permisos y alcances.</summary>

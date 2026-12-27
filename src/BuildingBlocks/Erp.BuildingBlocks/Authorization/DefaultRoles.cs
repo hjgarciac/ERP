@@ -8,7 +8,12 @@ namespace Erp.BuildingBlocks.Authorization;
 public static class DefaultRoles
 {
     public const string Administrator = "administrator";
+    /// <summary>Vende. No registra cobros: eso es de <see cref="Cashier"/>, para que quien vende no tenga que manejar el dinero.</summary>
     public const string Seller = "seller";
+
+    /// <summary>Cobra: tiquetes de mostrador y recibos. No factura, no anula ni desaplica pagos.</summary>
+    public const string Cashier = "cashier";
+
     public const string WarehouseKeeper = "warehouse_keeper";
     public const string Purchasing = "purchasing";
     public const string Accountant = "accountant";
@@ -16,7 +21,7 @@ public static class DefaultRoles
 
     private const string ReadAction = "read";
 
-    public static IReadOnlyList<string> All { get; } = [Administrator, Seller, WarehouseKeeper, Purchasing, Accountant, ReadOnly];
+    public static IReadOnlyList<string> All { get; } = [Administrator, Seller, Cashier, WarehouseKeeper, Purchasing, Accountant, ReadOnly];
 
     public static bool Includes(string role, PermissionDefinition permission)
     {
