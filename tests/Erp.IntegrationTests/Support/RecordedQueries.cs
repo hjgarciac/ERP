@@ -22,8 +22,14 @@ public static class RecordedQueries
         {
             ShouldListenTo = source => source.Name == NpgsqlSource,
             Sample = (ref options) => options.TraceId == trace ? ActivitySamplingResult.AllData : ActivitySamplingResult.None,
-            ActivityStopped = activity => statements.Enqueue(
-                (activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement"))?.ToString() ?? string.Empty),
+            ActivityStopped = activity =>
+            {
+                // Avisa también de las que hizo crear otro oyente: la telemetría de la aplicación u otra prueba que cuenta a la vez.
+                if (activity.TraceId == trace)
+                {
+                    statements.Enqueue((activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement"))?.ToString() ?? string.Empty);
+                }
+            },
         };
         ActivitySource.AddActivityListener(listener);
 
