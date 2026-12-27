@@ -180,7 +180,10 @@ public sealed class NumberingServiceTests(PostgresFixture fixture) : IAsyncLifet
 
         var current = await SaveSeriesAsync(Details());
         (await SelectAsync()).Value.ShouldBe(new NumberingSelection(current, "FV", null));
-        (await SelectAsync(branch: _structure.BranchB)).Error.Code.ShouldBe(NumberingErrors.NotConfigured.Code);
+        var missing = (await SelectAsync(branch: _structure.BranchB)).Error;
+        missing.Code.ShouldBe(NumberingErrors.NotConfigured.Code);
+        var args = missing.Args.ShouldNotBeNull("El mensaje dice qué documento y qué sucursal.");
+        (args["documentType"], args["branchCode"], args["branchName"]).ShouldBe((Invoice, "B", "Sucursal B"));
 
         await SaveSeriesAsync(Details("FV2", "X"));
         (await SelectAsync()).Error.Code.ShouldBe(NumberingErrors.Ambiguous.Code);
