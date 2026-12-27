@@ -130,6 +130,9 @@
     "immutable": "A recorded payment cannot be edited; its applications can be reversed."
   },
   "entry": {
+    "itemSettled": "That invoice has nothing left to collect in this company.",
+    "itemGone": "The chosen invoice has no balance left.",
+    "itemGoneContinue": "Continue without it",
     "noBranch": "Choose a branch to record payments.",
     "currency": "Payment currency",
     "currencyHelp": "Any unapplied amount stays as a credit in it.",

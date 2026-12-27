@@ -52,6 +52,7 @@ export const paymentMethods = ['cash', 'transfer', 'card', 'check', 'other'] as 
 export const receivablesKey = ['receivables'] as const;
 export const itemsKey = (side: Side) => [...receivablesKey, side, 'items'] as const;
 export const itemKey = (side: Side, id: string) => [...itemsKey(side), 'detail', id] as const;
+export const documentDebtsKey = (documentIds: readonly string[]) => [...itemsKey('receivable'), 'documents', documentIds] as const;
 export const agingKey = (side: Side) => [...receivablesKey, side, 'aging'] as const;
 export const paymentsKey = (kind: PaymentKind) => [...receivablesKey, kind] as const;
 export const layoutsKey = [...receivablesKey, 'layouts'] as const;
@@ -90,6 +91,14 @@ export const fetchItem = (side: Side, id: string, signal: AbortSignal): Promise<
 /** Todo lo abierto de un tercero en la empresa (hasta 100 partidas): para aplicar un pago o un saldo a favor. */
 export const fetchPartyItems = async (side: Side, companyId: string, partyId: string, signal: AbortSignal): Promise<CursorPage<OpenItem>> =>
   unwrap(api.GET(ofSide(side, 'items'), { signal, params: { query: { Limit: 100, companyId, partyId } } }));
+
+/** Lo que falta por cobrar de unos documentos de venta (los de una página de la lista). */
+export const fetchDocumentDebts = async (documentIds: readonly string[], signal: AbortSignal): Promise<OpenItem[]> => {
+  const page = await unwrap(
+    api.GET(ofSide('receivable', 'items'), { signal, params: { query: { Limit: documentIds.length, documentId: [...documentIds], open: true } } }),
+  );
+  return page.items.filter((i) => i.nature === 'charge');
+};
 
 export const fetchAging = (side: Side, companyId: string | undefined, asOf: string, signal: AbortSignal): Promise<AgingRow[]> =>
   unwrap(api.GET(ofSide(side, 'aging'), { signal, params: { query: { asOf, ...(companyId ? { companyId } : {}) } } }));

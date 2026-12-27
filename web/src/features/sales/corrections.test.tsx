@@ -119,6 +119,52 @@ describe('Transmisión fiscal en el detalle', () => {
   });
 });
 
+describe('Cobrar una factura pendiente', () => {
+  const other = document('f-2', 'sales.invoice', 'FAC-2', []);
+  const draft = document('f-3', 'sales.invoice', 'FAC-3', []);
+  const debt = { id: 'i-1', nature: 'charge', sourceId: 'f-1', number: 'FAC-1', balance: '60000', currency: 'COP' };
+  const routes: Record<string, Handler> = {
+    ...context,
+    'GET /sales/invoices': () => [200, { items: [invoice.header, other.header, { ...draft.header, status: 'draft', number: null }], nextCursor: null }],
+    'GET /sales/invoices/f-1': () => [200, invoice],
+    'GET /receivables/receivable/items': () => [200, { items: [debt], nextCursor: null }],
+  };
+  const withCash = (...granted: string[]) => ({ ...me, permissions: [...me.permissions, ...granted] });
+
+  it('ofrece cobrar solo las que tienen saldo, en la lista y en el detalle, con una consulta por página', async () => {
+    const calls = mockApi(withCash('receivables.receivable.read', 'receivables.receipt.create'), routes);
+    renderApp('/sales/invoices');
+
+    const link = await screen.findByRole('link', { name: 'Cobrar FAC-1' });
+    expect(link).toHaveAttribute('href', '/receivables/receipts/new?item=i-1');
+    expect(screen.queryByRole('link', { name: 'Cobrar FAC-2' })).toBeNull();
+    const asked = calls.filter((c) => c.startsWith('GET /receivables/receivable/items?'));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('documentId=f-1&documentId=f-2');
+    expect(asked[0]).not.toContain('f-3');
+
+    const dialog = within(await openInvoice(userEvent.setup()));
+    expect(await dialog.findByText(/Por cobrar:.*60\.000/)).toBeVisible();
+    expect(dialog.getByRole('link', { name: 'Cobrar FAC-1' })).toBeVisible();
+  });
+
+  it('quien no cobra ve lo que se debe, pero no el botón', async () => {
+    mockApi(withCash('receivables.receivable.read'), routes);
+    renderApp('/sales/invoices');
+    const dialog = within(await openInvoice(userEvent.setup()));
+    expect(await dialog.findByText(/Por cobrar:/)).toBeVisible();
+    expect(screen.queryByRole('link', { name: /Cobrar/ })).toBeNull();
+  });
+
+  it('sin permiso de ver la cartera no pregunta nada', async () => {
+    const calls = mockApi(withCash('receivables.receipt.create'), routes);
+    renderApp('/sales/invoices');
+    await openInvoice(userEvent.setup());
+    expect(await screen.findByText('Leche en caja')).toBeVisible();
+    expect(calls.some((c) => c.includes('/receivables/'))).toBe(false);
+  });
+});
+
 describe('Nota crédito', () => {
   it('devuelve una parte de una línea en su unidad, con lo que pasa con la mercancía y el servicio sin mercancía', async () => {
     let sent: unknown = null;

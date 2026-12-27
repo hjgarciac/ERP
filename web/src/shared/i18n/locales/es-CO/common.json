@@ -45,6 +45,7 @@
       "tablePrevious": "Página anterior",
       "invoiceSearch": "Buscar un producto por código de barras, SKU o nombre",
       "invoiceIssue": "Emitir el documento",
+      "invoiceCollect": "Escribir lo que entrega el cliente",
       "invoiceMore": "Sumar uno a la cantidad de la línea",
       "invoiceLess": "Restar uno a la cantidad de la línea",
       "invoiceRemove": "Quitar la línea"

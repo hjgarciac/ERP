@@ -20,10 +20,15 @@ import {
   type SalesDraft,
   type EntryKind,
 } from './api';
+import { firstLine, type CollectionLine } from './collection';
+import { CollectionPanel } from './CollectionPanel';
 import { NewCustomerDialog } from './NewCustomerDialog';
+import { useSettlement } from './useSettlement';
 import { fetchParties, permissions as partyPermissions, useParty, useSalespeople } from '@/features/parties/api';
 import { RATE_DECIMALS } from '@/features/currencies/useCurrencyText';
 import { useWarehouses } from '@/features/inventory/api';
+import { permissions as receivablesPermissions, receivablesKey } from '@/features/receivables/api';
+import { worthsKey } from '@/features/receivables/worth';
 import { ApiError } from '@/shared/api/problem';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
@@ -34,7 +39,7 @@ import { Button } from '@/shared/ui/button';
 import type { DataTableQuery } from '@/shared/ui/data-table/types';
 import { useDebouncedValue } from '@/shared/ui/data-table/useDebouncedValue';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { Field } from '@/shared/ui/field';
+import { CheckboxField, Field } from '@/shared/ui/field';
 import { Input, NativeSelect } from '@/shared/ui/input';
 import { Card, Kbd, PageHeader, Spinner } from '@/shared/ui/misc';
 import { SearchSelect, type Choice } from '@/shared/ui/search-select';
@@ -80,6 +85,8 @@ const isPositive = (value: string) => Number.isFinite(toNumber(value)) && toNumb
 
 /** Factura de mostrador: se emite y la pantalla queda lista para la siguiente. */
 export const QuickInvoicePage = () => <SalesEntryPage kind="invoices" />;
+/** Venta de mostrador, de contado, para quien atiende la caja. */
+export const CounterSalePage = () => <SalesEntryPage kind="pos-tickets" />;
 /** Cotización nueva: borrador o emitida, con su vigencia. */
 export const NewQuotePage = () => <SalesEntryPage kind="quotes" />;
 /** Pedido nuevo: al emitirlo reserva las existencias. */
@@ -90,12 +97,15 @@ export const EditQuotePage = () => <EditDraftPage kind="quotes" />;
 export const EditOrderPage = () => <EditDraftPage kind="orders" />;
 /** Factura en borrador (por ejemplo, la que espera una aprobación): al emitir se revalidan descuento y crédito. */
 export const EditInvoicePage = () => <EditDraftPage kind="invoices" />;
+/** Tiquete en borrador: el que esperaba una aprobación. */
+export const EditPosTicketPage = () => <EditDraftPage kind="pos-tickets" />;
 
-const listOf = { quotes: '/sales/quotes', orders: '/sales/orders', invoices: '/sales/invoices' } as const;
+const listOf = { quotes: '/sales/quotes', orders: '/sales/orders', invoices: '/sales/invoices', 'pos-tickets': '/sales/pos-tickets' } as const;
 const editRouteOf = {
   quotes: '/app/sales/quotes/$id/edit',
   orders: '/app/sales/orders/$id/edit',
   invoices: '/app/sales/invoices/$id/edit',
+  'pos-tickets': '/app/sales/pos-tickets/$id/edit',
 } as const;
 
 const plain = (value: number | string) => String(Number(value));
@@ -180,7 +190,10 @@ function EditWithCustomer({ kind, document, partyId }: { kind: EntryKind; docume
 function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existing }) {
   const { t } = useTranslation('sales');
   const isInvoice = kind === 'invoices';
-  // La factura rápida conserva sus textos; cotizaciones y pedidos tienen los suyos.
+  const isTicket = kind === 'pos-tickets';
+  /** Se atiende un cliente tras otro, y la venta de contado se puede cobrar aquí mismo. */
+  const atCounter = isInvoice || isTicket;
+  // La factura rápida conserva sus textos; los demás tienen los suyos.
   const text = (key: 'title' | 'description' | 'lines' | 'issued' | 'approvalRequestedHelp', args?: Record<string, string>) =>
     t(isInvoice ? `quick.${key}` : `entry.${kind}.${key}`, args ?? {});
   const title = existing ? t(`entry.${kind}.editTitle`) : text('title');
@@ -200,7 +213,8 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
     if (chosen?.id !== customer?.id) setSalesperson('');
   };
   const queryClient = useQueryClient();
-  const canCreateCustomer = usePermissions()(partyPermissions.manage);
+  const can = usePermissions();
+  const canCreateCustomer = can(partyPermissions.manage);
   // Lo buscado al pedir el alta; null con el diálogo cerrado.
   const [newCustomer, setNewCustomer] = useState<string | null>(null);
   const [payment, setPayment] = useState<Payment>(() =>
@@ -261,6 +275,24 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
   });
   const calculation = draft ? totals.data : undefined;
 
+  const currency = calculation?.header.currency ?? org?.company.baseCurrency ?? '';
+  const [collect, setCollect] = useState(true);
+  // Con su moneda: al cambiar de empresa, lo escrito en la otra no sirve.
+  const [collected, setCollected] = useState<{ currency: string; lines: CollectionLine[] } | null>(null);
+  const collectionLines = collected?.currency === currency ? collected.lines : [firstLine(currency)];
+  const canCollect = atCounter && payment.kind === 'cash' && can(receivablesPermissions.receiptCreate);
+  const collecting = canCollect && collect;
+  // Se cobra el total de lo que está en pantalla, no el de un cálculo que aún va en camino.
+  const isSettled = draft !== null && pendingDraft === draft && totals.isSuccess && !totals.isPlaceholderData && !totals.isFetching;
+  const payable = isSettled && calculation ? calculation.header.payableTotal : null;
+  // Una venta sin nada que pagar (todo en promoción) se emite sin recibo.
+  const isFree = payable !== null && Number(payable) === 0;
+  const { settlement, worth, error: worthError } = useSettlement(collecting ? collectionLines : [], payable, currency, branch?.id);
+  const payments = collecting && !isFree && settlement.status === 'ready' ? settlement.payments : null;
+  const received = useRef<HTMLInputElement>(null);
+  /** La venta que se acaba de cobrar: el vuelto sigue a la vista mientras se entrega. */
+  const [lastSale, setLastSale] = useState<{ number: string; receipt: string; change: string; currency: string } | null>(null);
+
   const add = (product: ProductHit) => {
     setLines((current) => {
       const existing = current.find((l) => l.product.productId === product.productId);
@@ -302,15 +334,30 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
   const reset = () => {
     setLines([]);
     setGlobalDiscount('0');
+    setCollected(null);
     search.current?.focus();
   };
 
   const format = useFormat();
   const saving = create.isPending || saveDraft.isPending;
   const saveError = original ? saveDraft.error : create.error;
+  const canIssue = draft !== null && !saving && (!collecting || isFree || payments !== null);
   const save = (issued: boolean) => {
-    if (!draft || saving) return;
+    if (!draft || saving || (issued && !canIssue)) return;
+    const paid = issued ? payments : null;
+    const change = settlement.status === 'ready' ? settlement.change : '0';
+    // El total pudo cambiar entre el cálculo y la emisión (una tasa nueva): se vuelve a pedir.
+    const onError = () => {
+      void queryClient.invalidateQueries({ queryKey: [...salesKey, 'calculate'] });
+      void queryClient.invalidateQueries({ queryKey: worthsKey });
+    };
     const onSuccess = (document: SalesDocument) => {
+      if (issued) {
+        const { number, currency: paidIn } = document.header;
+        setLastSale(document.receipt ? { number: number ?? '', receipt: document.receipt.number, change, currency: paidIn } : null);
+        // El recibo entró en la cartera y en el turno.
+        if (document.receipt) void queryClient.invalidateQueries({ queryKey: receivablesKey });
+      }
       toast({
         variant: 'success',
         title: issued ? text('issued', { number: document.header.number ?? '' }) : t(`entry.${kind}.saved`),
@@ -318,7 +365,7 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
       });
       // En el mostrador se sigue con la siguiente factura; cotizaciones y pedidos se siguen desde su lista.
       // Editando un borrador, se vuelve a su lista.
-      if (isInvoice && !original) reset();
+      if (atCounter && !original) reset();
       else void navigate({ to: listOf[kind] });
     };
     if (original) {
@@ -328,13 +375,14 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
           body: draft,
           rowVersion,
           issue: issued,
+          payments: paid,
           issueKey: crypto.randomUUID(),
           onSaved: (d) => setRowVersion(d.header.rowVersion),
         },
-        { onSuccess },
+        { onSuccess, onError },
       );
     } else {
-      create.mutate({ ...draft, issue: issued }, { onSuccess });
+      create.mutate({ ...draft, issue: issued, ...(paid ? { payments: paid } : {}) }, { onSuccess, onError });
     }
   };
   const issue = () => save(true);
@@ -346,6 +394,11 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
   useShortcut('invoice.issue', (event) => {
     event.preventDefault();
     issue();
+  });
+  useShortcut('invoice.collect', (event) => {
+    event.preventDefault();
+    received.current?.focus();
+    received.current?.select();
   });
   // Lista para escanear al abrir la pantalla o cambiar de sucursal.
   const branchId = branch?.id;
@@ -362,7 +415,7 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
       {original && original.header.branchId !== branch.id ? (
         <p role="alert" className="mb-4 text-sm text-amber-700 dark:text-amber-400">{t('entry.otherBranch')}</p>
       ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-4">
           <Card className="space-y-4">
             <SearchSelect
@@ -408,7 +461,7 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
                   </NativeSelect>
                 )}
               </Field>
-              <PaymentFields value={payment} onChange={setPayment} />
+              {isTicket ? null : <PaymentFields value={payment} onChange={setPayment} />}
               {kind === 'quotes' ? (
                 <Field label={t('entry.validUntil')} help={t('entry.validUntilHelp')}>
                   {(c) => <Input {...c} type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />}
@@ -529,6 +582,15 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
           </Card>
         </div>
         <aside className="space-y-4" aria-label={t('quick.totals')}>
+          {lastSale ? (
+            <Card className="space-y-1" role="status">
+              <p className="text-sm">{t('collect.done', { number: lastSale.number, receipt: lastSale.receipt })}</p>
+              <p className="flex justify-between gap-2 text-lg font-semibold">
+                <span>{t('collect.change')}</span>
+                <span className="tabular-nums">{format.money(lastSale.change, lastSale.currency)}</span>
+              </p>
+            </Card>
+          ) : null}
           <Card className="space-y-3">
             <Field label={t('quick.globalDiscount')}>
               {(c) => <Input {...c} inputMode="decimal" value={globalDiscount} onChange={(e) => setGlobalDiscount(e.target.value)} />}
@@ -546,11 +608,28 @@ function SalesEntryPage({ kind, existing }: { kind: EntryKind; existing?: Existi
                 {t('quick.shortages', { count: shortages.size })}
               </p>
             ) : null}
-            <Button className="w-full" disabled={!draft || saving} onClick={issue}>
-              {t('quick.issue')}
+            {canCollect ? (
+              <CheckboxField label={t('collect.now')} help={t('collect.nowHelp')} checked={collect} onChange={setCollect} />
+            ) : isTicket ? (
+              <p className="text-sm text-muted-foreground">{t('collect.notAllowed')}</p>
+            ) : null}
+            {collecting && draft && !isFree ? (
+              <CollectionPanel
+                lines={collectionLines}
+                onChange={(changed) => setCollected({ currency, lines: changed })}
+                currency={currency}
+                branchId={branch.id}
+                settlement={settlement}
+                worth={worth}
+                error={worthError}
+                amountRef={received}
+              />
+            ) : null}
+            <Button className="w-full" disabled={!canIssue} onClick={issue}>
+              {t(collecting && !isFree ? 'collect.issue' : 'quick.issue')}
               <Kbd className="ml-2">Ctrl+Enter</Kbd>
             </Button>
-            {isInvoice && !original ? null : (
+            {atCounter && !original ? null : (
               <Button variant="outline" className="w-full" disabled={!draft || saving} onClick={() => save(false)}>
                 {t('entry.saveDraft')}
               </Button>

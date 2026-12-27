@@ -130,6 +130,9 @@
     "immutable": "Un pago registrado no se edita; sus aplicaciones sí se pueden deshacer."
   },
   "entry": {
+    "itemSettled": "Esa factura ya no tiene saldo por cobrar en esta empresa.",
+    "itemGone": "La factura elegida ya no tiene saldo.",
+    "itemGoneContinue": "Seguir sin ella",
     "noBranch": "Elige una sucursal para registrar pagos.",
     "currency": "Moneda del pago",
     "currencyHelp": "En ella queda el saldo a favor si algo no se aplica.",

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { SalePayment } from './collection';
 import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema.gen';
 import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
@@ -22,7 +23,7 @@ export type ReturnLine = Schemas['ReturnLineRequest'];
 /** Segmento de la ruta de cada tipo de documento. */
 export type SalesKind = EntryKind | CorrectionKind;
 /** Documentos que se capturan con líneas libres en la pantalla de venta. */
-export type EntryKind = 'quotes' | 'orders' | 'invoices';
+export type EntryKind = 'quotes' | 'orders' | 'invoices' | 'pos-tickets';
 
 /** Documentos que corrigen una factura: se crean desde ella (o desde la nota crédito), no con líneas libres. */
 export type CorrectionKind = 'credit-notes' | 'debit-notes' | 'returns';
@@ -41,6 +42,9 @@ export const permissions = {
   invoiceRead: 'sales.invoice.read',
   invoiceCreate: 'sales.invoice.create',
   invoiceVoid: 'sales.invoice.void',
+  posTicketRead: 'sales.pos_ticket.read',
+  posTicketCreate: 'sales.pos_ticket.create',
+  posTicketVoid: 'sales.pos_ticket.void',
   creditNoteRead: 'sales.credit_note.read',
   creditNoteCreate: 'sales.credit_note.create',
   creditNoteVoid: 'sales.credit_note.void',
@@ -58,6 +62,7 @@ export const readPermission: Record<SalesKind, string> = {
   quotes: permissions.quoteRead,
   orders: permissions.orderRead,
   invoices: permissions.invoiceRead,
+  'pos-tickets': permissions.posTicketRead,
   'credit-notes': permissions.creditNoteRead,
   'debit-notes': permissions.debitNoteRead,
   returns: permissions.returnRead,
@@ -67,6 +72,7 @@ export const createPermission: Record<SalesKind, string> = {
   quotes: permissions.quoteCreate,
   orders: permissions.orderCreate,
   invoices: permissions.invoiceCreate,
+  'pos-tickets': permissions.posTicketCreate,
   'credit-notes': permissions.creditNoteCreate,
   'debit-notes': permissions.debitNoteCreate,
   returns: permissions.returnCreate,
@@ -75,6 +81,7 @@ export const createPermission: Record<SalesKind, string> = {
 /** Quién anula cada tipo emitido; las cotizaciones, los pedidos (se cancelan) y las devoluciones no se anulan. */
 export const voidPermission: Partial<Record<SalesKind, string>> = {
   invoices: permissions.invoiceVoid,
+  'pos-tickets': permissions.posTicketVoid,
   'credit-notes': permissions.creditNoteVoid,
   'debit-notes': permissions.debitNoteVoid,
 };
@@ -193,6 +200,8 @@ export interface SaveDraftVariables {
   body: SalesDraft;
   rowVersion: number | string;
   issue: boolean;
+  /** Con qué paga el cliente, si al emitir también se cobra. */
+  payments: SalePayment[] | null;
   /** La emisión es otra escritura: lleva su propia llave, fija para los reintentos de este guardado. */
   issueKey: string;
   /** Al guardar, antes de emitir: si la emisión falla, la pantalla ya tiene la versión nueva para reintentar. */
@@ -208,7 +217,7 @@ export function useSaveSalesDraft(kind: SalesKind) {
   return useIdempotentMutation({
     // Las pantallas de ventas muestran el error donde ocurrió: sin aviso flotante repetido.
     meta: { suppressErrorToast: true },
-    mutationFn: async ({ id, body, rowVersion, issue, issueKey, onSaved }: SaveDraftVariables, key: string) => {
+    mutationFn: async ({ id, body, rowVersion, issue, payments, issueKey, onSaved }: SaveDraftVariables, key: string) => {
       const { issue: _ignored, ...draft } = body;
       const saved = await unwrap(
         api.PUT(invoice(kind), { headers: idempotencyHeaders(key), params: { path: { id } }, body: { ...draft, rowVersion } }),
@@ -219,7 +228,7 @@ export function useSaveSalesDraft(kind: SalesKind) {
         api.POST(`${invoice(kind)}/issue` as `${typeof base}/invoices/{id}/issue`, {
           headers: idempotencyHeaders(issueKey),
           params: { path: { id } },
-          body: { rowVersion: saved.header.rowVersion },
+          body: { rowVersion: saved.header.rowVersion, ...(payments ? { payments } : {}) },
         }),
       );
     },

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isPositive, subtractDecimals, sumDecimals, toDecimal } from './amounts';
 import { fetchPartyItems, itemsKey, partyChoices, paymentMethods, readPermission, sideOf, useCreatePayment, type PaymentKind } from './api';
 import { ApplicationsTable } from './ApplicationsTable';
+import { fetchCollectStart, type CollectStart } from './collectStart';
 import { isValidChoice, toApplications, type Chosen } from './helpers';
 import { permissions as currencyPermissions, useRateTypes } from '@/features/currencies/api';
 import { usePermissions } from '@/shared/auth/me';
@@ -29,15 +30,43 @@ function PaymentEntryPage({ kind }: { kind: PaymentKind }) {
   const { t } = useTranslation('receivables');
   usePageTitle(t(`${kind}.new`));
   const org = useActiveOrg();
+  const { item }: { item?: string } = useSearch({ strict: false });
   return (
     <>
       <PageHeader title={t(`${kind}.new`)} description={t(`${kind}.newDescription`)} />
-      {org?.branch ? (
+      {org?.branch && kind === 'receipts' && item ? (
+        <CollectItem key={`${org.branch.id}-${item}`} itemId={item} company={org.company} branch={org.branch} />
+      ) : org?.branch ? (
         // Otra sucursal u otra empresa: otro recibo.
         <PaymentForm key={org.branch.id} kind={kind} company={org.company} branch={org.branch} />
       ) : (
         <p className="text-sm text-muted-foreground">{t('entry.noBranch')}</p>
       )}
+    </>
+  );
+}
+
+/** El recibo de una factura concreta: se abre con su cliente, su saldo y ella marcada; todo se puede cambiar. */
+function CollectItem({ itemId, company, branch }: { itemId: string; company: OrgCompany; branch: OrgBranch }) {
+  const { t } = useTranslation('receivables');
+  const start = useQuery({
+    // Clave propia: al registrar el recibo se invalida la cartera, y esta pantalla no debe avisar que la factura ya se pagó.
+    queryKey: ['collect-start', itemId, branch.id],
+    queryFn: ({ signal }) => fetchCollectStart(itemId, company.id, branch.id, signal),
+    // Se propone un cobro: siempre con el saldo de ahora, no con uno guardado.
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  if (start.isError) return <ErrorState error={start.error} onRetry={() => void start.refetch()} />;
+  if (!start.isFetchedAfterMount) return <Spinner label={t('common:table.loading')} />;
+  return (
+    <>
+      {start.data ? null : (
+        <p role="status" className="mb-4 text-sm text-amber-700 dark:text-amber-400">
+          {t('entry.itemSettled')}
+        </p>
+      )}
+      <PaymentForm kind="receipts" company={company} branch={branch} start={start.data ?? null} />
     </>
   );
 }
@@ -52,19 +81,40 @@ interface Line {
 }
 
 /** Un pago con sus medios (en la moneda que sea) y las facturas que cancela; lo que sobre queda como anticipo. */
-function PaymentForm({ kind, company, branch }: { kind: PaymentKind; company: OrgCompany; branch: OrgBranch }) {
+function PaymentForm({
+  kind,
+  company,
+  branch,
+  start = null,
+}: {
+  kind: PaymentKind;
+  company: OrgCompany;
+  branch: OrgBranch;
+  /** Lo que se va a cobrar, si se llegó desde una factura. */
+  start?: CollectStart | null;
+}) {
   const { t } = useTranslation('receivables');
   const format = useFormat();
   const navigate = useNavigate();
   const can = usePermissions();
   const side = sideOf[kind];
   const rateTypes = useRateTypes(can(currencyPermissions.ratesRead));
-  const currencies = [...new Set([company.baseCurrency, ...(rateTypes.data?.currencies ?? [])])];
-  const [party, setParty] = useState<Choice | null>(null);
+  const currencies = [...new Set([company.baseCurrency, ...(start ? [start.currency] : []), ...(rateTypes.data?.currencies ?? [])])];
+  const [party, setParty] = useState<Choice | null>(start ? { id: start.item.partyId, label: start.item.partyName ?? '—' } : null);
   const [date, setDate] = useState(() => todayIn(branch.timeZone));
-  const [currency, setCurrency] = useState(company.baseCurrency);
-  const [lines, setLines] = useState<Line[]>([{ key: 1, method: 'cash', amount: '', currency: company.baseCurrency, rate: '', reference: '' }]);
-  const [chosen, setChosen] = useState<Chosen>({});
+  const [currency, setCurrency] = useState(start?.currency ?? company.baseCurrency);
+  const [lines, setLines] = useState<Line[]>(() => [
+    {
+      key: 1,
+      method: 'cash',
+      // Como lo escribiría el usuario: con la coma o el punto de su idioma y sin separar los miles.
+      amount: start?.amount ? format.number(start.amount, { useGrouping: false, maximumFractionDigits: 4 }) : '',
+      currency: start?.currency ?? company.baseCurrency,
+      rate: '',
+      reference: '',
+    },
+  ]);
+  const [chosen, setChosen] = useState<Chosen>(start ? { [start.item.id]: '' } : {});
   const [notes, setNotes] = useState('');
   const create = useCreatePayment(kind);
 
@@ -73,8 +123,14 @@ function PaymentForm({ kind, company, branch }: { kind: PaymentKind; company: Or
     queryKey: [...itemsKey(side), 'party', company.id, party?.id ?? null],
     queryFn: ({ signal }) => fetchPartyItems(side, company.id, party!.id, signal),
     enabled: party !== null && canRead,
+    staleTime: 0,
   });
-  const charges = open.data?.items.filter((i) => i.nature === 'charge') ?? [];
+  const listed = open.data?.items.filter((i) => i.nature === 'charge') ?? [];
+  // Un cliente con más facturas de las que caben en la lista: la que se vino a cobrar se muestra siempre.
+  const beyond = start && open.data?.nextCursor && start.item.partyId === party?.id && listed.every((i) => i.id !== start.item.id);
+  const charges = beyond ? [start.item, ...listed] : listed;
+  // Mientras carga la lista, o si otra persona ya cobró la marcada, no se registra: el dinero quedaría como anticipo sin avisar.
+  const unlisted = Object.keys(chosen).some((id) => charges.every((i) => i.id !== id));
 
   const change = (key: number, patch: Partial<Line>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const add = () =>
@@ -86,7 +142,7 @@ function PaymentForm({ kind, company, branch }: { kind: PaymentKind; company: Or
   };
 
   const validLines = lines.every((l) => isPositive(l.amount) && (l.currency === currency || l.rate.trim() === '' || isPositive(l.rate)));
-  const complete = party !== null && date !== '' && validLines && isValidChoice(charges, chosen);
+  const complete = party !== null && date !== '' && validLines && !unlisted && isValidChoice(charges, chosen);
 
   // Con una sola moneda se puede decir cuánto sobra; con varias lo calcula la Api con la tasa del día.
   const marked = charges.filter((i) => chosen[i.id] !== undefined);
@@ -213,6 +269,14 @@ function PaymentForm({ kind, company, branch }: { kind: PaymentKind; company: Or
           {!canRead ? <p className="text-sm text-muted-foreground">{t('entry.cannotRead')}</p> : null}
           {open.isLoading ? <Spinner label={t('common:table.loading')} /> : null}
           {open.isError ? <ErrorState error={open.error} onRetry={() => void open.refetch()} /> : null}
+          {unlisted && open.isSuccess && !open.isFetching && !create.isPending && !create.isSuccess ? (
+            <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+              {t('entry.itemGone')}{' '}
+              <Button variant="outline" size="sm" onClick={() => setChosen({})}>
+                {t('entry.itemGoneContinue')}
+              </Button>
+            </p>
+          ) : null}
           {open.isSuccess && charges.length === 0 ? <p className="text-sm text-muted-foreground">{t('entry.noInvoices')}</p> : null}
           {charges.length > 0 ? <ApplicationsTable items={charges} chosen={chosen} onChange={setChosen} /> : null}
         </Card>
