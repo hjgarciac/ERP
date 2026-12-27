@@ -35,6 +35,9 @@ public sealed class TenantShard
     /// <summary>Cadena de conexión en claro del rol de aplicación. En el catálogo se guarda cifrada.</summary>
     public string ConnectionString { get; }
 
+    /// <summary>Réplica de lectura para reportes (ADR-0032); <c>null</c> = se leen de la misma base.</summary>
+    public string? ReadConnectionString { get; init; }
+
     public TenantDatabaseKind Kind { get; }
 
     public override string ToString() => $"{ShardKey} ({Kind})";

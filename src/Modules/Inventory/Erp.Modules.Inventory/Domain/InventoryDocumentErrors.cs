@@ -5,6 +5,12 @@ namespace Erp.Modules.Inventory.Domain;
 /// <summary>Errores de los documentos propios de inventario (ajustes, conteos, transferencias, periodos). Sus códigos son contrato público.</summary>
 public static class InventoryDocumentErrors
 {
+    public static readonly Error StockLevelNotFound = Error.NotFound(
+        "inventory.stock_level.not_found", "El producto no tiene mínimo ni máximo en ese almacén.");
+
+    public static readonly Error StockLevelInvalid = Error.Validation(
+        "inventory.stock_level.invalid", "El mínimo no puede ser negativo y el máximo debe ser mayor que cero y no menor que el mínimo.");
+
     public static readonly Error OpeningBalancesLocked = Error.Conflict(
         "inventory.opening_balance.locked", "La empresa ya tiene documentos: los saldos iniciales están bloqueados.");
 

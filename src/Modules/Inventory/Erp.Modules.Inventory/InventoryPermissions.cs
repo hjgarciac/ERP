@@ -6,6 +6,9 @@ public static class InventoryPermissions
     /// <summary>Existencias de los almacenes que alcance.</summary>
     public const string StockRead = "inventory.stock.read";
 
+    /// <summary>Fijar el mínimo y el máximo de los productos en el almacén.</summary>
+    public const string StockLevelManage = "inventory.stock_level.manage";
+
     /// <summary>Kardex valorizado, costos promedio y alertas de costo.</summary>
     public const string KardexRead = "inventory.kardex.read";
 

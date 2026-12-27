@@ -1,4 +1,8 @@
 {
+  "freshness": {
+    "asOf": "Data as of {{when}}",
+    "building": "History is still being summarized: the figures are incomplete."
+  },
   "app": { "name": "ERP" },
   "actions": { "close": "Close", "retry": "Retry", "cancel": "Cancel", "save": "Save" },
   "nav": {

@@ -8,3 +8,8 @@ Herramientas de desarrollo y operación que no forman parte del runtime.
   reintento de errores transitorios (`--max-attempts`) y registro por base. `-- status` muestra la versión aplicada y
   las migraciones pendientes de cada base sin cambiar nada. Los shards de `Migrator:Shards` se registran en el
   catálogo con `up`.
+- `Erp.Seeder` – llena tenants de prueba con ventas, compras, cartera y existencias sintéticas, y sus resúmenes de reportes.
+  `dotnet run --project tools/Erp.Seeder -c Release -- --lines 2000000` crea un tenant y siembra 2 millones de líneas;
+  `--tenants N` crea varios y `--tenant <id>` usa uno que ya existe. También `--products`, `--customers`, `--days` y
+  `--parallelism`. Los datos son inventados y siempre los mismos para los mismos valores. Un tenant que no es de prueba
+  exige `--force`: los documentos emitidos no se pueden borrar.

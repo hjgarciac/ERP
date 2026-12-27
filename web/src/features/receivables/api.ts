@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { fetchParties } from '@/features/parties/api';
+import { partySource } from '@/features/parties/api';
 import { api, idempotencyHeaders, unwrap } from '@/shared/api/client';
 import type { components } from '@/shared/api/schema.gen';
 import { useIdempotentMutation } from '@/shared/api/useIdempotentMutation';
@@ -152,28 +152,11 @@ export function useCreatePayment(kind: PaymentKind) {
 
 // ---------- Terceros ----------
 
-const partyLabel = (name: string, idNumber: string | null | undefined) => (idNumber ? `${name} · ${idNumber}` : name);
-
 /** Clientes o proveedores, según el lado, para elegir y para filtrar. */
 export const partyChoices: Record<Side, ChoiceSource> = {
-  receivable: choicesOf('customer'),
-  payable: choicesOf('supplier'),
+  receivable: partySource('customer'),
+  payable: partySource('supplier'),
 };
-
-function choicesOf(role: 'customer' | 'supplier'): ChoiceSource {
-  return {
-    // Bajo "parties": se refresca cuando cambia un tercero.
-    queryKey: ['parties', 'receivables', role],
-    fetchPage: async (query, signal) => {
-      const found = await fetchParties({ ...query, filters: { ...query.filters, roles: role } }, signal);
-      return { ...found, items: found.items.map((p) => ({ id: p.id, label: partyLabel(p.displayName, p.idNumber) })) };
-    },
-    labelOf: async (id, signal) => {
-      const { party } = await unwrap(api.GET('/api/v1/parties/{partyId}', { signal, params: { path: { partyId: id } } }));
-      return partyLabel(party.displayName, party.idNumber);
-    },
-  };
-}
 
 // ---------- Cierre: revaluación y exportación contable ----------
 

@@ -28,6 +28,9 @@ public static class TenancyServiceCollectionExtensions
         services.AddOptions<TenantConnectionOptions>().Bind(configuration.GetSection(TenantConnectionOptions.SectionName));
         services.TryAddSingleton<ShardConnectionValidator>();
         services.TryAddScoped<ITenantConnectionFactory, TenantConnectionFactory>();
+        services.AddOptions<ReportReadOptions>()
+            .Bind(configuration.GetSection(ReportReadOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.TryAddScoped<IReportConnectionFactory, ReportConnectionFactory>();
         services.TryAddSingleton<TenantScopeFactory>();
         return services;
     }

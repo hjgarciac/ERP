@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reportes operativos, resúmenes diarios y tablero (ADR-0032). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Dapper" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\Erp.Modules.Reports.Contracts\Erp.Modules.Reports.Contracts.csproj" />
+    <!-- Nombres de productos, terceros, empresas y almacenes. -->
+    <ProjectReference Include="..\..\Catalog\Erp.Modules.Catalog.Contracts\Erp.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Parties\Erp.Modules.Parties.Contracts\Erp.Modules.Parties.Contracts.csproj" />
+    <ProjectReference Include="..\..\Organization\Erp.Modules.Organization.Contracts\Erp.Modules.Organization.Contracts.csproj" />
+    <!-- Fuentes: cada módulo suma lo suyo; aquí no se lee ninguna tabla ajena. -->
+    <ProjectReference Include="..\..\Sales\Erp.Modules.Sales.Contracts\Erp.Modules.Sales.Contracts.csproj" />
+    <ProjectReference Include="..\..\Inventory\Erp.Modules.Inventory.Contracts\Erp.Modules.Inventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\Receivables\Erp.Modules.Receivables.Contracts\Erp.Modules.Receivables.Contracts.csproj" />
+    <ProjectReference Include="..\..\Purchasing\Erp.Modules.Purchasing.Contracts\Erp.Modules.Purchasing.Contracts.csproj" />
+    <ProjectReference Include="..\..\Localization\Erp.Modules.Localization.Contracts\Erp.Modules.Localization.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+    <InternalsVisibleTo Include="Erp.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Translations\*.json" WithCulture="false" LogicalName="$(AssemblyName).Translations.%(Filename).json" />
+  </ItemGroup>
+</Project>

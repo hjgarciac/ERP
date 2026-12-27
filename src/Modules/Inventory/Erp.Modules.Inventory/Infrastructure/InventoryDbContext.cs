@@ -45,6 +45,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     public DbSet<InventoryPeriod> Periods => Set<InventoryPeriod>();
 
+    public DbSet<StockLevel> StockLevels => Set<StockLevel>();
+
     public DbSet<StockAdjustment> Adjustments => Set<StockAdjustment>();
 
     public DbSet<StockCount> Counts => Set<StockCount>();

@@ -1,0 +1,162 @@
+{
+  "totals": "Report totals",
+  "noCompany": "You do not have access to any company.",
+  "unknown": "No longer exists",
+  "dashboard": {
+    "title": "How the company is doing",
+    "empty": "Your roles do not include any of the indicators.",
+    "salesToday": "Sales today",
+    "salesMonth": "Sales this month",
+    "receivable": "Receivable",
+    "payable": "Payable",
+    "stock": "Stock value",
+    "belowMinimum": "Products below minimum",
+    "belowMinimumHelp": "They need restocking",
+    "documents_one": "{{count, number}} document",
+    "documents_other": "{{count, number}} documents",
+    "products_one": "{{count, number}} product in stock",
+    "products_other": "{{count, number}} products in stock",
+    "overdue": "{{amount}} overdue",
+    "change": "{{change}} vs. {{versus}}",
+    "noPrevious": "no sales {{versus}} to compare with",
+    "versus": {
+      "salesToday": "yesterday",
+      "salesMonth": "the same days last month"
+    }
+  },
+  "filters": {
+    "label": "Report filters",
+    "groupBy": "Group by",
+    "branch": "Branch",
+    "allBranches": "Whole company",
+    "warehouse": "Warehouse",
+    "allWarehouses": "All warehouses",
+    "from": "From",
+    "to": "To",
+    "presets": "Quick periods",
+    "asOf": "At the close of",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "salesperson": "Salesperson",
+    "kind": "Movement type",
+    "allKinds": "All types",
+    "order": "Show first",
+    "status": "Show"
+  },
+  "columns": {
+    "period": "Period",
+    "documents": "Documents",
+    "quantity": "Quantity",
+    "discount": "Discount",
+    "net": "Net",
+    "tax": "Taxes",
+    "total": "Total",
+    "identification": "ID number",
+    "salesperson": "Salesperson",
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "sku": "SKU",
+    "product": "Product",
+    "unit": "Unit",
+    "code": "Code",
+    "warehouse": "Warehouse",
+    "value": "Value",
+    "unitCost": "Unit cost",
+    "products": "Products",
+    "warehouses": "Warehouses",
+    "current": "Not due",
+    "days1To30": "1 to 30 days",
+    "days31To60": "31 to 60 days",
+    "days61To90": "61 to 90 days",
+    "over90": "Over 90 days",
+    "credits": "Credits",
+    "balance": "Balance",
+    "kind": "Type",
+    "movements": "Movements",
+    "quantityIn": "In",
+    "quantityOut": "Out",
+    "valueIn": "Value in",
+    "valueOut": "Value out",
+    "sold": "Sold",
+    "cost": "Cost of goods sold",
+    "averageQuantity": "Average stock",
+    "averageValue": "Average value",
+    "turnover": "Turnover",
+    "daysOfStock": "Days of stock",
+    "minQuantity": "Minimum",
+    "maxQuantity": "Maximum",
+    "onHand": "On hand",
+    "available": "Available",
+    "inTransit": "In transit",
+    "onOrder": "On order",
+    "suggested": "Suggested",
+    "documentType": "Document",
+    "status": "Status",
+    "inContingency": "In contingency"
+  },
+  "sales": {
+    "title": "Sales",
+    "description": "Invoiced sales minus credit notes.",
+    "exportFileName": "sales",
+    "groupBy": {
+      "day": "Day",
+      "month": "Month",
+      "salesperson": "Salesperson",
+      "customer": "Customer",
+      "product": "Product"
+    },
+    "none": {
+      "salesperson": "No salesperson",
+      "customer": "No customer",
+      "product": "No product"
+    }
+  },
+  "receivables-aging": {
+    "title": "Receivables aging",
+    "description": "What customers owe, by days overdue.",
+    "exportFileName": "receivables-aging"
+  },
+  "payables-aging": {
+    "title": "Accounts payable",
+    "description": "What is owed to suppliers, by days overdue.",
+    "exportFileName": "accounts-payable"
+  },
+  "stock-valuation": {
+    "title": "Stock valuation",
+    "description": "How much of each product there was and what it was worth at the close of a day.",
+    "exportFileName": "stock-valuation",
+    "groupBy": {
+      "product": "Product",
+      "warehouse": "Warehouse"
+    }
+  },
+  "stock-movements": {
+    "title": "Movements by type",
+    "description": "Stock coming in and going out. Choose a type to see it by product.",
+    "exportFileName": "movements-by-type"
+  },
+  "turnover": {
+    "title": "Turnover",
+    "description": "How many times the average stock was sold in the period.",
+    "exportFileName": "turnover",
+    "order": {
+      "fastest": "Fastest movers",
+      "slowest": "Slowest movers"
+    }
+  },
+  "replenishment": {
+    "title": "Restocking",
+    "description": "Products outside their minimum and maximum, and how much to order.",
+    "exportFileName": "restocking",
+    "status": {
+      "below_min": "Below minimum",
+      "above_max": "Above maximum",
+      "all": "All with a minimum"
+    }
+  },
+  "fiscal-documents": {
+    "title": "Fiscal documents",
+    "description": "How many electronic documents are in each status.",
+    "exportFileName": "fiscal-documents"
+  }
+}

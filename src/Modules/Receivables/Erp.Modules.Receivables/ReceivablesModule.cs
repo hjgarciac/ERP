@@ -48,6 +48,7 @@ public sealed class ReceivablesModule : IModule
         services.AddScoped<AccountingExport>();
         services.AddScoped<ExportLayouts>();
         services.AddScoped<ReceivablesQueries>();
+        services.AddScoped<IAgingReport, AgingReport>();
         services.AddAccountingSource<ReceivablesAccountingSource>();
 
         // Lo que otros módulos registraron como provisional (con TryAdd) mientras no existía la cartera.

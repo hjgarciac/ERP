@@ -28,7 +28,10 @@ internal sealed class CatalogTenantShardResolver(
         var row = await db.Tenants
             .AsNoTracking()
             .Where(t => t.Id == tenantId)
-            .Join(db.TenantDatabases, t => t.ShardKey, d => d.ShardKey, (t, d) => new { t.Status, d.ShardKey, d.ProtectedConnectionString, d.Kind })
+            .Join(db.TenantDatabases, t => t.ShardKey, d => d.ShardKey, (t, d) => new
+            {
+                t.Status, d.ShardKey, d.ProtectedConnectionString, d.ProtectedReadConnectionString, d.Kind,
+            })
             .SingleOrDefaultAsync(cancellationToken);
 
         var resolution = row switch
@@ -42,7 +45,10 @@ internal sealed class CatalogTenantShardResolver(
         TenantShard Shard() => new(
             row.ShardKey,
             protector.Unprotect(row.ProtectedConnectionString),
-            row.Kind == ShardKind.Dedicated ? TenantDatabaseKind.Dedicated : TenantDatabaseKind.Shared);
+            row.Kind == ShardKind.Dedicated ? TenantDatabaseKind.Dedicated : TenantDatabaseKind.Shared)
+        {
+            ReadConnectionString = protector.UnprotectOptional(row.ProtectedReadConnectionString),
+        };
 
         var seconds = resolution.Status == TenantResolutionStatus.Active
             ? options.Value.TenantCacheSeconds

@@ -16,6 +16,7 @@ internal static class Json
 
 // ---------- Kardex, costos y alertas ----------
 
+/// <param name="DataAsOf">Hasta cuándo llegan los datos si van retrasados; <c>null</c> si están al día.</param>
 public sealed record KardexResponse(
     Guid ProductId,
     Guid WarehouseId,
@@ -25,7 +26,8 @@ public sealed record KardexResponse(
     [property: JsonNumberHandling(Json.Decimal)] decimal OpeningQuantity,
     [property: JsonNumberHandling(Json.Decimal)] decimal OpeningValue,
     IReadOnlyList<KardexLineResponse> Lines,
-    string? NextCursor);
+    string? NextCursor,
+    DateTimeOffset? DataAsOf);
 
 /// <param name="Kind">Tipo de movimiento (<c>purchase_receipt</c>, <c>sale</c>, <c>transfer_out</c>...).</param>
 /// <param name="QtyBase">Con signo: positiva entra, negativa sale.</param>

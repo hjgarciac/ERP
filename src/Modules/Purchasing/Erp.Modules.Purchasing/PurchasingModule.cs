@@ -73,6 +73,7 @@ public sealed class PurchasingModule : IModule
         services.AddScoped<PurchasingDocuments>();
         services.AddScoped<PurchaseFlows>();
         services.AddScoped<PurchasingQueries>();
+        services.AddScoped<IOpenOrdersReport, OpenOrdersReport>();
 
         // En este orden: primero lo que solo revisa, después lo que escribe.
         services.AddScoped<IDocumentEffect, OrderApprovalEffect>();

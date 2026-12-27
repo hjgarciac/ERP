@@ -30,6 +30,9 @@ public interface IOrganizationDirectory
     /// <summary>La sucursal con su empresa; <c>null</c> si no existe.</summary>
     Task<BranchDto?> FindBranchAsync(Guid branchId, CancellationToken cancellationToken);
 
+    /// <summary>La empresa con su moneda y sus sucursales; <c>null</c> si no existe.</summary>
+    Task<CompanyDto?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken);
+
     /// <summary>La serie con la que se numeró un documento, para imprimirla; <c>null</c> si no existe.</summary>
     Task<NumberingSeriesDto?> FindSeriesAsync(Guid seriesId, CancellationToken cancellationToken);
 
@@ -70,3 +73,13 @@ public sealed record NumberingSeriesDto(Guid Id, string Prefix, long RangeFrom, 
 /// <param name="IsActive">La sucursal y su empresa lo están.</param>
 /// <param name="Today">Fecha de hoy en la zona horaria de la sucursal.</param>
 public sealed record BranchDto(Guid Id, string Code, string Name, Guid CompanyId, string CompanyBaseCurrency, bool IsActive, DateOnly Today);
+
+/// <summary>Empresa y lo que los reportes necesitan de ella.</summary>
+/// <param name="BaseCurrency">Moneda en la que lleva sus cuentas (ISO 4217).</param>
+/// <param name="Branches">Todas sus sucursales, activas o no, por código.</param>
+public sealed record CompanyDto(Guid Id, string Name, string BaseCurrency, IReadOnlyList<CompanyBranchDto> Branches);
+
+/// <summary>Sucursal de una empresa, con su fecha de hoy.</summary>
+/// <param name="Today">Fecha de hoy en la zona horaria de la sucursal.</param>
+/// <param name="TimeZone">Zona horaria IANA.</param>
+public sealed record CompanyBranchDto(Guid Id, string Code, string Name, DateOnly Today, string TimeZone);

@@ -2,6 +2,8 @@
   "menu.inventory.section": "Inventario",
   "menu.inventory.stock": "Existencias",
   "menu.inventory.stock.keywords": "stock,saldos,disponible,bodega,almacén,lotes,vencimientos",
+  "menu.inventory.stock_levels": "Mínimos y máximos",
+  "menu.inventory.stock_levels.keywords": "stock mínimo,stock máximo,reposición,punto de pedido",
   "menu.inventory.kardex": "Kardex",
   "menu.inventory.kardex.keywords": "movimientos,costo,costo promedio,saldo,historial,alertas",
   "menu.inventory.adjustments": "Ajustes",
@@ -48,5 +50,15 @@
   "exports.inventory.stock.on_hand": "Existencia",
   "exports.inventory.stock.reserved": "Reservado",
   "exports.inventory.stock.available": "Disponible",
-  "exports.inventory.stock.in_transit": "En tránsito"
+  "exports.inventory.stock.in_transit": "En tránsito",
+  "exports.inventory.kardex": "Kardex",
+  "exports.inventory.kardex.posting_date": "Fecha",
+  "exports.inventory.kardex.kind": "Movimiento",
+  "exports.inventory.kardex.source_type": "Documento",
+  "exports.inventory.kardex.lot_number": "Lote",
+  "exports.inventory.kardex.quantity": "Cantidad",
+  "exports.inventory.kardex.unit_cost": "Costo unitario",
+  "exports.inventory.kardex.value": "Valor",
+  "exports.inventory.kardex.balance_quantity": "Saldo en cantidad",
+  "exports.inventory.kardex.balance_value": "Saldo en valor"
 }

@@ -73,6 +73,7 @@ public sealed class LocalizationModule : IModule
             .ValidateOnStart();
         services.AddScoped<IFiscalStore, FiscalStore>();
         services.AddScoped<FiscalQueries>();
+        services.AddScoped<IFiscalStatusReport, FiscalStatusReport>();
         services.AddSingleton<IFiscalSecretProtector, FiscalSecretProtector>();
         services.AddScoped<FiscalConnectionOpener>();
         services.AddScoped<FiscalConnections>();

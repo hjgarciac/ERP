@@ -30,7 +30,8 @@ public static class KeysetDapperExtensions
         Func<KeysetSql, string> sql,
         object? parameters,
         IDbTransaction? transaction,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? commandTimeout = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(keyset);
@@ -50,11 +51,14 @@ public static class KeysetDapperExtensions
             }
         }
 
-        var orderBy = string.Join(", ", keyset.Columns.Select(c => $"{c.SqlColumn} {(c.Descending ? "DESC" : "ASC")}"));
         var rows = await connection.QueryAsync<T>(new CommandDefinition(
-            sql(new KeysetSql(where, orderBy, "@" + LimitParameter)), arguments, transaction, cancellationToken: cancellationToken));
+            sql(new KeysetSql(where, OrderBy(keyset), "@" + LimitParameter)), arguments, transaction, commandTimeout,
+            cancellationToken: cancellationToken));
         return CursorPages.Create(keyset, rows.AsList(), limit);
     }
+
+    internal static string OrderBy<T>(Keyset<T> keyset, string prefix = "") =>
+        string.Join(", ", keyset.Columns.Select(c => $"{prefix}{c.SqlColumn} {(c.Descending ? "DESC" : "ASC")}"));
 
     private static string After<T>(Keyset<T> keyset)
     {

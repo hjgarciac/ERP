@@ -1273,6 +1273,79 @@ namespace Erp.Modules.Inventory.Infrastructure.Migrations
                     b.HasAnnotation("Erp:AuditExcluded", "Lo contado se suma con SQL, a veces escaneo por escaneo: el conteo se audita al conciliarlo.");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockLevel", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<decimal?>("MaxQuantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("max_quantity");
+
+                    b.Property<decimal>("MinQuantity")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("min_quantity");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_stock_level");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "ProductId", "WarehouseId" }, "ix_stock_level_company")
+                        .HasDatabaseName("ix_stock_level_company");
+
+                    b.HasIndex(new[] { "TenantId", "ProductId", "WarehouseId" }, "ix_stock_level_product")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_level_product");
+
+                    b.ToTable("stock_level", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_level_quantities", "min_quantity >= 0 AND (max_quantity IS NULL OR (max_quantity > 0 AND max_quantity >= min_quantity))");
+                        });
+                });
+
             modelBuilder.Entity("Erp.Modules.Inventory.Domain.StockMovement", b =>
                 {
                     b.Property<Guid>("TenantId")

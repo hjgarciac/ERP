@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Resúmenes diarios (ADR-0032). Los reportes se consultan por la API: ningún módulo los necesita. -->
+</Project>

@@ -6,7 +6,7 @@ namespace Erp.Modules.Platform.Domain.Tenants;
 /// </summary>
 public sealed class TenantDatabase
 {
-    public TenantDatabase(string shardKey, string protectedConnectionString, ShardKind kind)
+    public TenantDatabase(string shardKey, string protectedConnectionString, ShardKind kind, string? protectedReadConnectionString = null)
     {
         if (!Tenant.IsValidShardKey(shardKey))
         {
@@ -16,6 +16,7 @@ public sealed class TenantDatabase
         ArgumentException.ThrowIfNullOrWhiteSpace(protectedConnectionString);
         ShardKey = shardKey;
         ProtectedConnectionString = protectedConnectionString;
+        ProtectedReadConnectionString = protectedReadConnectionString;
         Kind = kind;
     }
 
@@ -24,12 +25,16 @@ public sealed class TenantDatabase
     /// <summary>Cadena de conexión cifrada (ASP.NET Core Data Protection).</summary>
     public string ProtectedConnectionString { get; private set; }
 
+    /// <summary>La de su réplica de lectura, también cifrada; <c>null</c> si no tiene.</summary>
+    public string? ProtectedReadConnectionString { get; private set; }
+
     public ShardKind Kind { get; private set; }
 
-    public void Update(string protectedConnectionString, ShardKind kind)
+    public void Update(string protectedConnectionString, ShardKind kind, string? protectedReadConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(protectedConnectionString);
         ProtectedConnectionString = protectedConnectionString;
+        ProtectedReadConnectionString = protectedReadConnectionString;
         Kind = kind;
     }
 }

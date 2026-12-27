@@ -1,4 +1,11 @@
 {
+  "reports": {
+    "company_not_found": "The company does not exist or you do not have access to it.",
+    "period_invalid": "The period is not valid: it must start before it ends and span {{max}} days at most.",
+    "option_invalid": "The value of {{name}} is not valid. Options: {{allowed}}.",
+    "party_filter_unsupported": "Sales by product cannot be filtered by customer or salesperson.",
+    "query_timeout": "The report took too long. Choose a shorter period or export it."
+  },
   "code": "Code: {{code}}",
   "trace": "Reference: {{traceId}}",
   "client": {
@@ -358,6 +365,10 @@
     }
   },
   "inventory": {
+    "stock_level": {
+      "not_found": "The minimum does not exist or was deleted.",
+      "invalid": "The minimum cannot be negative and the maximum must be greater than or equal to the minimum."
+    },
     "insufficient_stock": "Not enough stock of {{sku}} in {{warehouse}}: {{available}} available, {{requested}} needed.",
     "quantity_invalid": "The quantity must be greater than zero.",
     "unit_cost_invalid": "Enter the unit cost, zero or more, with at most 8 decimals.",

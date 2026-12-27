@@ -1,0 +1,164 @@
+{
+  "totals": "Totales del reporte",
+  "noCompany": "Tu usuario no tiene ninguna empresa a su alcance.",
+  "unknown": "Ya no existe",
+  "dashboard": {
+    "title": "Cómo va la empresa",
+    "empty": "Tus roles no incluyen ninguno de los indicadores.",
+    "salesToday": "Ventas de hoy",
+    "salesMonth": "Ventas del mes",
+    "receivable": "Por cobrar",
+    "payable": "Por pagar",
+    "stock": "Valor de las existencias",
+    "belowMinimum": "Productos bajo el mínimo",
+    "belowMinimumHelp": "Hay que reponerlos",
+    "documents_one": "{{count, number}} documento",
+    "documents_many": "{{count, number}} documentos",
+    "documents_other": "{{count, number}} documentos",
+    "products_one": "{{count, number}} producto con existencias",
+    "products_many": "{{count, number}} productos con existencias",
+    "products_other": "{{count, number}} productos con existencias",
+    "overdue": "{{amount}} vencido",
+    "change": "{{change}} frente {{versus}}",
+    "noPrevious": "sin ventas {{versus}} para comparar",
+    "versus": {
+      "salesToday": "a ayer",
+      "salesMonth": "al mismo tramo del mes anterior"
+    }
+  },
+  "filters": {
+    "label": "Filtros del reporte",
+    "groupBy": "Agrupar por",
+    "branch": "Sucursal",
+    "allBranches": "Toda la empresa",
+    "warehouse": "Almacén",
+    "allWarehouses": "Todos los almacenes",
+    "from": "Desde",
+    "to": "Hasta",
+    "presets": "Periodos rápidos",
+    "asOf": "Al cierre del",
+    "customer": "Cliente",
+    "supplier": "Proveedor",
+    "salesperson": "Vendedor",
+    "kind": "Tipo de movimiento",
+    "allKinds": "Todos los tipos",
+    "order": "Mostrar primero",
+    "status": "Mostrar"
+  },
+  "columns": {
+    "period": "Periodo",
+    "documents": "Documentos",
+    "quantity": "Cantidad",
+    "discount": "Descuento",
+    "net": "Neto",
+    "tax": "Impuestos",
+    "total": "Total",
+    "identification": "Identificación",
+    "salesperson": "Vendedor",
+    "customer": "Cliente",
+    "supplier": "Proveedor",
+    "sku": "SKU",
+    "product": "Producto",
+    "unit": "Unidad",
+    "code": "Código",
+    "warehouse": "Almacén",
+    "value": "Valor",
+    "unitCost": "Costo unitario",
+    "products": "Productos",
+    "warehouses": "Almacenes",
+    "current": "Por vencer",
+    "days1To30": "1 a 30 días",
+    "days31To60": "31 a 60 días",
+    "days61To90": "61 a 90 días",
+    "over90": "Más de 90 días",
+    "credits": "Saldos a favor",
+    "balance": "Saldo",
+    "kind": "Tipo",
+    "movements": "Movimientos",
+    "quantityIn": "Entradas",
+    "quantityOut": "Salidas",
+    "valueIn": "Valor de entradas",
+    "valueOut": "Valor de salidas",
+    "sold": "Vendido",
+    "cost": "Costo de lo vendido",
+    "averageQuantity": "Existencia promedio",
+    "averageValue": "Valor promedio",
+    "turnover": "Rotación",
+    "daysOfStock": "Días de existencias",
+    "minQuantity": "Mínimo",
+    "maxQuantity": "Máximo",
+    "onHand": "En mano",
+    "available": "Disponible",
+    "inTransit": "En tránsito",
+    "onOrder": "Por recibir",
+    "suggested": "Sugerido",
+    "documentType": "Documento",
+    "status": "Estado",
+    "inContingency": "En contingencia"
+  },
+  "sales": {
+    "title": "Ventas",
+    "description": "Lo facturado menos las notas crédito.",
+    "exportFileName": "ventas",
+    "groupBy": {
+      "day": "Día",
+      "month": "Mes",
+      "salesperson": "Vendedor",
+      "customer": "Cliente",
+      "product": "Producto"
+    },
+    "none": {
+      "salesperson": "Sin vendedor",
+      "customer": "Sin cliente",
+      "product": "Sin producto"
+    }
+  },
+  "receivables-aging": {
+    "title": "Cartera por edades",
+    "description": "Lo que deben los clientes, según los días de vencido.",
+    "exportFileName": "cartera-por-edades"
+  },
+  "payables-aging": {
+    "title": "Cuentas por pagar",
+    "description": "Lo que se debe a los proveedores, según los días de vencido.",
+    "exportFileName": "cuentas-por-pagar"
+  },
+  "stock-valuation": {
+    "title": "Existencias valorizadas",
+    "description": "Cuánto había de cada producto y cuánto valía al cierre de un día.",
+    "exportFileName": "existencias-valorizadas",
+    "groupBy": {
+      "product": "Producto",
+      "warehouse": "Almacén"
+    }
+  },
+  "stock-movements": {
+    "title": "Movimientos por tipo",
+    "description": "Entradas y salidas de inventario. Elige un tipo para verlo por producto.",
+    "exportFileName": "movimientos-por-tipo"
+  },
+  "turnover": {
+    "title": "Rotación",
+    "description": "Cuántas veces se vendieron las existencias promedio en el periodo.",
+    "exportFileName": "rotacion",
+    "order": {
+      "fastest": "Los que más rotan",
+      "slowest": "Los que menos rotan"
+    }
+  },
+  "replenishment": {
+    "title": "Reposición",
+    "description": "Productos fuera de sus mínimos y máximos, y cuánto pedir de cada uno.",
+    "exportFileName": "reposicion",
+    "status": {
+      "below_min": "Bajo el mínimo",
+      "above_max": "Sobre el máximo",
+      "all": "Todos los que tienen mínimo"
+    }
+  },
+  "fiscal-documents": {
+    "title": "Documentos fiscales",
+    "description": "Cuántos documentos electrónicos hay en cada estado.",
+    "exportFileName": "documentos-fiscales"
+  }
+}

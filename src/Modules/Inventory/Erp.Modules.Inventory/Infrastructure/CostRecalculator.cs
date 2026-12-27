@@ -1,12 +1,15 @@
 using System.Data.Common;
 using Dapper;
 using Erp.BuildingBlocks.Identity;
+using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Modules.Inventory.Application;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Inventory.Domain;
 using Erp.Modules.Organization.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Erp.Modules.Inventory.Infrastructure;
 
@@ -20,7 +23,7 @@ namespace Erp.Modules.Inventory.Infrastructure;
 /// </summary>
 internal sealed class CostRecalculator(
     ITenantContext tenant, ICurrentUser user, TimeProvider clock, ITenantConnectionFactory connections,
-    IOrganizationDirectory organization) : ICostRecalculator
+    IOrganizationDirectory organization, InventoryDbContext db, IIntegrationEventPublisher events) : ICostRecalculator
 {
     /// <summary>Después de tantos intentos fallidos queda en <c>failed</c>, para revisión.</summary>
     public const int MaxAttempts = 5;
@@ -45,8 +48,9 @@ internal sealed class CostRecalculator(
     /// <returns><c>false</c> si ya no estaba pendiente o lo tiene otro worker.</returns>
     public async Task<bool> RunAsync(Guid recalculationId, CancellationToken cancellationToken)
     {
-        await using var transaction = await connections.BeginTransactionAsync(cancellationToken);
-        var sql = new SqlSession(transaction.Transaction, Tenant, user.UserId, clock.GetUtcNow(), cancellationToken);
+        // La del DbContext: el aviso de los días revalorados se guarda en el outbox con el mismo commit.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var sql = new SqlSession(transaction.GetDbTransaction(), Tenant, user.UserId, clock.GetUtcNow(), cancellationToken);
         var job = (await sql.RowsAsync(
             """
             SELECT r.cost_id, r.company_id, r.product_id, r.from_date, c.warehouse_id
@@ -119,6 +123,12 @@ internal sealed class CostRecalculator(
              WHERE tenant_id = @Tenant AND id = @Id AND status = 'pending' AND updated_at IS NOT DISTINCT FROM @Seen
             """,
             new { Tenant, sql.Now, sql.User, Id = job.Id, Revalued = result.Revaluations.Count, Seen = seen });
+        if (result.Revaluations.Count > 0)
+        {
+            events.Publish(new StockDaysChanged(await ReadDaysAsync(sql, job, result.Revaluations)));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
@@ -230,6 +240,14 @@ internal sealed class CostRecalculator(
                     Previous = revaluations.Select(r => r.Movement.CurrentValue).ToArray(),
                     Values = revaluations.Select(r => r.Value).ToArray(), UnitCosts = revaluations.Select(r => r.UnitCost).ToArray(),
                 });
+
+    private static async Task<IReadOnlyList<StockDay>> ReadDaysAsync(SqlSession sql, Job job, IReadOnlyList<Revaluation> revaluations) =>
+        await sql.RowsAsync(
+            """
+            SELECT DISTINCT warehouse_id, posting_date FROM inventory.stock_movement WHERE tenant_id = @Tenant AND id = ANY(@Ids)
+            """,
+            new { sql.Tenant, Ids = revaluations.Select(r => r.Movement.Id).ToArray() },
+            r => new StockDay(job.CompanyId, r.GetGuid(0), r.Date(1)));
 
     /// <summary>Cambió el costo de salidas ya registradas: alguien debe revisarlo (y contabilidad, ajustar su costo de ventas).</summary>
     private static Task AlertAsync(SqlSession sql, Job job, IReadOnlyList<Revaluation> affected) =>

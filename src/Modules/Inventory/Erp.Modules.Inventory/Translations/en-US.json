@@ -2,6 +2,8 @@
   "menu.inventory.section": "Inventory",
   "menu.inventory.stock": "Stock",
   "menu.inventory.stock.keywords": "on hand,balances,available,warehouse,lots,expiry",
+  "menu.inventory.stock_levels": "Minimums and maximums",
+  "menu.inventory.stock_levels.keywords": "minimum stock,maximum stock,replenishment,reorder point",
   "menu.inventory.kardex": "Stock ledger",
   "menu.inventory.kardex.keywords": "kardex,movements,cost,average cost,balance,history,alerts",
   "menu.inventory.adjustments": "Adjustments",
@@ -48,5 +50,15 @@
   "exports.inventory.stock.on_hand": "On hand",
   "exports.inventory.stock.reserved": "Reserved",
   "exports.inventory.stock.available": "Available",
-  "exports.inventory.stock.in_transit": "In transit"
+  "exports.inventory.stock.in_transit": "In transit",
+  "exports.inventory.kardex": "Stock ledger",
+  "exports.inventory.kardex.posting_date": "Date",
+  "exports.inventory.kardex.kind": "Movement",
+  "exports.inventory.kardex.source_type": "Document",
+  "exports.inventory.kardex.lot_number": "Lot",
+  "exports.inventory.kardex.quantity": "Quantity",
+  "exports.inventory.kardex.unit_cost": "Unit cost",
+  "exports.inventory.kardex.value": "Value",
+  "exports.inventory.kardex.balance_quantity": "Balance quantity",
+  "exports.inventory.kardex.balance_value": "Balance value"
 }

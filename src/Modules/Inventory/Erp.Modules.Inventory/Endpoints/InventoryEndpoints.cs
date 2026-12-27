@@ -25,6 +25,7 @@ internal static class InventoryEndpoints
         inventory.MapGet("/availability", GetAvailabilityAsync)
             .RequirePermissionInAnyScope(InventoryPermissions.StockRead).WithName("GetStockAvailability");
         inventory.MapDocumentEndpoints();
+        inventory.MapStockLevelEndpoints();
         return endpoints;
     }
 

@@ -37,6 +37,9 @@ public sealed class InventoryModule : IModule
         services.AddScoped<IInventoryApi, InventoryApi>();
         services.AddScoped<IProductStock, ProductStock>();
         services.AddScoped<InventoryQueries>();
+        services.AddScoped<StockLevels>();
+        services.AddScoped<IStockSummarySource, StockSummarySource>();
+        services.AddScoped<IReplenishmentReport, ReplenishmentReport>();
         services.AddScoped<DocumentQueries>();
         services.AddScoped<IInventoryDocuments, InventoryDocuments>();
         services.AddScoped<ICountSheets, CountSheets>();
@@ -48,12 +51,14 @@ public sealed class InventoryModule : IModule
         services.AddScoped<InventoryPeriods>();
         services.AddImport<OpeningBalanceImport>(Name, OpeningBalanceImport.Definition);
         services.AddExport<StockExport>(Name, StockExport.Definition);
+        services.AddExport<KardexExport>(Name, KardexExport.Definition);
         services.AddRuleDefinitions(Name, NegativeStockRules.Definition);
         services.AddParameters(Name, InventoryParameters.All);
         services.AddApprovableResources(Name, new ApprovableResource(StockAdjustments.SourceType, "approvables.inventory.adjustment"));
         services.AddPermissions(
             Name,
             Permission(InventoryPermissions.StockRead, DefaultRoles.Seller, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+            Permission(InventoryPermissions.StockLevelManage, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing),
             Permission(InventoryPermissions.KardexRead, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
             Permission(InventoryPermissions.AdjustmentCreate, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
             Permission(InventoryPermissions.AdjustmentApprove, DefaultRoles.Accountant),
@@ -73,6 +78,10 @@ public sealed class InventoryModule : IModule
             new MenuItemDefinition("inventory.stock", 10, "boxes")
             {
                 Parent = Section, Route = "/inventory/stock", Permission = InventoryPermissions.StockRead,
+            },
+            new MenuItemDefinition("inventory.stock_levels", 15, "gauge")
+            {
+                Parent = Section, Route = "/inventory/stock-levels", Permission = InventoryPermissions.StockRead,
             },
             new MenuItemDefinition("inventory.kardex", 20, "list")
             {
