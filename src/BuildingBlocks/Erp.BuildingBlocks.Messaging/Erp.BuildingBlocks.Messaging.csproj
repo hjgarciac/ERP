@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.IntegrationTests" />
+  </ItemGroup>
 </Project>

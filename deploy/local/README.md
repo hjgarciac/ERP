@@ -85,4 +85,9 @@ o un usuario que **ya existe** sigue necesitando la consola o `reset`. Si falla,
 `Erp.Api` y `Erp.Worker` exportan por OTLP gRPC a `localhost:4317`. En Grafana (http://localhost:3000,
 *Explore*): trazas en Tempo, métricas en Prometheus (`job="erp-api"`), logs en Loki (`service_name="erp-api"`).
 
+Los tableros (carpeta **ERP**) y las alertas salen de [`deploy/observability`](../observability): qué mide cada uno y qué hacer con
+cada alerta, en [docs/observabilidad.md](../../docs/observabilidad.md).
+
+El ambiente de pruebas de carga está aparte, en [`deploy/load`](../load); se maneja desde [`tests/load`](../../tests/load/README.md).
+
 Otros destinos de despliegue (IaC, Helm) irán en carpetas hermanas dentro de `deploy/`.

@@ -66,7 +66,9 @@ internal sealed partial class NumberingAlerts(
         var series = services.GetRequiredService<INumberingSeriesRepository>();
         var structure = services.GetRequiredService<IStructureRepository>();
         var events = services.GetRequiredService<IIntegrationEventPublisher>();
-        foreach (var status in await services.GetRequiredService<NumberingWatch>().ListAlertsAsync(cancellationToken))
+        var alerting = await services.GetRequiredService<NumberingWatch>().ListAlertsAsync(cancellationToken);
+        NumberingMetrics.Set(tenantId, alerting);
+        foreach (var status in alerting)
         {
             // La marca y el evento en la misma transacción: ni avisos perdidos ni repetidos.
             var alerted = await structure.ExecuteExclusivelyAsync(

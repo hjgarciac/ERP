@@ -1,0 +1,17 @@
+# Prometheus dentro de grafana/otel-lgtm (local y pruebas de carga): lo que trae la imagen, más las reglas de alerta del ERP.
+# En producción se cargan las mismas reglas (alerts/erp.rules.yaml) en el Prometheus o Mimir del ambiente.
+global:
+  evaluation_interval: 30s
+  scrape_native_histograms: true
+rule_files:
+  - /etc/erp-observability/alerts/erp.rules.yaml
+otlp:
+  keep_identifying_resource_attributes: true
+  promote_resource_attributes:
+    - service.instance.id
+    - service.name
+    - service.version
+    - deployment.environment.name
+storage:
+  tsdb:
+    out_of_order_time_window: 10m

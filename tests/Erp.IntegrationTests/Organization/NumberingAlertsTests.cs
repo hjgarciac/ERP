@@ -17,6 +17,7 @@ public sealed class NumberingAlertsTests(PostgresFixture fixture)
     [Fact]
     public async Task Each_series_is_alerted_once_a_day_even_with_two_workers()
     {
+        using var metrics = new RecordedMetrics();
         await using var first = new IdentityApiFactory(fixture);
         await using var second = new IdentityApiFactory(fixture);
         var tenant = await fixture.CreateTenantAsync(plan: "sme");
@@ -38,5 +39,7 @@ public sealed class NumberingAlertsTests(PostgresFixture fixture)
             .Where(e => e.CompanyId == structure.Company).OrderBy(e => e.Code, StringComparer.Ordinal).ToList();
         events.Select(e => (e.SeriesId, e.Code, string.Join(',', e.Alerts), e.Remaining)).ShouldBe(
             [(runningOut.Id, "POCOS", "running_out", 20L), (expiring.Id, "VENCE", "expiring", 100L)]);
+        metrics.Observe(NumberingMetrics.AlertsMetric, tenant).Select(m => (m.Tag("alert"), m.Value))
+            .ShouldBe([("running_out", 1d), ("expiring", 1d)], ignoreOrder: true, "La alerta del tablero sigue encendida aunque el aviso del día ya salió.");
     }
 }

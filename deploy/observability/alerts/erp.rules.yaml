@@ -1,0 +1,119 @@
+# Reglas de alerta del ERP (Prometheus). Prueba: erp.rules.test.yaml; cómo correrla y qué hacer con cada una: docs/observabilidad.md.
+# Varias réplicas del worker toman las mismas medidas: por eso los `max by`.
+groups:
+  - name: erp-medidas
+    interval: 30s
+    rules:
+      # Un contador nuevo nace con los errores que ya ocurrieron y `increase` no los ve: se cuenta su valor completo.
+      - record: erp:http_errors:increase5m
+        expr: >-
+          sum by (tenant_id) (
+            (erp_http_errors_total unless erp_http_errors_total offset 5m) or increase(erp_http_errors_total[5m]))
+      - record: erp:http_requests:increase5m
+        expr: >-
+          sum by (tenant_id) (
+            (erp_http_requests_total unless erp_http_requests_total offset 5m) or increase(erp_http_requests_total[5m]))
+      - record: erp:documents_issue:p95_10m
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (rate(erp_documents_issue_duration_seconds_bucket{outcome="issued"}[10m])))
+
+  - name: erp-alertas
+    interval: 30s
+    rules:
+      - alert: ErpErroresDeUnTenant
+        # Cinco errores y uno de cada veinte: ni un fallo suelto ni uno que se diluye entre los demás tenants.
+        expr: erp:http_errors:increase5m >= 5 and erp:http_errors:increase5m > 0.05 * erp:http_requests:increase5m
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: 'El tenant {{ $labels.tenant_id }} recibe errores 5xx'
+          description: '{{ $value | printf "%.0f" }} respuestas 5xx en los últimos 5 minutos, más del 5 % de sus peticiones.'
+          dashboard: /d/erp-tenant?var-tenant={{ $labels.tenant_id }}
+          runbook: docs/observabilidad.md#erperroresdeuntenant
+
+      - alert: ErpEmisionLenta
+        # Con pocas emisiones el percentil es una sola de ellas.
+        expr: >-
+          erp:documents_issue:p95_10m > 0.5
+          and sum(increase(erp_documents_issue_duration_seconds_count{outcome="issued"}[10m])) >= 20
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Emitir documentos tarda más de 500 ms (p95)'
+          description: 'El p95 de los últimos 10 minutos es {{ $value | printf "%.2f" }} s.'
+          dashboard: /d/erp-operacion
+          runbook: docs/observabilidad.md#erpemisionlenta
+
+      - alert: ErpColaFiscalDemorada
+        # `pending` no cuenta: el proveedor ya lo recibió y el plazo es suyo.
+        expr: max by (tenant_id) (erp_fiscal_queue_age_seconds{status=~"queued|sending|uncertain"}) > 120
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: 'El tenant {{ $labels.tenant_id }} tiene envíos fiscales de más de 2 minutos'
+          description: 'El más antiguo lleva {{ $value | humanizeDuration }} sin llegar al proveedor.'
+          dashboard: /d/erp-tenant?var-tenant={{ $labels.tenant_id }}
+          runbook: docs/observabilidad.md#erpcolafiscaldemorada
+
+      - alert: ErpEventosFiscalesDemorados
+        # Antes de existir como envío, el documento viaja como evento: esa espera no la ve la alerta anterior.
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (rate(erp_messaging_queue_time_seconds_bucket{message_type=~".*FiscalDocumentIssued"}[5m]))) > 120
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Los documentos electrónicos esperan más de 2 minutos en la cola de eventos'
+          description: 'La espera p95 es {{ $value | humanizeDuration }}. Faltan workers o RabbitMQ estuvo caído.'
+          dashboard: /d/erp-operacion
+          runbook: docs/observabilidad.md#erpeventosfiscalesdemorados
+
+      - alert: ErpReplicaRetrasada
+        expr: max by (shard) (erp_replica_lag_seconds) > 30
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: 'La réplica de {{ $labels.shard }} va atrasada'
+          description: 'Lleva {{ $value | humanizeDuration }} de retraso: los reportes muestran datos viejos.'
+          dashboard: /d/erp-operacion
+          runbook: docs/observabilidad.md#erpreplicaretrasada
+
+      - alert: ErpNumeracionPorAgotarse
+        expr: max by (tenant_id, alert) (erp_numbering_alerts{alert=~"running_out|expiring"}) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: 'El tenant {{ $labels.tenant_id }} tiene series de numeración por acabarse'
+          description: '{{ $value }} serie(s), motivo {{ $labels.alert }}. El cliente también recibe el aviso.'
+          dashboard: /d/erp-tenant?var-tenant={{ $labels.tenant_id }}
+          runbook: docs/observabilidad.md#erpnumeracionporagotarse
+
+      - alert: ErpNumeracionAgotada
+        expr: max by (tenant_id, alert) (erp_numbering_alerts{alert=~"exhausted|expired"}) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: 'El tenant {{ $labels.tenant_id }} no puede numerar documentos'
+          description: '{{ $value }} serie(s) activas, motivo {{ $labels.alert }}.'
+          dashboard: /d/erp-tenant?var-tenant={{ $labels.tenant_id }}
+          runbook: docs/observabilidad.md#erpnumeracionagotada
+
+      - alert: ErpMensajesConError
+        expr: max by (queue) (erp_queue_depth{queue=~".*\\.errors"}) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Hay {{ $value }} mensajes en {{ $labels.queue }}'
+          description: 'Agotaron sus reintentos y nadie los volverá a procesar solo.'
+          dashboard: /d/erp-operacion
+          runbook: docs/observabilidad.md#erpmensajesconerror
+
+      - alert: ErpSinMedidas
+        # Sin worker no hay envíos fiscales ni PDF, y las alertas de colas, réplica y numeración se quedan mudas.
+        expr: absent(erp_queue_depth)
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Ningún worker está midiendo las colas'
+          description: 'Erp.Worker está detenido o no llega al colector de telemetría.'
+          dashboard: /d/erp-operacion
+          runbook: docs/observabilidad.md#erpsinmedidas

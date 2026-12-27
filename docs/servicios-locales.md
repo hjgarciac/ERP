@@ -117,6 +117,7 @@ Los logs, trazas y métricas de la Api y del Worker también llegan a Grafana (h
 - Logs en **Loki**: `service_name="erp-api"` o `service_name="erp-worker"`.
 - Trazas en **Tempo**.
 - Métricas en **Prometheus**: `job="erp-api"`.
+- Tableros en *Dashboards → ERP*, con las alertas. Se explican en [observabilidad.md](observabilidad.md).
 
 ### Mensajes con error (RabbitMQ)
 

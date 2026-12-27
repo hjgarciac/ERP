@@ -102,7 +102,7 @@ Guía para levantar, monitorear y detener todo el entorno: [docs/servicios-local
 - El worker no expone HTTP (`Erp.Api` es el único proceso HTTP): ejecuta los mismos checks cada 30 s y
   registra en el log cada cambio de estado.
 - Trazas, métricas y logs se exportan por OTLP a `localhost:4317`; se consultan en Grafana
-  (http://localhost:3000 → *Explore*: Tempo, Prometheus, Loki).
+  (http://localhost:3000 → *Explore*: Tempo, Prometheus, Loki). Tableros y alertas: [docs/observabilidad.md](docs/observabilidad.md).
 
 **Autenticación.** La Api valida JWT de Keycloak (realm `erp`): emisor = `Authentication:Authority`, audiencia
 `erp-api`, solo RS256, vigencia con 30 s de tolerancia. **Todo endpoint exige por defecto** un usuario con claims
