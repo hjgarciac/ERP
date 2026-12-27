@@ -6,6 +6,7 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Receivables.Application;
 
 /// <summary>Una partida leída (y bloqueada) dentro de la transacción.</summary>
+/// <param name="DocumentCurrency">La del documento cuando el saldo se lleva en otra (indexado).</param>
 internal sealed record ItemRow(
     Guid Id,
     Guid CompanyId,
@@ -23,7 +24,8 @@ internal sealed record ItemRow(
     string BaseCurrency,
     decimal BaseAmount,
     decimal BaseApplied,
-    bool Cancelled)
+    bool Cancelled,
+    string? DocumentCurrency)
 {
     public decimal Balance => Amount - Applied;
 

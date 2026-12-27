@@ -57,6 +57,7 @@ public sealed class ReceivablesModule : IModule
         // Lo que otros módulos registraron como provisional (con TryAdd) mientras no existía la cartera.
         services.RemoveAll<IReceivablesLedger>().AddScoped<IReceivablesLedger, ReceivablesLedger>();
         services.RemoveAll<IPartyCreditUsage>().AddScoped<IPartyCreditUsage, ReceivablesCreditUsage>();
+        services.RemoveAll<IDocumentReceiptsApi>().AddScoped<IDocumentReceiptsApi, DocumentReceipts>();
         services.RemoveAll<IInvoicePaymentsApi>().AddScoped<IInvoicePaymentsApi, ReceivablesInvoicePayments>();
 
         services.AddParameters(Name, ReceivablesParameters.All);

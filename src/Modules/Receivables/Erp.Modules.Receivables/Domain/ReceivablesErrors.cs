@@ -29,6 +29,10 @@ public static class ReceivablesErrors
 
     public static readonly Error NoLines = Error.Validation("receivables.payment.no_lines", "Indique al menos un medio de pago.");
 
+    /// <summary>Con <c>expected</c> y <c>received</c>: lo que se cobra al emitir salda el documento, ni más ni menos.</summary>
+    public static readonly Error TotalMismatch = Error.Validation(
+        "receivables.payment.total_mismatch", "Lo recibido debe sumar exactamente lo que se cobra.");
+
     /// <summary>Con <c>item</c>: la partida no es del mismo tercero, lado o empresa, o está anulada.</summary>
     public static readonly Error ItemMismatch = Error.Validation(
         "receivables.application.item_mismatch", "La partida no es del mismo tercero, lado y empresa, o está anulada.");

@@ -17,7 +17,7 @@ internal sealed class LedgerSql(DbTransaction transaction, Guid tenantId, Guid u
     private const string ItemColumns =
         """
         id, company_id, branch_id, party_id, side, nature, source_type, source_id, number, document_date, currency, amount, applied,
-        base_currency, base_amount, base_applied, cancelled_at IS NOT NULL
+        base_currency, base_amount, base_applied, cancelled_at IS NOT NULL, document_currency
         """;
 
     private readonly DbConnection _connection = transaction.Connection
@@ -324,7 +324,8 @@ internal sealed class LedgerSql(DbTransaction transaction, Guid tenantId, Guid u
                 reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetGuid(3), (LedgerSide)reader.GetInt16(4),
                 (LedgerNature)reader.GetInt16(5), reader.GetString(6), reader.GetGuid(7), reader.IsDBNull(8) ? null : reader.GetString(8),
                 reader.GetFieldValue<DateOnly>(9), reader.GetString(10), reader.GetDecimal(11), reader.GetDecimal(12), reader.GetString(13),
-                reader.GetDecimal(14), reader.GetDecimal(15), reader.GetBoolean(16)));
+                reader.GetDecimal(14), reader.GetDecimal(15), reader.GetBoolean(16),
+                reader.IsDBNull(17) ? null : reader.GetString(17)));
         }
 
         return rows;

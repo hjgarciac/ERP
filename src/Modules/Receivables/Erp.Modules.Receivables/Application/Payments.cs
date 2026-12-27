@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Erp.BuildingBlocks.Parameters;
 using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Packages;
@@ -35,6 +36,24 @@ internal sealed record PaymentInput(
     DateOnly? Date,
     IReadOnlyList<PaymentLineInput> Lines,
     IReadOnlyList<ApplicationInput> Applications,
+    string? Notes);
+
+/// <summary>Un recibo o comprobante ya validado y calculado: solo le falta el turno, el número y escribirse.</summary>
+internal sealed record PreparedPayment(
+    PaymentKind Kind,
+    BranchDto Branch,
+    Guid PartyId,
+    DateOnly Date,
+    Currency Currency,
+    IReadOnlyList<NewPaymentLine> Lines,
+    decimal Total,
+    decimal Rate,
+    Guid? RateId,
+    decimal BaseAmount,
+    Guid? TaxRuleSetId,
+    IReadOnlyList<NewPaymentTax> Taxes,
+    Guid SeriesId,
+    bool NeedsSession,
     string? Notes);
 
 /// <summary>Conversiones entre monedas con el tipo de tasa de cartera.</summary>
@@ -215,93 +234,165 @@ internal sealed class PaymentsService(
     ILocalizationExtensions localization,
     IParameters parameters)
 {
+    /// <summary>Lo que vale hoy en la sucursal un pago en otra moneda, con la misma tasa y el mismo redondeo que al registrarlo.</summary>
+    public async Task<Result<(decimal Amount, decimal Rate)>> ConvertAsync(
+        Guid branchId, string from, string to, decimal amount, CancellationToken cancellationToken)
+    {
+        if (await organization.FindBranchAsync(branchId, cancellationToken) is not { IsActive: true } branch)
+        {
+            return Result.Failure<(decimal, decimal)>(ReceivablesErrors.BranchNotFound);
+        }
+
+        var source = await rates.CurrencyAsync(from, cancellationToken);
+        var target = await rates.CurrencyAsync(to, cancellationToken);
+        if (source is null || target is null)
+        {
+            return Result.Failure<(decimal, decimal)>(ReceivablesErrors.CurrencyUnknown.With("currency", source is null ? from : to));
+        }
+
+        if (!IsValidAmount(amount, source))
+        {
+            return Result.Failure<(decimal, decimal)>(ReceivablesErrors.AmountInvalid.With("line", 1));
+        }
+
+        var converted = await rates.ConvertAsync(amount, source.Code, target.Code, branch.Today, target.DecimalPlaces, cancellationToken);
+        return converted.IsSuccess
+            ? Result.Success((converted.Value.Amount, converted.Value.Rate))
+            : Result.Failure<(decimal, decimal)>(converted.Error);
+    }
+
+    private static bool IsValidAmount(decimal amount, Currency currency) =>
+        amount > 0 && decimal.Round(amount, currency.DecimalPlaces) == amount;
+
+    /// <summary>Registra el recibo o comprobante en una transacción propia.</summary>
     public async Task<Result<Guid>> IssueAsync(PaymentInput input, CancellationToken cancellationToken)
+    {
+        var prepared = await PrepareAsync(input, cancellationToken);
+        if (prepared.IsFailure)
+        {
+            return Result.Failure<Guid>(prepared.Error);
+        }
+
+        return await writers.InTransactionAsync<Guid>(
+            async (ledger, transaction) =>
+            {
+                var session = await TakeCashSessionAsync(prepared.Value, ledger);
+                if (session.IsFailure)
+                {
+                    return Result.Failure<Guid>(session.Error);
+                }
+
+                var receipt = await RegisterAsync(prepared.Value, session.Value, input.Applications, ledger, transaction, cancellationToken);
+                return receipt.IsSuccess ? Result.Success(receipt.Value.Id) : Result.Failure<Guid>(receipt.Error);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Todo lo que se puede comprobar y calcular sin transacción. No mira <see cref="PaymentInput.Applications"/>.</summary>
+    public async Task<Result<PreparedPayment>> PrepareAsync(PaymentInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
         var branch = await organization.FindBranchAsync(input.BranchId, cancellationToken);
         if (branch is not { IsActive: true })
         {
-            return Result.Failure<Guid>(ReceivablesErrors.BranchNotFound);
+            return Result.Failure<PreparedPayment>(ReceivablesErrors.BranchNotFound);
         }
 
         var role = input.Kind == PaymentKind.Receipt ? PartyRoles.Customer : PartyRoles.Supplier;
         var party = await parties.FindAsync(input.PartyId, cancellationToken);
         if (party is not { IsActive: true } || !party.Roles.Contains(role) || (party.CompanyId is { } own && own != branch.CompanyId))
         {
-            return Result.Failure<Guid>(ReceivablesErrors.PartyInvalid.With("role", role));
+            return Result.Failure<PreparedPayment>(ReceivablesErrors.PartyInvalid.With("role", role));
         }
 
         var date = input.Date ?? branch.Today;
         var lines = await LinesAsync(input, branch, date, cancellationToken);
         if (lines.IsFailure)
         {
-            return Result.Failure<Guid>(lines.Error);
+            return Result.Failure<PreparedPayment>(lines.Error);
         }
 
         var (currency, paymentLines, total, rate, rateId, baseAmount) = lines.Value;
         var taxes = await TaxesAsync(input.Kind, branch, paymentLines, date, cancellationToken);
         if (taxes.IsFailure)
         {
-            return Result.Failure<Guid>(taxes.Error);
+            return Result.Failure<PreparedPayment>(taxes.Error);
         }
 
         var series = await numbering.SelectAsync(new NumberingRequest(ReceivablesNames.DocumentType(input.Kind), input.BranchId), cancellationToken);
         if (series.IsFailure)
         {
-            return Result.Failure<Guid>(series.Error);
+            return Result.Failure<PreparedPayment>(series.Error);
         }
 
         var needsSession = input.Kind == PaymentKind.Receipt && paymentLines.Exists(l => l.Method == PaymentMethods.Cash) &&
             await parameters.GetAsync(
                 ReceivablesParameters.CashSessionRequired, ParameterScope.Branch(branch.CompanyId, branch.Id), cancellationToken);
+        return Result.Success(new PreparedPayment(
+            input.Kind, branch, input.PartyId, date, currency, paymentLines, total, rate, rateId, baseAmount, taxes.Value.RuleSetId,
+            taxes.Value.Taxes, series.Value.SeriesId, needsSession, string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim()));
+    }
+
+    /// <summary>
+    /// El turno abierto de quien cobra, que no se puede cerrar hasta el final de la transacción. Va antes de cualquier consecutivo: si
+    /// el turno se está cerrando, se espera sin frenar a los demás cajeros.
+    /// </summary>
+    public static async Task<Result<Guid?>> TakeCashSessionAsync(PreparedPayment payment, ILedgerWriter ledger)
+    {
+        var session = payment.Kind == PaymentKind.Receipt ? await ledger.LockOwnCashSessionAsync(payment.Branch.Id) : null;
+        return payment.NeedsSession && session is null
+            ? Result.Failure<Guid?>(ReceivablesErrors.SessionRequired)
+            : Result.Success(session);
+    }
+
+    /// <summary>Numera y escribe el recibo, y lo aplica a sus cargos, que se bloquean aquí.</summary>
+    /// <param name="payment">El recibo preparado.</param>
+    /// <param name="session">Lo que devolvió <see cref="TakeCashSessionAsync"/> en esta transacción.</param>
+    /// <param name="applications">A qué se aplica; vacío = queda a favor del tercero.</param>
+    /// <param name="ledger">La cartera sobre <paramref name="transaction"/>.</param>
+    /// <param name="transaction">Transacción abierta, con el tenant ya fijado.</param>
+    /// <param name="cancellationToken">Cancelación.</param>
+    public async Task<Result<CollectedReceipt>> RegisterAsync(
+        PreparedPayment payment, Guid? session, IReadOnlyList<ApplicationInput> applications, ILedgerWriter ledger, DbTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        var number = await numbering.NextAsync(payment.SeriesId, transaction, cancellationToken);
+        if (number.IsFailure)
+        {
+            return Result.Failure<CollectedReceipt>(number.Error);
+        }
+
+        var (branch, date, currency) = (payment.Branch, payment.Date, payment.Currency.Code);
         var paymentId = Guid.CreateVersion7();
         var itemId = Guid.CreateVersion7();
-        return await writers.InTransactionAsync<Guid>(
-            async (ledger, transaction) =>
+        await ledger.InsertItemAsync(new NewItem(
+            itemId, branch.CompanyId, branch.Id, payment.PartyId, ReceivablesNames.SideOf(payment.Kind), LedgerNature.Credit,
+            ReceivablesNames.DocumentType(payment.Kind), paymentId, number.Value.Text, date, date, currency, payment.Total,
+            branch.CompanyBaseCurrency, payment.BaseAmount, false, null, []));
+        await ledger.InsertPaymentAsync(
+            new NewPayment(
+                paymentId, payment.Kind, branch.CompanyId, branch.Id, payment.PartyId, date, number.Value.SeriesId, number.Value.Number,
+                number.Value.Text, currency, payment.Total, branch.CompanyBaseCurrency, payment.Rate, payment.RateId, payment.BaseAmount, itemId,
+                payment.TaxRuleSetId, payment.Notes, session),
+            payment.Lines,
+            payment.Taxes);
+
+        if (applications.Count > 0)
+        {
+            var locked = await ledger.LockItemsAsync([itemId, .. applications.Select(a => a.ItemId)]);
+            var plan = await allocator.PlanAsync(locked[itemId], applications, locked, date, cancellationToken);
+            if (plan.IsFailure)
             {
-                // Antes del consecutivo: si el turno se está cerrando, se espera sin frenar a los demás cajeros.
-                var session = input.Kind == PaymentKind.Receipt ? await ledger.LockOwnCashSessionAsync(branch.Id) : null;
-                if (needsSession && session is null)
-                {
-                    return Result.Failure<Guid>(ReceivablesErrors.SessionRequired);
-                }
+                return Result.Failure<CollectedReceipt>(plan.Error);
+            }
 
-                var number = await numbering.NextAsync(series.Value.SeriesId, transaction, cancellationToken);
-                if (number.IsFailure)
-                {
-                    return Result.Failure<Guid>(number.Error);
-                }
+            foreach (var (charge, credit, amounts) in plan.Value)
+            {
+                await ledger.InsertAllocationAsync(charge, credit, amounts, date, paymentId, automatic: false);
+            }
+        }
 
-                var side = ReceivablesNames.SideOf(input.Kind);
-                await ledger.InsertItemAsync(new NewItem(
-                    itemId, branch.CompanyId, branch.Id, input.PartyId, side, LedgerNature.Credit, ReceivablesNames.DocumentType(input.Kind),
-                    paymentId, number.Value.Text, date, date, currency.Code, total, branch.CompanyBaseCurrency, baseAmount, false, null, []));
-                await ledger.InsertPaymentAsync(
-                    new NewPayment(
-                        paymentId, input.Kind, branch.CompanyId, branch.Id, input.PartyId, date, number.Value.SeriesId, number.Value.Number,
-                        number.Value.Text, currency.Code, total, branch.CompanyBaseCurrency, rate, rateId, baseAmount, itemId,
-                        taxes.Value.RuleSetId, string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim(), session),
-                    paymentLines,
-                    taxes.Value.Taxes);
-
-                if (input.Applications.Count > 0)
-                {
-                    var locked = await ledger.LockItemsAsync([itemId, .. input.Applications.Select(a => a.ItemId)]);
-                    var plan = await allocator.PlanAsync(locked[itemId], input.Applications, locked, date, cancellationToken);
-                    if (plan.IsFailure)
-                    {
-                        return Result.Failure<Guid>(plan.Error);
-                    }
-
-                    foreach (var (charge, credit, amounts) in plan.Value)
-                    {
-                        await ledger.InsertAllocationAsync(charge, credit, amounts, date, paymentId, automatic: false);
-                    }
-                }
-
-                return Result.Success(paymentId);
-            },
-            cancellationToken);
+        return Result.Success(new CollectedReceipt(paymentId, number.Value.Text));
     }
 
     private async Task<Result<(Currency Currency, List<NewPaymentLine> Lines, decimal Total, decimal Rate, Guid? RateId, decimal BaseAmount)>> LinesAsync(
@@ -333,7 +424,7 @@ internal sealed class PaymentsService(
                 return Failure(ReceivablesErrors.CurrencyUnknown.With("currency", line.Currency));
             }
 
-            if (line.Amount <= 0 || decimal.Round(line.Amount, lineCurrency.DecimalPlaces) != line.Amount)
+            if (!IsValidAmount(line.Amount, lineCurrency))
             {
                 return Failure(ReceivablesErrors.AmountInvalid.With("line", i + 1));
             }

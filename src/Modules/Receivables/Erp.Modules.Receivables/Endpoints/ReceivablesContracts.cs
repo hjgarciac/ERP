@@ -79,6 +79,11 @@ public sealed record OpenItemResponse(
         i.DocumentCurrency, i.CancelledAt is not null, partyName);
 }
 
+/// <summary>Un importe en otra moneda, como quedaría en un recibo de hoy.</summary>
+/// <param name="Rate">Unidades de la moneda del recibo por una de la del pago.</param>
+[JsonNumberHandling(Json.Decimal)]
+public sealed record ReceiptConversionResponse(decimal Amount, decimal Rate);
+
 [JsonNumberHandling(Json.Decimal)]
 public sealed record InstallmentResponse(int Number, DateOnly DueDate, decimal Amount);
 
