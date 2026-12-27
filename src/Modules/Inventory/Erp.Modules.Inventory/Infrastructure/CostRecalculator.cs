@@ -30,6 +30,14 @@ internal sealed class CostRecalculator(
 
     public const string Transfer = "transfer";
 
+    /// <summary>Tenants con costos por recalcular o saldos negativos de los que avisar.</summary>
+    internal const string PendingSql =
+        """
+        SELECT 1 FROM inventory.cost_recalculation WHERE tenant_id = $1 AND status = 'pending'
+        UNION ALL
+        SELECT 1 FROM inventory.stock_balance WHERE tenant_id = $1 AND on_hand < 0
+        """;
+
     private Guid Tenant => tenant.TenantId ?? throw new InvalidOperationException("No hay tenant en el contexto.");
 
     /// <summary>Los más antiguos primero.</summary>

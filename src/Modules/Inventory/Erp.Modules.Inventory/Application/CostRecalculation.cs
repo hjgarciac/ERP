@@ -10,14 +10,14 @@ namespace Erp.Modules.Inventory.Application;
 /// cubiertas, transferencias revaloradas) y avisa de los saldos negativos. Varios workers a la vez se reparten las llaves.
 /// </summary>
 internal sealed partial class CostRecalculation(
-    IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger<CostRecalculation> logger)
+    IPendingTenants<CostRecalculation> pending, TenantScopeFactory tenants, ILogger<CostRecalculation> logger)
 {
     /// <summary>Por pasada y tenant: una transferencia revalorada pide otra llave, que entra en la siguiente.</summary>
     internal const int BatchSize = 200;
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var tenantId in await ListTenantsAsync(cancellationToken))
+        foreach (var tenantId in await pending.ListAsync(cancellationToken))
         {
             try
             {
@@ -57,12 +57,6 @@ internal sealed partial class CostRecalculation(
 
         await recalculator.AlertNegativeStockAsync(cancellationToken);
         return done;
-    }
-
-    private async Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
     }
 
     private async Task RunTenantAsync(IServiceProvider services, Guid tenantId, CancellationToken cancellationToken)

@@ -19,8 +19,9 @@ namespace Erp.Modules.Localization.Application;
 /// respuesta antes de tocar el documento: si el proceso se cae en cualquier punto, la siguiente pasada sigue desde lo escrito.
 /// </para>
 /// </summary>
-internal sealed class FiscalTransmitter(IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger<FiscalTransmitter> logger)
-    : FiscalWork(scopes, tenants, logger)
+internal sealed class FiscalTransmitter(
+    IPendingTenants<FiscalTransmitter> waiting, TenantScopeFactory tenants, ILogger<FiscalTransmitter> logger)
+    : FiscalWork(tenants, logger)
 {
     public override async Task AdvanceAsync(Guid tenantId, Guid id, CancellationToken cancellationToken)
     {
@@ -35,6 +36,16 @@ internal sealed class FiscalTransmitter(IServiceScopeFactory scopes, TenantScope
         await Tenants.ExecuteAsync(
             tenantId, (services, ct) => services.GetRequiredService<FiscalStep>().CompleteAsync(id, pending, moved, ct), cancellationToken);
     }
+
+    protected override async Task<IReadOnlyList<Guid>> ListPendingAsync(CancellationToken cancellationToken)
+    {
+        var tenantIds = await waiting.ListAsync(cancellationToken);
+        FiscalMetrics.KeepQueues(tenantIds);
+        return tenantIds;
+    }
+
+    protected override async Task MeasureAsync(IFiscalStore store, Guid tenantId, CancellationToken cancellationToken) =>
+        FiscalMetrics.SetQueue(tenantId, await store.MeasureQueueAsync(cancellationToken));
 
     protected override Task<List<Guid>> ListDueAsync(IFiscalStore store, DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
         store.ListDueAsync(now, limit, cancellationToken);
@@ -67,6 +78,7 @@ internal sealed partial class FiscalStep(
             return null;
         }
 
+        var before = submission.Status;
         submission.Recover();
         if (submission.DueTransition is null)
         {
@@ -80,6 +92,11 @@ internal sealed partial class FiscalStep(
             {
                 // Alguien lo anuló o pidió reenviarlo entretanto: manda lo que esa persona dejó.
                 return null;
+            }
+
+            if (submission.Status != before)
+            {
+                FiscalMetrics.Moved(submission.TenantId, submission.Status);
             }
         }
 

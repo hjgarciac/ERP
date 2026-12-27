@@ -108,7 +108,18 @@ public abstract class ReportsTestBase(PostgresFixture fixture) : IAsyncLifetime
     private protected IEnumerable<string> AllReports() => ReportRoutes.Select(r => $"{Route}/{r}?companyId={Company}");
 
     /// <summary>Lo que hace el worker en cada pasada.</summary>
-    private protected Task<int> RefreshAsync() => _stock.InScopeAsync(async (scope, ct) =>
+    private protected async Task<int> RefreshAsync()
+    {
+        await _stock.InScopeAsync(EnqueueAsync);
+        (await IsPendingAsync()).ShouldBeTrue();
+        var done = await _stock.InScopeAsync((scope, ct) => scope.GetRequiredService<ISummaryRefresher>().RunAsync(TimeSpan.FromMinutes(1), ct));
+        (await IsPendingAsync()).ShouldBeFalse("Al día, el worker no vuelve hasta que cambie algo o toque anotar que sigue vivo.");
+        return done;
+
+        Task<bool> IsPendingAsync() => PendingWork.IsPendingAsync<SummaryPolling>(fixture.AppServices, _stock.TenantId, SummaryRefresher.PendingSql);
+    }
+
+    private static async Task<int> EnqueueAsync(IServiceProvider scope, CancellationToken ct)
     {
         // Sin cola en las pruebas de API: los días que cambiaron se anotan como lo harían los handlers.
         var queue = scope.GetRequiredService<IPendingDays>();
@@ -118,8 +129,8 @@ public abstract class ReportsTestBase(PostgresFixture fixture) : IAsyncLifetime
             await queue.AddAsync(day, ct);
         }
 
-        return await scope.GetRequiredService<ISummaryRefresher>().RunAsync(TimeSpan.FromMinutes(1), ct);
-    });
+        return 0;
+    }
 
     private protected DateOnly DayOf(int day) => Today.AddDays(day - 10);
 

@@ -35,6 +35,23 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
 
     public void Add(FiscalSubmission submission) => db.FiscalSubmissions.Add(submission);
 
+    /// <summary>Con envíos sin terminar, les toque ya o no: los que esperan también se miden.</summary>
+    internal const string QueuedSubmissionsSql =
+        "SELECT 1 FROM localization.fiscal_submission WHERE tenant_id = $1 AND next_attempt_at IS NOT NULL";
+
+    internal const string DueDeliveriesSql = "SELECT 1 FROM localization.fiscal_delivery WHERE tenant_id = $1 AND next_attempt_at <= $2";
+
+    public Task<List<FiscalQueueStatus>> MeasureQueueAsync(CancellationToken cancellationToken) =>
+        ReadAsync(
+            ct => db.FiscalSubmissions
+                .Where(s => s.NextAttemptAt != null &&
+                    (s.Status == FiscalSubmissionStates.Queued || s.Status == FiscalSubmissionStates.Sending ||
+                     s.Status == FiscalSubmissionStates.Uncertain || s.Status == FiscalSubmissionStates.Pending))
+                .GroupBy(s => s.Status)
+                .Select(g => new FiscalQueueStatus(g.Key, g.Count(), g.Min(s => EF.Property<DateTimeOffset>(s, AuditColumns.CreatedAt))))
+                .ToListAsync(ct),
+            cancellationToken);
+
     public Task<List<Guid>> ListDueAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
         ReadAsync(
             ct => db.FiscalSubmissions.Where(s => s.NextAttemptAt <= now)
@@ -42,7 +59,7 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
             cancellationToken);
 
     public Task<FiscalSubmission?> ClaimAsync(Guid id, DateTimeOffset now, DateTimeOffset until, CancellationToken cancellationToken) =>
-        ReadAsync(
+        db.ExecuteInTenantTransactionAsync(
             async ct =>
             {
                 // Quien llega segundo espera a la fila y vuelve a comprobar la condición: ya no la cumple.
@@ -72,7 +89,7 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
             cancellationToken);
 
     public Task<FiscalDelivery?> ClaimDeliveryAsync(Guid id, DateTimeOffset now, DateTimeOffset until, CancellationToken cancellationToken) =>
-        ReadAsync(
+        db.ExecuteInTenantTransactionAsync(
             async ct =>
             {
                 var claimed = await db.FiscalDeliveries.Where(d => d.Id == id && d.NextAttemptAt <= now)
@@ -98,7 +115,7 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
     }
 
     private Task<T> ReadAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(work, cancellationToken);
+        db.ReadInTenantAsync(work, cancellationToken);
 
     private Task<T> ExecuteLockedAsync<T>(string key, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(

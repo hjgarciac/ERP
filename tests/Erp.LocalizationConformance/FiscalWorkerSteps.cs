@@ -1,5 +1,6 @@
 using Dapper;
 using Erp.Documents.Issuing;
+using Erp.IntegrationTests.Support;
 using Erp.Modules.Localization.Application;
 using Erp.Modules.Localization.Contracts;
 using Erp.Modules.Localization.Endpoints;
@@ -41,12 +42,20 @@ internal static class FiscalWorkerSteps
     }
 
     /// <summary>La pasada periódica de las entregas.</summary>
-    public static Task RunDeliveriesAsync(ConformanceApi api, ConformanceCompany company) =>
-        api.Api.Services.GetRequiredService<FiscalDeliverer>().RunAsync(company.Stock.TenantId, Ct);
+    public static Task RunDeliveriesAsync(ConformanceApi api, ConformanceCompany company) => RunIfPendingAsync<FiscalDeliverer>(api, company);
 
     /// <summary>La pasada periódica.</summary>
-    public static Task RunAsync(ConformanceApi api, ConformanceCompany company) =>
-        api.Api.Services.GetRequiredService<FiscalTransmitter>().RunAsync(company.Stock.TenantId, Ct);
+    public static Task RunAsync(ConformanceApi api, ConformanceCompany company) => RunIfPendingAsync<FiscalTransmitter>(api, company);
+
+    /// <summary>Como el worker, que no visita los tenants sin trabajo.</summary>
+    private static async Task RunIfPendingAsync<TWork>(ConformanceApi api, ConformanceCompany company)
+        where TWork : FiscalWork
+    {
+        if (await PendingWork.IsPendingAsync<TWork>(api.Api.Services, company.Stock.TenantId))
+        {
+            await api.Api.Services.GetRequiredService<TWork>().RunAsync(company.Stock.TenantId, Ct);
+        }
+    }
 
     /// <summary>Hace como si ya hubiera pasado la espera.</summary>
     public static Task<int?> HurryAsync(ConformanceCompany company, int failingForMinutes = 0) => company.Stock.ScalarAsync<int?>(

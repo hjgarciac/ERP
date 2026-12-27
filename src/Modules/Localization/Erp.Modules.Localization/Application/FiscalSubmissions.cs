@@ -20,7 +20,7 @@ internal sealed class FiscalSubmissions(
             documentId,
             async ct => await store.FindLatestAsync(documentId, ct) is { } existing
                 ? existing.Id
-                : (await AddAsync(source, await documents.FindAsync(source, documentId, ct), 1, ct))?.Id,
+                : (await AddAsync(source, await documents.FindHeaderAsync(source, documentId, ct), 1, ct))?.Id,
             cancellationToken);
 
     /// <summary>
@@ -46,7 +46,7 @@ internal sealed class FiscalSubmissions(
     private async Task<Result> ResendLockedAsync(string source, Guid documentId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var document = await documents.FindAsync(source, documentId, cancellationToken);
+        var document = await documents.FindHeaderAsync(source, documentId, cancellationToken);
         if (document is null || document.IsVoided)
         {
             return Result.Failure(document is null ? FiscalErrors.DocumentNotFound : FiscalErrors.NotResendable);
