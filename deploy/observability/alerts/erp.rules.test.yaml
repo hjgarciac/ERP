@@ -1,0 +1,78 @@
+# promtool test rules erp.rules.test.yaml
+rule_files: [erp.rules.yaml]
+evaluation_interval: 30s
+
+tests:
+  - name: Solo avisa del tenant que falla, aunque sus errores aparezcan todos de golpe
+    interval: 30s
+    input_series:
+      - { series: 'erp_queue_depth{queue="outbox",source="platform"}', values: '0x40' }
+      - { series: 'erp_http_errors_total{tenant_id="malo",http_route="/a"}', values: '_x10 8x30' }
+      - { series: 'erp_http_requests_total{tenant_id="malo",status_class="2xx"}', values: '0+2x40' }
+      - { series: 'erp_http_errors_total{tenant_id="grande",http_route="/a"}', values: '_x10 8x30' }
+      - { series: 'erp_http_requests_total{tenant_id="grande",status_class="2xx"}', values: '0+100x40' }
+      - { series: 'erp_http_errors_total{tenant_id="suelto",http_route="/a"}', values: '_x10 1x30' }
+      - { series: 'erp_http_requests_total{tenant_id="suelto",status_class="2xx"}', values: '0+1x40' }
+    promql_expr_test:
+      - expr: ALERTS{alertname="ErpErroresDeUnTenant",alertstate="firing"}
+        eval_time: 7m
+        exp_samples: [{ labels: 'ALERTS{alertname="ErpErroresDeUnTenant",alertstate="firing",severity="critical",tenant_id="malo"}', value: 1 }]
+      - expr: ALERTS{alertname="ErpErroresDeUnTenant"}
+        eval_time: 18m
+        exp_samples: []
+
+  - name: La emisión lenta avisa y la que está en el objetivo no
+    interval: 30s
+    input_series:
+      - { series: 'erp_queue_depth{queue="outbox",source="platform"}', values: '0x80' }
+      - { series: 'erp_documents_issue_duration_seconds_bucket{outcome="issued",le="0.4"}', values: '0+10x40 400+5x40' }
+      - { series: 'erp_documents_issue_duration_seconds_bucket{outcome="issued",le="0.5"}', values: '0+10x40 400+5x40' }
+      - { series: 'erp_documents_issue_duration_seconds_bucket{outcome="issued",le="0.75"}', values: '0+10x80' }
+      - { series: 'erp_documents_issue_duration_seconds_bucket{outcome="issued",le="+Inf"}', values: '0+10x80' }
+      - { series: 'erp_documents_issue_duration_seconds_count{outcome="issued"}', values: '0+10x80' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ErpEmisionLenta",alertstate="firing"})', eval_time: 19m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ErpEmisionLenta",alertstate="firing"})', eval_time: 38m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: Un envío fiscal de más de dos minutos avisa; el que ya tiene el proveedor no
+    interval: 30s
+    input_series:
+      - { series: 'erp_queue_depth{queue="outbox",source="platform"}', values: '0x20' }
+      - { series: 'erp_fiscal_queue_age_seconds{tenant_id="t1",status="queued",instance="a"}', values: '0+30x20' }
+      - { series: 'erp_fiscal_queue_age_seconds{tenant_id="t1",status="queued",instance="b"}', values: '0+30x20' }
+      - { series: 'erp_fiscal_queue_age_seconds{tenant_id="t2",status="pending",instance="a"}', values: '0+30x20' }
+    promql_expr_test:
+      - { expr: 'ALERTS{alertname="ErpColaFiscalDemorada"}', eval_time: 2m, exp_samples: [] }
+      - expr: ALERTS{alertname="ErpColaFiscalDemorada",alertstate="firing"}
+        eval_time: 4m
+        exp_samples: [{ labels: 'ALERTS{alertname="ErpColaFiscalDemorada",alertstate="firing",severity="critical",tenant_id="t1"}', value: 1 }]
+
+  - name: Los eventos fiscales que esperan en la cola avisan
+    interval: 30s
+    input_series:
+      - { series: 'erp_queue_depth{queue="outbox",source="platform"}', values: '0x20' }
+      - { series: 'erp_messaging_queue_time_seconds_bucket{message_type="Erp.Documents.Issuing.FiscalDocumentIssued",le="120"}', values: '0x20' }
+      - { series: 'erp_messaging_queue_time_seconds_bucket{message_type="Erp.Documents.Issuing.FiscalDocumentIssued",le="300"}', values: '0+5x20' }
+      - { series: 'erp_messaging_queue_time_seconds_bucket{message_type="Erp.Documents.Issuing.FiscalDocumentIssued",le="+Inf"}', values: '0+5x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ErpEventosFiscalesDemorados",alertstate="firing"})', eval_time: 5m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: Réplica, numeración, mensajes con error y worker detenido
+    interval: 30s
+    input_series:
+      - { series: 'erp_queue_depth{queue="erp.integration-events.errors",source="rabbitmq"}', values: '3x10 _x20' }
+      - { series: 'erp_replica_lag_seconds{shard="s1"}', values: '45x10 _x20' }
+      - { series: 'erp_replica_lag_seconds{shard="s2"}', values: '0x10 _x20' }
+      - { series: 'erp_numbering_alerts{tenant_id="t1",alert="running_out"}', values: '1x10 _x20' }
+      - { series: 'erp_numbering_alerts{tenant_id="t2",alert="exhausted"}', values: '2x10 _x20' }
+    promql_expr_test:
+      - expr: count by (alertname, severity) (ALERTS{alertstate="firing"})
+        eval_time: 5m
+        exp_samples:
+          - { labels: '{alertname="ErpMensajesConError",severity="warning"}', value: 1 }
+          - { labels: '{alertname="ErpReplicaRetrasada",severity="warning"}', value: 1 }
+          - { labels: '{alertname="ErpNumeracionPorAgotarse",severity="warning"}', value: 1 }
+          - { labels: '{alertname="ErpNumeracionAgotada",severity="critical"}', value: 1 }
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 14m
+        exp_samples: [{ labels: '{alertname="ErpSinMedidas"}', value: 1 }]

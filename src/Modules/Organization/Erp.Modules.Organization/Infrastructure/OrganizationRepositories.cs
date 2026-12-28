@@ -11,37 +11,37 @@ namespace Erp.Modules.Organization.Infrastructure;
 internal sealed class StructureRepository(OrganizationDbContext db) : IStructureRepository
 {
     public Task<Company?> FindCompanyAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Companies.FirstOrDefaultAsync(c => c.Id == id, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Companies.FirstOrDefaultAsync(c => c.Id == id, ct), cancellationToken);
 
     public Task<Branch?> FindBranchAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Branches.FirstOrDefaultAsync(b => b.Id == id, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Branches.FirstOrDefaultAsync(b => b.Id == id, ct), cancellationToken);
 
     public Task<Warehouse?> FindWarehouseAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Warehouses.FirstOrDefaultAsync(w => w.Id == id, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Warehouses.FirstOrDefaultAsync(w => w.Id == id, ct), cancellationToken);
 
     public Task<Location?> FindLocationAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Locations.FirstOrDefaultAsync(l => l.Id == id, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Locations.FirstOrDefaultAsync(l => l.Id == id, ct), cancellationToken);
 
     public Task<int> CountActiveCompaniesAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Companies.CountAsync(c => c.IsActive, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Companies.CountAsync(c => c.IsActive, ct), cancellationToken);
 
     public Task<int> CountActiveBranchesAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Branches.CountAsync(b => b.IsActive, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Branches.CountAsync(b => b.IsActive, ct), cancellationToken);
 
     public Task<bool> AnyActiveWarehouseAsync(CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Warehouses.AnyAsync(w => w.IsActive, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Warehouses.AnyAsync(w => w.IsActive, ct), cancellationToken);
 
     public Task<bool> HasActiveBranchesAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Branches.AnyAsync(b => b.CompanyId == companyId && b.IsActive, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Branches.AnyAsync(b => b.CompanyId == companyId && b.IsActive, ct), cancellationToken);
 
     public Task<bool> HasActiveWarehousesOrSeriesAsync(Guid branchId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             async ct => await db.Warehouses.AnyAsync(w => w.BranchId == branchId && w.IsActive, ct) ||
                         await db.Series.AnyAsync(s => s.BranchId == branchId && s.IsActive, ct),
             cancellationToken);
 
     public Task<bool> HasIssuedDocumentsAsync(Guid companyId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Series.AnyAsync(s => s.CompanyId == companyId && s.LastIssuedAt != null, ct), cancellationToken);
 
     public Task<IReadOnlyCollection<Guid>> GetLocationPathAsync(Guid warehouseId, Guid locationId, CancellationToken cancellationToken) =>
@@ -69,7 +69,7 @@ internal sealed class StructureRepository(OrganizationDbContext db) : IStructure
             cancellationToken);
 
     public Task<bool> TimeZoneExistsAsync(string timeZone, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Database
                 .SqlQuery<bool>($"""SELECT EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = {timeZone}) AS "Value" """)
                 .SingleAsync(ct),
@@ -118,7 +118,7 @@ internal sealed class NumberingSeriesRepository(OrganizationDbContext db, ITenan
     : INumberingSeriesRepository
 {
     public Task<NumberingSeries?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Series.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Series.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct), cancellationToken);
 
     public async Task<NumberingSeries?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -146,7 +146,7 @@ internal sealed class NumberingSeriesRepository(OrganizationDbContext db, ITenan
 
     public Task<IReadOnlyDictionary<Guid, DateOnly>> GetTodayAsync(
         IReadOnlyCollection<Guid> branchIds, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyDictionary<Guid, DateOnly>>(
+        db.ReadInTenantAsync<IReadOnlyDictionary<Guid, DateOnly>>(
             async ct =>
             {
                 var now = clock.GetUtcNow();
@@ -170,7 +170,7 @@ internal sealed class NumberingSeriesRepository(OrganizationDbContext db, ITenan
             cancellationToken);
 
     private Task<IReadOnlyList<NumberingSeries>> ToListAsync(IQueryable<NumberingSeries> query, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync<IReadOnlyList<NumberingSeries>>(
+        db.ReadInTenantAsync<IReadOnlyList<NumberingSeries>>(
             async ct => await query.AsNoTracking().OrderBy(s => s.Code).ToListAsync(ct), cancellationToken);
 
 #pragma warning disable IDE1006 // EF busca en SqlQuery las columnas por el nombre exacto de la propiedad.

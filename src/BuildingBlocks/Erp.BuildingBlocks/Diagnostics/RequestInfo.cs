@@ -31,8 +31,12 @@ public sealed class RequestInfo : IRequestInfo, IRequestInfoInitializer
 
     public IPAddress? IpAddress { get; private set; }
 
-    /// <summary>Si nadie lo estableció, el de la traza actual (o uno nuevo, estable durante el alcance).</summary>
-    public string CorrelationId => _correlationId ??= Activity.Current?.TraceId.ToHexString() ?? Guid.NewGuid().ToString("N");
+    /// <summary>
+    /// Si nadie lo estableció, el de la operación que abrió este alcance (lo que un handler hace en otro alcance sigue siendo parte de la
+    /// misma petición); si no hay, el de la traza actual o uno nuevo. Estable durante el alcance.
+    /// </summary>
+    public string CorrelationId => _correlationId ??= ErpTelemetry.Find(Activity.Current, ErpTelemetry.CorrelationId)
+        ?? Activity.Current?.TraceId.ToHexString() ?? Guid.NewGuid().ToString("N");
 
     public void Set(string? correlationId, IPAddress? ipAddress)
     {

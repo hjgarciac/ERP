@@ -36,6 +36,19 @@ internal sealed partial class SummaryRefresher(
     /// <summary>Cada cuánto se anota que el worker sigue al día, sin escribir en cada pasada.</summary>
     internal static readonly TimeSpan HeartbeatInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// Tenants con días pendientes, sin empezar, o a los que ya les toca que el worker anote que siguen al día (con holgura: la anotación exige
+    /// que se haya cumplido el intervalo).
+    /// </summary>
+    internal static readonly string PendingSql =
+        $"""
+        SELECT 1 FROM reports.pending_day WHERE tenant_id = $1
+        UNION ALL
+        SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM reports.summary_state
+                                    WHERE tenant_id = $1 AND completed_at IS NOT NULL
+                                      AND refreshed_at >= $2 - interval '{(int)HeartbeatInterval.TotalSeconds} seconds')
+        """;
+
     /// <summary>Los movimientos que cuentan como vendido en la rotación.</summary>
     private static readonly string[] SaleKinds = ["sale", "sale_return"];
 

@@ -23,4 +23,11 @@ public sealed class TenantConnectionOptions
     public const string SectionName = "Tenancy";
 
     public TenantSessionMode SessionMode { get; set; } = TenantSessionMode.Session;
+
+    /// <summary>
+    /// Sentencias que cada conexión deja preparadas en modo <see cref="TenantSessionMode.Session"/>: interpretar una consulta y aplicarle las
+    /// políticas RLS cuesta más que ejecutarla cuando va por clave (docs/performance). 0 lo desactiva. Con PgBouncer decide la cadena de
+    /// conexión, porque depende de su versión.
+    /// </summary>
+    public int MaxAutoPrepare { get; set; } = 300;
 }

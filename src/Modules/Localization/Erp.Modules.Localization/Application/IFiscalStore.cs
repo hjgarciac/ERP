@@ -31,6 +31,9 @@ internal interface IFiscalStore
 
     void Add(FiscalSubmission submission);
 
+    /// <summary>Las que siguen esperando un envío o un resultado, por estado.</summary>
+    Task<List<FiscalQueueStatus>> MeasureQueueAsync(CancellationToken cancellationToken);
+
     /// <summary>Las que ya les toca, primero la que más espera.</summary>
     Task<List<Guid>> ListDueAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
 

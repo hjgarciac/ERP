@@ -23,4 +23,8 @@
     <!-- Npgsql y el nombre de la cadena de conexión de negocio. -->
     <ProjectReference Include="..\Erp.BuildingBlocks\Erp.BuildingBlocks.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+    <InternalsVisibleTo Include="Erp.IntegrationTests" />
+  </ItemGroup>
 </Project>

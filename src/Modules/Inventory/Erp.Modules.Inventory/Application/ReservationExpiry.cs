@@ -10,14 +10,14 @@ namespace Erp.Modules.Inventory.Application;
 /// workers a la vez se las reparten.
 /// </summary>
 internal sealed partial class ReservationExpiry(
-    IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger<ReservationExpiry> logger)
+    IPendingTenants<ReservationExpiry> pending, TenantScopeFactory tenants, ILogger<ReservationExpiry> logger)
 {
     /// <summary>Por transacción: pocas, para no tener saldos bloqueados mucho rato.</summary>
     internal const int BatchSize = 100;
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var tenantId in await ListTenantsAsync(cancellationToken))
+        foreach (var tenantId in await pending.ListAsync(cancellationToken))
         {
             try
             {
@@ -30,12 +30,6 @@ internal sealed partial class ReservationExpiry(
                 LogTenantFailed(logger, ex, tenantId);
             }
         }
-    }
-
-    private async Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
     }
 
     private async Task ExpireAsync(IServiceProvider services, Guid tenantId, CancellationToken cancellationToken)

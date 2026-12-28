@@ -338,7 +338,10 @@ public interface IDocumentTransitionGuard
     Task<Result> CheckAsync(DocumentTransitionRequest request, CancellationToken cancellationToken);
 }
 
-/// <summary>Transición que se quiere hacer.</summary>
+/// <summary>
+/// Transición que se quiere hacer. En la pista fiscal, que mueve el worker, el documento llega sin líneas ni impuestos; quien los
+/// necesite ahí, que los lea.
+/// </summary>
 public sealed record DocumentTransitionRequest(
     Document Document, DocumentTypeDefinition Type, DocumentTrack Track, DocumentTransition Transition, string? Reason);
 

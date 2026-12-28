@@ -357,6 +357,7 @@ public sealed class DataTransferApiTests(PostgresFixture fixture) : IAsyncLifeti
         (await _stock.QueryAsync<int>("SELECT count(*)::int FROM catalog.products")).Single();
 
     private async Task<bool> RunOnceAsync(CancellationToken cancellationToken) =>
+        await PendingWork.IsPendingAsync<DataTransferJobs>(fixture.AppServices, _admin.TenantId, DataTransferStore.PendingSql) &&
         await fixture.AppServices.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
             _admin.TenantId,
             (services, ct) => DataTransferJobs.RunNextAsync(services, new DataTransferOptions(), NullLogger.Instance, ct),

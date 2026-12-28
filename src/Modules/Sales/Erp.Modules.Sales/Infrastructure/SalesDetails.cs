@@ -28,7 +28,7 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore, ICorrectedD
     {
         if (_loaded.Add(documentId))
         {
-            await db.ExecuteInTenantTransactionAsync(
+            await db.ReadInTenantAsync(
                 async ct =>
                 {
                     await db.Terms.Where(t => t.Id == documentId).LoadAsync(ct);
@@ -75,20 +75,20 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore, ICorrectedD
 
     /// <summary>Vínculos del documento con sus orígenes (de línea destino a línea origen).</summary>
     public Task<List<DocumentLink>> LinksAsync(Guid documentId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Links.Where(l => l.DocumentId == documentId).ToListAsync(ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Links.Where(l => l.DocumentId == documentId).ToListAsync(ct), cancellationToken);
 
     public Task<List<OrderReservation>> ReservationsAsync(Guid orderId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Reservations.Where(r => r.DocumentId == orderId).ToListAsync(ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Reservations.Where(r => r.DocumentId == orderId).ToListAsync(ct), cancellationToken);
 
     public Task<List<OrderReservation>> ReservationsOfLinesAsync(IReadOnlyCollection<Guid> lineIds, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Reservations.Where(r => lineIds.Contains(r.LineId)).ToListAsync(ct), cancellationToken);
 
     public Task<List<SalesApproval>> ApprovalsAsync(Guid documentId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(ct => db.Approvals.Where(a => a.DocumentId == documentId).ToListAsync(ct), cancellationToken);
+        db.ReadInTenantAsync(ct => db.Approvals.Where(a => a.DocumentId == documentId).ToListAsync(ct), cancellationToken);
 
     public Task<List<Installment>> InstallmentsAsync(Guid documentId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Installments.Where(i => i.DocumentId == documentId).OrderBy(i => i.Number).ToListAsync(ct), cancellationToken);
 
     public async Task<List<DocumentLink>> LinksWithPendingAsync(Guid documentId, CancellationToken cancellationToken)
@@ -100,13 +100,13 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore, ICorrectedD
     }
 
     public Task<List<DocumentLine>> LinesAsync(IReadOnlyCollection<Guid> lineIds, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Set<DocumentLine>().AsNoTracking().Include(l => l.Taxes).Where(l => lineIds.Contains(l.Id)).ToListAsync(ct),
             cancellationToken);
 
     public Task<List<(Guid InvoiceLineId, decimal QuantityBase, DocumentLine Line)>> CreditedAsync(
         IReadOnlyCollection<Guid> invoiceLineIds, Guid excludeNoteId, DateTimeOffset? issuedBefore, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             async ct =>
             {
                 var links = await db.Links.AsNoTracking()
@@ -126,29 +126,29 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore, ICorrectedD
             cancellationToken);
 
     public Task<string?> TypeOfAsync(Guid documentId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Documents.Where(d => d.Id == documentId).Select(d => d.DocumentType).FirstOrDefaultAsync(ct), cancellationToken);
 
     public Task<Guid?> FindCorrectedAsync(Guid documentId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Corrections.Where(c => c.Id == documentId).Select(c => (Guid?)c.InvoiceId).FirstOrDefaultAsync(ct), cancellationToken);
 
     public Task<int> CorrectionsOfAsync(Guid invoiceId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Corrections.Where(c => c.InvoiceId == invoiceId)
                 .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), c => c.Id, d => d.Id, (c, d) => c.Id)
                 .CountAsync(ct),
             cancellationToken);
 
     public Task<List<ReturnCost>> ReturnedAsync(IReadOnlyCollection<Guid> invoiceLineIds, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.ReturnCosts.AsNoTracking().Where(c => invoiceLineIds.Contains(c.InvoiceLineId))
                 .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), c => c.DocumentId, d => d.Id, (c, d) => c)
                 .ToListAsync(ct),
             cancellationToken);
 
     public Task<int> ReceivedOfAsync(Guid creditNoteId, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Links.Where(l => l.SourceDocumentId == creditNoteId && l.Kind == DocumentLinkKinds.Fulfill)
                 .Join(db.Documents.Where(d => d.IssuedAt != null && d.VoidedAt == null), l => l.DocumentId, d => d.Id, (l, d) => d.Id)
                 .Distinct()
@@ -159,7 +159,7 @@ internal sealed class SalesDetails(SalesDbContext db) : ISalesStore, ICorrectedD
     public Task SaveAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     public Task<bool> SourcesAllowDiscountAsync(Document document, decimal required, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             async ct =>
             {
                 var sourceIds = await db.Links.Where(l => l.DocumentId == document.Id).Select(l => l.SourceDocumentId).Distinct().ToListAsync(ct);

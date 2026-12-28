@@ -18,8 +18,9 @@ namespace Erp.Modules.Localization.Application;
 /// Entrega los documentos aceptados: rehace su PDF con el código del organismo, se lo envía al tercero y lo refleja en el documento.
 /// Ni el PDF ni el correo ocurren dentro de una transacción, y lo enviado se anota antes de seguir.
 /// </summary>
-internal sealed partial class FiscalDeliverer(IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger<FiscalDeliverer> logger)
-    : FiscalWork(scopes, tenants, logger)
+internal sealed partial class FiscalDeliverer(
+    IPendingTenants<FiscalDeliverer> waiting, TenantScopeFactory tenants, ILogger<FiscalDeliverer> logger)
+    : FiscalWork(tenants, logger)
 {
     public override async Task AdvanceAsync(Guid tenantId, Guid id, CancellationToken cancellationToken)
     {
@@ -44,6 +45,8 @@ internal sealed partial class FiscalDeliverer(IServiceScopeFactory scopes, Tenan
                 tenantId, (services, ct) => services.GetRequiredService<DeliveryStep>().CompleteAsync(id, moved, ct), cancellationToken);
         }
     }
+
+    protected override Task<IReadOnlyList<Guid>> ListPendingAsync(CancellationToken cancellationToken) => waiting.ListAsync(cancellationToken);
 
     protected override Task<List<Guid>> ListDueAsync(IFiscalStore store, DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
         store.ListDueDeliveriesAsync(now, limit, cancellationToken);
@@ -148,7 +151,7 @@ internal sealed class DeliveryStep(
             return;
         }
 
-        if (await documents.FindAsync(submission.Store, submission.DocumentId, cancellationToken) is not { } document ||
+        if (await documents.FindHeaderAsync(submission.Store, submission.DocumentId, cancellationToken) is not { } document ||
             await extensions.FindCompanyAsync(submission.CompanyId, cancellationToken) is not { Package: { } package } company)
         {
             delivery.Fail(FiscalErrors.DocumentNotFound);

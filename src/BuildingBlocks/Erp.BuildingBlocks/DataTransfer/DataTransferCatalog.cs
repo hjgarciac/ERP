@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
+using Erp.BuildingBlocks.Tenancy;
 using Erp.BuildingBlocks.Translations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -162,6 +163,7 @@ public static class DataTransferServiceCollectionExtensions
     {
         services.AddErpDataTransfer(configuration);
         services.AddSingleton<DataTransferJobs>();
+        services.AddPendingTenants<DataTransferJobs>(DataTransferStore.PendingSql);
         services.AddHostedService<DataTransferPolling>();
         return services;
     }

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Erp.BuildingBlocks.Diagnostics;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Persistence;
@@ -44,6 +45,8 @@ public sealed class DocumentEngine<TContext>(
     : IDocumentStore
     where TContext : ModuleDbContext
 {
+    private const int AttachTries = 5;
+
     /// <summary>Esquema donde viven los documentos de este motor; viaja en los eventos.</summary>
     public string Store => db.Schema;
 
@@ -66,13 +69,17 @@ public sealed class DocumentEngine<TContext>(
 
     /// <summary>El documento con sus líneas e impuestos, para leerlo o editarlo; <c>null</c> si no existe.</summary>
     public Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             ct => db.Set<Document>()
                 .Include(d => d.Lines.OrderBy(l => l.LineNumber)).ThenInclude(l => l.Taxes)
                 .Include(d => d.Taxes)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(d => d.Id == id, ct),
             cancellationToken);
+
+    /// <summary>El documento sin sus líneas ni sus impuestos, para quien solo necesita la cabecera.</summary>
+    public Task<Document?> FindHeaderAsync(Guid id, CancellationToken cancellationToken) =>
+        db.ReadInTenantAsync(ct => db.Set<Document>().FirstOrDefaultAsync(d => d.Id == id, ct), cancellationToken);
 
     /// <summary>Versión de la fila para la concurrencia optimista (la devuelve el cliente al editar o emitir).</summary>
     public uint VersionOf(Document document) => db.GetVersion(document);
@@ -88,7 +95,7 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure(DocumentErrors.NotEditable.With("status", document.Status));
         }
 
-        var links = await db.ExecuteInTenantTransactionAsync(
+        var links = await db.ReadInTenantAsync(
             ct => db.Set<DocumentLink>().Where(l => l.DocumentId == document.Id).ToListAsync(ct), cancellationToken);
         db.RemoveRange(links);
         db.Remove(document);
@@ -109,7 +116,7 @@ public sealed class DocumentEngine<TContext>(
 
     /// <summary>Lo que queda de cada línea del documento de origen para esa clase de vínculo (facturar, recibir, devolver...).</summary>
     public Task<IReadOnlyList<LinePending>> GetPendingAsync(Guid sourceDocumentId, string kind, CancellationToken cancellationToken) =>
-        db.ExecuteInTenantTransactionAsync(
+        db.ReadInTenantAsync(
             async ct =>
             {
                 var lines = await db.Set<DocumentLine>()
@@ -179,12 +186,30 @@ public sealed class DocumentEngine<TContext>(
     /// <param name="cancellationToken">Cancelación.</param>
     public async Task<Result<Document>> IssueAsync(Guid id, uint? expectedVersion, CancellationToken cancellationToken)
     {
+        using var activity = ErpTelemetry.Source.StartActivity(DocumentMetrics.ActivityName);
+        var started = clock.GetTimestamp();
         var document = await FindAsync(id, cancellationToken);
         if (document is null)
         {
             return Result.Failure<Document>(DocumentErrors.NotFound);
         }
 
+        activity?.SetTag("document_type", document.DocumentType);
+        var outcome = DocumentMetrics.Failed;
+        try
+        {
+            var issued = await IssueAsync(document, expectedVersion, cancellationToken);
+            outcome = issued.IsSuccess ? DocumentMetrics.Issued : DocumentMetrics.Refused;
+            return issued;
+        }
+        finally
+        {
+            DocumentMetrics.Record(document.TenantId, document.DocumentType, outcome, clock.GetElapsedTime(started));
+        }
+    }
+
+    private async Task<Result<Document>> IssueAsync(Document document, uint? expectedVersion, CancellationToken cancellationToken)
+    {
         if (expectedVersion is { } version)
         {
             db.ExpectVersion(document, version);
@@ -234,8 +259,14 @@ public sealed class DocumentEngine<TContext>(
             return await IssueAsync(id, expectedVersion, cancellationToken);
         }
 
+        return await MoveAsync(document, type.Value, track, transition, reason, cancellationToken);
+    }
+
+    private async Task<Result<Document>> MoveAsync(
+        Document document, DocumentTypeDefinition type, DocumentTrack track, string transition, string? reason, CancellationToken cancellationToken)
+    {
         // Un borrador solo se emite o se elimina; las demás acciones son de documentos emitidos.
-        var found = document.IsEditable ? null : type.Value.Track(track).Find(transition, document.StatusOf(track));
+        var found = document.IsEditable ? null : type.Track(track).Find(transition, document.StatusOf(track));
         if (found is null)
         {
             return Result.Failure<Document>(NotAllowed(transition, document.StatusOf(track)));
@@ -247,20 +278,20 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure<Document>(DocumentErrors.ReasonRequired.With("transition", transition));
         }
 
-        var checkedGuards = await CheckGuardsAsync(new DocumentTransitionRequest(document, type.Value, track, found, reasonText), cancellationToken);
+        var checkedGuards = await CheckGuardsAsync(new DocumentTransitionRequest(document, type, track, found, reasonText), cancellationToken);
         if (checkedGuards.IsFailure)
         {
             return Result.Failure<Document>(checkedGuards.Error);
         }
 
-        if (track == DocumentTrack.Lifecycle && type.Value.Lifecycle.FindState(found.To)!.IsVoided &&
+        if (track == DocumentTrack.Lifecycle && type.Lifecycle.FindState(found.To)!.IsVoided &&
             await RequiresCreditNoteAsync(document, cancellationToken))
         {
             return Result.Failure<Document>(LocalizationErrors.CreditNoteRequired.With("fiscalStatus", document.FiscalStatus));
         }
 
         var prepared = new List<IPreparedEffect>();
-        foreach (var effect in transitionEffects.Where(e => e.AppliesTo(document, type.Value, track, found)))
+        foreach (var effect in transitionEffects.Where(e => e.AppliesTo(document, type, track, found)))
         {
             var ready = await effect.PrepareAsync(document, found, cancellationToken);
             if (ready.IsFailure)
@@ -285,7 +316,7 @@ public sealed class DocumentEngine<TContext>(
                     }
                 }
 
-                document.Move(track, type.Value.Track(track).FindState(found.To)!, reasonText, clock.GetUtcNow());
+                document.Move(track, type.Track(track).FindState(found.To)!, reasonText, clock.GetUtcNow());
                 events.Publish(new DocumentStatusChanged(
                     document.Id, Store, document.DocumentType, TrackName(track), found.Code, from, found.To, reasonText));
                 await db.SaveChangesAsync(ct);
@@ -297,7 +328,7 @@ public sealed class DocumentEngine<TContext>(
 
     async Task<IReadOnlyList<Document>> IDocumentStore.ListIssuedAsync(
         Guid companyId, IReadOnlyCollection<string>? documentTypes, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await db.ExecuteInTenantTransactionAsync(
+        await db.ReadInTenantAsync(
             ct =>
             {
                 var issued = db.Set<Document>().AsNoTracking().AsSplitQuery()
@@ -314,26 +345,48 @@ public sealed class DocumentEngine<TContext>(
 
     async Task<Result> IDocumentStore.AttachPdfAsync(Guid id, string objectKey, bool replace, CancellationToken cancellationToken)
     {
-        var document = await db.ExecuteInTenantTransactionAsync(
-            ct => db.Set<Document>().FirstOrDefaultAsync(d => d.Id == id, ct), cancellationToken);
-        if (document is null)
+        for (var attempt = 1; ; attempt++)
         {
-            return Result.Failure(DocumentErrors.NotFound);
-        }
+            var document = await FindHeaderAsync(id, cancellationToken);
+            if (document is null)
+            {
+                return Result.Failure(DocumentErrors.NotFound);
+            }
 
-        if (document.PdfObjectKey is not null && !replace)
-        {
-            return Result.Success();
-        }
+            if (document.PdfObjectKey is not null && !replace)
+            {
+                return Result.Success();
+            }
 
-        document.AttachPdf(objectKey, clock.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+            document.AttachPdf(objectKey, clock.GetUtcNow());
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return Result.Success();
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < AttachTries)
+            {
+                // El documento se leyó antes de generar el PDF, y en ese rato es normal que cambie su estado fiscal: se vuelve a leer y se
+                // anota. Dejarlo fallar repetiría el mensaje entero, con otra conversión a PDF.
+                db.ChangeTracker.Clear();
+            }
+        }
     }
 
-    async Task<Result> IDocumentStore.MoveFiscalAsync(Guid id, string transition, string? reason, CancellationToken cancellationToken)
+    Task<Result> IDocumentStore.MoveFiscalAsync(Guid id, string transition, string? reason, CancellationToken cancellationToken) =>
+        MoveFiscalAsync(id, _ => transition, reason, cancellationToken);
+
+    Task<Result> IDocumentStore.ReopenFiscalAsync(Guid id, CancellationToken cancellationToken) =>
+        MoveFiscalAsync(id, type => type.FiscalTransitionOnIssue, null, cancellationToken);
+
+    /// <summary>
+    /// Se lee solo la cabecera: el worker mueve cada documento varias veces después de emitirlo, y ninguna condición ni efecto de la
+    /// pista fiscal mira sus líneas.
+    /// </summary>
+    private async Task<Result> MoveFiscalAsync(
+        Guid id, Func<DocumentTypeDefinition, string?> choose, string? reason, CancellationToken cancellationToken)
     {
-        var document = await FindAsync(id, cancellationToken);
+        var document = await FindHeaderAsync(id, cancellationToken);
         if (document is null)
         {
             return Result.Failure(DocumentErrors.NotFound);
@@ -343,6 +396,11 @@ public sealed class DocumentEngine<TContext>(
         if (type.IsFailure)
         {
             return Result.Failure(type.Error);
+        }
+
+        if (choose(type.Value) is not { } transition)
+        {
+            return Result.Failure(NotAllowed("resend", document.FiscalStatus));
         }
 
         // Ya se aplicó: quien la pide pudo caerse antes de anotarlo.
@@ -351,27 +409,8 @@ public sealed class DocumentEngine<TContext>(
             return Result.Success();
         }
 
-        var moved = await TransitionAsync(id, DocumentTrack.Fiscal, transition, reason, null, cancellationToken);
+        var moved = await MoveAsync(document, type.Value, DocumentTrack.Fiscal, transition, reason, cancellationToken);
         return moved.IsSuccess ? Result.Success() : Result.Failure(moved.Error);
-    }
-
-    async Task<Result> IDocumentStore.ReopenFiscalAsync(Guid id, CancellationToken cancellationToken)
-    {
-        var document = await FindAsync(id, cancellationToken);
-        if (document is null)
-        {
-            return Result.Failure(DocumentErrors.NotFound);
-        }
-
-        var type = await TypeOfAsync(document, cancellationToken);
-        if (type.IsFailure)
-        {
-            return Result.Failure(type.Error);
-        }
-
-        return type.Value.FiscalTransitionOnIssue is { } onIssue
-            ? await ((IDocumentStore)this).MoveFiscalAsync(id, onIssue, null, cancellationToken)
-            : Result.Failure(NotAllowed("resend", document.FiscalStatus));
     }
 
     /// <summary>El tipo como lo ve la empresa del documento: con los estados fiscales de su paquete.</summary>
@@ -688,7 +727,7 @@ public sealed class DocumentEngine<TContext>(
             .Where(e => e.State == EntityState.Added && e.Entity.DocumentId == document.Id && e.Entity.Kind == kind)
             .Select(e => e.Entity.SourceDocumentId)
             .ToList();
-        var origins = await db.ExecuteInTenantTransactionAsync(
+        var origins = await db.ReadInTenantAsync(
             async ct =>
             {
                 var stored = await db.Set<DocumentLink>().AsNoTracking()

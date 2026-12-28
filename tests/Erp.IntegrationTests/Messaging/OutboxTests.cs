@@ -38,6 +38,25 @@ public sealed class OutboxTests(MessagingFixture messaging)
     }
 
     [Fact]
+    public async Task The_depth_of_the_queues_and_of_every_outbox_is_measured()
+    {
+        using var metrics = new RecordedMetrics();
+        await using var scope = messaging.Consumer.Services.CreateAsyncScope();
+
+        await ActivatorUtilities.CreateInstance<QueueDepthProbe>(scope.ServiceProvider).CollectAsync(Ct);
+
+        var measured = metrics.Of(QueueDepthProbe.MetricName).Select(m => (m.Tag("queue"), m.Tag("source"))).ToList();
+        foreach (var expected in new[]
+        {
+            ("outbox", "platform"), ("outbox", PostgresFixture.Shard1), ("outbox", PostgresFixture.Shard2),
+            (ErpMessagingExtensions.IntegrationEventsQueue, "rabbitmq"), (ErpMessagingExtensions.ErrorQueue, "rabbitmq"),
+        })
+        {
+            measured.ShouldContain(expected);
+        }
+    }
+
+    [Fact]
     public async Task Events_saved_without_any_other_change_are_published_too()
     {
         // Así reparte el worker un cambio de política: solo publica, sin tocar entidades.

@@ -8,6 +8,10 @@
     <PackageReference Include="Dapper" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Datos fiscales de cada paquete de localización (opción package). -->
+    <None Include="Packages\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Con él vienen los módulos y su configuración (appsettings): mismas bases y claves. -->
     <ProjectReference Include="..\Erp.Migrator\Erp.Migrator.csproj" />
   </ItemGroup>

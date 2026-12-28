@@ -50,4 +50,26 @@ public sealed class ConnectionStringGuardTests
             PersistenceServiceCollectionExtensions.EnsureSessionStateIsIsolated(
                 "Host=pgbouncer;Database=erp_shard_01;Username=erp_app;Multiplexing=true", TenantSessionMode.TransactionPooler));
     }
+
+    [Fact]
+    public void Shard_connections_prepare_their_queries()
+    {
+        var ready = new Npgsql.NpgsqlConnectionStringBuilder(Validator().Validate("Host=localhost;Database=erp;Password=x;Options=-c work_mem=8MB"));
+
+        ready.MaxAutoPrepare.ShouldBe(300);
+        ready.Options.ShouldBe("-c work_mem=8MB");
+        (ready.Database, ready.Password).ShouldBe(("erp", "x"));
+        Validator().Validate(ready.ConnectionString).ShouldBe(ready.ConnectionString, "Validarla otra vez no cambia nada.");
+    }
+
+    [Theory]
+    [InlineData(TenantSessionMode.Session, 300, "Host=localhost;Database=erp;Max Auto Prepare=0")]
+    [InlineData(TenantSessionMode.Session, 0, "Host=localhost;Database=erp")]
+    [InlineData(TenantSessionMode.TransactionPooler, 300, "Host=localhost;Database=erp;No Reset On Close=true")]
+    public void The_connection_string_is_left_alone_when_it_decides_or_preparing_does_not_apply(
+        TenantSessionMode mode, int maxAutoPrepare, string connectionString) =>
+        Validator(mode, maxAutoPrepare).Validate(connectionString).ShouldBe(connectionString);
+
+    private static ShardConnectionValidator Validator(TenantSessionMode mode = TenantSessionMode.Session, int maxAutoPrepare = 300) =>
+        new(Microsoft.Extensions.Options.Options.Create(new TenantConnectionOptions { SessionMode = mode, MaxAutoPrepare = maxAutoPrepare }));
 }

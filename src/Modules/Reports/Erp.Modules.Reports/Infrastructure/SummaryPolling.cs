@@ -29,7 +29,7 @@ internal sealed class ReportsOptions
 
 /// <summary>Trabajo del worker que suma los días pendientes de cada tenant con el módulo de reportes.</summary>
 internal sealed partial class SummaryPolling(
-    IServiceScopeFactory scopes, TenantScopeFactory tenants, IOptions<ReportsOptions> options, TimeProvider clock, ILogger<SummaryPolling> logger)
+    IPendingTenants<SummaryPolling> pending, TenantScopeFactory tenants, IOptions<ReportsOptions> options, TimeProvider clock, ILogger<SummaryPolling> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -60,7 +60,7 @@ internal sealed partial class SummaryPolling(
 
     private async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var tenantId in await ListTenantsAsync(cancellationToken))
+        foreach (var tenantId in await pending.ListAsync(cancellationToken))
         {
             try
             {
@@ -73,12 +73,6 @@ internal sealed partial class SummaryPolling(
                 LogTenantFailed(logger, ex, tenantId);
             }
         }
-    }
-
-    private async Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
     }
 
     /// <summary>Sin el módulo en el plan, los días quedan pendientes: si lo contrata, los reportes salen completos.</summary>

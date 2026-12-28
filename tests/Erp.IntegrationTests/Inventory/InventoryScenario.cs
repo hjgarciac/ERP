@@ -193,7 +193,8 @@ internal sealed class InventoryScenario(PostgresFixture fixture, Guid tenantId, 
     }
 
     /// <summary>Lo que hace el worker en cada vuelta para este tenant: los recálculos pendientes y las alertas.</summary>
-    public Task<int> RecalculateAsync() => InScopeAsync(CostRecalculation.RunTenantAsync);
+    public async Task<int> RecalculateAsync() =>
+        await PendingWork.IsPendingAsync<CostRecalculation>(fixture.AppServices, tenantId) ? await InScopeAsync(CostRecalculation.RunTenantAsync) : 0;
 
     public async Task<IReadOnlyList<T>> QueryAsync<T>(string sql, object? parameters = null)
     {

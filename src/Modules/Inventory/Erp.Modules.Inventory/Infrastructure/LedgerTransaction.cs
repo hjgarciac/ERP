@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using Dapper;
 using Erp.Modules.Inventory.Application;
@@ -172,50 +173,101 @@ internal sealed class LedgerTransaction(
             });
     }
 
-    /// <returns><c>false</c> si no alcanza: no se cambió nada.</returns>
-    public async Task<bool> ChangeBalanceAsync(BalanceChange change)
+    /// <summary>
+    /// Cambia los saldos en ese orden, que es el que evita interbloqueos, en un solo viaje a la base: con uno por línea, los saldos de los
+    /// productos más vendidos quedan bloqueados mientras van y vienen los demás.
+    /// </summary>
+    /// <returns>El primero que no alcanza; <c>null</c> si todos cambiaron. Si falla uno, quien llama revierte los demás.</returns>
+    public async Task<BalanceChange?> ChangeBalancesAsync(IEnumerable<BalanceChange> changes)
     {
-        var parameters = OnBalance(change.Key, new { change.Delta, change.FromReservation, change.InTransit, Id = Guid.CreateVersion7() });
-        if (change.Delta < 0 && !change.AllowNegative)
+        var together = new List<BalanceChange>();
+        foreach (var change in changes)
         {
-            // Sin reserva propia equivale a on_hand - reserved >= cantidad.
-            return await ExecuteAsync(
-                $"""
-                UPDATE inventory.stock_balance
-                   SET on_hand = on_hand + @Delta, reserved = reserved - @FromReservation, in_transit = in_transit + @InTransit,
-                       updated_at = @Now, updated_by = @User
-                 WHERE {BalanceKey} AND on_hand + @Delta >= reserved - @FromReservation
-                """,
-                parameters) == 1;
+            // PostgreSQL valida los CHECK de la fila de VALUES antes de ver el conflicto: lo que deja de venir en camino (negativo)
+            // solo puede restarse de una fila que ya existe. Hay que saber si existe antes de insertar, así que va aparte.
+            if (change.InTransit < 0 && !IsLimited(change))
+            {
+                if (await SendAsync(together) is { } failed)
+                {
+                    return failed;
+                }
+
+                together.Clear();
+                if (await ExecuteAsync($"{UpdateBalanceSql} WHERE {BalanceKey}", OnBalance(change)) == 1)
+                {
+                    continue;
+                }
+            }
+
+            together.Add(change);
         }
 
-        // PostgreSQL valida los CHECK de la fila de VALUES antes de ver el conflicto: lo que deja de venir en camino (negativo)
-        // solo puede restarse de una fila que ya existe.
-        if (change.InTransit < 0 &&
-            await ExecuteAsync(
-                $"""
-                UPDATE inventory.stock_balance
-                   SET on_hand = on_hand + @Delta, reserved = reserved - @FromReservation, in_transit = in_transit + @InTransit,
-                       updated_at = @Now, updated_by = @User
-                 WHERE {BalanceKey}
-                """,
-                parameters) == 1)
-        {
-            return true;
-        }
-
-        await ExecuteAsync(
-            """
-            INSERT INTO inventory.stock_balance AS b
-                   (tenant_id, id, product_id, warehouse_id, location_id, lot_id, on_hand, reserved, in_transit, created_at, created_by)
-            VALUES (@Tenant, @Id, @ProductId, @WarehouseId, @LocationId, @LotId, @Delta, 0, @InTransit, @Now, @User)
-            ON CONFLICT (tenant_id, product_id, warehouse_id, location_id, lot_id) DO UPDATE
-               SET on_hand = b.on_hand + @Delta, reserved = b.reserved - @FromReservation, in_transit = b.in_transit + @InTransit,
-                   updated_at = @Now, updated_by = @User
-            """,
-            parameters);
-        return true;
+        return await SendAsync(together);
     }
+
+    private const string UpdateBalanceSql =
+        """
+        UPDATE inventory.stock_balance
+           SET on_hand = on_hand + @Delta, reserved = reserved - @FromReservation, in_transit = in_transit + @InTransit,
+               updated_at = @Now, updated_by = @User
+        """;
+
+    // Sin reserva propia equivale a on_hand - reserved >= cantidad.
+    private const string TakeBalanceSql = $"{UpdateBalanceSql} WHERE {BalanceKey} AND on_hand + @Delta >= reserved - @FromReservation";
+
+    private const string UpsertBalanceSql =
+        """
+        INSERT INTO inventory.stock_balance AS b
+               (tenant_id, id, product_id, warehouse_id, location_id, lot_id, on_hand, reserved, in_transit, created_at, created_by)
+        VALUES (@Tenant, @Id, @ProductId, @WarehouseId, @LocationId, @LotId, @Delta, 0, @InTransit, @Now, @User)
+        ON CONFLICT (tenant_id, product_id, warehouse_id, location_id, lot_id) DO UPDATE
+           SET on_hand = b.on_hand + @Delta, reserved = b.reserved - @FromReservation, in_transit = b.in_transit + @InTransit,
+               updated_at = @Now, updated_by = @User
+        """;
+
+    /// <summary>Sale mercancía y el saldo no puede quedar negativo.</summary>
+    private static bool IsLimited(BalanceChange change) => change.Delta < 0 && !change.AllowNegative;
+
+    private async Task<BalanceChange?> SendAsync(List<BalanceChange> changes)
+    {
+        if (changes.Count == 0)
+        {
+            return null;
+        }
+
+        await using var batch = _connection.CreateBatch();
+        batch.Transaction = transaction;
+        foreach (var change in changes)
+        {
+            var command = batch.CreateBatchCommand();
+            command.CommandText = IsLimited(change) ? TakeBalanceSql : UpsertBalanceSql;
+            Add(command, "Tenant", DbType.Guid, tenantId);
+            Add(command, "Now", DbType.DateTimeOffset, now);
+            Add(command, "User", DbType.Guid, userId);
+            Add(command, "Id", DbType.Guid, Guid.CreateVersion7());
+            Add(command, "ProductId", DbType.Guid, change.Key.ProductId);
+            Add(command, "WarehouseId", DbType.Guid, change.Key.WarehouseId);
+            Add(command, "LocationId", DbType.Guid, change.Key.LocationId);
+            Add(command, "LotId", DbType.Guid, change.Key.LotId);
+            Add(command, "Delta", DbType.Decimal, change.Delta);
+            Add(command, "FromReservation", DbType.Decimal, change.FromReservation);
+            Add(command, "InTransit", DbType.Decimal, change.InTransit);
+            batch.BatchCommands.Add(command);
+        }
+
+        await batch.ExecuteNonQueryAsync(cancellationToken);
+        return changes.Where((change, i) => IsLimited(change) && batch.BatchCommands[i].RecordsAffected != 1).FirstOrDefault();
+
+        static void Add(DbBatchCommand command, string name, DbType type, object? value)
+        {
+            var parameter = command.CreateParameter();
+            (parameter.ParameterName, parameter.DbType, parameter.Value) = (name, type, value ?? DBNull.Value);
+            command.Parameters.Add(parameter);
+        }
+    }
+
+    private DynamicParameters OnBalance(BalanceChange change) =>
+        OnBalance(change.Key, new { change.Delta, change.FromReservation, change.InTransit });
 
     /// <returns><c>false</c> si no alcanza: no se cambió nada.</returns>
     public async Task<bool> ReserveBalanceAsync(StockKey key, decimal quantity) =>

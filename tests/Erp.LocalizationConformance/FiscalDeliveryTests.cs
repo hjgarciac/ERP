@@ -4,6 +4,7 @@ using System.Text.Json;
 using Erp.BuildingBlocks.Mail;
 using Erp.Documents.Issuing;
 using Erp.IntegrationTests.Identity;
+using Erp.IntegrationTests.Support;
 using Erp.Modules.Localization;
 using Erp.Modules.Localization.Contracts;
 using Erp.SharedKernel.Results;
@@ -60,6 +61,23 @@ public sealed class FiscalDeliveryTests(ConformanceApi api) : IDisposable
 
         Encoding.UTF8.GetString(mail.Attachments[1].Content.Span).ShouldContain(code);
         api.Logs.Lines.ShouldAllBe(line => !line.Contains(Customer));
+    }
+
+    [Fact]
+    public async Task Each_step_reads_the_lines_only_to_send_them_or_print_them()
+    {
+        using var company = await CompanyAsync();
+        await AddContactAsync(company, Customer);
+        var invoice = await new DocumentFlows(company).IssueAsync("sales.invoice");
+
+        // Ponerlo en la fila y cambiar su estado solo miran la cabecera.
+        (await LineReadsAsync(() => TransmitAsync(company, invoice.Id))).ShouldBe(1);
+        (await FiscalStatusAsync(company, invoice)).ShouldBe("validated");
+        (await LineReadsAsync(() => DeliverAsync(api, company, invoice.Id))).ShouldBe(1);
+        (await FiscalStatusAsync(company, invoice)).ShouldBe("delivered");
+
+        static async Task<int> LineReadsAsync(Func<Task> work) =>
+            (await RecordedQueries.RecordAsync(work)).Count(sql => sql.Contains("sales.document_line AS", StringComparison.Ordinal) && !sql.Contains("document_line_tax", StringComparison.Ordinal));
     }
 
     [Fact]

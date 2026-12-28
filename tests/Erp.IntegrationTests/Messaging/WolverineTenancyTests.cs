@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Dapper;
+using Erp.BuildingBlocks.Diagnostics;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
@@ -20,6 +21,7 @@ using Erp.Modules.Sales;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Wolverine;
 using Wolverine.Tracking;
 
@@ -32,6 +34,7 @@ namespace Erp.IntegrationTests.Messaging;
 public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifetime
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private readonly RecordingLoggerProvider _logs = new();
     private IHost? _host;
 
     private IHost Host => _host!;
@@ -48,6 +51,7 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
         builder.Services.AddModules(builder.Configuration, [new CatalogModule(), new CurrenciesModule(), new IdentityModule(), new InventoryModule(), new OrganizationModule(), new PartiesModule(), new PlatformModule(), new RulesModule(), new SalesModule(), new Erp.Modules.Purchasing.PurchasingModule(), new Erp.Localization.CO.ColombiaModule()]);
         builder.Services.AddSingleton(fixture.DataProtection);
         builder.Services.AddSingleton<ProbeLog>();
+        builder.Logging.AddProvider(_logs);
         builder.Services.AddWolverine(options =>
         {
             options.UseErpTenancy();
@@ -64,6 +68,8 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
             await _host.StopAsync();
             _host.Dispose();
         }
+
+        _logs.Dispose();
     }
 
     [Fact]
@@ -93,6 +99,7 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
         await fixture.SeedProductAsync(tenant);
         await fixture.SeedProductAsync(Guid.CreateVersion7());
         var probe = new EfTenantProbe(Guid.NewGuid());
+        using var metrics = new RecordedMetrics();
 
         await Host.TrackActivity().Timeout(Timeout)
             .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(_ => Host.Services.GetRequiredService<TenantScopeFactory>().ExecuteAsync(
@@ -102,6 +109,10 @@ public sealed class WolverineTenancyTests(PostgresFixture fixture) : IAsyncLifet
 
         Host.Services.GetRequiredService<ProbeLog>().For(probe.Id)
             .ShouldBe([new ProbeObservation(nameof(EfTenantProbe), tenant, ProductsVisible: 1)]);
+        var log = _logs.Logs.Single(l => l.Message == $"prueba {probe.Id}");
+        log.Scope[ErpTelemetry.TenantId].ShouldBe(tenant.ToString());
+        log.Scope[ErpTelemetry.CorrelationId].ShouldBeOfType<string>().ShouldNotBeEmpty();
+        metrics.Of(MessageTelemetryMiddleware.QueueTimeMetric).ShouldContain(m => m.Tag("message_type")!.EndsWith(nameof(EfTenantProbe), StringComparison.Ordinal));
     }
 
     [Fact]
@@ -193,11 +204,14 @@ public static class TenantProbeHandler
 public static class EfTenantProbeHandler
 {
     public static async Task Handle(
-        EfTenantProbe probe, CatalogDbContext db, ITenantContext tenant, ProbeLog log, CancellationToken cancellationToken)
+        EfTenantProbe probe, CatalogDbContext db, ITenantContext tenant, ProbeLog log, ILogger<ProbeLog> logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(probe);
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(log);
+#pragma warning disable CA1848, CA1873 // Registro de prueba.
+        logger.LogWarning("prueba {Id}", probe.Id);
+#pragma warning restore CA1848, CA1873
         log.Add(probe.Id, new ProbeObservation(nameof(EfTenantProbe), tenant?.TenantId, await db.Products.LongCountAsync(cancellationToken)));
     }
 }

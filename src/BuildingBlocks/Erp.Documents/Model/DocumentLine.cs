@@ -227,8 +227,7 @@ public sealed class DocumentLine : TenantOwnedEntity<Guid>
         TaxAmount = amounts.Taxes.Where(t => !t.IsWithholding).Sum(t => t.Amount);
         WithholdingAmount = amounts.Taxes.Where(t => t.IsWithholding).Sum(t => t.Amount);
         Total = NetAmount + TaxAmount;
-        _taxes.Clear();
-        _taxes.AddRange(amounts.Taxes.Select(t => DocumentLineTax.Create(DocumentId, Id, t)));
+        Rows.Update(_taxes, amounts.Taxes, (row, tax) => row.Has(tax), tax => DocumentLineTax.Create(DocumentId, Id, tax));
     }
 
     private Result Fail(Error error) => Result.Failure(error.With("line", LineNumber));
@@ -262,6 +261,9 @@ public sealed class DocumentLineTax : TenantOwnedEntity<Guid>
 
     /// <summary>Regla que lo originó, para explicar el cálculo.</summary>
     public string? RuleCode { get; private set; }
+
+    internal bool Has(Calculation.TaxAmount tax) =>
+        (TaxCode, IsWithholding, TaxBase, Rate, Amount, RuleCode) == (tax.TaxCode, tax.IsWithholding, tax.Base, tax.Rate, tax.Amount, tax.RuleCode);
 
     internal static DocumentLineTax Create(Guid documentId, Guid lineId, Calculation.TaxAmount tax) =>
         new(Guid.CreateVersion7())
@@ -300,6 +302,9 @@ public sealed class DocumentTax : TenantOwnedEntity<Guid>
     /// <summary>Versión de las reglas con que se calculó.</summary>
     public Guid? RuleSetId { get; private set; }
 
+    internal bool Has(Calculation.TaxSummary tax, Guid? ruleSetId) =>
+        (TaxCode, IsWithholding, TaxBase, Rate, Amount, RuleSetId) == (tax.TaxCode, tax.IsWithholding, tax.Base, tax.Rate, tax.Amount, ruleSetId);
+
     internal static DocumentTax Create(Guid documentId, Calculation.TaxSummary tax, Guid? ruleSetId) =>
         new(Guid.CreateVersion7())
         {
@@ -311,6 +316,30 @@ public sealed class DocumentTax : TenantOwnedEntity<Guid>
             Amount = tax.Amount,
             RuleSetId = ruleSetId,
         };
+}
+
+internal static class Rows
+{
+    /// <summary>
+    /// Deja en la lista una fila por valor, en ese orden, y conserva las que ya decían lo mismo: calcular otra vez un documento sin cambios no
+    /// borra ni vuelve a insertar nada.
+    /// </summary>
+    public static void Update<TRow, TValue>(List<TRow> rows, IEnumerable<TValue> values, Func<TRow, TValue, bool> isSame, Func<TValue, TRow> create)
+        where TRow : class
+    {
+        var old = rows.ToList();
+        rows.Clear();
+        foreach (var value in values)
+        {
+            var kept = old.Find(row => isSame(row, value));
+            if (kept is not null)
+            {
+                old.Remove(kept);
+            }
+
+            rows.Add(kept ?? create(value));
+        }
+    }
 }
 
 internal static class Decimals

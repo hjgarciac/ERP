@@ -10,7 +10,7 @@ namespace Erp.Modules.Localization.Application;
 /// Trabajo de Erp.Worker que avanza de a un paso filas que dicen cuándo les toca. Corre en cuanto hay algo que hacer y en cada pasada
 /// periódica; varios workers se reparten las filas.
 /// </summary>
-internal abstract partial class FiscalWork(IServiceScopeFactory scopes, TenantScopeFactory tenants, ILogger logger)
+internal abstract partial class FiscalWork(TenantScopeFactory tenants, ILogger logger)
 {
     /// <summary>Por tenant y pasada: uno con muchos pendientes no deja esperando a los demás.</summary>
     internal const int BatchSize = 50;
@@ -19,10 +19,10 @@ internal abstract partial class FiscalWork(IServiceScopeFactory scopes, TenantSc
 
     protected TenantScopeFactory Tenants => tenants;
 
-    /// <summary>Una pasada por todos los tenants.</summary>
+    /// <summary>Una pasada por los tenants con trabajo.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var tenantId in await ListTenantsAsync(cancellationToken))
+        foreach (var tenantId in await ListPendingAsync(cancellationToken))
         {
             try
             {
@@ -42,8 +42,12 @@ internal abstract partial class FiscalWork(IServiceScopeFactory scopes, TenantSc
     {
         var due = await tenants.ExecuteAsync(
             tenantId,
-            (services, ct) => ListDueAsync(
-                services.GetRequiredService<IFiscalStore>(), services.GetRequiredService<TimeProvider>().GetUtcNow(), BatchSize, ct),
+            async (services, ct) =>
+            {
+                var store = services.GetRequiredService<IFiscalStore>();
+                await MeasureAsync(store, tenantId, ct);
+                return await ListDueAsync(store, services.GetRequiredService<TimeProvider>().GetUtcNow(), BatchSize, ct);
+            },
             cancellationToken);
         foreach (var id in due)
         {
@@ -62,6 +66,11 @@ internal abstract partial class FiscalWork(IServiceScopeFactory scopes, TenantSc
 
     /// <summary>Un paso de una fila. No hace nada si no le toca o la tiene otro worker.</summary>
     public abstract Task AdvanceAsync(Guid tenantId, Guid id, CancellationToken cancellationToken);
+
+    protected abstract Task<IReadOnlyList<Guid>> ListPendingAsync(CancellationToken cancellationToken);
+
+    /// <summary>Publica cuánto trabajo espera el tenant, antes de empezar a hacerlo.</summary>
+    protected virtual Task MeasureAsync(IFiscalStore store, Guid tenantId, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract Task<List<Guid>> ListDueAsync(IFiscalStore store, DateTimeOffset now, int limit, CancellationToken cancellationToken);
 
@@ -93,12 +102,6 @@ internal abstract partial class FiscalWork(IServiceScopeFactory scopes, TenantSc
                 LogRepeated(logger, ex, documentId);
             }
         }
-    }
-
-    private async Task<IReadOnlyList<Guid>> ListTenantsAsync(CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
     }
 
     [LoggerMessage(EventId = 5801, Level = LogLevel.Error, Message = "Falló {Work} en el tenant {TenantId}.")]

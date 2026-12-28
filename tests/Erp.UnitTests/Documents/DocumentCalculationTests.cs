@@ -41,6 +41,29 @@ public sealed class DocumentCalculationTests
         document.Lines.Sum(l => l.Total).ShouldBe(document.Total);
     }
 
+    [Fact]
+    public async Task Calculating_again_keeps_the_taxes_that_did_not_change_and_replaces_the_ones_that_did()
+    {
+        var type = Type(RoundingScope.PerLine);
+        var document = Draft(type, Line(1, 100m), Line(2, 50m));
+        var taxes = Taxes(15m, 3m);
+        document.ApplyCalculation(await CalculateAsync(document, type, taxes)).IsSuccess.ShouldBeTrue();
+        var (lines, totals) = Rows();
+        lines.Count.ShouldBe(4);
+
+        document.ApplyCalculation(await CalculateAsync(document, type, taxes)).IsSuccess.ShouldBeTrue();
+        Rows().Lines.ShouldBe(lines);
+        Rows().Totals.ShouldBe(totals);
+
+        document.ApplyCalculation(await CalculateAsync(document, type, Taxes(15m, 4m))).IsSuccess.ShouldBeTrue();
+        Rows().Lines.Intersect(lines).Count().ShouldBe(2, "Los del 15 % siguen siendo los mismos.");
+        document.Lines.SelectMany(l => l.Taxes).Select(t => t.Amount).ShouldBe([15m, 4m, 15m, 4m]);
+        document.Taxes.Select(t => t.Amount).ShouldBe([30m, 8m]);
+
+        (IReadOnlyList<Guid> Lines, IReadOnlyList<Guid> Totals) Rows() =>
+            ([.. document.Lines.SelectMany(l => l.Taxes).Select(t => t.Id)], [.. document.Taxes.Select(t => t.Id)]);
+    }
+
     [Theory]
     [InlineData(10.00, 1)]
     [InlineData(0.99, 7)]

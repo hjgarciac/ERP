@@ -2,6 +2,7 @@ using System.Text.Json;
 using Erp.Documents.Issuing;
 using Erp.IntegrationTests.Inventory;
 using Erp.IntegrationTests.Organization;
+using Erp.IntegrationTests.Support;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Localization.Application;
@@ -126,8 +127,13 @@ public sealed class ColombianTransmissionTests(ConformanceApi api)
         await TransmitAsync(company, invoice.Id);
         (await FiscalStatusAsync(company, invoice)).ShouldBe("issued");
 
+        using var metrics = new RecordedMetrics();
         await RunAsync(api, company);
         (await RowAsync(company, invoice.Id)).Attempts.ShouldBe(1, "Aún no le toca.");
+        var tenant = company.Stock.TenantId;
+        var waiting = metrics.Observe(FiscalMetrics.DepthMetric, tenant).ShouldHaveSingleItem();
+        (waiting.Tag("status"), waiting.Value).ShouldBe(("queued", 1d));
+        metrics.Observe(FiscalMetrics.AgeMetric, tenant).ShouldHaveSingleItem().Value.ShouldBeGreaterThan(0);
 
         await HurryAsync(company, failingForMinutes: 120);
         await RunAsync(api, company);

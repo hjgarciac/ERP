@@ -15,6 +15,9 @@ internal interface IDocumentStore
 {
     Task<Document?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Sin líneas ni impuestos.</summary>
+    Task<Document?> FindHeaderAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Documentos emitidos de una empresa con fecha entre esos días, anulados incluidos, con sus líneas e impuestos. Solo para leer.</summary>
     /// <param name="types">Tipos de documento; <c>null</c> = todos.</param>
     Task<IReadOnlyList<Document>> ListIssuedAsync(

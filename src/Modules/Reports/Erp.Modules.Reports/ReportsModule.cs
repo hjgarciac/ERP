@@ -4,6 +4,7 @@ using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Persistence;
+using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Reports.Application;
 using Erp.Modules.Reports.Contracts;
 using Erp.Modules.Reports.Endpoints;
@@ -71,6 +72,7 @@ public sealed class ReportsModule : IModule
             .ValidateOnStart();
         if (section.GetSection(nameof(ReportsOptions.Summaries)).GetValue<bool>(nameof(ReportsOptions.SummariesOptions.Enabled)))
         {
+            services.AddPendingTenants<SummaryPolling>(SummaryRefresher.PendingSql);
             services.AddHostedService<SummaryPolling>();
         }
     }

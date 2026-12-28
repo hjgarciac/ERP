@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.DataTransfer;
+using Erp.BuildingBlocks.Diagnostics;
 using Erp.BuildingBlocks.Hosting.Health;
 using Erp.BuildingBlocks.Hosting.Mail;
 using Erp.BuildingBlocks.Hosting.Observability;
@@ -42,6 +43,8 @@ builder.Services.AddWolverine(options =>
 
 // Trabajo programado: particiones mensuales por adelantado en la base de plataforma y en todos los shards.
 builder.Services.AddErpPartitionMaintenance(HealthCheckExtensions.ReadyTag);
+// Medidas de las colas y de las réplicas para los tableros y las alertas (docs/observabilidad.md).
+builder.Services.AddErpMetricsProbes(builder.Configuration).AddErpQueueMetrics();
 // Importaciones (validación y carga por lotes reanudables) y exportaciones asíncronas (ADR-0021).
 builder.Services.AddErpDataTransferWorker(builder.Configuration);
 // Plantilla HTML → Gotenberg → almacenamiento S3 (MinIO en local).

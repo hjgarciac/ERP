@@ -1,0 +1,11 @@
+# Aprovisionamiento de Grafana: carpeta «ERP» con los tableros de dashboards/. Se cambian en el repositorio, no en la pantalla.
+apiVersion: 1
+providers:
+  - name: erp
+    folder: ERP
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/erp-observability/dashboards

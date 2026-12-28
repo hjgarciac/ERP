@@ -30,6 +30,10 @@ public sealed class IssuedDocuments
     public async Task<Document?> FindAsync(string store, Guid id, CancellationToken cancellationToken) =>
         await Store(store).FindAsync(id, cancellationToken) is { IsEditable: false } document ? document : null;
 
+    /// <summary>Como <see cref="FindAsync"/>, pero sin sus líneas ni sus impuestos: llegan vacíos aunque los tenga.</summary>
+    public async Task<Document?> FindHeaderAsync(string store, Guid id, CancellationToken cancellationToken) =>
+        await Store(store).FindHeaderAsync(id, cancellationToken) is { IsEditable: false } document ? document : null;
+
     /// <summary>El documento que este corrige; <c>null</c> si no corrige ninguno.</summary>
     public async Task<Document?> FindCorrectedAsync(string store, Guid id, CancellationToken cancellationToken)
     {

@@ -106,27 +106,19 @@ internal static class FileNames
 }
 
 /// <summary>
-/// Una pasada del worker: en cada tenant activo toma los trabajos pendientes (o abandonados por un worker caído) y los procesa
-/// con el usuario que los pidió. Varios workers a la vez se reparten los trabajos.
+/// Una pasada del worker: en cada tenant que los tenga toma los trabajos pendientes (o abandonados por un worker caído), los procesa
+/// con el usuario que los pidió y borra los archivos caducados. Varios workers a la vez se reparten los trabajos.
 /// </summary>
 internal sealed partial class DataTransferJobs(
-    IServiceScopeFactory scopes, TenantScopeFactory tenants, IOptions<DataTransferOptions> options, TimeProvider clock,
+    IPendingTenants<DataTransferJobs> pending, TenantScopeFactory tenants, IOptions<DataTransferOptions> options,
     ILogger<DataTransferJobs> logger)
 {
     /// <summary>Por tenant y pasada, para no acaparar el worker.</summary>
     internal const int JobsPerPass = 3;
 
-    private readonly Dictionary<Guid, DateTimeOffset> _cleaned = [];
-
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<Guid> active;
-        await using (var scope = scopes.CreateAsyncScope())
-        {
-            active = await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
-        }
-
-        foreach (var tenantId in active)
+        foreach (var tenantId in await pending.ListAsync(cancellationToken))
         {
             try
             {
@@ -138,7 +130,8 @@ internal sealed partial class DataTransferJobs(
                     }
                 }
 
-                await CleanAsync(tenantId, cancellationToken);
+                await tenants.ExecuteAsync(
+                    tenantId, (services, ct) => services.GetRequiredService<DataTransferStore>().DeleteExpiredFilesAsync(ct), cancellationToken);
             }
 #pragma warning disable CA1031 // Un tenant que falla no detiene a los demás; se reintenta en la siguiente pasada.
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -227,20 +220,6 @@ internal sealed partial class DataTransferJobs(
         var grants = await services.GetRequiredService<PermissionEvaluator>()
             .EvaluateAsync(tenant, user, permission, ScopeDemand.Anywhere, cancellationToken);
         return grants.IsSuccess ? Result.Success() : Result.Failure(grants.Error);
-    }
-
-    /// <summary>Una vez por hora y tenant, borra los archivos caducados.</summary>
-    private async Task CleanAsync(Guid tenantId, CancellationToken cancellationToken)
-    {
-        var now = clock.GetUtcNow();
-        if (_cleaned.TryGetValue(tenantId, out var last) && now - last < TimeSpan.FromHours(1))
-        {
-            return;
-        }
-
-        _cleaned[tenantId] = now;
-        await tenants.ExecuteAsync(
-            tenantId, (services, ct) => services.GetRequiredService<DataTransferStore>().DeleteExpiredFilesAsync(ct), cancellationToken);
     }
 
     [LoggerMessage(EventId = 2101, Level = LogLevel.Error, Message = "Falló el trabajo de importación o exportación {JobId}; se reintentará.")]

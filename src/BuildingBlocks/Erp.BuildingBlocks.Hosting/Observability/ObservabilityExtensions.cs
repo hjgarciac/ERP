@@ -1,4 +1,6 @@
+using System.Diagnostics.Metrics;
 using System.Reflection;
+using Erp.BuildingBlocks.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -28,6 +30,12 @@ public static class ObservabilityExtensions
     /// <summary>Fuente de trazas y medidor de Wolverine (envío, recepción y ejecución de mensajes).</summary>
     private const string WolverineInstrumentationName = "Wolverine";
 
+    /// <summary>
+    /// Combinaciones de atributos que guarda cada métrica. El límite de OpenTelemetry (2.000) no alcanza para las que llevan el tenant: pasado
+    /// ese número junta el resto en una sola serie y se pierde de quién es.
+    /// </summary>
+    private const int SeriesPerMetric = 50_000;
+
     /// <summary>Trazas, métricas y logs con OpenTelemetry, exportados por OTLP cuando hay endpoint configurado.</summary>
     public static TBuilder AddErpObservability<TBuilder>(this TBuilder builder, string defaultServiceName)
         where TBuilder : IHostApplicationBuilder
@@ -43,6 +51,7 @@ public static class ObservabilityExtensions
         {
             logging.IncludeFormattedMessage = true;
             logging.IncludeScopes = true;
+            logging.AddProcessor(new LogContextProcessor());
         });
 
         var telemetry = builder.Services.AddOpenTelemetry()
@@ -50,15 +59,21 @@ public static class ObservabilityExtensions
                 .AddService(serviceName, serviceVersion: serviceVersion, serviceInstanceId: Environment.MachineName)
                 .AddAttributes([new("deployment.environment.name", builder.Environment.EnvironmentName)]))
             .WithTracing(tracing => tracing
+                .AddProcessor(new ActivityContextProcessor())
                 .AddAspNetCoreInstrumentation(options => options.Filter = IsNotHealthProbe)
                 .AddHttpClientInstrumentation()
+                .AddSource(ErpTelemetry.Name)
                 .AddSource(NpgsqlInstrumentationName)
                 .AddSource(WolverineInstrumentationName))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddMeter(NpgsqlInstrumentationName));
+                .AddMeter(ErpTelemetry.Name)
+                .AddMeter(NpgsqlInstrumentationName)
+                .AddView(instrument => instrument.Meter.Name == ErpTelemetry.Name && instrument is (Counter<long> or Gauge<long>)
+                    ? new MetricStreamConfiguration { CardinalityLimit = SeriesPerMetric }
+                    : null));
 
         if (!string.IsNullOrWhiteSpace(builder.Configuration[OtlpEndpointKey]))
         {

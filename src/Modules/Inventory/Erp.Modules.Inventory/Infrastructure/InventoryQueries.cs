@@ -33,7 +33,7 @@ internal sealed class InventoryQueries(
         query = productId is null ? query : query.Where(b => b.ProductId == productId);
         query = warehouseId is null ? query : query.Where(b => b.WarehouseId == warehouseId);
 
-        var (found, lots) = await db.ExecuteInTenantTransactionAsync(
+        var (found, lots) = await db.ReadInTenantAsync(
             async ct =>
             {
                 var balances = await query.ToCursorPageAsync(ByProduct, page, ct);

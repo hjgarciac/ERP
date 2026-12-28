@@ -38,7 +38,7 @@ internal sealed class BranchTaxAttributes(OrganizationDbContext db) : ITaxAttrib
 {
     public async Task AddAttributesAsync(TaxRequest request, IDictionary<string, RuleValue> attributes, CancellationToken cancellationToken)
     {
-        var code = await db.ExecuteInTenantTransactionAsync(
+        var code = await db.ReadInTenantAsync(
             ct => db.Branches.Where(b => b.Id == request.Document.BranchId).Select(b => b.MunicipalityCode).FirstOrDefaultAsync(ct),
             cancellationToken);
         if (code is not null)
@@ -57,7 +57,7 @@ internal sealed class BranchCalendar(OrganizationDbContext db, TimeProvider cloc
     public async Task<BranchNow?> NowAsync(Guid branchId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var local = await db.ExecuteInTenantTransactionAsync(
+        var local = await db.ReadInTenantAsync(
             ct => db.Database
                 .SqlQuery<DateTime>($"""SELECT ({now} AT TIME ZONE b.time_zone) AS "Value" FROM organization.branch AS b WHERE b.id = {branchId}""")
                 .Select(v => (DateTime?)v)

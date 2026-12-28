@@ -51,10 +51,11 @@ internal sealed class ProductLookup(
         var stockable = found.Where(f => f.Product.Type == ProductType.Stockable).Select(f => f.Product.Id).ToList();
         var availability = stockable.Count == 0 ? [] : await inventory.GetAvailabilityAsync(stockable, cancellationToken);
 
+        var listed = await prices.ResolveManyAsync(
+            [.. found.Select(f => new PriceRequest(f.Product.Id, f.Unit, 1m, currency, branch.Today, partyId))], cancellationToken);
         var hits = new List<ProductHit>(found.Count);
-        foreach (var (product, unit, byBarcode) in found)
+        foreach (var ((product, unit, byBarcode), price) in found.Zip(listed))
         {
-            var price = await prices.ResolveAsync(new PriceRequest(product.Id, unit, 1m, currency, branch.Today, partyId), cancellationToken);
             decimal? available = product.Type == ProductType.Stockable
                 ? availability.Where(a => a.ProductId == product.Id && (warehouseId is null || a.WarehouseId == warehouseId)).Sum(a => a.Available)
                 : null;

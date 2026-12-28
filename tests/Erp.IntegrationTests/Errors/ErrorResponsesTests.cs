@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Erp.BuildingBlocks.Auditing;
+using Erp.BuildingBlocks.Diagnostics;
+using Erp.BuildingBlocks.Hosting.Errors;
 using Erp.BuildingBlocks.Persistence;
 using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Catalog;
@@ -11,6 +13,7 @@ using Erp.IntegrationTests.Support;
 using Erp.Modules.Catalog.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Erp.IntegrationTests.Errors;
 
@@ -57,6 +60,26 @@ public sealed class ErrorResponsesTests(PostgresFixture fixture) : IAsyncLifetim
 
         await ReadProblemAsync(response, HttpStatusCode.InternalServerError, "internal.unexpected");
         (await response.Content.ReadAsStringAsync(Ct)).ShouldNotContain("secreto interno");
+    }
+
+    [Fact]
+    public async Task An_unexpected_error_is_logged_and_counted_with_its_tenant_and_correlation()
+    {
+        using var metrics = new RecordedMetrics();
+        using var logs = new RecordingLoggerProvider();
+        await using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(logs)));
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
+        client.DefaultRequestHeaders.Add(RequestInfoMiddleware.HeaderName, "soporte-500");
+
+        using var failed = await client.GetAsync(Url("unexpected"), Ct);
+        using var refused = await client.GetAsync(Url("domain"), Ct);
+
+        var log = logs.Logs.Single(l => l.Scope.GetValueOrDefault(ErpTelemetry.CorrelationId) is "soporte-500" && l.Message.Contains("no controlad", StringComparison.Ordinal));
+        log.Scope[ErpTelemetry.TenantId].ShouldBe(_tenant);
+        metrics.Of(RequestInfoMiddleware.RequestsMetric, _tenant).Select(m => (m.Tag("status_class"), m.Value)).ShouldBe([("5xx", 1d), ("4xx", 1d)]);
+        metrics.Of(RequestInfoMiddleware.ErrorsMetric, _tenant).ShouldHaveSingleItem()
+            .Tag("http.route").ShouldBe($"{ErrorsApiFactory.Prefix}/unexpected");
     }
 
     [Fact]

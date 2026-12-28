@@ -29,6 +29,7 @@ public static class WolverineTenancyExtensions
         // Usa código pregenerado si existe; si no, lo compila al arrancar (WolverineFx.RuntimeCompilation).
         options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
         options.Services.AddScoped<ITenantScopeListener, MessageBusTenantListener>();
+        options.Policies.AddMiddleware(typeof(MessageTelemetryMiddleware));
         options.Policies.AddMiddleware(
             typeof(TenantMessageMiddleware),
             chain => chain.MessageType.GetCustomAttribute<AllowWithoutTenantAttribute>() is null);
@@ -88,6 +89,11 @@ public static class TenantMessageMiddleware
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(request);
         request.Set(envelope.CorrelationId, ipAddress: null);
+        if (RequestInfo.IsValidCorrelationId(envelope.CorrelationId))
+        {
+            ErpTelemetry.TagCorrelation(envelope.CorrelationId!);
+        }
+
         if (!Guid.TryParse(envelope.TenantId, out var tenantId) || tenantId == Guid.Empty)
         {
             throw new TenantResolutionException(
@@ -102,5 +108,6 @@ public static class TenantMessageMiddleware
         }
 
         tenant.Set(tenantId, shard);
+        ErpTelemetry.TagTenant(tenantId);
     }
 }

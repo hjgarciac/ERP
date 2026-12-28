@@ -5,6 +5,7 @@ using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
+using Erp.BuildingBlocks.Tenancy;
 using Erp.Modules.Inventory.Application;
 using Erp.Modules.Inventory.Contracts;
 using Erp.Modules.Inventory.Endpoints;
@@ -110,7 +111,9 @@ public sealed class InventoryModule : IModule
             .Validate(o => o.CostRecalculation.IntervalSeconds is >= 5 and <= 3600)
             .ValidateOnStart();
         services.AddSingleton<ReservationExpiry>();
+        services.AddPendingTenants<ReservationExpiry>(StockLedger.ExpiredSql);
         services.AddSingleton<CostRecalculation>();
+        services.AddPendingTenants<CostRecalculation>(CostRecalculator.PendingSql);
         if (IsEnabled(section, nameof(InventoryOptions.ReservationExpiry)))
         {
             services.AddHostedService<ReservationExpiryPolling>();

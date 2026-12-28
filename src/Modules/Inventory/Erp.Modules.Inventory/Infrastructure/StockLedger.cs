@@ -25,6 +25,10 @@ internal sealed class StockLedger(
     IIntegrationEventPublisher events)
     : IStockLedger
 {
+    /// <summary>Tenants con reservas vencidas sin soltar.</summary>
+    internal const string ExpiredSql =
+        "SELECT 1 FROM inventory.stock_reservation WHERE tenant_id = $1 AND status = 'active' AND expires_at <= $2";
+
     private const string Savepoint = "stock_ledger";
 
     public Task<Result<StockMoved>> MoveAsync(PreparedStock prepared, DbTransaction transaction, CancellationToken cancellationToken) =>
@@ -126,13 +130,10 @@ internal sealed class StockLedger(
             return Result.Failure<StockMoved>(consumed.Error);
         }
 
-        foreach (var change in BalanceChanges(movements, consumed.Value, lines, lots))
+        if (await work.ChangeBalancesAsync(BalanceChanges(movements, consumed.Value, lines, lots)) is { } change)
         {
-            if (!await work.ChangeBalanceAsync(change))
-            {
-                var line = movements.First(m => m.Key == change.Key && m.QtyBase < 0).Line;
-                return Result.Failure<StockMoved>(await InsufficientAsync(work, change, line));
-            }
+            var line = movements.First(m => m.Key == change.Key && m.QtyBase < 0).Line;
+            return Result.Failure<StockMoved>(await InsufficientAsync(work, change, line));
         }
 
         var serials = new Dictionary<(Guid ProductId, string Number), Guid>();

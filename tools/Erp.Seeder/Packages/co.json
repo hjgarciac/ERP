@@ -1,0 +1,9 @@
+{
+  // Los mismos datos de Golden/profile.json del paquete. TODO-LEGAL: identificación inventada.
+  "package": "co",
+  "taxIdType": "co_nit",
+  "taxId": "900100200",
+  "company": { "co.vat_regime": "responsible", "co.income_regime": "filer", "co.withholding_agent": "no" },
+  "taxCategory": "co.general",
+  "fiscalProvider": "simulated"
+}

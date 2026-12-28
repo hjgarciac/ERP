@@ -110,6 +110,19 @@ internal sealed class DataTransferStore(ITenantConnectionFactory connections, IT
         finished_at
         """;
 
+    /// <summary>Tenants con trabajos por tomar (las mismas condiciones que al tomarlos) o archivos caducados por borrar.</summary>
+    internal const string PendingSql =
+        """
+        SELECT 1 FROM infra.import_job
+         WHERE tenant_id = $1 AND (status IN ('validation_queued', 'import_queued')
+                                   OR (status IN ('validating', 'importing') AND (lease_until IS NULL OR lease_until < $2)))
+        UNION ALL
+        SELECT 1 FROM infra.export_job
+         WHERE tenant_id = $1 AND (status = 'queued' OR (status = 'running' AND (lease_until IS NULL OR lease_until < $2)))
+        UNION ALL
+        SELECT 1 FROM infra.transfer_file WHERE tenant_id = $1 AND expires_at < $2
+        """;
+
     private static readonly string[] Active =
         [ImportStatus.Uploaded, ImportStatus.ValidationQueued, ImportStatus.Validating, ImportStatus.Validated, ImportStatus.ImportQueued, ImportStatus.Importing];
 
