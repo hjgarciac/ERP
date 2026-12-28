@@ -70,7 +70,7 @@ jobs:
 
       - name: Informe de cobertura
         if: ${{ !cancelled() }}
-        uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # 5.6.3
+        uses: danielpalme/ReportGenerator-GitHub-Action@9535cb1281eb2ecd399e00e357c7edeaab0403a7 # 5.6.4
         with:
           reports: artifacts/test-results/**/*.cobertura*.xml
           targetdir: artifacts/coverage
@@ -294,7 +294,7 @@ jobs:
 
       - name: Inicializar CodeQL
         if: steps.detect.outputs.present == 'true'
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -306,7 +306,7 @@ jobs:
 
       - name: Analizar
         if: steps.detect.outputs.present == 'true'
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
 
@@ -341,7 +341,7 @@ jobs:
 
       - name: Publicar hallazgos en Code scanning
         if: ${{ failure() && hashFiles('gitleaks.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: gitleaks.sarif
           category: gitleaks
