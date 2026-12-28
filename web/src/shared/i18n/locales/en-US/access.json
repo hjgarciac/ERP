@@ -78,12 +78,21 @@
     "deliver": "Send"
   },
   "permissions": {
+    "sales": {
+      "commission": {
+        "read": "View commission percentages",
+        "manage": "Set, end and void commission percentages"
+      }
+    },
     "reports": {
       "dashboard": {
         "read": "See the home dashboard, with the indicators allowed by their other report permissions"
       },
       "sales": {
         "read": "View the sales report"
+      },
+      "commission": {
+        "read": "View the commissions of every salesperson"
       },
       "receivable": {
         "read": "View receivables aging"

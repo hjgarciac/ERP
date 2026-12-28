@@ -4,7 +4,7 @@ Ver [ADR-0032](../../../docs/adr/0032-reportes-operativos.md).
 
 - `Erp.Modules.Reports.Contracts`: `IReportSummaries`, para rehacer los resúmenes de un tenant (lo usa `Erp.Seeder`).
 - `Erp.Modules.Reports`: el tablero y los reportes de ventas, cartera por edades, cuentas por pagar, existencias valorizadas, movimientos por tipo,
-  rotación, reposición y documentos fiscales por estado (`/api/v1/reports/...`). El kardex y los mínimos y máximos son de
+  rotación, reposición, documentos fiscales por estado y comisiones (`/api/v1/reports/...`). El kardex y los mínimos y máximos son de
   [Inventory](../Inventory/README.md).
 
 Ventas, existencias, movimientos y rotación salen de los resúmenes diarios del esquema `reports`. Los suma `Erp.Worker` (`Reports:Summaries`): sin él

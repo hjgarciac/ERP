@@ -14,6 +14,7 @@ export type SalesLine = Schemas['SalesLineResponse'];
 export type SalesDraft = Schemas['SalesDocumentRequest'];
 export type ProductHit = Schemas['ProductLookupResponse'];
 export type Approval = Schemas['ApprovalResponse'];
+export type CommissionRate = Schemas['CommissionRateResponse'];
 export type PendingLine = Schemas['PendingLineResponse'];
 export type LinkedLine = Schemas['LinkedLineResponse'];
 export type CreditNoteLine = Schemas['CreditNoteLineRequest'];
@@ -56,6 +57,8 @@ export const permissions = {
   priceOverride: 'sales.price.override',
   discountApprove: 'sales.discount.approve',
   creditApprove: 'sales.credit.approve',
+  commissionRead: 'sales.commission.read',
+  commissionManage: 'sales.commission.manage',
 } as const;
 
 export const readPermission: Record<SalesKind, string> = {
@@ -88,6 +91,7 @@ export const voidPermission: Partial<Record<SalesKind, string>> = {
 
 export const salesKey = ['sales'] as const;
 export const documentsKey = (kind: SalesKind) => [...salesKey, kind] as const;
+export const commissionRatesKey = [...salesKey, 'commission-rates'] as const;
 export const approvalsKey = (kind: ApprovalKind) => [...salesKey, 'approvals', kind] as const;
 
 const base = '/api/v1/sales';
@@ -303,6 +307,50 @@ export function useRequestApproval(kind: SalesKind) {
         }),
       ),
     onSuccess: invalidate,
+  });
+}
+
+const commissionRates = `${base}/companies/{companyId}/commission-rates` as const;
+
+/** Porcentajes de comisión de una empresa, del más nuevo al más viejo; con `endsFrom`, solo los que siguen o empezarán a regir. */
+export const fetchCommissionRates = (
+  companyId: string,
+  filter: { salespersonId?: string; endsFrom?: string },
+  { cursor, limit }: DataTableQuery,
+  signal: AbortSignal,
+): Promise<CursorPage<CommissionRate>> =>
+  unwrap(
+    api.GET(commissionRates, { signal, params: { path: { companyId }, query: { ...filter, Limit: limit, ...(cursor ? { Cursor: cursor } : {}) } } }),
+  );
+
+export function useRegisterCommissionRate(companyId: string) {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: (body: Schemas['RegisterCommissionRateRequest'], key: string) =>
+      unwrap(api.POST(commissionRates, { headers: idempotencyHeaders(key), params: { path: { companyId } }, body })),
+    onSuccess: invalidate,
+  });
+}
+
+/** Cambia solo el último día: el porcentaje y su inicio quedan como se registraron. */
+export function useEndCommissionRate(companyId: string) {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ id, ...body }: { id: string } & Schemas['EndCommissionRateRequest'], key: string) =>
+      unwrap(api.PUT(`${commissionRates}/{rateId}`, { headers: idempotencyHeaders(key), params: { path: { companyId, rateId: id } }, body })),
+    onSuccess: invalidate,
+  });
+}
+
+/** Se confirma en un diálogo que ya se cerró: el error sale como aviso. */
+export function useVoidCommissionRate(companyId: string) {
+  const invalidate = useInvalidateSales();
+  return useIdempotentMutation({
+    mutationFn: ({ id }: { id: string }, key: string) =>
+      unwrap(api.DELETE(`${commissionRates}/{rateId}`, { headers: idempotencyHeaders(key), params: { path: { companyId, rateId: id } } })),
+    onSettled: invalidate,
   });
 }
 

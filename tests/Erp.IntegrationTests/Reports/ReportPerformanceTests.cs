@@ -82,6 +82,8 @@ public sealed class ReportPerformanceTests(PostgresFixture fixture, ITestOutputH
             $"{R}/sales?companyId={company}",
             .. Groupings.Select(g => $"{R}/sales?{all}&groupBy={g}"),
             $"{R}/sales?{all}&groupBy=day&customerId={customer}",
+            $"{R}/commissions?{all}",
+            $"{R}/commission-movements?{all}",
             $"{R}/receivables-aging?companyId={company}",
             $"{R}/payables-aging?companyId={company}",
             $"{R}/stock-valuation?companyId={company}",

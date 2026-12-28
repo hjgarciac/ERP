@@ -11,11 +11,14 @@ export type ValuationRow = Schemas['StockValuationRow'];
 export type MovementsRow = Schemas['StockMovementsRow'];
 export type TurnoverRow = Schemas['StockTurnoverRow'];
 export type ReplenishmentRow = Schemas['ReplenishmentReportRow'];
+export type CommissionRow = Schemas['CommissionReportRow'];
+export type CommissionMovementRow = Schemas['CommissionMovementReportRow'];
 export type FiscalRow = Schemas['FiscalStatusCount'];
 
 export const permissions = {
   dashboardRead: 'reports.dashboard.read',
   salesRead: 'reports.sales.read',
+  commissionRead: 'reports.commission.read',
   receivableRead: 'reports.receivable.read',
   payableRead: 'reports.payable.read',
   inventoryRead: 'reports.inventory.read',
@@ -25,6 +28,8 @@ export const permissions = {
 /** Lo que responde cada reporte, por el último segmento de su ruta. */
 export interface Reports {
   sales: Schemas['ReportResponseOfSalesReportRowAndSalesReportTotals'];
+  commissions: Schemas['ReportResponseOfCommissionReportRowAndCommissionReportTotals'];
+  'commission-movements': Schemas['ReportResponseOfCommissionMovementReportRowAndCommissionMovementReportTotals'];
   'receivables-aging': Schemas['ReportResponseOfAgingReportRowAndAgingReportTotals'];
   'payables-aging': Schemas['ReportResponseOfAgingReportRowAndAgingReportTotals'];
   'stock-valuation': Schemas['ReportResponseOfStockValuationRowAndStockValuationTotals'];

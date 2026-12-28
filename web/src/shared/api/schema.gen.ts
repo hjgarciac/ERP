@@ -3361,6 +3361,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCommissionsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/commission-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCommissionMovementsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/receivables-aging": {
         parameters: {
             query?: never;
@@ -4385,6 +4417,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/companies/{companyId}/commission-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListCommissionRates"];
+        put?: never;
+        post: operations["RegisterCommissionRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/companies/{companyId}/commission-rates/{rateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EndCommissionRate"];
+        post?: never;
+        delete: operations["VoidCommissionRate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/discount-approvals": {
         parameters: {
             query?: never;
@@ -5215,6 +5279,76 @@ export interface components {
             /** Format: uint32 */
             rowVersion: null | number | string;
         };
+        CommissionMovementReportRow: {
+            /** Format: uuid */
+            id: string;
+            day: string;
+            /** Format: uuid */
+            salespersonId: string;
+            salespersonName: null | string;
+            /** Format: uuid */
+            documentId: string;
+            documentType: string;
+            number: null | string;
+            customerName: null | string;
+            isReversal: boolean;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            percent: number | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        CommissionMovementReportTotals: {
+            /** Format: int64 */
+            movements: number | string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        CommissionRateResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            salespersonId: null | string;
+            salespersonName: null | string;
+            /** Format: double */
+            percent: number | string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: null | string;
+            isVoided: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
+        CommissionReportRow: {
+            /** Format: uuid */
+            salespersonId: string;
+            identification: null | string;
+            name: null | string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            earned: number | string;
+            /** Format: double */
+            subtracted: number | string;
+            /** Format: double */
+            net: number | string;
+        };
+        CommissionReportTotals: {
+            /** Format: int32 */
+            salespeople: number | string;
+            /** Format: double */
+            sales: number | string;
+            /** Format: double */
+            earned: number | string;
+            /** Format: double */
+            subtracted: number | string;
+            /** Format: double */
+            net: number | string;
+        };
         CompanyAttributeResponse: {
             code: string;
             name: string;
@@ -5593,6 +5727,11 @@ export interface components {
             nextCursor: null | string;
             hasMore?: boolean;
         };
+        CursorPageOfCommissionRateResponse: {
+            items: components["schemas"]["CommissionRateResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfCompanyResponse: {
             items: components["schemas"]["CompanyResponse"][];
             nextCursor: null | string;
@@ -5793,6 +5932,12 @@ export interface components {
             dispatchDate: null | string;
             notes: null | string;
             lines: components["schemas"]["TransferLineRequest"][];
+        };
+        EndCommissionRateRequest: {
+            /** Format: date */
+            validTo: null | string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
         };
         EndPriceRequest: {
             /** Format: date */
@@ -7337,6 +7482,16 @@ export interface components {
         ReconcileCountRequest: {
             uncountedAsZero: boolean;
         };
+        RegisterCommissionRateRequest: {
+            /** Format: uuid */
+            salespersonId: null | string;
+            /** Format: double */
+            percent: null | number | string;
+            /** Format: date */
+            validFrom: null | string;
+            /** Format: date */
+            validTo: null | string;
+        };
         RegisterPriceRequest: {
             /** Format: uuid */
             priceListId: null | string;
@@ -7475,6 +7630,32 @@ export interface components {
             building: boolean;
             items: components["schemas"]["AgingReportRow"][];
             totals: null | components["schemas"]["AgingReportTotals"];
+            nextCursor: null | string;
+        };
+        ReportResponseOfCommissionMovementReportRowAndCommissionMovementReportTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["CommissionMovementReportRow"][];
+            totals: null | components["schemas"]["CommissionMovementReportTotals"];
+            nextCursor: null | string;
+        };
+        ReportResponseOfCommissionReportRowAndCommissionReportTotals: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            dataAsOf: null | string;
+            building: boolean;
+            items: components["schemas"]["CommissionReportRow"][];
+            totals: null | components["schemas"]["CommissionReportTotals"];
             nextCursor: null | string;
         };
         ReportResponseOfSalesReportRowAndSalesReportTotals: {
@@ -15019,6 +15200,62 @@ export interface operations {
             };
         };
     };
+    GetCommissionsReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                from?: string;
+                to?: string;
+                salespersonId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfCommissionReportRowAndCommissionReportTotals"];
+                };
+            };
+        };
+    };
+    GetCommissionMovementsReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                from?: string;
+                to?: string;
+                salespersonId?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportResponseOfCommissionMovementReportRowAndCommissionMovementReportTotals"];
+                };
+            };
+        };
+    };
     GetReceivablesAgingReport: {
         parameters: {
             query: {
@@ -17119,6 +17356,107 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProductLookupResponse"][];
                 };
+            };
+        };
+    };
+    ListCommissionRates: {
+        parameters: {
+            query?: {
+                salespersonId?: string;
+                endsFrom?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfCommissionRateResponse"];
+                };
+            };
+        };
+    };
+    RegisterCommissionRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterCommissionRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionRateResponse"];
+                };
+            };
+        };
+    };
+    EndCommissionRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndCommissionRateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionRateResponse"];
+                };
+            };
+        };
+    };
+    VoidCommissionRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

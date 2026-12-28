@@ -44,6 +44,8 @@ public sealed class ReportsModule : IModule
         services.AddExport<TurnoverExport>(Name, TurnoverExport.Definition);
         services.AddExport<ReplenishmentExport>(Name, ReplenishmentExport.Definition);
         services.AddExport<FiscalStatusExport>(Name, FiscalStatusExport.Definition);
+        services.AddExport<CommissionsExport>(Name, CommissionsExport.Definition);
+        services.AddExport<CommissionMovementsExport>(Name, CommissionMovementsExport.Definition);
         services.AddPermissions(
             Name,
             Permission(
@@ -52,12 +54,14 @@ public sealed class ReportsModule : IModule
             Permission(ReportsPermissions.ReceivableRead, DefaultRoles.Seller, DefaultRoles.Accountant),
             Permission(ReportsPermissions.PayableRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(ReportsPermissions.InventoryRead, DefaultRoles.WarehouseKeeper, DefaultRoles.Purchasing, DefaultRoles.Accountant),
-            Permission(ReportsPermissions.FiscalRead, DefaultRoles.Accountant));
+            Permission(ReportsPermissions.FiscalRead, DefaultRoles.Accountant),
+            Permission(ReportsPermissions.CommissionRead, DefaultRoles.Accountant));
         services.AddMenuItems(
             Name,
             typeof(ReportsModule).Assembly,
             new MenuItemDefinition(Section, 300, "gauge"),
             Item("reports.sales", 10, "trending-up", "/reports/sales", ReportsPermissions.SalesRead),
+            Item("reports.commissions", 15, "percent", "/reports/commissions", ReportsPermissions.CommissionRead),
             Item("reports.receivables_aging", 20, "hand-coins", "/reports/receivables-aging", ReportsPermissions.ReceivableRead),
             Item("reports.payables_aging", 30, "file-clock", "/reports/payables-aging", ReportsPermissions.PayableRead),
             Item("reports.stock_valuation", 40, "boxes", "/reports/stock-valuation", ReportsPermissions.InventoryRead),

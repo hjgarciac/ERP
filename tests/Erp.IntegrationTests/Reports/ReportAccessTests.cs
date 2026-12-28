@@ -100,6 +100,7 @@ public sealed class ReportAccessTests(PostgresFixture fixture) : ReportsTestBase
                      ("sales", "groupBy=product", "EXPORTA"), ("receivables_aging", null, "900700"), ("payables_aging", null, "900700"),
                      ("stock_valuation", null, "EXPORTA"), ("stock_movements", null, "sale"), ("turnover", null, "EXPORTA"),
                      ("replenishment", "status=all", "EXPORTA"), ("fiscal_documents", null, "rejected"),
+                     ("commissions", null, ";"), ("commission_movements", null, ";"),
                  })
         {
             (await ExportAsync("reports." + list, option)).ShouldContain(expected, Case.Sensitive, list);

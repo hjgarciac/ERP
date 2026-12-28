@@ -58,4 +58,10 @@ public static class SalesPermissions
 
     /// <summary>Aprobar ventas que superan el crédito disponible del cliente (hasta el límite propio de aprobación).</summary>
     public const string CreditApprove = "sales.credit.approve";
+
+    /// <summary>Ver los porcentajes de comisión. Se da por empresa; el rol Vendedor no lo trae a propósito (ADR-0037).</summary>
+    public const string CommissionRead = "sales.commission.read";
+
+    /// <summary>Definir, terminar y anular porcentajes de comisión.</summary>
+    public const string CommissionManage = "sales.commission.manage";
 }

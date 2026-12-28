@@ -71,6 +71,7 @@ public sealed class MenuTests(PostgresFixture fixture, RedisFixture redis) : IAs
             ("sales.orders", "sales.section", "Pedidos"),
             ("sales.quotes", "sales.section", "Cotizaciones"),
             ("sales.approvals", "sales.section", "Aprobaciones de venta"),
+            ("sales.commissions", "sales.section", "Comisiones"),
             ("inventory.section", null, "Inventario"),
             ("inventory.stock", "inventory.section", "Existencias"),
             ("inventory.stock_levels", "inventory.section", "Mínimos y máximos"),

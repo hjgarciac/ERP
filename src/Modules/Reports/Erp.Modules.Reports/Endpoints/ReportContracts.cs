@@ -4,6 +4,7 @@ using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Reports.Application;
 using Erp.Modules.Reports.Infrastructure;
 using Erp.Modules.Reports.Infrastructure.DataTransfer;
+using Erp.Modules.Sales.Contracts;
 
 namespace Erp.Modules.Reports.Endpoints;
 
@@ -55,6 +56,59 @@ public sealed record SalesReportTotals(
     [property: JsonNumberHandling(Json.Decimal)] decimal Net,
     [property: JsonNumberHandling(Json.Decimal)] decimal Tax,
     [property: JsonNumberHandling(Json.Decimal)] decimal Total);
+
+/// <summary>Comisión de un vendedor en el periodo.</summary>
+/// <param name="Sales">Ventas netas que comisionan, ya restadas las devoluciones y anulaciones.</param>
+/// <param name="Subtracted">Lo que restaron notas crédito y anulaciones, en positivo.</param>
+/// <param name="Net">Lo ganado menos lo restado; puede ser negativo.</param>
+public sealed record CommissionReportRow(
+    Guid SalespersonId,
+    string? Identification,
+    string? Name,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Sales,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Earned,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Subtracted,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Net)
+{
+    internal static CommissionReportRow From(CommissionSalespersonRow row, ReportName? name) =>
+        new(row.SalespersonId, name?.Code, name?.Name, row.Sales, row.Earned, row.Subtracted, row.Net);
+}
+
+public sealed record CommissionReportTotals(
+    int Salespeople,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Sales,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Earned,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Subtracted,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Net);
+
+/// <summary>Lo que un documento le sumó o le restó a un vendedor.</summary>
+/// <param name="Day">La del documento o el día en que se anuló.</param>
+/// <param name="IsReversal">Es la anulación del documento.</param>
+/// <param name="Sales">Valor neto que comisiona; negativo si resta.</param>
+/// <param name="Amount">Comisión; negativa si resta.</param>
+public sealed record CommissionMovementReportRow(
+    Guid Id,
+    string Day,
+    Guid SalespersonId,
+    string? SalespersonName,
+    Guid DocumentId,
+    string DocumentType,
+    string? Number,
+    string? CustomerName,
+    bool IsReversal,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Sales,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Percent,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Amount)
+{
+    internal static CommissionMovementReportRow From(CommissionMovementRow row, ReportName? name) => new(
+        row.Movement.Id, row.Movement.Day, row.Movement.SalespersonId, name?.Name, row.Movement.DocumentId, row.Movement.DocumentType,
+        row.Movement.Number, row.Customer?.Name, row.Movement.IsReversal, row.Movement.Sales, row.Movement.Percent, row.Movement.Amount);
+}
+
+public sealed record CommissionMovementReportTotals(
+    long Movements,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Sales,
+    [property: JsonNumberHandling(Json.Decimal)] decimal Amount);
 
 /// <summary>Saldo de un tercero según los días vencidos.</summary>
 /// <param name="Current">Aún no vence.</param>

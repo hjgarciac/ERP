@@ -21,6 +21,8 @@
   "menu.sales.quotes.keywords": "cotización,proforma,oferta,presupuesto,vigencia",
   "menu.sales.approvals": "Aprobaciones de venta",
   "menu.sales.approvals.keywords": "descuento,crédito,cupo,autorizar,aprobar",
+  "menu.sales.commissions": "Comisiones",
+  "menu.sales.commissions.keywords": "comisión,porcentaje,vendedor,incentivo",
   "sales.quote": "Cotización",
   "sales.order": "Pedido",
   "sales.invoice": "Factura",

@@ -137,6 +137,46 @@ describe('Reporte de ventas', () => {
   });
 });
 
+describe('Reporte de comisiones', () => {
+  const luis = { salespersonId: 'p-1', identification: '800200', name: 'Luis Rojas', sales: '2000.0000', earned: '300.0000', subtracted: '100.0000', net: '200.0000' };
+  const movement = {
+    id: 'm-1', day: '2026-12-20', salespersonId: 'p-1', salespersonName: 'Luis Rojas', documentId: 'd-1', documentType: 'sales.invoice', number: 'FV-9',
+    customerName: 'Tienda La 10', isReversal: true, sales: '-1000.0000', percent: '7.500000', amount: '-75.0000',
+  };
+
+  it('del vendedor pasa a sus documentos, y exporta lo que se está viendo', async () => {
+    let sent: unknown;
+    const calls = mockApi(
+      me,
+      routes({
+        'GET /reports/commissions': () => [200, report([luis], { totals: { salespeople: 1, sales: '2000.0000', earned: '300.0000', subtracted: '100.0000', net: '200.0000' } })],
+        'GET /reports/commission-movements': () => [200, report([movement], { totals: { movements: 4, sales: '-1000.0000', amount: '-75.0000' } })],
+        'GET /parties/p-1': () => [200, { party: { id: 'p-1', displayName: 'Luis Rojas', idNumber: '800200' } }],
+        'POST /exports': ({ body }) => {
+          sent = body;
+          return [202, { id: 'j-1' }];
+        },
+      }),
+    );
+    renderApp('/reports/commissions');
+    const user = userEvent.setup();
+    expect(await screen.findByRole('row', { name: /800200.*2\.000.*300.*100.*200/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Ver el detalle de Luis Rojas' }));
+
+    expect(await screen.findByRole('row', { name: /Anulación: Factura.*FV-9.*Tienda La 10.*7,5 %/ })).toBeVisible();
+    expect(sentTo(calls, 'commission-movements').at(-1)!.get('salespersonId')).toBe('p-1');
+    await user.click(await screen.findByRole('button', { name: /Excel/ }));
+    await waitFor(() => expect(sent).toMatchObject({ list: 'reports.commission_movements', parameters: { companyId: 'c-1', salespersonId: 'p-1' } }));
+  });
+
+  it('ver las ventas no deja ver las comisiones', async () => {
+    const calls = mockApi({ ...me, permissions: [permissions.salesRead] }, routes());
+    renderApp('/reports/commissions');
+    expect(await screen.findByText(/No tienes acceso a esta pantalla/)).toBeVisible();
+    expect(calls.some((c) => c.includes('commission'))).toBe(false);
+  });
+});
+
 describe('Los demás reportes', () => {
   const aging = { partyId: 'p-1', identification: '900123', name: 'Tienda La 10', current: '1.0000', days1To30: '2.0000', days31To60: '3.0000', days61To90: '4.0000', over90: '5.0000', credits: '-6.0000', balance: '9.0000' };
   it.each([

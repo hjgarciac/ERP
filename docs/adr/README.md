@@ -44,3 +44,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0034](0034-cobro-al-emitir.md) | Cobrar la venta de contado al emitirla | Propuesto |
 | [0035](0035-trabajo-periodico-por-tenant.md) | Preguntar primero qué tenants tienen trabajo pendiente | Propuesto |
 | [0036](0036-lecturas-y-sentencias-preparadas.md) | Lecturas sin transacción y sentencias preparadas | Propuesto |
+| [0037](0037-comisiones-de-venta.md) | Comisiones de venta como un libro de movimientos | Propuesto |

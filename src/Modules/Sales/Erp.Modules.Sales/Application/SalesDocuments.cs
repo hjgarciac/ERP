@@ -568,14 +568,14 @@ internal sealed class SalesDocuments(
         var salespersonId = input.SalespersonId;
         if (salespersonId is { } chosen)
         {
-            if (!await CanSellAsync(chosen, branch.CompanyId, cancellationToken))
+            if (!await parties.CanSellAsync(chosen, branch.CompanyId, cancellationToken))
             {
                 return Result.Failure<DraftHeader>(SalesErrors.SalespersonInvalid);
             }
         }
         else if (!input.WithoutSalesperson &&
                  await parties.GetSalespersonIdAsync(partyId, cancellationToken) is { } assigned &&
-                 await CanSellAsync(assigned, branch.CompanyId, cancellationToken))
+                 await parties.CanSellAsync(assigned, branch.CompanyId, cancellationToken))
         {
             // El asignado que ya no vende no impide la venta: nadie lo eligió para este documento.
             salespersonId = assigned;
@@ -616,12 +616,6 @@ internal sealed class SalesDocuments(
             header, new SalesTermsData(input.Payment, salespersonId, input.GlobalDiscountPercent, validUntil), branch.CompanyId, date,
             input.WarehouseId));
     }
-
-    /// <summary>Si es un vendedor activo, común a todas las empresas o de la que vende.</summary>
-    private async Task<bool> CanSellAsync(Guid partyId, Guid companyId, CancellationToken cancellationToken) =>
-        await parties.FindAsync(partyId, cancellationToken) is { IsActive: true } party &&
-        party.Roles.Contains(PartyRoles.Salesperson) &&
-        (party.CompanyId is null || party.CompanyId == companyId);
 
     /// <summary>Tras una falla, el motor (o este servicio) pudo descartar lo seguido: hay que volver a cargarlo.</summary>
     private T Forget<T>(T result)

@@ -50,6 +50,10 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
 
     public DbSet<ReturnCost> ReturnCosts => Set<ReturnCost>();
 
+    public DbSet<CommissionRate> CommissionRates => Set<CommissionRate>();
+
+    public DbSet<CommissionEntry> CommissionEntries => Set<CommissionEntry>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyDocumentModel();
@@ -62,6 +66,8 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
         Configure(modelBuilder.Entity<CorrectionReference>());
         Configure(modelBuilder.Entity<ReturnLine>());
         Configure(modelBuilder.Entity<ReturnCost>());
+        Configure(modelBuilder.Entity<CommissionRate>());
+        Configure(modelBuilder.Entity<CommissionEntry>());
     }
 
     private static void Configure(EntityTypeBuilder<SalesTerms> builder)
@@ -203,6 +209,44 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITe
         builder.HasIndex(c => new { c.TenantId, c.InvoiceLineId }, "ix_return_cost_invoice_line");
         builder.HasIndex(c => new { c.TenantId, c.DocumentId }, "ix_return_cost_document");
         builder.ExcludeFromAudit(SalesColumns.NotAudited);
+    }
+
+    private static void Configure(EntityTypeBuilder<CommissionRate> builder)
+    {
+        builder.ToTable("commission_rate", table =>
+        {
+            table.HasCheckConstraint("ck_commission_rate_percent", "percent BETWEEN 0 AND 100");
+            table.HasCheckConstraint("ck_commission_rate_validity", "valid_to >= valid_from");
+        });
+        builder.HasTenantKey();
+        builder.UseXminConcurrency();
+        builder.Property(r => r.Percent).HasPrecision(9, CommissionRate.PercentDecimals);
+
+        // Los generales no tienen vendedor: sin NULLS NOT DISTINCT podría haber dos desde el mismo día.
+        builder.HasIndex(r => new { r.TenantId, r.CompanyId, r.SalespersonId, r.ValidFrom }, "ix_commission_rate_timeline")
+            .IsUnique().AreNullsDistinct(false).HasFilter("NOT is_voided");
+    }
+
+    private static void Configure(EntityTypeBuilder<CommissionEntry> builder)
+    {
+        builder.ToTable("commission_entry", table =>
+        {
+            table.HasCheckConstraint("ck_commission_entry_percent", "percent > 0 AND percent <= 100");
+            table.HasCheckConstraint("ck_commission_entry_sign", "amount = 0 OR sign(amount) = sign(base_amount)");
+        });
+        builder.HasTenantKey();
+        builder.Property(e => e.Percent).HasPrecision(9, CommissionRate.PercentDecimals);
+        builder.Property(e => e.BaseAmount).HasPrecision(19, 4);
+        builder.Property(e => e.Amount).HasPrecision(19, 4);
+        builder.HasOne<Document>().WithMany()
+            .HasForeignKey(e => new { e.TenantId, e.DocumentId }).HasPrincipalKey(d => new { d.TenantId, d.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Un documento comisiona una vez y se compensa una vez.
+        builder.HasIndex(e => new { e.TenantId, e.DocumentId, e.IsReversal }, "ix_commission_entry_document").IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.CompanyId, e.Date }, "ix_commission_entry_date")
+            .IncludeProperties(e => new { e.BranchId, e.SalespersonId, e.IsReversal, e.BaseAmount, e.Amount });
+        builder.ExcludeFromAudit("Es un libro que solo crece: cada movimiento ya dice quién lo hizo y cuándo, y nunca cambia.");
     }
 }
 

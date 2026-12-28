@@ -21,6 +21,8 @@
   "menu.sales.quotes.keywords": "quote,proforma,offer,estimate,validity",
   "menu.sales.approvals": "Sales approvals",
   "menu.sales.approvals.keywords": "discount,credit,limit,authorize,approve",
+  "menu.sales.commissions": "Commissions",
+  "menu.sales.commissions.keywords": "commission,percentage,salesperson,incentive",
   "sales.quote": "Quote",
   "sales.order": "Order",
   "sales.invoice": "Invoice",

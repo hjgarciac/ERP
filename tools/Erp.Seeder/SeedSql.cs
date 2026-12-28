@@ -132,6 +132,17 @@ internal static class SeedSql
                voided_at = CASE WHEN d.voided THEN d.issued_at END, fiscal_status = CASE WHEN d.document_type = '{SalesDocumentTypes.PosTicket}' THEN 'none' ELSE 'validated' END
           FROM seed_document AS d WHERE s.tenant_id = @Tenant AND s.id = d.id;
 
+        -- Todos los vendedores al 5 %; lo anulado se compensa el mismo día.
+        INSERT INTO sales.commission_entry
+               (tenant_id, id, company_id, branch_id, document_id, salesperson_id, date, is_reversal, percent, base_amount, amount, {By})
+        SELECT @Tenant, gen_random_uuid(), s.company_id, s.branch_id, s.id, t.salesperson_id, s.document_date, r.reversal, 5, r.sign * s.net_total,
+               round(r.sign * s.net_total * 0.05, 4), now(), @By
+          FROM seed_document AS d
+          JOIN sales.document AS s ON s.tenant_id = @Tenant AND s.id = d.id
+          JOIN sales.sales_terms AS t ON t.tenant_id = @Tenant AND t.document_id = d.id
+         CROSS JOIN LATERAL (SELECT v.reversal, CASE WHEN (d.document_type = '{SalesDocumentTypes.CreditNote}') = v.reversal THEN 1 ELSE -1 END AS sign
+                               FROM (VALUES (false), (true)) AS v (reversal) WHERE NOT v.reversal OR d.voided) AS r;
+
         INSERT INTO inventory.stock_movement
                (tenant_id, created_at, product_id, warehouse_id, kind, quantity, unit, qty_base, unit_cost, source_type, source_id, source_line_id,
                 posting_date, company_id, cost_basis, cost_id, value, created_by)
@@ -342,12 +353,12 @@ internal static class SeedSql
     /// Entre el primer lote y los demás. El control de documentos emitidos busca el documento por cada línea; sin estadísticas, PostgreSQL
     /// cree que el tenant está vacío y recorre todos sus documentos cada vez.
     /// </summary>
-    public const string AnalyzeDocuments = "ANALYZE sales.document, purchasing.document";
+    public const string AnalyzeDocuments = "ANALYZE sales.document, sales.commission_entry, purchasing.document";
 
     /// <summary>Tablas que crecieron tanto que PostgreSQL necesita estadísticas nuevas antes de medir.</summary>
     public const string Analyze =
         """
-        VACUUM ANALYZE sales.document, sales.document_line, sales.sales_terms, sales.return_line, inventory.stock_movement, inventory.stock_balance,
+        VACUUM ANALYZE sales.document, sales.document_line, sales.sales_terms, sales.return_line, sales.commission_entry, inventory.stock_movement, inventory.stock_balance,
                        inventory.product_cost, inventory.stock_level, receivables.open_item, receivables.item_installment, localization.fiscal_submission,
                        purchasing.document, purchasing.document_line, catalog.products, parties.party, parties.party_role
         """;

@@ -665,6 +665,14 @@
     "supplier_invalid": "El tercero no es un proveedor activo."
   },
   "sales": {
+    "commission": {
+      "rate_not_found": "El porcentaje de comisión no existe o ya se anuló.",
+      "company_not_found": "La empresa no existe o no está a tu alcance.",
+      "percent_invalid": "El porcentaje va de 0 a 100, con hasta 6 decimales.",
+      "validity_invalid": "El último día no puede ser anterior al primero.",
+      "validity_in_past": "Un porcentaje no puede empezar ni terminar antes de hoy: cambiaría la comisión de ventas ya hechas.",
+      "validity_overlap": "Ya hay un porcentaje para esas fechas. Termínalo o anúlalo primero."
+    },
     "document": {
       "not_found": "El documento de venta no existe o no está a tu alcance.",
       "type_invalid": "Ese tipo de documento no es de ventas."
