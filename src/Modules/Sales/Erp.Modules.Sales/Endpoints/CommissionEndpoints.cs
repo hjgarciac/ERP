@@ -90,6 +90,7 @@ internal static class CommissionEndpoints
     }
 }
 
+/// <summary>Un porcentaje de comisión con su vigencia.</summary>
 /// <param name="SalespersonId"><c>null</c> = el general de la empresa.</param>
 /// <param name="ValidTo">Último día; <c>null</c> = sin fin.</param>
 /// <param name="IsVoided">Se registró por error: no rige en ninguna fecha.</param>
@@ -100,12 +101,14 @@ public sealed record CommissionRateResponse(
         new(rate.Id, rate.SalespersonId, salesperson, rate.Percent, rate.ValidFrom, rate.ValidTo, rate.IsVoided, version);
 }
 
+/// <summary>Registra un porcentaje; si el anterior no tenía fin, termina el día antes.</summary>
 /// <param name="SalespersonId"><c>null</c> = el general, para los vendedores que no tengan uno propio.</param>
 /// <param name="Percent">De 0 a 100. Con 0, el vendedor no comisiona aunque haya uno general.</param>
 /// <param name="ValidFrom">Hoy o después.</param>
 /// <param name="ValidTo">Último día; <c>null</c> = sin fin.</param>
 public sealed record RegisterCommissionRateRequest(Guid? SalespersonId, decimal? Percent, DateOnly? ValidFrom, DateOnly? ValidTo);
 
+/// <summary>Cambia el último día de un porcentaje.</summary>
 /// <param name="ValidTo"><c>null</c> = vuelve a no tener fin.</param>
 public sealed record EndCommissionRateRequest(DateOnly? ValidTo, uint? RowVersion);
 

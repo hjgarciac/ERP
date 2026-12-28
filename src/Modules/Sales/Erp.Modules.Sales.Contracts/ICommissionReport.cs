@@ -26,10 +26,12 @@ public interface ICommissionReport
     IAsyncEnumerable<CommissionMovement> StreamMovementsAsync(CommissionReportFilter filter, CancellationToken cancellationToken);
 }
 
+/// <summary>Qué comisiones se piden: de una empresa, entre dos fechas incluidas.</summary>
 /// <param name="Branches">Solo los movimientos de estas sucursales; <c>null</c> = todas las de la empresa.</param>
 public sealed record CommissionReportFilter(
     Guid CompanyId, IReadOnlyCollection<Guid>? Branches, DateOnly From, DateOnly To, Guid? SalespersonId);
 
+/// <summary>Una página del reporte con los totales de todo lo filtrado.</summary>
 /// <param name="Totals"><c>null</c> desde la segunda página.</param>
 public sealed record CommissionPage<TRow, TTotals>(ReportPage<TRow> Page, TTotals? Totals)
     where TTotals : class;
