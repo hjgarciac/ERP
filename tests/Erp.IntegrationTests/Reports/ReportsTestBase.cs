@@ -31,7 +31,7 @@ public abstract class ReportsTestBase(PostgresFixture fixture) : IAsyncLifetime
     private protected const string Route = ReportsEndpoints.RoutePrefix;
     private protected static readonly string[] ReportRoutes =
     [
-        "dashboard", "sales", "receivables-aging", "payables-aging", "stock-valuation", "stock-movements", "turnover", "replenishment", "fiscal-documents",
+        "dashboard", "sales", "commissions", "commission-movements", "receivables-aging", "payables-aging", "stock-valuation", "stock-movements", "turnover", "replenishment", "fiscal-documents",
     ];
 
     private protected const string Levels = "/api/v1/inventory/stock-levels";

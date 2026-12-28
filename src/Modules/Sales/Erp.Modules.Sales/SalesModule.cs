@@ -85,6 +85,12 @@ public sealed class SalesModule : IModule
         services.TryAddScoped<IReceivablesLedger, NoReceivablesLedger>();
         services.TryAddScoped<IDocumentReceiptsApi, NoDocumentReceipts>();
         services.AddScoped<SaleCollection>();
+        services.AddScoped<CommissionStore>();
+        services.AddScoped<ICommissionRateStore>(sp => sp.GetRequiredService<CommissionStore>());
+        services.AddScoped<ICommissionLedger>(sp => sp.GetRequiredService<CommissionStore>());
+        services.AddScoped<CommissionRates>();
+        services.AddScoped<CommissionQueries>();
+        services.AddScoped<ICommissionReport, CommissionReport>();
         services.RemoveAll<IAnnulmentPolicy>().AddScoped<IAnnulmentPolicy, ConfigurableAnnulmentPolicy>();
 
         services.AddScoped<IDocumentCalculationStep, ReferencePriceStep>();
@@ -101,10 +107,12 @@ public sealed class SalesModule : IModule
         services.AddScoped<IDocumentEffect, ReturnStockEffect>();
         services.AddScoped<IDocumentEffect, ReceivableItemEffect>();
         services.AddScoped<IDocumentEffect, CollectionEffect>();
+        services.AddScoped<IDocumentEffect, CommissionEffect>();
         services.AddScoped<IDocumentEffect, SalesDayChangedEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReleaseOrderReservationsEffect>();
         services.AddScoped<IDocumentTransitionEffect, ReverseInvoiceStockEffect>();
         services.AddScoped<IDocumentTransitionEffect, CancelReceivableItemEffect>();
+        services.AddScoped<IDocumentTransitionEffect, CommissionReversalEffect>();
         services.AddScoped<IDocumentTransitionEffect, SalesDayRevertedEffect>();
         services.AddDocumentAccounting<SalesDbContext>(
             Name,
@@ -140,6 +148,10 @@ public sealed class SalesModule : IModule
             Permission(SalesPermissions.DebitNoteVoid, DefaultRoles.Accountant),
             Permission(SalesPermissions.ReturnRead, DefaultRoles.WarehouseKeeper, DefaultRoles.Accountant),
             Permission(SalesPermissions.ReturnCreate, DefaultRoles.WarehouseKeeper),
+
+            // El vendedor no ve ninguna comisión, tampoco la suya. Definirlas es solo del administrador.
+            Permission(SalesPermissions.CommissionRead, DefaultRoles.Accountant),
+            Permission(SalesPermissions.CommissionManage),
 
             // Especiales: ningún rol los trae; el administrador los asigna (con su límite) a quien deba tenerlos.
             Permission(SalesPermissions.PriceOverride),
@@ -189,6 +201,10 @@ public sealed class SalesModule : IModule
             new MenuItemDefinition("sales.approvals", 50, "check-circle")
             {
                 Parent = Section, Route = "/sales/approvals", Permission = SalesPermissions.DiscountApprove,
+            },
+            new MenuItemDefinition("sales.commissions", 60, "percent")
+            {
+                Parent = Section, Route = "/sales/commissions", Permission = SalesPermissions.CommissionRead,
             });
     }
 

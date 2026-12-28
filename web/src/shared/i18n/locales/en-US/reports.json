@@ -92,7 +92,15 @@
     "suggested": "Suggested",
     "documentType": "Document",
     "status": "Status",
-    "inContingency": "In contingency"
+    "inContingency": "In contingency",
+    "date": "Date",
+    "number": "Number",
+    "netSale": "Net sale",
+    "netSales": "Net sales",
+    "percent": "Percentage",
+    "earned": "Earned",
+    "subtracted": "Subtracted",
+    "commission": "Commission"
   },
   "sales": {
     "title": "Sales",
@@ -110,6 +118,30 @@
       "customer": "No customer",
       "product": "No product"
     }
+  },
+  "commissions": {
+    "title": "Commissions",
+    "description": "Earned when invoicing minus what credit notes and voids subtract, on the day each one happened.",
+    "exportFileName": "commissions",
+    "view": "Show",
+    "views": {
+      "commissions": "By salesperson",
+      "commission-movements": "Detail by document"
+    },
+    "salespeople": "Salespeople",
+    "detailOf": "See the detail of {{name}}",
+    "voidOf": "Void: {{type}}",
+    "documentTypes": {
+      "invoice": "Invoice",
+      "pos_ticket": "Point of sale document",
+      "credit_note": "Credit note",
+      "debit_note": "Debit note"
+    }
+  },
+  "commission-movements": {
+    "title": "Commission detail",
+    "description": "Each document that gave or subtracted commission, with the percentage it had when issued.",
+    "exportFileName": "commission-detail"
   },
   "receivables-aging": {
     "title": "Receivables aging",

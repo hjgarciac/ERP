@@ -79,6 +79,7 @@ internal static class SalesEndpoints
         }
 
         MapCorrections(sales);
+        sales.MapCommissionEndpoints();
 
         sales.MapPost("/orders/from-quote", ConvertQuoteAsync).Writes<ConvertQuoteRequest>(SalesPermissions.OrderCreate).WithName("CreateOrderFromQuote");
         sales.MapPost("/orders/{id:guid}/cancel", CancelOrderAsync).Writes<CancelOrderRequest>(SalesPermissions.OrderCancel).WithName("CancelOrder");

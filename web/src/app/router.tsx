@@ -156,6 +156,12 @@ const salesReportRoute = createRoute({
   beforeLoad: requireAccess({ permission: reportsPermissions.salesRead }),
   component: lazyRouteComponent(() => import('@/features/reports/SalesReportPage'), 'SalesReportPage'),
 });
+const commissionReportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports/commissions',
+  beforeLoad: requireAccess({ permission: reportsPermissions.commissionRead }),
+  component: lazyRouteComponent(() => import('@/features/reports/CommissionReportPage'), 'CommissionReportPage'),
+});
 const receivablesAgingRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/reports/receivables-aging',
@@ -429,6 +435,12 @@ const salesApprovalsRoute = createRoute({
   beforeLoad: requireAccess({ permission: salesPermissions.discountApprove }),
   component: lazyRouteComponent(() => import('@/features/sales/ApprovalsPage'), 'ApprovalsPage'),
 });
+const commissionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/sales/commissions',
+  beforeLoad: requireAccess({ permission: salesPermissions.commissionRead }),
+  component: lazyRouteComponent(() => import('@/features/sales/CommissionsPage'), 'CommissionsPage'),
+});
 const dataTransferRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/data-transfer',
@@ -641,6 +653,7 @@ export const routeTree = rootRoute.addChildren([
     periodsRoute,
     stockLevelsRoute,
     salesReportRoute,
+    commissionReportRoute,
     receivablesAgingRoute,
     payablesAgingRoute,
     stockValuationRoute,
@@ -684,6 +697,7 @@ export const routeTree = rootRoute.addChildren([
     debitNotesRoute,
     salesReturnsRoute,
     salesApprovalsRoute,
+    commissionsRoute,
 
     partiesRoute,
     partyRoute,

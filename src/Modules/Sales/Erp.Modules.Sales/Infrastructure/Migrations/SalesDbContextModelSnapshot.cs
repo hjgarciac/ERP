@@ -774,6 +774,174 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                     b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento: el rastro está en el encabezado, que sí se audita, y al emitirse ya no cambia.");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.CommissionEntry", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("BaseAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("base_amount");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<bool>("IsReversal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_reversal");
+
+                    b.Property<decimal>("Percent")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("percent");
+
+                    b.Property<Guid>("SalespersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("salesperson_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_commission_entry");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "Date" }, "ix_commission_entry_date")
+                        .HasDatabaseName("ix_commission_entry_date");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "TenantId", "CompanyId", "Date" }, "ix_commission_entry_date"), new[] { "BranchId", "SalespersonId", "IsReversal", "BaseAmount", "Amount" });
+
+                    b.HasIndex(new[] { "TenantId", "DocumentId", "IsReversal" }, "ix_commission_entry_document")
+                        .IsUnique()
+                        .HasDatabaseName("ix_commission_entry_document");
+
+                    b.ToTable("commission_entry", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_commission_entry_percent", "percent > 0 AND percent <= 100");
+
+                            t.HasCheckConstraint("ck_commission_entry_sign", "amount = 0 OR sign(amount) = sign(base_amount)");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Es un libro que solo crece: cada movimiento ya dice quién lo hizo y cuándo, y nunca cambia.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.CommissionRate", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_voided");
+
+                    b.Property<decimal>("Percent")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("percent");
+
+                    b.Property<Guid?>("SalespersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("salesperson_id");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_to");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_commission_rate");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "SalespersonId", "ValidFrom" }, "ix_commission_rate_timeline")
+                        .IsUnique()
+                        .HasDatabaseName("ix_commission_rate_timeline")
+                        .HasFilter("NOT is_voided");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex(new[] { "TenantId", "CompanyId", "SalespersonId", "ValidFrom" }, "ix_commission_rate_timeline"), false);
+
+                    b.ToTable("commission_rate", "sales", t =>
+                        {
+                            t.HasCheckConstraint("ck_commission_rate_percent", "percent BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_commission_rate_validity", "valid_to >= valid_from");
+                        });
+                });
+
             modelBuilder.Entity("Erp.Modules.Sales.Domain.CorrectionReference", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -1494,6 +1662,16 @@ namespace Erp.Modules.Sales.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_document_tax_document_tenant_id_document_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Sales.Domain.CommissionEntry", b =>
+                {
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_commission_entry_document_tenant_id_document_id");
                 });
 
             modelBuilder.Entity("Erp.Modules.Sales.Domain.CorrectionReference", b =>

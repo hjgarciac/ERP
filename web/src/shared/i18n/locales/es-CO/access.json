@@ -78,12 +78,21 @@
     "deliver": "Enviar"
   },
   "permissions": {
+    "sales": {
+      "commission": {
+        "read": "Consultar los porcentajes de comisión",
+        "manage": "Definir, terminar y anular porcentajes de comisión"
+      }
+    },
     "reports": {
       "dashboard": {
         "read": "Ver el tablero de inicio, con los indicadores que permitan sus demás permisos de reportes"
       },
       "sales": {
         "read": "Consultar el reporte de ventas"
+      },
+      "commission": {
+        "read": "Consultar las comisiones de todos los vendedores"
       },
       "receivable": {
         "read": "Consultar la cartera por edades"

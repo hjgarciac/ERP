@@ -16,4 +16,7 @@ public static class ReportsPermissions
     public const string InventoryRead = "reports.inventory.read";
 
     public const string FiscalRead = "reports.fiscal.read";
+
+    /// <summary>Comisiones de todos los vendedores. El rol Vendedor no lo trae a propósito (ADR-0037).</summary>
+    public const string CommissionRead = "reports.commission.read";
 }

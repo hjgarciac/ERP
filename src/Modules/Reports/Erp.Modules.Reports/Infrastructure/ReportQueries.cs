@@ -8,6 +8,7 @@ using Erp.Modules.Purchasing.Contracts;
 using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Reports.Application;
 using Erp.Modules.Reports.Domain;
+using Erp.Modules.Sales.Contracts;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Reports.Infrastructure;
@@ -27,6 +28,11 @@ internal sealed record SalesQuery(
 internal sealed record AgingQuery(Guid CompanyId, Guid? BranchId, Guid? PartyId, DateOnly? AsOf);
 
 internal sealed record StockQuery(Guid CompanyId, Guid? BranchId, Guid? WarehouseId, DateOnly? From, DateOnly? To, string? Option);
+
+internal sealed record CommissionQuery(Guid CompanyId, Guid? BranchId, DateOnly? From, DateOnly? To, Guid? SalespersonId);
+
+/// <param name="Customer">Su nombre; el del vendedor va en la vista.</param>
+internal sealed record CommissionMovementRow(CommissionMovement Movement, ReportName? Customer);
 
 internal sealed record FiscalQuery(Guid CompanyId, Guid? BranchId, DateOnly? From, DateOnly? To);
 
@@ -75,7 +81,7 @@ internal static class ReportOptions
 /// <summary>Los reportes, limitados a lo que alcanza el usuario: resuelve el alcance, pide las filas y les pone nombre.</summary>
 internal sealed class ReportQueries(
     ReportScopes scopes, ReportNames names, SummaryReports summaries, IAgingReport aging, IReplenishmentReport replenishment,
-    IOpenOrdersReport orders, IFiscalStatusReport fiscal)
+    IOpenOrdersReport orders, IFiscalStatusReport fiscal, ICommissionReport commissions)
 {
     private static readonly PageRequest TotalsOnly = new(null, 1);
 
@@ -126,6 +132,82 @@ internal sealed class ReportQueries(
         SalesGrouping.Customer or SalesGrouping.Salesperson => NameKind.Party,
         _ => NameKind.None,
     };
+
+    // ---------- Comisiones ----------
+
+    public async Task<Result<ReportView<CommissionSalespersonRow, CommissionTotals>>> CommissionsAsync(
+        CommissionQuery query, PageRequest page, CancellationToken cancellationToken)
+    {
+        var prepared = await PrepareCommissionsAsync(query, cancellationToken);
+        if (prepared.IsFailure)
+        {
+            return Result.Failure<ReportView<CommissionSalespersonRow, CommissionTotals>>(prepared.Error);
+        }
+
+        var (scope, filter) = prepared.Value;
+        var found = await commissions.ListAsync(filter, page, cancellationToken);
+        var labels = await names.FindAsync(NameKind.Party, found.Page.Items.Select(r => r.SalespersonId), cancellationToken);
+        return Result.Success(new ReportView<CommissionSalespersonRow, CommissionTotals>(
+            scope.Company, filter.From, filter.To, [.. found.Page.Items.Select(r => (r, labels.GetValueOrDefault(r.SalespersonId)))],
+            found.Page.NextCursor, found.Totals, new Freshness(found.Page.DataAsOf, Building: false)));
+    }
+
+    public async Task<Result<IAsyncEnumerable<(CommissionSalespersonRow Row, ReportName? Name)>>> StreamCommissionsAsync(
+        CommissionQuery query, CancellationToken cancellationToken) =>
+        (await PrepareCommissionsAsync(query, cancellationToken)).Map(p => names.StreamAsync(
+            NameKind.Party, commissions.StreamAsync(p.Filter, cancellationToken), r => r.SalespersonId, cancellationToken));
+
+    public async Task<Result<ReportView<CommissionMovementRow, CommissionMovementTotals>>> CommissionMovementsAsync(
+        CommissionQuery query, PageRequest page, CancellationToken cancellationToken)
+    {
+        var prepared = await PrepareCommissionsAsync(query, cancellationToken);
+        if (prepared.IsFailure)
+        {
+            return Result.Failure<ReportView<CommissionMovementRow, CommissionMovementTotals>>(prepared.Error);
+        }
+
+        var (scope, filter) = prepared.Value;
+        var found = await commissions.ListMovementsAsync(filter, page, cancellationToken);
+        return Result.Success(new ReportView<CommissionMovementRow, CommissionMovementTotals>(
+            scope.Company, filter.From, filter.To, await CompleteAsync(found.Page.Items, cancellationToken), found.Page.NextCursor, found.Totals,
+            new Freshness(found.Page.DataAsOf, Building: false)));
+    }
+
+    public async Task<Result<IAsyncEnumerable<(CommissionMovementRow Row, ReportName? Name)>>> StreamCommissionMovementsAsync(
+        CommissionQuery query, CancellationToken cancellationToken) =>
+        (await PrepareCommissionsAsync(query, cancellationToken)).Map(p => CompleteAsync(p.Filter, cancellationToken));
+
+    private async Task<Result<(ReportScope Scope, CommissionReportFilter Filter)>> PrepareCommissionsAsync(
+        CommissionQuery query, CancellationToken cancellationToken)
+    {
+        var scope = await scopes.BranchesAsync(ReportsPermissions.CommissionRead, query.CompanyId, query.BranchId, cancellationToken);
+        return Filter(scope, query.From, query.To)
+            .Map(f => (scope.Value, new CommissionReportFilter(f.CompanyId, f.Places, f.From, f.To, query.SalespersonId)));
+    }
+
+    private async IAsyncEnumerable<(CommissionMovementRow Row, ReportName? Name)> CompleteAsync(
+        CommissionReportFilter filter, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var batch in commissions.StreamMovementsAsync(filter, cancellationToken).Chunk(500).WithCancellation(cancellationToken))
+        {
+            foreach (var row in await CompleteAsync(batch, cancellationToken))
+            {
+                yield return row;
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<(CommissionMovementRow Row, ReportName? Name)>> CompleteAsync(
+        IReadOnlyList<CommissionMovement> movements, CancellationToken cancellationToken)
+    {
+        var people = await names.FindAsync(
+            NameKind.Party, movements.SelectMany(m => new[] { m.SalespersonId, m.CustomerId ?? Guid.Empty }), cancellationToken);
+        return
+        [
+            .. movements.Select(m => (
+                new CommissionMovementRow(m, people.GetValueOrDefault(m.CustomerId ?? Guid.Empty)), people.GetValueOrDefault(m.SalespersonId))),
+        ];
+    }
 
     // ---------- Cartera y cuentas por pagar ----------
 

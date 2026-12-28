@@ -94,7 +94,15 @@
     "suggested": "Sugerido",
     "documentType": "Documento",
     "status": "Estado",
-    "inContingency": "En contingencia"
+    "inContingency": "En contingencia",
+    "date": "Fecha",
+    "number": "Número",
+    "netSale": "Venta neta",
+    "netSales": "Ventas netas",
+    "percent": "Porcentaje",
+    "earned": "Ganada",
+    "subtracted": "Restada",
+    "commission": "Comisión"
   },
   "sales": {
     "title": "Ventas",
@@ -112,6 +120,30 @@
       "customer": "Sin cliente",
       "product": "Sin producto"
     }
+  },
+  "commissions": {
+    "title": "Comisiones",
+    "description": "Lo ganado al facturar menos lo restado por notas crédito y anulaciones, el día en que ocurrió cada una.",
+    "exportFileName": "comisiones",
+    "view": "Mostrar",
+    "views": {
+      "commissions": "Por vendedor",
+      "commission-movements": "Detalle por documento"
+    },
+    "salespeople": "Vendedores",
+    "detailOf": "Ver el detalle de {{name}}",
+    "voidOf": "Anulación: {{type}}",
+    "documentTypes": {
+      "invoice": "Factura",
+      "pos_ticket": "Documento de punto de venta",
+      "credit_note": "Nota crédito",
+      "debit_note": "Nota débito"
+    }
+  },
+  "commission-movements": {
+    "title": "Detalle de comisiones",
+    "description": "Cada documento que dio o restó comisión, con el porcentaje que tenía al emitirse.",
+    "exportFileName": "detalle-de-comisiones"
   },
   "receivables-aging": {
     "title": "Cartera por edades",

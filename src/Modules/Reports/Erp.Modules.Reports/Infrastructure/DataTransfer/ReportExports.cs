@@ -208,3 +208,46 @@ internal sealed class FiscalStatusExport(ReportQueries queries) : IExportSource
         }
     }
 }
+
+internal sealed class CommissionsExport(ReportQueries queries) : IExportSource
+{
+    public static readonly string[] Parameters = ["companyId", "branchId", "from", "to", "salespersonId"];
+
+    public static readonly ExportDefinition Definition = ReportExport.Define(
+        "commissions", ReportsPermissions.CommissionRead, ["identification", "name", "sales", "earned", "subtracted", "net"], Parameters);
+
+    public static CommissionQuery Query(IReadOnlyDictionary<string, string> parameters) => new(
+        ReportExport.Company(parameters), ExportParameters.Id(parameters, "branchId"), ReportExport.Date(parameters, "from"),
+        ReportExport.Date(parameters, "to"), ExportParameters.Id(parameters, "salespersonId"));
+
+    public async IAsyncEnumerable<object?[]> ReadAsync(
+        IReadOnlyDictionary<string, string> parameters, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var (row, name) in (await queries.StreamCommissionsAsync(Query(parameters), cancellationToken)).OrThrow())
+        {
+            yield return [name?.Code, name?.Name, row.Sales, row.Earned, row.Subtracted, row.Net];
+        }
+    }
+}
+
+internal sealed class CommissionMovementsExport(ReportQueries queries) : IExportSource
+{
+    public static readonly ExportDefinition Definition = ReportExport.Define(
+        "commission_movements", ReportsPermissions.CommissionRead,
+        ["date", "salesperson_identification", "salesperson", "document_type", "number", "voided", "customer", "sales", "percent", "commission"],
+        CommissionsExport.Parameters);
+
+    public async IAsyncEnumerable<object?[]> ReadAsync(
+        IReadOnlyDictionary<string, string> parameters, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var (row, name) in (await queries.StreamCommissionMovementsAsync(CommissionsExport.Query(parameters), cancellationToken)).OrThrow())
+        {
+            var movement = row.Movement;
+            yield return
+            [
+                movement.Day, name?.Code, name?.Name, movement.DocumentType, movement.Number, movement.IsReversal, row.Customer?.Name, movement.Sales,
+                movement.Percent, movement.Amount,
+            ];
+        }
+    }
+}

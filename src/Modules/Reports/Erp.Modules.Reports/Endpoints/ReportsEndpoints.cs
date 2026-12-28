@@ -25,6 +25,10 @@ internal static class ReportsEndpoints
         var reports = endpoints.MapGroup(RoutePrefix).WithTags("Reports");
         reports.MapGet("/dashboard", DashboardAsync).RequirePermissionInAnyScope(ReportsPermissions.DashboardRead).WithName("GetDashboard");
         reports.MapGet("/sales", SalesAsync).RequirePermissionInAnyScope(ReportsPermissions.SalesRead).WithName("GetSalesReport");
+        reports.MapGet("/commissions", CommissionsAsync)
+            .RequirePermissionInAnyScope(ReportsPermissions.CommissionRead).WithName("GetCommissionsReport");
+        reports.MapGet("/commission-movements", CommissionMovementsAsync)
+            .RequirePermissionInAnyScope(ReportsPermissions.CommissionRead).WithName("GetCommissionMovementsReport");
         reports.MapGet("/receivables-aging", ReceivablesAsync)
             .RequirePermissionInAnyScope(ReportsPermissions.ReceivableRead).WithName("GetReceivablesAgingReport");
         reports.MapGet("/payables-aging", PayablesAsync)
@@ -59,6 +63,25 @@ internal static class ReportsEndpoints
                 view, (row, name) => SalesReportRow.From(row, name, byProduct),
                 t => new SalesReportTotals(t.Rows, byProduct ? null : t.Documents, byProduct ? t.Discount : null, t.Net, t.Tax, t.Total)));
     }
+
+    /// <summary>Comisión ganada, restada y neta de cada vendedor. Las anulaciones restan el día en que ocurren.</summary>
+    private static async Task<Results<Ok<ReportResponse<CommissionReportRow, CommissionReportTotals>>, ProblemHttpResult>> CommissionsAsync(
+        Guid companyId, Guid? branchId, DateOnly? from, DateOnly? to, Guid? salespersonId, [AsParameters] PageRequest page, ReportQueries queries,
+        CancellationToken cancellationToken) =>
+        Respond(
+            await queries.CommissionsAsync(new CommissionQuery(companyId, branchId, from, to, salespersonId), page, cancellationToken),
+            view => Page(
+                view, CommissionReportRow.From, t => new CommissionReportTotals(t.Salespeople, t.Sales, t.Earned, t.Subtracted, t.Net)));
+
+    /// <summary>Lo que cada documento sumó o restó, del más reciente al más antiguo.</summary>
+    private static async Task<Results<Ok<ReportResponse<CommissionMovementReportRow, CommissionMovementReportTotals>>, ProblemHttpResult>>
+        CommissionMovementsAsync(
+            Guid companyId, Guid? branchId, DateOnly? from, DateOnly? to, Guid? salespersonId, [AsParameters] PageRequest page,
+            ReportQueries queries, CancellationToken cancellationToken) =>
+        Respond(
+            await queries.CommissionMovementsAsync(new CommissionQuery(companyId, branchId, from, to, salespersonId), page, cancellationToken),
+            view => Page(
+                view, CommissionMovementReportRow.From, t => new CommissionMovementReportTotals(t.Movements, t.Sales, t.Amount)));
 
     /// <summary>Lo que deben los clientes, por edades.</summary>
     private static Task<Results<Ok<ReportResponse<AgingReportRow, AgingReportTotals>>, ProblemHttpResult>> ReceivablesAsync(
