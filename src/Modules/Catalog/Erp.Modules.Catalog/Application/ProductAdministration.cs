@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Companies;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain;
 using Erp.Modules.Catalog.Domain.Products;
@@ -8,7 +9,8 @@ using Erp.SharedKernel.Results;
 namespace Erp.Modules.Catalog.Application;
 
 /// <summary>Altas y cambios de un producto y de todo lo que cuelga de él.</summary>
-internal sealed class ProductAdministration(IProductRepository repository, ProductTaxCategoryCatalog taxCategories, IProductStock stock)
+internal sealed class ProductAdministration(
+    IProductRepository repository, ProductTaxCategoryCatalog taxCategories, ITenantCountries countries, IProductStock stock)
 {
     public async Task<Result<Product>> CreateAsync(
         ProductType type, string? baseUnit, ProductData data, CancellationToken cancellationToken)
@@ -238,14 +240,14 @@ internal sealed class ProductAdministration(IProductRepository repository, Produ
     /// <summary>Lo que ya tenía se conserva aunque haya dejado de ofrecerse.</summary>
     private async Task<Error?> CheckReferencesAsync(Product? current, ProductData data, CancellationToken cancellationToken)
     {
-        if (data.TaxCategory is { } taxCategory && taxCategory != current?.TaxCategory && 
-            !taxCategories.Contains(ProductTaxCategoryKind.Tax, taxCategory))
+        if (data.TaxCategory is { } taxCategory && taxCategory != current?.TaxCategory &&
+            !taxCategories.Contains(ProductTaxCategoryKind.Tax, taxCategory, await countries.GetAsync(cancellationToken)))
         {
             return ProductErrors.TaxCategoryUnknown;
         }
 
         if (data.WithholdingCategory is { } concept && concept != current?.WithholdingCategory &&
-            !taxCategories.Contains(ProductTaxCategoryKind.Withholding, concept))
+            !taxCategories.Contains(ProductTaxCategoryKind.Withholding, concept, await countries.GetAsync(cancellationToken)))
         {
             return ProductErrors.WithholdingCategoryUnknown;
         }

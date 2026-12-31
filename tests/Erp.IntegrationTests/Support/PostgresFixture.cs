@@ -182,15 +182,15 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>Registra un tenant en el catálogo (por defecto activo y con el plan más básico).</summary>
-    public async Task<Guid> CreateTenantAsync(string shardKey = Shard1, string status = "active", string plan = "entrepreneur")
+    public async Task<Guid> CreateTenantAsync(string shardKey = Shard1, string status = "active", string plan = "entrepreneur", bool isTest = false)
     {
         var tenantId = Guid.CreateVersion7();
         await using var connection = new NpgsqlConnection(CatalogOwnerConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(
             """
-            INSERT INTO platform.tenant (id, name, status, plan_id, shard_key, region, created_at, created_by)
-            SELECT @id, @name, @status, p.id, @shard, 'local', now(), @id FROM platform.plan p WHERE p.code = @plan;
+            INSERT INTO platform.tenant (id, name, status, plan_id, shard_key, region, is_test, created_at, created_by)
+            SELECT @id, @name, @status, p.id, @shard, 'local', @isTest, now(), @id FROM platform.plan p WHERE p.code = @plan;
             INSERT INTO platform.tenant_subscription (tenant_id, id, plan_id, valid_from, created_at, created_by)
             SELECT id, gen_random_uuid(), plan_id, created_at, now(), @id FROM platform.tenant WHERE id = @id;
             """,
@@ -200,6 +200,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         command.Parameters.AddWithValue("status", status);
         command.Parameters.AddWithValue("plan", plan);
         command.Parameters.AddWithValue("shard", shardKey);
+        command.Parameters.AddWithValue("isTest", isTest);
         await command.ExecuteNonQueryAsync();
         return tenantId;
     }

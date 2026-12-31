@@ -44,6 +44,11 @@ public sealed partial record PackageManifest
 
     public required PackageFormats Formats { get; init; }
 
+    /// <summary>
+    /// En vista previa: solo se activa en tenants de prueba y ningún otro ve sus opciones. Se quita al llegar a la 1.0.0.
+    /// </summary>
+    public bool Preview { get; init; }
+
     /// <summary>Desde la 1.0.0 un paquete promete datos fiscales completos y con casos dorados; antes está en construcción.</summary>
     public bool IsStable => Version.Major >= 1;
 
@@ -62,6 +67,11 @@ public sealed partial record PackageManifest
         if (!CurrencyPattern().IsMatch(Formats.BaseCurrency))
         {
             throw new PackageException($"{Code}: moneda base '{Formats.BaseCurrency}' inválida: debe ser ISO 4217.");
+        }
+
+        if (Preview && IsStable)
+        {
+            throw new PackageException($"{Code}: la versión {Version} promete datos completos y no puede estar en vista previa.");
         }
 
         if (Dependencies.Select(d => d.Code).Distinct(StringComparer.Ordinal).Count() != Dependencies.Count ||

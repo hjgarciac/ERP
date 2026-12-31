@@ -33,7 +33,7 @@ public sealed record ContextWarehouseResponse(Guid Id, Guid BranchId, string Cod
 /// <param name="Countries">Códigos ISO 3166-1.</param>
 /// <param name="Currencies">Monedas habilitadas.</param>
 /// <param name="DocumentTypes">Tipos de documento que se pueden numerar.</param>
-/// <param name="LocalizationPackages">Paquetes de país instalados.</param>
+/// <param name="LocalizationPackages">Paquetes de país que el tenant puede activar.</param>
 public sealed record OrganizationOptionsResponse(
     IReadOnlyList<string> Countries,
     IReadOnlyList<string> Currencies,

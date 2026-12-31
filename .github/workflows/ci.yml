@@ -166,6 +166,21 @@ jobs:
         run: cat artifacts/architecture-results/architecture.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
   # ---------------------------------------------------------------------------------------------------------------
+  # Mientras se agrega Venezuela (docs/localization/VE-plan.md): sus ramas no cambian el paquete de Colombia ni sus pruebas.
+  other-country-untouched:
+    name: Colombia sin cambios
+    if: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/ve-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # el commit de fusión del PR y su base
+
+      - name: Comparar con la base
+        run: git diff --exit-code --stat HEAD^1 HEAD -- src/Localization/Erp.Localization.CO 'tests/**/*Colombia*'
+
+  # ---------------------------------------------------------------------------------------------------------------
   # Reglas de alerta: que se disparen y se callen cuando deben. Y que los escenarios de carga sigan siendo válidos.
   observability:
     name: Alertas y escenarios de carga

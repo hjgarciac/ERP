@@ -67,6 +67,7 @@ public static class LocalizationServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new LocalizationRegistry(sp.GetServices<LocalizationPackage>(), sp.GetServices<PackageExtension>()));
         services.TryAddScoped<ILocalizationExtensions, KeyedLocalizationExtensions>();
+        services.TryAddScoped<ITenantCountries, TenantCountries>();
         services.TryAddSingleton<IDocumentStatePolicy, NoFiscalStates>();
         services.TryAddScoped<ITaxRuleProvider, PackageTaxRules>();
         services.TryAddScoped<IAnnulmentPolicy, UntransmittedAnnulmentPolicy>();

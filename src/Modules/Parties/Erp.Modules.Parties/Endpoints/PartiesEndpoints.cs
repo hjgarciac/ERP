@@ -5,6 +5,7 @@ using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Translations;
 using Erp.BuildingBlocks.Validation;
+using Erp.Localization.Abstractions.Companies;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Parties.Application;
 using Erp.Modules.Parties.Contracts;
@@ -61,20 +62,22 @@ internal static class PartiesEndpoints
         endpoint.RequirePermissionInAnyScope(permission).RequireIdempotency<TRequest>().WithValidation<TRequest>();
 
     private static async Task<Ok<PartyOptionsResponse>> GetOptionsAsync(
-        HttpRequest request, PartyIdCatalog idTypes, PartyTaxAttributeCatalog taxAttributes, TranslationCatalog translations,
-        IParameters parameters, ICurrenciesApi currencies, IPriceListDirectory priceLists, CancellationToken cancellationToken)
+        HttpRequest request, PartyIdCatalog idTypes, PartyTaxAttributeCatalog taxAttributes, ITenantCountries countries,
+        TranslationCatalog translations, IParameters parameters, ICurrenciesApi currencies, IPriceListDirectory priceLists,
+        CancellationToken cancellationToken)
     {
         var language = translations.Resolve(
             request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1).Select(l => l.Value.Value));
         string TextOf(string key) => translations.Find(language, key) ?? key;
+        var offered = await countries.GetAsync(cancellationToken);
         return TypedResults.Ok(new PartyOptionsResponse(
             await parameters.GetAsync(PartiesParameters.Uniqueness, ParameterScope.Tenant, cancellationToken) == PartiesParameters.PerCompany,
-            [.. idTypes.All.Select(t => new PartyIdTypeResponse(
+            [.. idTypes.Of(offered).Select(t => new PartyIdTypeResponse(
                 t.Type.Code, TextOf(t.Type.NameKey), t.Country, [.. t.Type.Kinds.Select(PartyNames.Of)], t.Type.HasCheckDigit, t.Type.DigitsOnly))],
             PartyRoles.All,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             [.. (await priceLists.ListAsync(cancellationToken)).Select(l => new PriceListResponse(l.Id, l.Name))],
-            [.. taxAttributes.All.Select(d => new TaxAttributeDefinitionResponse(
+            [.. taxAttributes.Of(offered).Select(d => new TaxAttributeDefinitionResponse(
                 d.Key, TextOf(d.NameKey), d.Multiple, [.. d.Options.Select(o => new TaxAttributeOptionResponse(o, TextOf(d.OptionNameKey(o))))]))]));
     }
 

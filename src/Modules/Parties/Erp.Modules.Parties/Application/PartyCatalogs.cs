@@ -1,6 +1,7 @@
-using Erp.Localization.Abstractions.Parties;
 using Erp.BuildingBlocks.Translations;
+using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Parties;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Domain;
 using Erp.SharedKernel.Results;
@@ -29,7 +30,12 @@ internal sealed class PartyIdCatalog
         }
     }
 
-    public IEnumerable<(PartyIdType Type, string? Country)> All => _byCode.Values.Select(t => (t.Type, t.Validator.Country));
+    /// <summary>Los que se ofrecen a un tenant.</summary>
+    public IEnumerable<(PartyIdType Type, string? Country)> Of(OfferedCountries countries) =>
+        _byCode.Values.Where(t => countries.Include(t.Validator.Country)).Select(t => (t.Type, t.Validator.Country));
+
+    /// <summary>País de un tipo; <c>null</c> si no es de ninguno o no existe.</summary>
+    public string? CountryOf(string? type) => type is not null && _byCode.TryGetValue(type, out var entry) ? entry.Validator.Country : null;
 
     /// <summary>La identificación en su forma canónica, según el validador de su tipo.</summary>
     public Result<PartyIdentification> Validate(PartyKind kind, string? type, string? number, string? checkDigit)
@@ -95,21 +101,22 @@ internal sealed class PartyTaxAttributeCatalog
         }
     }
 
-    public IReadOnlyCollection<PartyTaxAttributeDefinition> All => _byKey.Values;
+    /// <summary>Los que se ofrecen a un tenant.</summary>
+    public IEnumerable<PartyTaxAttributeDefinition> Of(OfferedCountries countries) => _byKey.Values.Where(a => countries.Include(a.Country));
 
     /// <summary>Los que declaran en sus semillas los paquetes instalados, en cualquiera de sus versiones.</summary>
     public static IEnumerable<PartyTaxAttributeDefinition> FromPackages(LocalizationRegistry registry) =>
-        registry.Packages.SelectMany(p => p.Data.FiscalAttributes)
+        registry.Packages.SelectMany(p => p.Data.FiscalAttributes
             .Where(a => a.Scope == FiscalAttributeScope.Party)
-            .Select(a => new PartyTaxAttributeDefinition(a.Code, [.. a.Options ?? []]) { Multiple = a.Multiple });
+            .Select(a => new PartyTaxAttributeDefinition(a.Code, [.. a.Options ?? []]) { Multiple = a.Multiple, Country = p.Manifest.Country }));
 
     /// <summary>El atributo admite varios valores a la vez. El de un paquete que ya no está instalado, no.</summary>
     public bool AllowsSeveral(string key) => _byKey.TryGetValue(key, out var definition) && definition.Multiple;
 
-    /// <summary>El valor sin espacios en los extremos, si la clave existe y lo admite.</summary>
-    public Result<string> Validate(string? key, string? value)
+    /// <summary>El valor sin espacios en los extremos, si la clave se ofrece al tenant y lo admite.</summary>
+    public Result<string> Validate(string? key, string? value, OfferedCountries countries)
     {
-        if (key is null || !_byKey.TryGetValue(key, out var definition))
+        if (key is null || !_byKey.TryGetValue(key, out var definition) || !countries.Include(definition.Country))
         {
             return Result.Failure<string>(PartyErrors.TaxAttributeKeyUnknown);
         }

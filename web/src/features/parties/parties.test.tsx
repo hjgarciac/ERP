@@ -290,6 +290,29 @@ describe('ficha de un tercero', () => {
     await waitFor(() => expect(sent[0]).toMatchObject({ paymentTermDays: '60', creditLimit, creditCurrency: 'COP' }));
   });
 
+  it('al editar conserva el tipo de identificación de un país que ya no se ofrece', async () => {
+    const sent: Record<string, unknown>[] = [];
+    const foreign = { ...party, idType: 'xx_company' };
+    mockApi(
+      me,
+      routes({
+        'GET /parties/p-1': () => [200, { ...detail, party: foreign }],
+        'PUT /parties/p-1': ({ body }) => {
+          sent.push(body as Record<string, unknown>);
+          return [200, foreign];
+        },
+      }),
+    );
+    renderApp('/parties/p-1');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar' }, slow));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(await dialog.findByLabelText('Tipo de identificación')).toHaveValue('xx_company');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ idType: 'xx_company', idNumber: '900123', idCheckDigit: '7' }));
+  });
+
   it('sin el permiso de crédito, el límite se ve pero no se cambia', async () => {
     mockApi({ ...me, permissions: [permissions.read, permissions.manage] }, routes({ 'GET /parties': () => page() }));
     renderApp('/parties/p-1?tab=roles');

@@ -1,7 +1,9 @@
-using Erp.Localization.Abstractions.Rates;
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Licensing;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Rates;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Currencies.Domain;
 using Erp.SharedKernel.Domain;
@@ -18,12 +20,18 @@ internal sealed class CurrencySettings(
     ICurrencySettingsRepository repository,
     IEntitlements entitlements,
     ITenantContext tenant,
-    IEnumerable<IExchangeRateProvider> providers)
+    IEnumerable<IExchangeRateProvider> providers,
+    LocalizationRegistry packages,
+    ITenantCountries countries)
 {
     public const string MultiCurrencyFeature = "multi_currency";
 
-    public IReadOnlyList<string> ProviderCodes { get; } =
-        [.. providers.Select(p => p.Code).Order(StringComparer.Ordinal)];
+    /// <summary>Fuentes de tasas que el tenant puede elegir: las de sus países y las que no son de ninguno.</summary>
+    public async Task<IReadOnlyList<string>> ListProvidersAsync(CancellationToken cancellationToken)
+    {
+        var offered = await countries.GetAsync(cancellationToken);
+        return [.. providers.Where(p => offered.Include(packages.CountryOf(p))).Select(p => p.Code).Order(StringComparer.Ordinal)];
+    }
 
     /// <summary>Habilita una moneda o cambia su configuración.</summary>
     /// <param name="rowVersion"><c>null</c> al habilitarla por primera vez.</param>
@@ -86,7 +94,8 @@ internal sealed class CurrencySettings(
                 var type = (await repository.ListRateTypesAsync(ct)).FirstOrDefault(t => t.Code == code);
 
                 // La que ya tenía se puede conservar aunque su paquete de país no esté instalado.
-                if (providerCode is not null && providerCode != type?.ProviderCode && !ProviderCodes.Contains(providerCode, StringComparer.Ordinal))
+                if (providerCode is not null && providerCode != type?.ProviderCode &&
+                    !(await ListProvidersAsync(ct)).Contains(providerCode, StringComparer.Ordinal))
                 {
                     return Result.Failure<RateTypeView>(CurrencyErrors.ProviderNotFound);
                 }

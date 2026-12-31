@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Idempotency;
 using Erp.BuildingBlocks.Translations;
 using Erp.BuildingBlocks.Validation;
+using Erp.Localization.Abstractions.Companies;
 using Erp.Modules.Catalog.Application;
 using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Catalog.Domain.Products;
@@ -36,7 +37,7 @@ internal static class CatalogEndpoints
             .Writes<SaveCategoryRequest>(CatalogPermissions.ProductsWrite).WithName("CreateProductCategory");
         catalog.MapPut("/categories/{categoryId:guid}", UpdateCategoryAsync)
             .Writes<SaveCategoryRequest>(CatalogPermissions.ProductsWrite).WithName("UpdateProductCategory");
-        catalog.MapGet("/tax-categories", ListTaxCategories)
+        catalog.MapGet("/tax-categories", ListTaxCategoriesAsync)
             .RequirePermissionInAnyScope(CatalogPermissions.ProductsRead).WithName("ListProductTaxCategories");
         catalog.MapProductEndpoints();
         catalog.MapPriceEndpoints();
@@ -104,12 +105,14 @@ internal static class CatalogEndpoints
         return result.ToResponse(c => CategoryResponse.From(c, repository.GetRowVersion(c)));
     }
 
-    private static Ok<TaxCategoriesResponse> ListTaxCategories(
-        HttpRequest request, TranslationCatalog translations, ProductTaxCategoryCatalog taxCategories)
+    private static async Task<Ok<TaxCategoriesResponse>> ListTaxCategoriesAsync(
+        HttpRequest request, TranslationCatalog translations, ProductTaxCategoryCatalog taxCategories, ITenantCountries countries,
+        CancellationToken cancellationToken)
     {
+        var offered = await countries.GetAsync(cancellationToken);
         var text = TextsFor(request, translations);
         IReadOnlyList<TaxCategoryResponse> Of(ProductTaxCategoryKind kind) =>
-            [.. taxCategories.Of(kind).Select(c => new TaxCategoryResponse(c.Key, text(c.NameKey)))];
+            [.. taxCategories.Of(kind, offered).Select(c => new TaxCategoryResponse(c.Key, text(c.NameKey)))];
         return TypedResults.Ok(new TaxCategoriesResponse(Of(ProductTaxCategoryKind.Tax), Of(ProductTaxCategoryKind.Withholding)));
     }
 }

@@ -40,6 +40,9 @@ pruebas del organismo; libros, declaraciones y vencimientos. Lo que no esté con
 Mientras la versión sea menor que `1.0.0` el paquete está *en construcción*: sus semillas se pueden editar. En cuanto trae reglas se le
 exigen casos dorados. Desde la `1.0.0` una versión publicada no se edita (paso 9).
 
+Con `"preview": true` en el manifiesto, además, solo lo ven y lo activan los tenants de prueba (ADR-0038): así se integra por partes sin que lo
+vea un cliente. Se quita al llegar a la `1.0.0`.
+
 ### 3. Datos fiscales
 
 En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido es un error.

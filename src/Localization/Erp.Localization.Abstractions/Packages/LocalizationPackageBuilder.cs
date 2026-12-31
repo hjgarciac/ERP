@@ -10,7 +10,7 @@ namespace Erp.Localization.Abstractions.Packages;
 
 /// <summary>
 /// Registra las extensiones de un paquete. Rigen solo para las empresas que lo tienen activo, salvo los tipos de
-/// identificación y las fuentes de tasas, que son listas de todo el tenant.
+/// identificación y las fuentes de tasas: se ofrecen a todo tenant con una empresa en el país (<see cref="Companies.ITenantCountries"/>).
 /// </summary>
 public sealed class LocalizationPackageBuilder
 {

@@ -32,6 +32,7 @@ public sealed class OrganizationModule : IModule
         services.AddScoped<IScopeTreeSource, ScopeTreeSource>();
         services.AddErpLocalization();
         services.AddSingleton<InstalledPackages>();
+        services.AddScoped<AvailablePackages>();
         services.AddScoped<ICompanyProfiles, CompanyProfiles>();
         services.AddScoped<StructureAdministration>();
         services.AddScoped<SeriesAdministration>();
