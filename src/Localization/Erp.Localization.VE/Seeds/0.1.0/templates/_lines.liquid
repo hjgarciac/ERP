@@ -1,0 +1,36 @@
+<table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{{ "documents.pdf.description" | t }}</th>
+        <th class="num">{{ "documents.pdf.quantity" | t }}</th>
+        <th>{{ "documents.pdf.unit" | t }}</th>
+        <th class="num">{{ "documents.pdf.unit_price" | t }}</th>
+        <th class="num">{{ "documents.pdf.discount" | t }}</th>
+        <th class="num">{{ "documents.pdf.tax" | t }}</th>
+        <th class="num">{{ "documents.pdf.total" | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      {% if line.technical %}
+      <tr class="technical">
+        <td></td>
+        <td colspan="6">{{ line.description | t }}</td>
+        <td class="num">{{ line.total | amount: document.decimals }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td>{{ line.number }}</td>
+        <td>{{ line.description }}</td>
+        <td class="num">{{ line.quantity | number }}</td>
+        <td>{{ line.unit }}</td>
+        <td class="num">{{ line.unit_price | amount: document.decimals }}</td>
+        <td class="num">{{ line.discount | amount: document.decimals }}</td>
+        <td class="num">{{ line.tax | amount: document.decimals }}</td>
+        <td class="num">{{ line.total | amount: document.decimals }}</td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>

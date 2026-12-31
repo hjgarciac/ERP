@@ -1,0 +1,17 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Bien suntuario: la alícuota adicional se suma a la general, sobre la misma base",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "ve.luxury", "quantity": 1, "unitPrice": 1000 }
+  ],
+  "expected": {
+    "net": 1000, "tax": 310, "withholding": 0, "total": 1310, "payable": 1310,
+    "taxes": [
+      { "code": "iva", "rate": 16, "base": 1000, "amount": 160 },
+      { "code": "iva_adicional", "rate": 15, "base": 1000, "amount": 150 }
+    ]
+  }
+}

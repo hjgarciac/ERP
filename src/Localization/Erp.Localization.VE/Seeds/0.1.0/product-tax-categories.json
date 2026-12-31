@@ -1,0 +1,9 @@
+// TODO-LEGAL: qué producto va en cada una lo define el contador. Exento y no sujeto no llevan IVA, pero se informan aparte.
+[
+  { "code": "ve.general" },
+  { "code": "ve.reduced" },
+  { "code": "ve.luxury" },
+  { "code": "ve.exempt" },
+  { "code": "ve.not_subject" },
+  { "code": "ve.export" }
+]

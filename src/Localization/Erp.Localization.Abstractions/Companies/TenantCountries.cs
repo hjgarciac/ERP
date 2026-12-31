@@ -19,6 +19,7 @@ public sealed class OfferedCountries
 
     private OfferedCountries(IEnumerable<string> hidden) => _hidden = new HashSet<string>(hidden, StringComparer.Ordinal);
 
+    /// <summary>Si se ofrece una opción de ese país.</summary>
     /// <param name="country">País de la opción; <c>null</c> = de ninguno, se ofrece siempre.</param>
     public bool Include(string? country) => country is null || !_hidden.Contains(country);
 

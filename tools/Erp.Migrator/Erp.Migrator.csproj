@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Modules\Localization\Erp.Modules.Localization\Erp.Modules.Localization.csproj" />
     <!-- Paquetes de país: `up` aplica sus datos a cada empresa que los tenga activos. -->
     <ProjectReference Include="..\..\src\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj" />
+    <ProjectReference Include="..\..\src\Localization\Erp.Localization.VE\Erp.Localization.VE.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />

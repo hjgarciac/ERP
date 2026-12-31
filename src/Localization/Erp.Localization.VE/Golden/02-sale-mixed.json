@@ -1,0 +1,20 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "General, reducida, exento y no sujeto en la misma factura, con descuento",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "ve.general", "quantity": 1, "unitPrice": 200, "discountPercent": 50 },
+    { "taxCategory": "ve.reduced", "quantity": 3, "unitPrice": 25 },
+    { "taxCategory": "ve.exempt", "quantity": 1, "unitPrice": 40 },
+    { "taxCategory": "ve.not_subject", "quantity": 1, "unitPrice": 10 }
+  ],
+  "expected": {
+    "net": 225, "tax": 22, "withholding": 0, "total": 247, "payable": 247,
+    "taxes": [
+      { "code": "iva", "rate": 16, "base": 100, "amount": 16 },
+      { "code": "iva", "rate": 8, "base": 75, "amount": 6 }
+    ]
+  }
+}

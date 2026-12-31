@@ -1,0 +1,14 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Exportación: alícuota 0, con su base informada",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "ve.export", "quantity": 10, "unitPrice": 12.5 }
+  ],
+  "expected": {
+    "net": 125, "tax": 0, "withholding": 0, "total": 125, "payable": 125,
+    "taxes": [{ "code": "iva", "rate": 0, "base": 125, "amount": 0 }]
+  }
+}

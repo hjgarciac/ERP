@@ -32,5 +32,6 @@
     <ProjectReference Include="..\..\Modules\Localization\Erp.Modules.Localization\Erp.Modules.Localization.csproj" />
     <!-- Paquetes de país: también se descubren por convención. -->
     <ProjectReference Include="..\..\Localization\Erp.Localization.CO\Erp.Localization.CO.csproj" />
+    <ProjectReference Include="..\..\Localization\Erp.Localization.VE\Erp.Localization.VE.csproj" />
   </ItemGroup>
 </Project>

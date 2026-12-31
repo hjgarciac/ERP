@@ -1,0 +1,9 @@
+// Lo que se imprime en cada documento además de lo común. "source": companyAttribute, partyAttribute, ext, numbering o text (una leyenda).
+// Rótulo: "localization.print.<código>" en Translations/; el texto de una leyenda: "localization.print.<código>.text".
+// TODO-LEGAL: confirmar qué exige la norma. Faltan datos que el núcleo aún no entrega: hora de emisión, número de control, domicilio fiscal e
+// impuestos en bolívares cuando el documento es en divisa (docs/localization/VE-plan.md, sección 4).
+[
+  { "code": "ve.taxpayer_class", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note"], "place": "company", "source": "companyAttribute", "field": "ve.taxpayer_class", "order": 1 },
+  { "code": "ve.vat_regime", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note"], "place": "company", "source": "companyAttribute", "field": "ve.vat_regime", "order": 2 },
+  { "code": "ve.preview_legend", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note"], "place": "footer", "source": "text", "order": 1 }
+]

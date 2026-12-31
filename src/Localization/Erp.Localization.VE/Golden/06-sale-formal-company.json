@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Una empresa contribuyente formal no cobra IVA",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "ve.vat_regime": "formal" } },
+  "lines": [
+    { "taxCategory": "ve.general", "quantity": 1, "unitPrice": 1000 }
+  ],
+  "expected": {
+    "net": 1000, "tax": 0, "withholding": 0, "total": 1000, "payable": 1000,
+    "taxes": []
+  }
+}

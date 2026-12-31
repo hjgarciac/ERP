@@ -1,0 +1,14 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// Todo empieza el 2026-01-01 porque es desde cuando se cargan datos, no porque la norma sea de esa fecha.
+// El recargo a los bienes suntuarios es otro impuesto, y no otra tarifa del IVA, para que se imprima e informe en su propio renglón.
+[
+  {
+    "code": "iva",
+    "rates": [
+      { "code": "general", "percent": 16, "validFrom": "2026-01-01" },
+      { "code": "reduced", "percent": 8, "validFrom": "2026-01-01" },
+      { "code": "export", "percent": 0, "validFrom": "2026-01-01" }
+    ]
+  },
+  { "code": "iva_adicional", "rates": [{ "code": "luxury", "percent": 15, "validFrom": "2026-01-01" }] }
+]

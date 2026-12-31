@@ -96,13 +96,16 @@ public sealed class CountryIsolationTests(ConformanceApi api)
         await RefusedAsync(client, "POST", Products, Product("C", "co.general", null), "catalog.product.tax_category_unknown");
     }
 
-    [Fact]
-    public async Task Each_company_of_a_tenant_in_two_countries_calculates_with_its_own_rules()
+    [Theory]
+    [InlineData("co", "xx")]
+    [InlineData("ve", "co")]
+    public async Task Each_company_of_a_tenant_in_two_countries_calculates_with_its_own_rules(string first, string second)
     {
-        using var colombian = await ConformanceCompany.CreateAsync(api, "co");
-        var other = await colombian.AddCompanyAsync("xx");
+        // Un paquete en vista previa va primero: con él, el tenant se crea de prueba.
+        using var one = await ConformanceCompany.CreateAsync(api, first);
+        var other = await one.AddCompanyAsync(second);
 
-        foreach (var company in new[] { colombian, other })
+        foreach (var company in new[] { one, other })
         {
             var cases = GoldenFiles.Cases.Values
                 .Where(c => c.Package == company.Package.Manifest.Code && c is { Company: null, Party: null }).ToList();
@@ -129,6 +132,10 @@ public sealed class CountryIsolationTests(ConformanceApi api)
         using var customer = preview.ClientFor(real);
         (await PackagesAsync(customer)).ShouldBe(["co"]);
 
+        // Venezuela, en vista previa de verdad, tampoco se activa aunque se conozca su código.
+        await RefusedAsync(customer, "PUT",
+            await CompanyRouteAsync(customer), await CompanyAsync(customer, "ve", null), "organization.company.localization_invalid");
+
         // XX no es un país de ISO 3166-1: sin su paquete ni siquiera existe.
         await RefusedAsync(customer, "PUT",
             await CompanyRouteAsync(customer), await CompanyAsync(customer, "xx", "0.1.0"), "organization.company.country_invalid");
@@ -138,7 +145,7 @@ public sealed class CountryIsolationTests(ConformanceApi api)
         var test = await CreateAdministratorAsync(isTest: true);
         await OrganizationTestData.CreateStructureAsync(api.Database.AppServices, test.TenantId);
         using var tester = preview.ClientFor(test);
-        (await PackagesAsync(tester)).ShouldBe(["co", "xx"]);
+        (await PackagesAsync(tester)).ShouldBe(["co", "ve", "xx"], ignoreOrder: true);
         await ShouldOfferAsync(tester, colombia: true, other: false);
         await ActivateAsync(tester, "xx", "0.1.0");
         await ShouldOfferAsync(tester, colombia: false, other: true);

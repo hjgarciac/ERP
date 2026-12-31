@@ -1,6 +1,7 @@
 # Venezuela: plan del paquete `ve`
 
-Estado: en curso. Investigación cerrada el 2026-12-31. La fase 0 está hecha ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)); sigue la 1.
+Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas la fase 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)) y la 1
+([qué falta validar](VE-pendientes.md)); sigue la 2.
 
 **Ningún valor legal de este documento está validado.** Salen de firmas, prensa y blogs, no de la Gaceta Oficial. Entran al paquete como
 `TODO-LEGAL` y un contador venezolano los confirma antes de la versión 1.0.0.
@@ -56,7 +57,8 @@ el pie de una página de prensa), serían unos Bs 84.000. Un valor viejo retendr
 Las retenciones que un cliente nos practica **no** se calculan al vender, como sí hace Colombia: se registran cuando llega su comprobante (4.4).
 
 El dígito del RIF es módulo 11 con pesos 3-2-7-6-5-4-3-2 y la letra por 4 (V=1, E=2, J=3, P=4, G=5). No encontré fuente que lo publique: la fórmula es de
-conocimiento general y la comprobé a mano con dos RIF publicados. Falta probarla con más números y confirmar la letra C.
+conocimiento general y coincide con ocho RIF de instituciones conocidas (`VenezuelanPartyIdValidatorTests`). Falta confirmarla y conocer el valor de la
+letra C.
 
 ## 4. Lo que hay que agregar al núcleo
 
@@ -76,7 +78,7 @@ Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; los demás 
    * Reglas de documentos: perfil de retención del tercero, para 75 % o 100 %.
    * `FiscalDocument`: número de control, número de la factura del proveedor, impuestos sobre el pago y comprobantes. Hoy una compra solo expone su
      número interno.
-   * Impresión: hora de emisión e impuestos en la moneda de la empresa.
+   * Impresión: hora de emisión, domicilio fiscal e impuestos en la moneda de la empresa.
 6. **Calendario con dígito de verificación.** Hoy la terminación se toma sin él; en el RIF el último dígito es ese (por confirmar).
 
 ### Tablas
@@ -107,7 +109,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 | Fase | Entrega | Terminada cuando |
 |---|---|---|
 | **0. Aislamiento (hecha)** | 4.1 y las pruebas de la sección 5 | Colombia no cambia con la plantilla `XX` instalada como segundo país |
-| **1. Base** | Paquete 0.1.0: RIF, atributos, categorías, IVA, documentos, plantillas, traducciones | Una empresa de prueba emite una factura con IVA y pasa la conformidad |
+| **1. Base (hecha)** | Paquete 0.1.0: RIF, atributos, categorías, IVA, documentos, plantillas, traducciones | Una empresa de prueba emite una factura con IVA y pasa la conformidad |
 | **2. Cálculo** | 4.2, 4.3 y las reglas de 4.5 (ADR-0039) | Casos de unidad variable y sustraendo con datos de la plantilla |
 | **3. Retenciones, IGTF y tasa** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
 | **4. Comprobantes** | 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
