@@ -51,7 +51,7 @@ function Fields({ existing, onDone, prefill, options }: Props & { options: Party
   const isPerson = form.kind === 'person';
   const asksCompany = existing === null && options.perCompany;
   const companyId = form.companyId || activeCompany;
-  const types = options.idTypes.filter((type) => type.kinds.includes(form.kind));
+  const types = withAssigned(options.idTypes, existing).filter((type) => type.kinds.includes(form.kind));
   const idType = types.find((type) => type.code === form.idType) ?? types[0];
   // Al pasar a un tipo de solo dígitos, lo ya escrito pierde lo demás (también los separadores: el servidor los quitaría).
   const digitsOnly = idType?.digitsOnly ?? false;
@@ -173,6 +173,13 @@ function Fields({ existing, onDone, prefill, options }: Props & { options: Party
       <CheckboxField label={t('status.active')} help={t('form.activeHelp')} checked={form.isActive} onChange={(isActive) => set({ isActive })} />
     </FormShell>
   );
+}
+
+/** El tipo que ya tiene se conserva aunque el tenant ya no trabaje en ese país: sin él, guardar lo cambiaría por otro. */
+function withAssigned(types: PartyOptions['idTypes'], existing: Party | null): PartyOptions['idTypes'] {
+  if (!existing || types.some((type) => type.code === existing.idType)) return types;
+  const { idType: code, kind, idCheckDigit } = existing;
+  return [...types, { code, name: code, country: null, kinds: [kind], hasCheckDigit: Boolean(idCheckDigit), digitsOnly: false }];
 }
 
 /** Solo los dígitos ASCII de lo escrito. */
