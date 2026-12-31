@@ -29,6 +29,9 @@ public sealed partial record PartyTaxAttributeDefinition
     /// <summary>Puede tener varios valores a la vez. Si no, registrar uno nuevo cierra el anterior.</summary>
     public bool Multiple { get; init; }
 
+    /// <summary>País del paquete que lo define; <c>null</c> = de ninguno: se ofrece siempre.</summary>
+    public string? Country { get; init; }
+
     /// <summary>Clave del nombre visible, que el paquete aporta con <c>AddTranslations</c>.</summary>
     public string NameKey => "parties.tax_attributes." + Key;
 

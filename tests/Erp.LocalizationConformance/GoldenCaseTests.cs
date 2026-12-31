@@ -14,7 +14,12 @@ public sealed class GoldenCaseTests(ConformanceApi api)
     public async Task Golden_case(string file)
     {
         var golden = GoldenFiles.Cases[file];
-        var company = await api.CompanyAsync(golden.Package, golden.Company, golden.Party);
+        await ShouldMatchAsync(await api.CompanyAsync(golden.Package, golden.Company, golden.Party), golden);
+    }
+
+    /// <summary>La empresa, con el perfil que pide el caso, obtiene exactamente su resultado.</summary>
+    internal static async Task ShouldMatchAsync(ConformanceCompany company, GoldenCase golden)
+    {
         var currency = golden.Currency ?? company.Currency;
         currency.ShouldBe(company.Currency, "Los casos en otra moneda necesitan una tasa: aún no se admiten.");
 
@@ -22,7 +27,7 @@ public sealed class GoldenCaseTests(ConformanceApi api)
         {
             "sales" => CalculateAsync(services.GetRequiredService<DocumentEngine<SalesDbContext>>(), company, golden, ct),
             "purchasing" => CalculateAsync(services.GetRequiredService<DocumentEngine<PurchasingDbContext>>(), company, golden, ct),
-            _ => throw new InvalidOperationException($"{file}: tipo de documento '{golden.DocumentType}' desconocido."),
+            _ => throw new InvalidOperationException($"{golden.Description}: tipo de documento '{golden.DocumentType}' desconocido."),
         });
 
         var (result, expected) = (calculated, golden.Expected);

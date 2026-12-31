@@ -99,7 +99,7 @@ internal static class CurrenciesEndpoints
         CurrencySettings settings, ICurrencySettingsRepository repository, CancellationToken cancellationToken) =>
         TypedResults.Ok(new RateTypeListResponse(
             [.. (await settings.ListRateTypesAsync(cancellationToken)).Select(RateTypeResponse.From)],
-            settings.ProviderCodes,
+            await settings.ListProvidersAsync(cancellationToken),
             [.. (await repository.ListCurrenciesAsync(cancellationToken)).Where(c => c.IsActive).Select(c => c.Code)]));
 
     private static async Task<Results<Ok<RateTypeResponse>, ProblemHttpResult>> SaveRateTypeAsync(

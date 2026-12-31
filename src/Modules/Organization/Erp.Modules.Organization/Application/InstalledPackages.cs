@@ -3,6 +3,7 @@ using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Packages;
 using Erp.Localization.Abstractions.Parties;
 using Erp.Modules.Organization.Domain;
+using Erp.Modules.Platform.Contracts.Tenants;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Organization.Application;
@@ -18,6 +19,15 @@ internal sealed class InstalledPackages(LocalizationRegistry registry, IEnumerab
         [.. IsoCountries.All.Union(registry.Packages.Select(p => p.Manifest.Country), StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 }
 
+/// <summary>Los paquetes que el tenant actual puede activar: los que están en vista previa son solo para tenants de prueba.</summary>
+internal sealed class AvailablePackages(InstalledPackages installed, IPlatformTenantsApi tenants)
+{
+    public async Task<IReadOnlyList<InstalledPackage>> ListAsync(CancellationToken cancellationToken) =>
+        installed.All.Any(p => p.IsPreview) && await tenants.GetCurrentAsync(cancellationToken) is not { IsTest: true }
+            ? [.. installed.All.Where(p => !p.IsPreview)]
+            : installed.All;
+}
+
 internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyList<IPartyIdValidator> validators) : IInstalledPackage
 {
     public string Code => package.Manifest.Code;
@@ -25,6 +35,8 @@ internal sealed class InstalledPackage(LocalizationPackage package, IReadOnlyLis
     public string Version => package.Manifest.Version.ToString();
 
     public string Country => package.Manifest.Country;
+
+    public bool IsPreview => package.Manifest.Preview;
 
     /// <summary>Tipos de identificación que puede tener una empresa del país.</summary>
     public IReadOnlyList<PartyIdType> TaxIdTypes { get; } =

@@ -1,7 +1,8 @@
-using Erp.Localization.Abstractions.Parties;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.Parameters;
+using Erp.Localization.Abstractions.Companies;
+using Erp.Localization.Abstractions.Parties;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Parties.Domain;
@@ -33,6 +34,7 @@ internal sealed class PartyAdministration(
     PartyAccess access,
     PartyIdCatalog idTypes,
     PartyTaxAttributeCatalog taxAttributes,
+    ITenantCountries countries,
     PartyRoleChecks roleChecks,
     IParameters parameters,
     IScopeResolver scopes,
@@ -47,7 +49,7 @@ internal sealed class PartyAdministration(
             return Result.Failure<Party>(error);
         }
 
-        var data = Validate(input);
+        var data = await ValidateAsync(input, null, cancellationToken);
         var created = data.IsSuccess ? Party.Create(companyId, data.Value) : Result.Failure<Party>(data.Error);
         if (created.IsFailure)
         {
@@ -70,7 +72,7 @@ internal sealed class PartyAdministration(
             {
                 Expect(party, rowVersion);
                 var before = party.Identification;
-                var data = Validate(input);
+                var data = await ValidateAsync(input, before, ct);
                 var changed = data.IsSuccess ? party.Change(data.Value) : Result.Failure(data.Error);
 
                 // Solo si cambia: los que ya se repetían antes de cambiar el parámetro se pueden seguir editando.
@@ -193,7 +195,7 @@ internal sealed class PartyAdministration(
             PartiesPermissions.TaxAttributesManage,
             async (_, ct) =>
             {
-                var valid = taxAttributes.Validate(key, value);
+                var valid = taxAttributes.Validate(key, value, await countries.GetAsync(ct));
                 return valid.IsFailure
                     ? Result.Failure<PartyTaxEntry>(valid.Error)
                     : await AddAsync(
@@ -309,8 +311,14 @@ internal sealed class PartyAdministration(
     private async Task<bool> IsPerCompanyAsync(CancellationToken cancellationToken) =>
         await parameters.GetAsync(PartiesParameters.Uniqueness, ParameterScope.Tenant, cancellationToken) == PartiesParameters.PerCompany;
 
-    private Result<PartyData> Validate(PartyInput input)
+    /// <summary>El tipo de identificación debe ser de un país del tenant, salvo que el tercero ya lo tuviera.</summary>
+    private async Task<Result<PartyData>> ValidateAsync(PartyInput input, PartyIdentification? current, CancellationToken cancellationToken)
     {
+        if (input.IdType != current?.Type && !(await countries.GetAsync(cancellationToken)).Include(idTypes.CountryOf(input.IdType)))
+        {
+            return Result.Failure<PartyData>(PartyErrors.IdTypeInvalid);
+        }
+
         var identification = idTypes.Validate(input.Kind, input.IdType, input.IdNumber, input.IdCheckDigit);
         return identification.IsFailure
             ? Result.Failure<PartyData>(identification.Error)

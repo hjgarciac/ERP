@@ -117,7 +117,7 @@ internal sealed class ConformanceCompany : IDisposable
         var package = GoldenFiles.PackageOf(code);
         var profile = GoldenFiles.ProfileOf(code) ?? PackageProfile.Generic(code);
         var admin = await IdentityTestData.CreateUserAsync(
-            api.Database.AppServices, await api.Database.CreateTenantAsync(plan: plan), administrator: true);
+            api.Database.AppServices, await api.Database.CreateTenantAsync(plan: plan, isTest: package.Manifest.Preview), administrator: true);
         var created = new ConformanceCompany(
             api, api.Api.ClientFor(admin), await InventoryScenario.CreateAsync(api.Database, admin.TenantId), package, profile);
         await created.ActivateAsync(company);
@@ -126,6 +126,18 @@ internal sealed class ConformanceCompany : IDisposable
         await created.Stock.NumberAsync(DocumentFlows.Types);
         await created.CreateProductAsync();
         return created;
+    }
+
+    /// <summary>Otra empresa del mismo tenant, con otro paquete y su propio tercero. Comparte el cliente HTTP: no se libera aparte.</summary>
+    public async Task<ConformanceCompany> AddCompanyAsync(string code)
+    {
+        var added = new ConformanceCompany(
+            _api, Client, await InventoryScenario.CreateAsync(_api.Database, Stock.TenantId), GoldenFiles.PackageOf(code),
+            GoldenFiles.ProfileOf(code) ?? PackageProfile.Generic(code));
+        await added.ActivateAsync(null);
+        (await InScopeAsync((s, ct) => s.GetRequiredService<IPackageSeeder>().SeedAsync(ct))).ShouldAllBe(r => r.Error == null);
+        await added.CreatePartyAsync(null);
+        return added;
     }
 
     public void Dispose() => Client.Dispose();

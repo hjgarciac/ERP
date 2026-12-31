@@ -25,7 +25,7 @@ internal sealed class StructureAdministration(
     IScopeTreeSource scopes,
     IEntitlements entitlements,
     ICurrenciesApi currencies,
-    InstalledPackages packages,
+    AvailablePackages packages,
     IIntegrationEventPublisher events,
     ITenantContext tenant)
 {
@@ -35,15 +35,15 @@ internal sealed class StructureAdministration(
         CreateAsync(
             async ct => await CheckCurrencyAsync(details.BaseCurrency, ct) ??
                         (details.IsActive ? await CheckCompanyLimitAsync(ct) : null),
-            _ =>
+            async ct =>
             {
-                var created = Company.Create(details, packages.All);
+                var created = Company.Create(details, await packages.ListAsync(ct));
                 if (created.IsSuccess)
                 {
                     PublishLocalization(created.Value);
                 }
 
-                return Task.FromResult(created);
+                return created;
             },
             cancellationToken);
 
@@ -71,7 +71,7 @@ internal sealed class StructureAdministration(
                 }
 
                 var before = (company.LocalizationPackage, company.LocalizationVersion);
-                var changed = company.Change(details, packages.All, await repository.HasIssuedDocumentsAsync(id, ct));
+                var changed = company.Change(details, await packages.ListAsync(ct), await repository.HasIssuedDocumentsAsync(id, ct));
                 if (changed.IsSuccess && before != (company.LocalizationPackage, company.LocalizationVersion))
                 {
                     PublishLocalization(company);

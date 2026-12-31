@@ -35,6 +35,9 @@ public sealed partial record ProductTaxCategoryDefinition
 
     public ProductTaxCategoryKind Kind { get; }
 
+    /// <summary>País del paquete que la define; <c>null</c> = de ninguno: se ofrece siempre.</summary>
+    public string? Country { get; init; }
+
     /// <summary>Clave del nombre visible, que el paquete aporta con <c>AddTranslations</c>.</summary>
     public string NameKey => (Kind == ProductTaxCategoryKind.Tax ? "catalog.tax_categories." : "catalog.withholding_categories.") + Key;
 

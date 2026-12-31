@@ -1,3 +1,4 @@
+using Erp.Localization.Abstractions.Packages;
 using Erp.Localization.Abstractions.Rates;
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Menu;
@@ -27,6 +28,7 @@ public sealed class CurrenciesModule : IModule
         services.AddModuleDbContext<CurrenciesDbContext>(configuration);
         services.AddScoped<ICurrencySettingsRepository, CurrencySettingsRepository>();
         services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
+        services.AddErpLocalization();
         services.AddScoped<CurrencySettings>();
         services.AddScoped<ExchangeRateAdministration>();
         services.AddScoped<ICurrenciesApi, CurrenciesApi>();

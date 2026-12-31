@@ -65,6 +65,16 @@ public sealed class LocalizationRegistry
     /// <summary><c>null</c> si no está instalado.</summary>
     public LocalizationPackage? Find(string code) => _byCode.GetValueOrDefault(code);
 
+    /// <summary>País del paquete que aportó esa implementación; <c>null</c> si no es de ninguno.</summary>
+    public string? CountryOf<T>(T extension)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(extension);
+        return Extensions.FirstOrDefault(e => e.Point == typeof(T) && e.Implementation == extension.GetType()) is { } found
+            ? Find(found.Package)?.Manifest.Country
+            : null;
+    }
+
     /// <summary>Datos del paquete de una empresa en la versión que tiene activa; ninguno si no tiene paquete.</summary>
     public PackageData DataOf(CompanyProfile company)
     {

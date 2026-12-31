@@ -115,17 +115,17 @@ internal static class OrganizationEndpoints
     }
 
     private static async Task<Ok<OrganizationOptionsResponse>> GetOptionsAsync(
-        HttpRequest request, ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, InstalledPackages packages,
-        TranslationCatalog translations, CancellationToken cancellationToken)
+        HttpRequest request, ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, InstalledPackages installed,
+        AvailablePackages available, TranslationCatalog translations, CancellationToken cancellationToken)
     {
         var language = translations.Resolve(
             request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1).Select(l => l.Value.Value));
         string TextOf(string key) => translations.Find(language, key) ?? key;
         return TypedResults.Ok(new OrganizationOptionsResponse(
-            packages.Countries,
+            installed.Countries,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             documentTypes.Codes,
-            [.. packages.All.Select(p => LocalizationPackageResponse.From(p, TextOf))]));
+            [.. (await available.ListAsync(cancellationToken)).Select(p => LocalizationPackageResponse.From(p, TextOf))]));
     }
 
     private static async Task<Ok<CursorPage<CompanyResponse>>> ListCompaniesAsync(
