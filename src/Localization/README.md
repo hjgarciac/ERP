@@ -22,5 +22,8 @@ Puntos de extensión. Lo que un paquete no registre usa la implementación gené
 | `ILegalReport` | Libros y archivos legales. Los tabulares heredan de `SeededLegalReport` | Ninguno |
 | `IExchangeRateProvider` | Fuente de tasas de cambio | Las del módulo de monedas |
 
+Los tipos de identificación, los atributos y categorías fiscales y las fuentes de tasas de un paquete solo se ofrecen a los tenants con una empresa en su
+país ([ADR-0038](../../docs/adr/0038-opciones-por-pais-del-tenant.md)). Lo decide `ITenantCountries`; quien muestre o valide opciones de paquetes debe usarlo.
+
 Un paquete solo referencia `Erp.Localization.Abstractions`, `Erp.SharedKernel` y `Erp.BuildingBlocks`. Lo comprueban las pruebas de
 arquitectura; su funcionamiento, `tests/Erp.LocalizationConformance`.
