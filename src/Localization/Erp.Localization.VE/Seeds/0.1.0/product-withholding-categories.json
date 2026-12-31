@@ -1,0 +1,9 @@
+// TODO-LEGAL: conceptos por confirmar con el Decreto 1.808. Ninguna regla los usa todavía: se pueden ir asignando a los productos.
+[
+  { "code": "ve.fees" },
+  { "code": "ve.services" },
+  { "code": "ve.rent" },
+  { "code": "ve.freight" },
+  { "code": "ve.advertising" },
+  { "code": "ve.commissions" }
+]

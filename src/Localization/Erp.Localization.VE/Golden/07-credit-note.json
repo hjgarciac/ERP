@@ -1,0 +1,14 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "La nota de crédito lleva el IVA de lo que corrige",
+  "documentType": "sales.credit_note",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "ve.reduced", "quantity": 1, "unitPrice": 50 }
+  ],
+  "expected": {
+    "net": 50, "tax": 4, "withholding": 0, "total": 54, "payable": 54,
+    "taxes": [{ "code": "iva", "rate": 8, "base": 50, "amount": 4 }]
+  }
+}

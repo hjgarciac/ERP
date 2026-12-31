@@ -1,0 +1,6 @@
+// TODO-LEGAL: siglas de EJEMPLO. No se encontró una tabla oficial de códigos: en el RIF, la letra del número ya dice la clase de persona.
+[
+  { "code": "ve_rif", "legalCode": "RIF" },
+  { "code": "ve_ci", "legalCode": "CI" },
+  { "code": "ve_passport", "legalCode": "PAS" }
+]

@@ -1,0 +1,14 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Precio con IVA incluido: se saca la base",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "ve.general", "quantity": 1, "unitPrice": 1160, "priceIncludesTax": true }
+  ],
+  "expected": {
+    "net": 1000, "tax": 160, "withholding": 0, "total": 1160, "payable": 1160,
+    "taxes": [{ "code": "iva", "rate": 16, "base": 1000, "amount": 160 }]
+  }
+}

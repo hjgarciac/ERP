@@ -1,0 +1,22 @@
+// TODO-LEGAL: valores por confirmar con el contador. Las reglas de esta versión solo usan "ve.vat_regime"; los demás se guardan desde ya porque
+// los necesitan las retenciones (docs/localization/VE-plan.md, fase 3).
+// Cada opción necesita su nombre en Translations/: "parties.tax_attributes.<código>.options.<opción>" (tercero) y
+// "organization.fiscal_attributes.<código>.options.<opción>" (empresa).
+[
+  { "code": "ve.vat_regime", "scope": "party", "options": ["ordinary", "formal", "non_taxpayer"], "taxInput": "party.tax_regime" },
+  {
+    "code": "ve.income_person",
+    "scope": "party",
+    "options": ["natural_resident", "natural_non_resident", "legal_domiciled", "legal_non_domiciled"],
+    "taxInput": "party.income_regime"
+  },
+  { "code": "ve.taxpayer_class", "scope": "party", "options": ["special", "regular"], "taxInput": "party.taxpayer_class" },
+  { "code": "ve.withholding_agent", "scope": "party", "options": ["yes", "no"], "taxInput": "party.withholding_agent" },
+  { "code": "ve.vat_withholding", "scope": "party", "options": ["75", "100"] },
+  { "code": "ve.activity", "scope": "party", "taxInput": "party.activity" },
+  { "code": "ve.municipality", "scope": "party" },
+  { "code": "ve.vat_regime", "scope": "company", "options": ["ordinary", "formal"], "required": true, "taxInput": "company.tax_regime" },
+  { "code": "ve.taxpayer_class", "scope": "company", "options": ["special", "regular"], "required": true, "taxInput": "company.taxpayer_class" },
+  { "code": "ve.withholding_agent", "scope": "company", "options": ["yes", "no"], "taxInput": "company.withholding_agent" },
+  { "code": "ve.activity", "scope": "company", "taxInput": "company.activity" }
+]

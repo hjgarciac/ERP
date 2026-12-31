@@ -1,0 +1,120 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// En ventas el IVA depende de la empresa; en compras, del proveedor: un contribuyente formal no lo cobra.
+// Lo exento (ve.exempt) y lo no sujeto (ve.not_subject) no tienen regla.
+[
+  {
+    "set": "taxes",
+    "code": "vat_general",
+    "description": "IVA, alícuota general",
+    "priority": 10,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "line.tax_category", "values": ["ve.general", "ve.luxury"] },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "ordinary" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "ordinary" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "iva", "tax.rate": 16 }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_reduced",
+    "description": "IVA, alícuota reducida",
+    "priority": 11,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "ve.reduced" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "ordinary" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "ordinary" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "iva", "tax.rate": 8 }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_luxury",
+    "description": "Alícuota adicional a los bienes suntuarios, además de la general",
+    "priority": 12,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "ve.luxury" },
+        {
+          "op": "or",
+          "conditions": [
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+                { "op": "eq", "attribute": "company.tax_regime", "value": "ordinary" }
+              ]
+            },
+            {
+              "op": "and",
+              "conditions": [
+                { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+                { "op": "eq", "attribute": "party.tax_regime", "value": "ordinary" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outcome": { "tax.code": "iva_adicional", "tax.rate": 15 }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_export",
+    "description": "Exportación: alícuota 0, que se informa",
+    "priority": 13,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.tax_category", "value": "ve.export" },
+        { "op": "in", "attribute": "document.type", "values": ["sales.quote", "sales.order", "sales.invoice", "sales.pos_ticket", "sales.credit_note", "sales.debit_note", "sales.return"] },
+        { "op": "eq", "attribute": "company.tax_regime", "value": "ordinary" }
+      ]
+    },
+    "outcome": { "tax.code": "iva", "tax.rate": 0 }
+  }
+]

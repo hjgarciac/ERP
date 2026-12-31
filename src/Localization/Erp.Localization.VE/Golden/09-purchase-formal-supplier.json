@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Compra a un contribuyente formal: su factura no trae IVA",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "party": { "attributes": { "ve.vat_regime": "formal" } },
+  "lines": [
+    { "taxCategory": "ve.general", "quantity": 4, "unitPrice": 250 }
+  ],
+  "expected": {
+    "net": 1000, "tax": 0, "withholding": 0, "total": 1000, "payable": 1000,
+    "taxes": []
+  }
+}
