@@ -1,0 +1,24 @@
+{% if document.notes %}<div class="notes">{{ document.notes }}</div>{% endif %}
+
+  {% comment %} Datos de la imprenta digital autorizada. TODO-LEGAL: confirmar cuáles y cómo se escriben. {% endcomment %}
+  {% if fiscal %}
+  <div class="fiscal">
+    {% if fiscal.control_number %}
+    {% if fiscal.qr %}<img src="{{ fiscal.qr | qr }}" alt="">{% endif %}
+    <div>
+      <div>{{ "localization.print.ve.control_number" | t }} {{ fiscal.control_number }}{% if fiscal.details.assigned_on %} · {{ "localization.print.ve.printer.assigned_on" | t }} {{ fiscal.details.assigned_on }}{% endif %}</div>
+      {% if fiscal.details.range_from %}<div>{{ "localization.print.ve.printer.range_from" | t }} {{ fiscal.details.range_from }} {{ "localization.print.ve.printer.range_to" | t }} {{ fiscal.details.range_to }}</div>{% endif %}
+      {% if fiscal.details.printer_name %}<div><span class="label">{{ "localization.print.ve.printer.name" | t }}:</span> {{ fiscal.details.printer_name }} · {{ "localization.print.ve.rif" | t }} {{ fiscal.details.printer_tax_id }}</div>{% endif %}
+      {% if fiscal.details.authorization %}<div><span class="label">{{ "localization.print.ve.printer.authorization" | t }}:</span> {{ fiscal.details.authorization }}{% if fiscal.details.authorization_date %} ({{ fiscal.details.authorization_date }}){% endif %}</div>{% endif %}
+    </div>
+    {% else %}<div>{{ "localization.print.ve.no_control_number" | t }}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {% comment %} TODO-LEGAL: la norma pide decir que se emite conforme a ella, y rige desde el 19 de abril de 2027. {% endcomment %}
+  {% assign day = document.date | replace: "-", "" | plus: 0 %}
+  <div class="legends">
+    {% if day >= 20270419 %}<div>{{ "localization.print.ve.regulation" | t }}</div>{% endif %}
+    {% for field in fields.footer %}<div>{% if field.label %}{{ field.label | t }}: {% endif %}{% for text in field.texts %}{{ text | t }}{% unless forloop.last %}, {% endunless %}{% endfor %}</div>
+    {% endfor %}
+  </div>

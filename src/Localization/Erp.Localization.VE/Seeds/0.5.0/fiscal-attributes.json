@@ -1,0 +1,4 @@
+// TODO-LEGAL: el domicilio fiscal va impreso en facturas, notas y comprobantes, y debe ser el del RIF (docs/localization/VE-pendientes.md).
+[
+  { "code": "ve.fiscal_address", "scope": "company", "required": true }
+]

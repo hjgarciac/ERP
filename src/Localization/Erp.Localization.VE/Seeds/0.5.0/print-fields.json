@@ -1,0 +1,10 @@
+// Lo que exige la norma de facturación digital y no se imprimía (ADR-0042). El número de control y los datos de la imprenta no van aquí: los entrega
+// ella y las plantillas los leen en "fiscal".
+// TODO-LEGAL: confirmar la lista con el contador.
+[
+  { "code": "ve.fiscal_address", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.withholding_certificate"], "place": "company", "source": "companyAttribute", "field": "ve.fiscal_address" },
+  { "code": "ve.party_address", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.withholding_certificate"], "place": "party", "source": "partyContact", "field": "address", "order": 1 },
+  { "code": "ve.party_email", "documentTypes": ["purchasing.withholding_certificate"], "place": "party", "source": "partyContact", "field": "email", "order": 2 },
+  { "code": "ve.issue_time", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note"], "place": "document", "source": "issueTime", "field": "HH.mm.ss" },
+  { "code": "ve.product_code", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note"], "place": "line", "source": "productCode" }
+]

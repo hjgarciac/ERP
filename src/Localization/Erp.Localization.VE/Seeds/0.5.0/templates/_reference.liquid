@@ -1,0 +1,3 @@
+{% if reference %}<div><span class="label">{{ "localization.print.ve.corrects" | t }}:</span> {{ reference.number }}{% if reference.date %}{% assign day = reference.date | split: "-" %} ({{ day[2] }}/{{ day[1] }}/{{ day[0] }}){% endif %}</div>
+      {% if reference.control_number %}<div><span class="label">{{ "localization.print.ve.control_number" | t }}:</span> {{ reference.control_number }}</div>{% endif %}
+      <div><span class="label">{{ "localization.print.ve.corrected_total" | t }}:</span> {{ reference.total | amount: document.decimals }} {{ reference.currency }}</div>{% endif %}

@@ -1,7 +1,7 @@
 {
   // Datos con los que la suite crea la empresa y el tercero. TODO-LEGAL: identificaciones inventadas.
   "package": "ve",
-  "company": { "taxIdType": "ve_rif", "taxId": "J-12345678", "ext": { "ve.vat_regime": "ordinary", "ve.taxpayer_class": "regular", "ve.withholding_agent": "yes" } },
+  "company": { "taxIdType": "ve_rif", "taxId": "J-12345678", "ext": { "ve.vat_regime": "ordinary", "ve.taxpayer_class": "regular", "ve.withholding_agent": "yes", "ve.fiscal_address": "Av. de Prueba, Edificio Ejemplo, Caracas" } },
   "party": {
     "idType": "ve_rif",
     "idNumber": "J-87654321",

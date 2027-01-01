@@ -83,7 +83,7 @@ internal abstract class VatBook : ILegalReport
             document.External?.Date ?? document.Date,
             document.IsVoided ? $"{type} (anulada)" : type,
             document.External?.Number ?? document.Number,
-            document.External?.ControlNumber,
+            document.External?.ControlNumber ?? document.ControlNumber,
             corrected?.External?.Number ?? corrected?.Number,
             document.Party?.Name,
             document.Party.Rif() ?? document.Party?.IdNumber,
