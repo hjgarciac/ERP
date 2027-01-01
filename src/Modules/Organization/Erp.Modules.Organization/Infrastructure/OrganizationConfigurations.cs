@@ -116,11 +116,13 @@ internal sealed class NumberingSeriesConfiguration : IEntityTypeConfiguration<Nu
             table.HasCheckConstraint("ck_numbering_series_next", "next_number >= range_from AND next_number <= range_to + 1");
             table.HasCheckConstraint("ck_numbering_series_validity", "valid_to >= valid_from");
             table.HasCheckConstraint("ck_numbering_series_alert", "alert_percent BETWEEN 1 AND 100 AND alert_days >= 0");
+            table.HasCheckConstraint("ck_numbering_series_format", "number_period IN (1, 2) AND number_digits BETWEEN 1 AND 15");
         });
         builder.HasTenantKey();
         builder.Property(s => s.DocumentType).HasMaxLength(DocumentTypeDefinition.CodeMaxLength);
         builder.Property(s => s.Code).HasMaxLength(StructureRules.CodeMaxLength);
         builder.Property(s => s.Prefix).HasMaxLength(NumberingSeries.PrefixMaxLength);
+        builder.Property(s => s.NumberPeriod).HasConversion<short?>();
         builder.Ignore(s => s.Remaining);
         builder.HasOne<Branch>().WithMany()
             .HasForeignKey(s => new { s.TenantId, s.CompanyId, s.BranchId })

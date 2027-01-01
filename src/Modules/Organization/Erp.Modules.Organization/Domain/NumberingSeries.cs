@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Erp.Modules.Organization.Contracts;
 using Erp.SharedKernel.Domain;
@@ -19,7 +20,9 @@ internal sealed record SeriesDetails(
     bool IsFiscal,
     int? AlertPercent,
     int? AlertDays,
-    bool IsActive);
+    bool IsActive,
+    NumberPeriod? Period = null,
+    int? Digits = null);
 
 /// <summary>Por qué hay que atender una serie.</summary>
 public enum SeriesAlert
@@ -60,6 +63,12 @@ public sealed partial class NumberingSeries : TenantOwnedEntity<Guid>
 
     /// <summary>Vacío si los números van sin prefijo.</summary>
     public string Prefix { get; private set; } = string.Empty;
+
+    /// <summary>Periodo que se escribe antes del consecutivo; <c>null</c> = ninguno.</summary>
+    public NumberPeriod? NumberPeriod { get; private set; }
+
+    /// <summary>Cifras del consecutivo, con ceros a la izquierda; <c>null</c> = sin ceros.</summary>
+    public int? NumberDigits { get; private set; }
 
     public long RangeFrom { get; private set; }
 
@@ -117,13 +126,15 @@ public sealed partial class NumberingSeries : TenantOwnedEntity<Guid>
         }
 
         var redefined = details.DocumentType != DocumentType || code != Code || prefix != Prefix || details.RangeFrom != RangeFrom ||
-                        next != NextNumber || details.ValidFrom != ValidFrom || details.IsFiscal != IsFiscal;
+                        next != NextNumber || details.ValidFrom != ValidFrom || details.IsFiscal != IsFiscal ||
+                        details.Period != NumberPeriod || details.Digits != NumberDigits;
         if (LastIssuedAt is not null && redefined)
         {
             return Result.Failure(OrganizationErrors.SeriesInUse);
         }
 
         (DocumentType, Code, Prefix, IsFiscal) = (details.DocumentType, code!, prefix, details.IsFiscal);
+        (NumberPeriod, NumberDigits) = (details.Period, details.Digits);
         (RangeFrom, RangeTo, NextNumber) = (details.RangeFrom, details.RangeTo, next);
         (ValidFrom, ValidTo) = (details.ValidFrom, details.ValidTo);
         (AlertPercent, AlertDays, IsActive) = (details.AlertPercent, details.AlertDays, details.IsActive);
@@ -198,6 +209,17 @@ public sealed partial class NumberingSeries : TenantOwnedEntity<Guid>
         if (!PrefixPattern().IsMatch(prefix))
         {
             return OrganizationErrors.PrefixInvalid;
+        }
+
+        if (details.Digits is < 1 or > NumberFormat.MaxDigits || (details.Period is { } period && !Enum.IsDefined(period)))
+        {
+            return OrganizationErrors.NumberFormatInvalid;
+        }
+
+        // Con cifras fijas, un número que no cabe cambiaría el largo.
+        if (details.Digits is { } digits && details.RangeTo is { } end && end.ToString(CultureInfo.InvariantCulture).Length > digits)
+        {
+            return OrganizationErrors.NumberDigitsTooFew;
         }
 
         var last = details.RangeTo ?? MaxNumber;

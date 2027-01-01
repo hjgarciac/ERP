@@ -26,7 +26,7 @@ internal sealed class NumberingService(NumberingSelector selector, ITenantContex
            AND s.is_active
            AND s.valid_from <= {Today} AND (s.valid_to IS NULL OR s.valid_to >= {Today})
            AND s.next_number <= COALESCE(s.range_to, {NumberingSeries.MaxNumber})
-        RETURNING s.prefix, s.next_number - 1 AS number, {Today} AS issued_on
+        RETURNING s.prefix, s.next_number - 1 AS number, {Today} AS issued_on, s.number_period, s.number_digits
         """;
 
     /// <summary>Las mismas condiciones del UPDATE, para decir cuál no se cumplió.</summary>
@@ -60,8 +60,12 @@ internal sealed class NumberingService(NumberingSelector selector, ITenantContex
         {
             if (await reader.ReadAsync(cancellationToken))
             {
-                return Result.Success(new DocumentNumber(
-                    seriesId, reader.GetString(0), reader.GetInt64(1), await reader.GetFieldValueAsync<DateOnly>(2, cancellationToken)));
+                var format = new NumberFormat(
+                    await reader.IsDBNullAsync(3, cancellationToken) ? null : (NumberPeriod)reader.GetInt16(3),
+                    await reader.IsDBNullAsync(4, cancellationToken) ? null : reader.GetInt32(4));
+                var (prefix, number) = (reader.GetString(0), reader.GetInt64(1));
+                var issuedOn = await reader.GetFieldValueAsync<DateOnly>(2, cancellationToken);
+                return Result.Success(new DocumentNumber(seriesId, prefix, number, issuedOn, format.Write(prefix, number, issuedOn)));
             }
         }
 

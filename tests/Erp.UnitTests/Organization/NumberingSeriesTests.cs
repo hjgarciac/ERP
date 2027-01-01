@@ -74,5 +74,20 @@ public sealed class NumberingSeriesTests
         series.Overlaps(Create(Valid with { NextNumber = 2, IsActive = false })).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(null, null, "FV-7")]
+    [InlineData(null, 4, "FV-0007")]
+    [InlineData(NumberPeriod.Year, null, "FV-20267")]
+    [InlineData(NumberPeriod.YearMonth, 8, "FV-20260300000007")]
+    public void A_number_is_written_with_the_period_and_the_zeros_of_its_series(NumberPeriod? period, int? digits, string expected) =>
+        new NumberFormat(period, digits).Write("FV-", 7, new DateOnly(2026, 3, 9)).ShouldBe(expected);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(16)]
+    [InlineData(3)]
+    public void The_digits_must_fit_every_number_of_the_range(int digits) =>
+        NumberingSeries.Create(Company, Guid.NewGuid(), Valid with { Digits = digits }).IsFailure.ShouldBeTrue("El rango llega a 1000: cuatro cifras.");
+
     private static NumberingSeries Create(SeriesDetails details) => NumberingSeries.Create(Company, Guid.CreateVersion7(), details).Value;
 }

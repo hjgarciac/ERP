@@ -6,6 +6,7 @@ using Erp.BuildingBlocks.Pagination;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.BuildingBlocks.Translations;
 using Erp.BuildingBlocks.Validation;
+using Erp.Localization.Abstractions.Taxes;
 using Erp.Modules.Currencies.Contracts;
 using Erp.Modules.Organization.Application;
 using Erp.Modules.Organization.Contracts;
@@ -108,15 +109,16 @@ internal static class OrganizationEndpoints
 
     private static async Task<Ok<OrganizationContextResponse>> GetContextAsync(
         ITenantContext tenant, ICurrentUser user, IPermissionResolver permissions, OrganizationContextReader reader,
-        CancellationToken cancellationToken)
+        IWithholdingCertificates certificates, CancellationToken cancellationToken)
     {
         var grants = await permissions.GetGrantsAsync(tenant.TenantId!.Value, user.UserId, cancellationToken);
-        return TypedResults.Ok(OrganizationContextResponse.From(await reader.ReadAsync(grants, cancellationToken)));
+        return TypedResults.Ok(OrganizationContextResponse.From(
+            await reader.ReadAsync(grants, cancellationToken), [.. (await certificates.TaxesByCompanyAsync(cancellationToken)).Keys]));
     }
 
     private static async Task<Ok<OrganizationOptionsResponse>> GetOptionsAsync(
         HttpRequest request, ICurrenciesApi currencies, DocumentTypeCatalog documentTypes, InstalledPackages installed,
-        AvailablePackages available, TranslationCatalog translations, CancellationToken cancellationToken)
+        AvailablePackages available, IWithholdingCertificates certificates, TranslationCatalog translations, CancellationToken cancellationToken)
     {
         var language = translations.Resolve(
             request.GetTypedHeaders().AcceptLanguage.OrderByDescending(l => l.Quality ?? 1).Select(l => l.Value.Value));
@@ -124,7 +126,7 @@ internal static class OrganizationEndpoints
         return TypedResults.Ok(new OrganizationOptionsResponse(
             installed.Countries,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
-            documentTypes.Codes,
+            await documentTypes.OfferedAsync(certificates, cancellationToken),
             [.. (await available.ListAsync(cancellationToken)).Select(p => LocalizationPackageResponse.From(p, TextOf))]));
     }
 

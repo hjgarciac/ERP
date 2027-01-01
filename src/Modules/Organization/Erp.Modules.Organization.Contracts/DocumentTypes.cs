@@ -22,6 +22,9 @@ public sealed partial record DocumentTypeDefinition
 
     public string Code { get; }
 
+    /// <summary>Solo se ofrece para numerar si alguna empresa del tenant documenta sus retenciones con comprobante.</summary>
+    public bool OnlyWithCertificates { get; init; }
+
     [GeneratedRegex(@"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex CodePattern();
 }

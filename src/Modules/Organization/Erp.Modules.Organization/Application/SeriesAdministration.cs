@@ -1,4 +1,5 @@
 using Erp.BuildingBlocks.Errors;
+using Erp.Localization.Abstractions.Taxes;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Organization.Domain;
 using Erp.SharedKernel.Results;
@@ -11,6 +12,15 @@ internal sealed class DocumentTypeCatalog(IEnumerable<DocumentTypeDefinition> de
     public IReadOnlyList<string> Codes { get; } = [.. definitions.Select(d => d.Code).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     public bool Contains(string code) => Codes.Contains(code, StringComparer.Ordinal);
+
+    /// <summary>Los que la pantalla ofrece a este tenant.</summary>
+    public async Task<IReadOnlyList<string>> OfferedAsync(IWithholdingCertificates certificates, CancellationToken cancellationToken)
+    {
+        var conditional = definitions.Where(d => d.OnlyWithCertificates).Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
+        return conditional.Count == 0 || await certificates.AreUsedAsync(cancellationToken)
+            ? Codes
+            : [.. Codes.Where(c => !conditional.Contains(c))];
+    }
 }
 
 /// <summary>Altas y cambios de series. El permiso sobre la sucursal lo comprueba el endpoint.</summary>

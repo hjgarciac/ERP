@@ -423,6 +423,14 @@ namespace Erp.Modules.Organization.Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("next_number");
 
+                    b.Property<int?>("NumberDigits")
+                        .HasColumnType("integer")
+                        .HasColumnName("number_digits");
+
+                    b.Property<short?>("NumberPeriod")
+                        .HasColumnType("smallint")
+                        .HasColumnName("number_period");
+
                     b.Property<string>("Prefix")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -484,6 +492,8 @@ namespace Erp.Modules.Organization.Infrastructure.Migrations
                     b.ToTable("numbering_series", "organization", t =>
                         {
                             t.HasCheckConstraint("ck_numbering_series_alert", "alert_percent BETWEEN 1 AND 100 AND alert_days >= 0");
+
+                            t.HasCheckConstraint("ck_numbering_series_format", "number_period IN (1, 2) AND number_digits BETWEEN 1 AND 15");
 
                             t.HasCheckConstraint("ck_numbering_series_next", "next_number >= range_from AND next_number <= range_to + 1");
 
