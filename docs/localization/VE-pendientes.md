@@ -1,6 +1,6 @@
 # Venezuela: qué debe validar el contador
 
-Paquete `ve` 0.3.0, en vista previa: solo lo activan los tenants de prueba. **Ningún valor de esta lista está validado.** Los documentos se imprimen
+Paquete `ve` 0.4.0, en vista previa: solo lo activan los tenants de prueba. **Ningún valor de esta lista está validado.** Los documentos se imprimen
 con la leyenda «Documento de prueba, sin validez fiscal». Lo que falta construir está en el [plan](VE-plan.md).
 
 Origen de cada valor:
@@ -8,7 +8,8 @@ Origen de cada valor:
 * **Investigación**: sale de las fuentes del plan (firmas, prensa y blogs). Falta confirmarlo con la Gaceta Oficial.
 * **Ejemplo**: no se encontró fuente. Se puso un valor para poder probar; **no tiene respaldo**.
 
-Los datos están en `src/Localization/Erp.Localization.VE/Seeds/`: las secciones 1 a 3 en `0.1.0/`, las 4 a 7 en `0.2.0/` y la 8 en `0.3.0/`. Todas las vigencias empiezan el 2026-01-01 porque desde ahí se cargaron, no
+Los datos están en `src/Localization/Erp.Localization.VE/Seeds/`: las secciones 1 a 3 en `0.1.0/`, las 4 a 7 en `0.2.0/`, la 8 en `0.3.0/` y las 10 a 12 en `0.4.0/`. Los libros y archivos de las secciones 9 y
+10 son código, en `Fiscal/`. Todas las vigencias empiezan el 2026-01-01 porque desde ahí se cargaron, no
 porque la norma empiece ese día: un documento con fecha anterior no calcula IVA ni retenciones.
 
 Los casos de `Golden/` traen el resultado esperado de cada valor, calculado a mano. Son lo más fácil de revisar: un archivo por situación.
@@ -134,10 +135,87 @@ Preguntas abiertas:
 * ¿El consecutivo debe reiniciarse cada mes o cada año?
 * ¿El de ISLR lleva el mismo formato y contenido que el de IVA? Hoy usan la misma plantilla. El de ISLR no muestra el concepto ni el sustraendo, así que base por
   tarifa no da lo retenido cuando lo hubo.
-* ¿Lleva código en el archivo de retenciones? No se cargó ninguno.
+* Desde el 2027-04-19, ¿el de ISLR también lleva 14 cifras y hay que enviarlo por correo al proveedor? Hoy no se envía ninguno.
 
 El comprobante **aún no imprime** los domicilios fiscales ni un espacio para firma y sello.
 
-## 9. Atributos que ya se guardan y ninguna regla usa
+## 9. Libros de IVA
+
+Salen en Reportes legales, en bolívares y para abrir en una hoja de cálculo: uno con cada documento y otro con el resumen del periodo.
+
+| ✓ | Dato | Valor cargado | Origen |
+|---|------|---------------|--------|
+| ☐ | Columnas | Las de los artículos 70 a 78 del Reglamento, con una pareja de base e IVA por alícuota | Investigación |
+| ☐ | Bienes suntuarios | Una sola columna de 31 %, la suma de la general y la adicional | Ejemplo |
+| ☐ | Exento, exonerado y no sujeto | Una sola columna | Ejemplo |
+| ☐ | Fecha de una compra | La del documento del proveedor; el periodo es el de su registro | Ejemplo |
+| ☐ | Compra anulada | No sale: se anuló nuestro registro, no la factura del proveedor | Ejemplo |
+| ☐ | Venta anulada | Sale con su número y en cero | Ejemplo |
+| ☐ | Ventas a quien no tiene RIF | Facturas y tiquetes se resumen por día y numeración continua | Investigación; el criterio del RIF es ejemplo |
+| ☐ | Retenciones de IVA | En el periodo de su comprobante: junto a su documento si es del mismo, o en un renglón propio. El de un cliente cuenta desde el día en que se registra | Ejemplo |
+| ☐ | Documento soporte | No va en el libro de compras | Ejemplo |
+
+* Las ventas salen **sin número de control**: lo asigna la imprenta digital, en la fase 6.
+* El IGTF cobrado no aparece. Las importaciones y exportaciones no tienen columnas propias.
+
+## 10. Archivos para el portal
+
+Ninguno se ha cargado en el portal. Se armaron con guías de terceros: **es lo primero que hay que probar**.
+
+**Retenciones de IVA** (TXT, una quincena). Sale de los comprobantes emitidos en esos días.
+
+| ✓ | Dato | Valor cargado | Origen |
+|---|------|---------------|--------|
+| ☐ | Formato | 16 columnas separadas por tabulador, sin títulos | Investigación |
+| ☐ | Código de factura y de nota de crédito | 01 y 03 | Investigación |
+| ☐ | Notas de crédito | En positivo: el portal las resta | Investigación |
+| ☐ | Varias alícuotas | Una línea por cada una; lo exento, en la más alta. Lo retenido se reparte según su IVA | Ejemplo |
+| ☐ | Alícuota de 31 % | Se escribe `31.00` | Ejemplo |
+| ☐ | Números de más de 20 caracteres | Se dejan los últimos 20 | Ejemplo |
+| ☐ | Proveedor sin RIF | `0` | Ejemplo |
+| ☐ | Número del comprobante | 14 cifras; con otro formato no se genera el archivo | Investigación |
+
+**Retenciones de ISLR** (XML, un mes). Sale de las compras registradas en el mes cuyos productos tienen concepto de retención.
+
+| ✓ | Dato | Valor cargado | Origen |
+|---|------|---------------|--------|
+| ☐ | Etiquetas | `RelacionRetencionesISLR` y `DetalleRetencion`, con siete datos | Investigación |
+| ☐ | Códigos, natural residente y jurídica domiciliada | Honorarios 002 y 004, comisiones 018 y 020, servicios 053 y 055, arrendamiento 057 y 059, fletes 071 y 072, publicidad 083 y 084 | Investigación |
+| ☐ | Códigos de no residentes | **No hay**: una compra así impide generar el archivo | Sin cargar |
+| ☐ | Pagos sin retención | Van con 0 % | Investigación |
+| ☐ | Sustraendo | No se escribe: se supone que lo aplica el portal | Ejemplo |
+| ☐ | Facturas de más de 10 caracteres | Se dejan los últimos 10, sin guiones | Investigación |
+| ☐ | Nota de crédito | Resta de su factura si es del mismo mes. **Si no, queda fuera** y hay que declararla aparte | Ejemplo |
+
+Preguntas abiertas:
+
+* ¿Cómo distingue el portal las dos quincenas? El archivo solo lleva año y mes.
+* ¿Qué archivo se entrega cuando no hubo retenciones? Hoy el sistema avisa que no hay nada que informar.
+* ¿El periodo del ISLR es el de la factura o el del pago? Se usa la fecha en que se registra la compra.
+
+## 11. Calendario 2027
+
+| ✓ | Obligación | Quién | Valor cargado | Origen |
+|---|------------|-------|---------------|--------|
+| ☐ | IVA, anticipo de ISLR e IGTF, por quincena | Especiales | Por el último dígito del RIF | Gaceta 43.530, leída en la transcripción de un diario |
+| ☐ | Retenciones de IVA, por quincena | Especiales | Las mismas fechas | Igual |
+| ☐ | Retenciones de ISLR, por mes | Especiales que retienen | Por el último dígito del RIF | Igual |
+| ☐ | ISLR de 2026 | Especiales | Del 29 de enero al 12 de marzo, según el dígito | Igual |
+| ☐ | IVA mensual | Ordinarios que no son especiales | El 15 del mes siguiente | Investigación |
+| ☐ | Retenciones de ISLR, por mes | Los demás que retienen | El 10 del mes siguiente | Investigación |
+| ☐ | ISLR de 2026 | Los demás | 31 de marzo | Investigación |
+
+* El último dígito es el **de verificación**. Falta confirmarlo.
+* En las fechas fijas (10, 15 y 31 de marzo) no se corre el día no hábil: el aviso puede llegar antes, no después.
+* No están: porciones estimadas de ISLR, juegos y loterías, contribución de pensiones, ejercicios que no cierran en diciembre, minería y lo municipal.
+* Lo de finales de diciembre de 2027 vence en 2028. Hay que cargar el calendario nuevo cuando salga.
+
+## 12. Conservación de documentos
+
+| ✓ | Dato | Valor cargado | Origen |
+|---|------|---------------|--------|
+| ☐ | Plazo | 10 años desde el cierre del año del documento | Ejemplo |
+
+## 13. Atributos que ya se guardan y ninguna regla usa
 
 Actividad y municipio. También la clase de contribuyente y el dato de agente de retención del tercero: solo sirven para lo que nos retienen al vender.
