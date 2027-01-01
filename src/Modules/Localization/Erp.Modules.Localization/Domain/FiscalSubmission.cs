@@ -233,6 +233,11 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
                 // No le llegó: se envía ya, con el mismo contenido.
                 (Status, MayHaveArrived, NextAttemptAt) = (FiscalSubmissionStates.Queued, false, now);
                 break;
+            case FiscalOutcome.Postponed:
+                // Contestó, así que no es una caída: no corre el plazo de la contingencia.
+                (Status, MayHaveArrived, FailingSince) = (FiscalSubmissionStates.Queued, false, null);
+                Wait(schedule, now);
+                break;
             case FiscalOutcome.Unavailable when Status == FiscalSubmissionStates.Sending:
                 (Status, MayHaveArrived) = (FiscalSubmissionStates.Queued, false);
                 FailingSince ??= now;
