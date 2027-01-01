@@ -11,6 +11,9 @@ public static class PurchasingErrors
     public static readonly Error DateRangeInvalid = Error.Validation(
         "purchasing.list.date_range_invalid", "La fecha desde no puede ser posterior a la fecha hasta.");
 
+    public static readonly Error ControlNumberInvalid = Error.Validation(
+        "purchasing.control_number_invalid", "El número de control admite hasta 30 caracteres.");
+
     public static readonly Error BranchNotFound = Error.Validation("purchasing.branch_not_found", "La sucursal no existe o está inactiva.");
 
     /// <summary>El tercero no existe, no está activo, no es proveedor o es de otra empresa.</summary>

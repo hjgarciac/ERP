@@ -8,6 +8,8 @@
   "menu.purchasing.orders.keywords": "purchase order,order to supplier,buy,approval",
   "menu.purchasing.invoices": "Supplier invoices",
   "menu.purchasing.invoices.keywords": "direct purchase,purchase invoice,enter purchase,supplier,matching",
+  "menu.purchasing.withholding_certificates": "Withholding certificates",
+  "menu.purchasing.withholding_certificates.keywords": "withholding,certificate,supplier,withheld tax",
   "menu.purchasing.approvals": "Purchase approvals",
   "menu.purchasing.approvals.keywords": "approve,authorize,purchase order,amount",
   "purchasing.requisition": "Purchase requisition",
@@ -16,5 +18,7 @@
   "purchasing.invoice": "Supplier invoice",
   "purchasing.support_document": "Support document",
   "purchasing.return": "Return to supplier",
-  "purchasing.credit_note": "Supplier credit note"
+  "purchasing.credit_note": "Supplier credit note",
+  "purchasing.withholding_certificate": "Withholding certificate",
+  "purchasing.withholding_certificate.line": "Taxes withheld"
 }

@@ -8,6 +8,8 @@
   "menu.purchasing.orders.keywords": "orden de compra,pedido a proveedor,comprar,aprobación",
   "menu.purchasing.invoices": "Facturas de proveedor",
   "menu.purchasing.invoices.keywords": "compra directa,factura de compra,ingresar compra,proveedor,conciliación",
+  "menu.purchasing.withholding_certificates": "Comprobantes de retención",
+  "menu.purchasing.withholding_certificates.keywords": "retención,comprobante,proveedor,impuesto retenido",
   "menu.purchasing.approvals": "Aprobaciones de compra",
   "menu.purchasing.approvals.keywords": "aprobar,autorizar,orden de compra,monto",
   "purchasing.requisition": "Solicitud de compra",
@@ -16,5 +18,7 @@
   "purchasing.invoice": "Factura de proveedor",
   "purchasing.support_document": "Documento soporte",
   "purchasing.return": "Devolución a proveedor",
-  "purchasing.credit_note": "Nota crédito de proveedor"
+  "purchasing.credit_note": "Nota crédito de proveedor",
+  "purchasing.withholding_certificate": "Comprobante de retención",
+  "purchasing.withholding_certificate.line": "Retenciones practicadas"
 }

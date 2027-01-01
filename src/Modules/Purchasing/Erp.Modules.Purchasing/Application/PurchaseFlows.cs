@@ -98,7 +98,7 @@ internal sealed class PurchaseFlows(
     /// </summary>
     public async Task<Result<Document>> InvoiceAsync(
         string billType, IReadOnlyList<Guid> receiptIds, string? supplierNumber, DateOnly? supplierDate, IReadOnlyList<InvoiceLineInput>? requested,
-        DateOnly? documentDate, bool issue, CancellationToken cancellationToken)
+        DateOnly? documentDate, string? controlNumber, bool issue, CancellationToken cancellationToken)
     {
         var receipts = new List<Document>();
         foreach (var id in receiptIds.Distinct())
@@ -143,7 +143,8 @@ internal sealed class PurchaseFlows(
         var invoice = created.Value;
         store.MarkNew(invoice.Id);
         var reference = SupplierReference.Create(
-            invoice.Id, supplierNumber, supplierDate, null, null, PurchasingDocuments.NeedsSupplierNumber(billType), reasonRequired: false);
+            invoice.Id, supplierNumber, supplierDate, null, null, PurchasingDocuments.NeedsSupplierNumber(billType), reasonRequired: false,
+            controlNumber);
         if (reference.IsFailure)
         {
             return documents.Forget(Result.Failure<Document>(reference.Error));
@@ -274,7 +275,7 @@ internal sealed class PurchaseFlows(
     /// <summary>Nota crédito sobre la factura del proveedor o su documento soporte: devuelve cantidades o rebaja el precio de sus líneas.</summary>
     public async Task<Result<Document>> CreditAsync(
         Guid invoiceId, string? supplierNumber, DateOnly? supplierDate, string? reason, IReadOnlyList<CreditNoteLineInput>? requested,
-        bool issue, CancellationToken cancellationToken)
+        string? controlNumber, bool issue, CancellationToken cancellationToken)
     {
         var invoice = await documents.FindAsync(invoiceId, cancellationToken);
         if (invoice is null || !PurchasingDocumentTypes.IsBill(invoice.DocumentType) || invoice.IsEditable || invoice.IsVoided)
@@ -299,7 +300,8 @@ internal sealed class PurchaseFlows(
         var note = created.Value;
         store.MarkNew(note.Id);
         var reference = SupplierReference.Create(
-            note.Id, supplierNumber, supplierDate, invoiceId, reason, PurchasingDocuments.NeedsSupplierNumber(invoice.DocumentType), reasonRequired: true);
+            note.Id, supplierNumber, supplierDate, invoiceId, reason, PurchasingDocuments.NeedsSupplierNumber(invoice.DocumentType), reasonRequired: true,
+            controlNumber);
         if (reference.IsFailure)
         {
             return documents.Forget(Result.Failure<Document>(reference.Error));

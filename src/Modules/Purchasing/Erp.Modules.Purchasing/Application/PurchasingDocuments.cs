@@ -15,6 +15,7 @@ namespace Erp.Modules.Purchasing.Application;
 /// <param name="WarehouseId">Almacén de las líneas que no indiquen otro.</param>
 /// <param name="Lines"><c>null</c> al reemplazar = no tocar las líneas.</param>
 /// <param name="SupplierNumber">Número de la factura del proveedor; opcional en un documento soporte.</param>
+/// <param name="ControlNumber">Su número de control, donde la norma lo usa.</param>
 public sealed record PurchaseDraftInput(
     string Type,
     Guid BranchId,
@@ -25,7 +26,8 @@ public sealed record PurchaseDraftInput(
     DateOnly? DocumentDate = null,
     string? Notes = null,
     string? SupplierNumber = null,
-    DateOnly? SupplierDate = null);
+    DateOnly? SupplierDate = null,
+    string? ControlNumber = null);
 
 /// <summary>Línea de una solicitud que pasa a la orden, con el precio pactado.</summary>
 public sealed record OrderFromRequisitionLine(Guid RequisitionLineId, decimal? Quantity, decimal UnitPrice);
@@ -369,7 +371,9 @@ internal sealed class PurchasingDocuments(
             return Result.Success();
         }
 
-        var reference = SupplierReference.Create(documentId, input.SupplierNumber, input.SupplierDate, null, null, NeedsSupplierNumber(input.Type), reasonRequired: false);
+        var reference = SupplierReference.Create(
+            documentId, input.SupplierNumber, input.SupplierDate, null, null, NeedsSupplierNumber(input.Type), reasonRequired: false,
+            input.ControlNumber);
         if (reference.IsSuccess)
         {
             store.Add(reference.Value);

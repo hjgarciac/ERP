@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Persistence;
 using Erp.BuildingBlocks.Tenancy;
@@ -6,6 +7,7 @@ using Erp.Documents.Persistence;
 using Erp.Modules.Purchasing.Domain;
 using Erp.SharedKernel.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -22,7 +24,7 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
 
     /// <summary>Tablas propias que pertenecen a un documento (columna <c>document_id</c>).</summary>
     public static readonly IReadOnlyList<string> DocumentPartTables =
-        ["approval", "receipt_line", "supplier_reference", "receipt_cost", "invoice_match"];
+        ["approval", "receipt_line", "supplier_reference", "receipt_cost", "invoice_match", "withholding_certificate", "withholding_certificate_line"];
 
     static string IModuleSchema.SchemaName => SchemaName;
 
@@ -42,6 +44,10 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
 
     public DbSet<InvoiceMatch> Matches => Set<InvoiceMatch>();
 
+    public DbSet<WithholdingCertificate> Certificates => Set<WithholdingCertificate>();
+
+    public DbSet<WithholdingCertificateLine> CertificateLines => Set<WithholdingCertificateLine>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyDocumentModel();
@@ -50,6 +56,50 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
         Configure(modelBuilder.Entity<SupplierReference>());
         Configure(modelBuilder.Entity<ReceiptCost>());
         Configure(modelBuilder.Entity<InvoiceMatch>());
+
+        // Van en una columna jsonb de la línea: sin esto EF los tomaría por otra tabla.
+        modelBuilder.Ignore<CertifiedTax>();
+        Configure(modelBuilder.Entity<WithholdingCertificate>());
+        Configure(modelBuilder.Entity<WithholdingCertificateLine>());
+    }
+
+    private static void Configure(EntityTypeBuilder<WithholdingCertificate> builder)
+    {
+        builder.ToTable("withholding_certificate");
+        builder.HasTenantKey();
+        builder.Ignore(c => c.DocumentId);
+        builder.Property(c => c.Id).HasColumnName("document_id");
+        builder.Property(c => c.TaxCode).HasMaxLength(DocumentLineTax.CodeMaxLength);
+        builder.BelongsToDocument(c => c.Id);
+        builder.ExcludeFromAudit(PurchasingColumns.NotAudited);
+    }
+
+    private static void Configure(EntityTypeBuilder<WithholdingCertificateLine> builder)
+    {
+        builder.ToTable("withholding_certificate_line");
+        builder.HasTenantKey();
+        builder.Property(l => l.SourceType).HasMaxLength(60);
+        builder.Property(l => l.TaxCode).HasMaxLength(DocumentLineTax.CodeMaxLength);
+        builder.Property(l => l.SourceNumber).HasMaxLength(SupplierReference.NumberMaxLength);
+        builder.Property(l => l.ControlNumber).HasMaxLength(SupplierReference.ControlNumberMaxLength);
+        builder.Property(l => l.SourceTotal).HasPrecision(19, 4);
+        builder.Property(l => l.SourceNet).HasPrecision(19, 4);
+        builder.Property(l => l.TaxBase).HasPrecision(19, 4);
+        builder.Property(l => l.Rate).HasPrecision(9, 6);
+        builder.Property(l => l.Withheld).HasPrecision(19, 4);
+        builder.Property(l => l.Taxes).HasColumnType("jsonb").HasConversion(
+            taxes => JsonSerializer.Serialize(taxes, JsonSerializerOptions.Web),
+            json => JsonSerializer.Deserialize<List<CertifiedTax>>(json, JsonSerializerOptions.Web)!,
+            new ValueComparer<IReadOnlyList<CertifiedTax>>(
+                (a, b) => ReferenceEquals(a, b) || (a != null && b != null && a.SequenceEqual(b)),
+                taxes => taxes.Aggregate(0, (hash, tax) => HashCode.Combine(hash, tax))));
+        builder.BelongsToDocument(l => l.DocumentId);
+        builder.HasOne<Document>().WithMany()
+            .HasForeignKey(l => new { l.TenantId, l.SourceDocumentId }).HasPrincipalKey(d => new { d.TenantId, d.Id })
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_withholding_certificate_line_source");
+        builder.HasIndex(l => new { l.TenantId, l.DocumentId, l.LineNumber }, "ix_withholding_certificate_line_number").IsUnique();
+        builder.HasIndex(l => new { l.TenantId, l.SourceDocumentId, l.TaxCode }, "ix_withholding_certificate_line_source");
+        builder.ExcludeFromAudit(PurchasingColumns.NotAudited);
     }
 
     private static void Configure(EntityTypeBuilder<PurchaseApproval> builder)
@@ -88,6 +138,7 @@ public sealed class PurchasingDbContext(DbContextOptions<PurchasingDbContext> op
         builder.Ignore(r => r.DocumentId);
         builder.Property(r => r.Id).HasColumnName("document_id");
         builder.Property(r => r.SupplierNumber).HasMaxLength(SupplierReference.NumberMaxLength);
+        builder.Property(r => r.ControlNumber).HasMaxLength(SupplierReference.ControlNumberMaxLength);
         builder.Property(r => r.Reason).HasMaxLength(SupplierReference.ReasonMaxLength);
         builder.BelongsToDocument(r => r.Id);
         builder.HasOne<Document>().WithMany()

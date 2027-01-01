@@ -58,6 +58,7 @@ public sealed record PurchaseLineRequest(
 /// <summary>Borrador de solicitud, orden, factura directa o documento soporte: servicios o compra directa (el tipo lo da la ruta).</summary>
 /// <param name="SupplierId">Obligatorio salvo en solicitudes.</param>
 /// <param name="SupplierNumber">Número de la factura del proveedor: obligatorio en ellas y opcional en un documento soporte.</param>
+/// <param name="ControlNumber">Número de control del documento del proveedor, donde la norma lo usa.</param>
 /// <param name="Issue">Emitir de una vez.</param>
 public sealed record PurchaseDocumentRequest(
     Guid BranchId,
@@ -69,10 +70,12 @@ public sealed record PurchaseDocumentRequest(
     string? Notes = null,
     string? SupplierNumber = null,
     DateOnly? SupplierDate = null,
-    bool Issue = false)
+    bool Issue = false,
+    string? ControlNumber = null)
 {
     internal PurchaseDraftInput ToInput(string type) => new(
-        type, BranchId, SupplierId, [.. Lines.Select(l => l.ToInput())], WarehouseId, Currency, DocumentDate, Notes, SupplierNumber, SupplierDate);
+        type, BranchId, SupplierId, [.. Lines.Select(l => l.ToInput())], WarehouseId, Currency, DocumentDate, Notes, SupplierNumber, SupplierDate,
+        ControlNumber);
 }
 
 /// <param name="Lines"><c>null</c> = no tocar las líneas.</param>
@@ -86,10 +89,12 @@ public sealed record ReplacePurchaseDocumentRequest(
     DateOnly? DocumentDate = null,
     string? Notes = null,
     string? SupplierNumber = null,
-    DateOnly? SupplierDate = null)
+    DateOnly? SupplierDate = null,
+    string? ControlNumber = null)
 {
     internal PurchaseDraftInput ToInput(string type) => new(
-        type, BranchId, SupplierId, Lines?.Select(l => l.ToInput()).ToList(), WarehouseId, Currency, DocumentDate, Notes, SupplierNumber, SupplierDate);
+        type, BranchId, SupplierId, Lines?.Select(l => l.ToInput()).ToList(), WarehouseId, Currency, DocumentDate, Notes, SupplierNumber, SupplierDate,
+        ControlNumber);
 }
 
 public sealed record IssuePurchaseDocumentRequest(uint? RowVersion);
@@ -137,9 +142,10 @@ public sealed record InvoiceFromReceiptsRequest(
     DateOnly? SupplierDate,
     IReadOnlyList<PurchaseInvoiceLineRequest>? Lines,
     DateOnly? DocumentDate = null,
-    bool Issue = false)
+    bool Issue = false,
+    string? ControlNumber = null)
 {
-    internal SupportDocumentFromReceiptsRequest ToInput() => new(ReceiptIds, Lines, SupplierNumber, SupplierDate, DocumentDate, Issue);
+    internal SupportDocumentFromReceiptsRequest ToInput() => new(ReceiptIds, Lines, SupplierNumber, SupplierDate, DocumentDate, Issue, ControlNumber);
 }
 
 /// <summary>Documento soporte contra una o varias recepciones emitidas de quien no expide factura.</summary>
@@ -151,7 +157,8 @@ public sealed record SupportDocumentFromReceiptsRequest(
     string? SupplierNumber = null,
     DateOnly? SupplierDate = null,
     DateOnly? DocumentDate = null,
-    bool Issue = false);
+    bool Issue = false,
+    string? ControlNumber = null);
 
 /// <param name="Quantity">En la unidad de la línea de la recepción.</param>
 /// <param name="UnitPrice">El de la factura del proveedor; <c>null</c> = el de la orden.</param>
@@ -171,7 +178,8 @@ public sealed record PurchaseReturnLineRequest(
 /// <param name="SupplierNumber">Obligatorio sobre una factura; quien no expide factura no lo tiene.</param>
 /// <param name="Lines"><c>null</c> = toda la factura (lo que no se haya acreditado).</param>
 public sealed record PurchaseCreditNoteRequest(
-    Guid InvoiceId, string? SupplierNumber, DateOnly? SupplierDate, string Reason, IReadOnlyList<PurchaseCreditNoteLineRequest>? Lines, bool Issue = false);
+    Guid InvoiceId, string? SupplierNumber, DateOnly? SupplierDate, string Reason, IReadOnlyList<PurchaseCreditNoteLineRequest>? Lines, bool Issue = false,
+    string? ControlNumber = null);
 
 /// <param name="UnitPrice"><c>null</c> = el de la factura; menor para una rebaja de precio.</param>
 public sealed record PurchaseCreditNoteLineRequest(
@@ -339,7 +347,8 @@ public sealed record PurchaseDocumentResponse(
     IReadOnlyList<PurchaseLineResponse> Lines,
     IReadOnlyList<PurchaseTaxResponse> Taxes,
     IReadOnlyList<PurchaseApprovalResponse> Approvals,
-    IReadOnlyList<PurchasePendingLineResponse>? Pending)
+    IReadOnlyList<PurchasePendingLineResponse>? Pending,
+    string? ControlNumber = null)
 {
     internal static PurchaseDocumentResponse From(PurchasingDocumentView view, Func<PurchaseApproval, uint> versionOf)
     {
@@ -375,7 +384,8 @@ public sealed record PurchaseDocumentResponse(
             ],
             [.. d.Taxes.Select(t => new PurchaseTaxResponse(t.TaxCode, t.Rate, t.IsWithholding, t.TaxBase, t.Amount))],
             [.. view.Approvals.OrderBy(a => a.RequestedAt).Select(a => PurchaseApprovalResponse.From(a, versionOf(a)))],
-            view.Pending?.Select(PurchasePendingLineResponse.From).ToList());
+            view.Pending?.Select(PurchasePendingLineResponse.From).ToList(),
+            reference?.ControlNumber);
     }
 }
 
@@ -440,6 +450,7 @@ internal sealed class PurchaseDocumentRequestValidator : AbstractValidator<Purch
         RuleFor(r => r.Currency).Length(3).When(r => r.Currency is not null);
         RuleFor(r => r.Notes).MaximumLength(Document.NotesMaxLength);
         RuleFor(r => r.SupplierNumber).MaximumLength(SupplierReference.NumberMaxLength);
+        RuleFor(r => r.ControlNumber).MaximumLength(SupplierReference.ControlNumberMaxLength);
     }
 }
 
@@ -453,6 +464,7 @@ internal sealed class ReplacePurchaseDocumentRequestValidator : AbstractValidato
         RuleFor(r => r.Currency).Length(3).When(r => r.Currency is not null);
         RuleFor(r => r.Notes).MaximumLength(Document.NotesMaxLength);
         RuleFor(r => r.SupplierNumber).MaximumLength(SupplierReference.NumberMaxLength);
+        RuleFor(r => r.ControlNumber).MaximumLength(SupplierReference.ControlNumberMaxLength);
     }
 }
 
@@ -515,6 +527,7 @@ internal sealed class InvoiceFromReceiptsRequestValidator : AbstractValidator<In
         RuleFor(r => r.ReceiptIds).NotEmpty().Must(ids => ids is null || ids.Count <= 50);
         RuleForEach(r => r.ReceiptIds).NotEmpty();
         RuleFor(r => r.SupplierNumber).NotEmpty().MaximumLength(SupplierReference.NumberMaxLength);
+        RuleFor(r => r.ControlNumber).MaximumLength(SupplierReference.ControlNumberMaxLength);
         RuleFor(r => r.Lines).Must(l => l is null || l.Count is > 0 and <= PurchasingNames.MaxLines);
         RuleForEach(r => r.Lines).SetValidator(new PurchaseInvoiceLineRequestValidator());
     }
@@ -527,6 +540,7 @@ internal sealed class SupportDocumentFromReceiptsRequestValidator : AbstractVali
         RuleFor(r => r.ReceiptIds).NotEmpty().Must(ids => ids is null || ids.Count <= 50);
         RuleForEach(r => r.ReceiptIds).NotEmpty();
         RuleFor(r => r.SupplierNumber).MaximumLength(SupplierReference.NumberMaxLength);
+        RuleFor(r => r.ControlNumber).MaximumLength(SupplierReference.ControlNumberMaxLength);
         RuleFor(r => r.Lines).Must(l => l is null || l.Count is > 0 and <= PurchasingNames.MaxLines);
         RuleForEach(r => r.Lines).SetValidator(new PurchaseInvoiceLineRequestValidator());
     }
@@ -564,6 +578,7 @@ internal sealed class PurchaseCreditNoteRequestValidator : AbstractValidator<Pur
     {
         RuleFor(r => r.InvoiceId).NotEmpty();
         RuleFor(r => r.SupplierNumber).MaximumLength(SupplierReference.NumberMaxLength);
+        RuleFor(r => r.ControlNumber).MaximumLength(SupplierReference.ControlNumberMaxLength);
         RuleFor(r => r.Reason).NotEmpty().MaximumLength(SupplierReference.ReasonMaxLength);
         RuleFor(r => r.Lines).Must(l => l is null || l.Count is > 0 and <= PurchasingNames.MaxLines);
         RuleForEach(r => r.Lines).ChildRules(line =>
