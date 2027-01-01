@@ -33,6 +33,15 @@ internal sealed class FiscalStore(LocalizationDbContext db) : IFiscalStore
             ct => db.FiscalSubmissions.Where(s => s.DocumentId == documentId).OrderByDescending(s => s.Round).FirstOrDefaultAsync(ct),
             cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, string>> FindControlNumbersAsync(
+        IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken) => documentIds.Count == 0
+        ? new Dictionary<Guid, string>()
+        : await ReadAsync(
+            ct => db.FiscalSubmissions
+                .Where(s => documentIds.Contains(s.DocumentId) && s.Status == FiscalSubmissionStates.Accepted && s.ControlNumber != null)
+                .ToDictionaryAsync(s => s.DocumentId, s => s.ControlNumber!, ct),
+            cancellationToken);
+
     public void Add(FiscalSubmission submission) => db.FiscalSubmissions.Add(submission);
 
     /// <summary>Con envíos sin terminar, les toque ya o no: los que esperan también se miden.</summary>

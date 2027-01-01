@@ -1,6 +1,6 @@
 # Venezuela: qué debe validar el contador
 
-Paquete `ve` 0.4.0, en vista previa: solo lo activan los tenants de prueba. **Ningún valor de esta lista está validado.** Los documentos se imprimen
+Paquete `ve` 0.5.0, en vista previa: solo lo activan los tenants de prueba. **Ningún valor de esta lista está validado.** Los documentos se imprimen
 con la leyenda «Documento de prueba, sin validez fiscal». Lo que falta construir está en el [plan](VE-plan.md).
 
 Origen de cada valor:
@@ -8,7 +8,7 @@ Origen de cada valor:
 * **Investigación**: sale de las fuentes del plan (firmas, prensa y blogs). Falta confirmarlo con la Gaceta Oficial.
 * **Ejemplo**: no se encontró fuente. Se puso un valor para poder probar; **no tiene respaldo**.
 
-Los datos están en `src/Localization/Erp.Localization.VE/Seeds/`: las secciones 1 a 3 en `0.1.0/`, las 4 a 7 en `0.2.0/`, la 8 en `0.3.0/` y las 10 a 12 en `0.4.0/`. Los libros y archivos de las secciones 9 y
+Los datos están en `src/Localization/Erp.Localization.VE/Seeds/`: las secciones 1 a 3 en `0.1.0/`, las 4 a 7 en `0.2.0/`, la 8 en `0.3.0/`, las 10 a 12 en `0.4.0/` y la 14 en `0.5.0/`. Los libros y archivos de las secciones 9 y
 10 son código, en `Fiscal/`. Todas las vigencias empiezan el 2026-01-01 porque desde ahí se cargaron, no
 porque la norma empiece ese día: un documento con fecha anterior no calcula IVA ni retenciones.
 
@@ -41,12 +41,10 @@ Los casos de `Golden/` traen el resultado esperado de cada valor, calculado a ma
 | ✓ | Dato | Valor cargado | Origen |
 |---|------|---------------|--------|
 | ☐ | Códigos de tipo | 01 factura, 02 nota de débito, 03 nota de crédito | Ejemplo |
-| ☐ | Anulación | Se puede anular mientras no se transmita; hoy nada se transmite | Ejemplo |
+| ☐ | Anulación | Se puede anular mientras no tenga número de control; después, solo con una nota de crédito | Ejemplo |
 | ☐ | Textos de la factura y las notas | Condición ante el IVA y clase de contribuyente | Ejemplo |
 
-La factura **aún no imprime** la hora de emisión, el número de control, el domicilio fiscal ni los impuestos en bolívares cuando es en divisa. El núcleo
-no entrega esos datos a las plantillas; se agregan antes de la fase 6. El número de control de **nuestras** facturas lo asigna la imprenta digital; el de las
-facturas del proveedor ya se guarda (sección 8).
+Lo que agrega la factura digital está en la sección 14.
 
 ## 4. Retención de IVA (al comprar)
 
@@ -137,7 +135,7 @@ Preguntas abiertas:
   tarifa no da lo retenido cuando lo hubo.
 * Desde el 2027-04-19, ¿el de ISLR también lleva 14 cifras y hay que enviarlo por correo al proveedor? Hoy no se envía ninguno.
 
-El comprobante **aún no imprime** los domicilios fiscales ni un espacio para firma y sello.
+El comprobante imprime los domicilios, el correo del proveedor y espacio para la firma y la fecha de entrega. Todavía no pasa por la imprenta digital.
 
 ## 9. Libros de IVA
 
@@ -155,7 +153,7 @@ Salen en Reportes legales, en bolívares y para abrir en una hoja de cálculo: u
 | ☐ | Retenciones de IVA | En el periodo de su comprobante: junto a su documento si es del mismo, o en un renglón propio. El de un cliente cuenta desde el día en que se registra | Ejemplo |
 | ☐ | Documento soporte | No va en el libro de compras | Ejemplo |
 
-* Las ventas salen **sin número de control**: lo asigna la imprenta digital, en la fase 6.
+* Una venta sale con su número de control cuando la imprenta digital se lo asigna. Sin él, la columna queda vacía y **el libro no avisa**.
 * El IGTF cobrado no aparece. Las importaciones y exportaciones no tienen columnas propias.
 
 ## 10. Archivos para el portal
@@ -219,3 +217,34 @@ Preguntas abiertas:
 ## 13. Atributos que ya se guardan y ninguna regla usa
 
 Actividad y municipio. También la clase de contribuyente y el dato de agente de retención del tercero: solo sirven para lo que nos retienen al vender.
+
+## 14. Factura digital
+
+Según la Providencia SNAT/2026/00093, que rige desde el 2027-04-19. Su texto se leyó en una transcripción, no en la Gaceta. **Solo funciona con una imprenta
+simulada**: ningún número de control es real y cada PDF lleva la marca «SIMULADO, SIN VALIDEZ FISCAL».
+
+| ✓ | Dato | Valor cargado | Origen |
+|---|------|---------------|--------|
+| ☐ | Qué se transmite | Factura, nota de crédito y nota de débito | Ejemplo |
+| ☐ | Número de control | Dos cifras de identificador y ocho de secuencia (`00-00000001`) | Investigación |
+| ☐ | Fecha y hora | `DD/MM/AAAA` y `HH.MM.SS`, en 24 horas y en la zona de la sucursal | Investigación; las 24 horas son ejemplo |
+| ☐ | Domicilio fiscal de la empresa | Obligatorio; se escribe en la empresa, con fecha | Investigación |
+| ☐ | Dirección del cliente | Se imprime si la tiene; si no, no se exige | Ejemplo |
+| ☐ | Código de operación | El código del producto (SKU) en cada línea | Investigación; que sea el SKU es ejemplo |
+| ☐ | Exentos | «(E)» junto a la descripción y un total aparte | Investigación |
+| ☐ | Contribuyente formal | La frase «Contribuyentes Formales del IVA», sin «(E)» en las líneas | La frase es investigación; lo segundo es ejemplo |
+| ☐ | Bases | Una por alícuota. En un bien suntuario, la general y la adicional van por separado | Investigación; lo segundo es ejemplo |
+| ☐ | Divisas | Los totales en las dos monedas y la tasa. Las líneas, solo en la moneda de la factura | Investigación; lo segundo es ejemplo |
+| ☐ | Notas | Número, fecha, número de control y monto de la factura que corrigen | Investigación |
+| ☐ | Datos de la imprenta | Nombre, RIF, providencia y su fecha, rango de números y fecha de asignación | Investigación |
+| ☐ | Mención de la norma | Sale desde el 2027-04-19 | Investigación |
+| ☐ | Contingencia | Si la imprenta no responde, el documento queda marcado y se envía cuando vuelva. Mientras tanto se puede anular | Ejemplo |
+
+Preguntas abiertas:
+
+* ¿Qué se hace con el número de una factura que se anuló antes de tener número de control? ¿Se informa?
+* Si en contingencia se usó un talonario en papel, ¿cómo se registra esa venta? Hoy no se puede capturar su número.
+* Una nota sobre una factura anterior a la factura digital sale sin el número de control de esa factura. ¿Hay que escribirlo?
+* ¿Cuándo es obligatorio enviar por la imprenta las guías de despacho y los comprobantes de retención? Hoy no se envían.
+* ¿El IGTF debe aparecer en la factura? Hoy se calcula al cobrar y no se envía ni se imprime.
+* Con varias sucursales, ¿basta con una serie por sucursal para cumplir lo que pide la norma?

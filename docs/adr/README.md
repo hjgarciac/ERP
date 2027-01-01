@@ -49,3 +49,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0039](0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md) | Unidades de valor ligadas a una tasa y descuento de la base en las retenciones | Propuesto |
 | [0040](0040-comprobantes-de-retencion.md) | Comprobantes de retención emitidos y recibidos | Propuesto |
 | [0041](0041-libros-archivos-y-calendario-fiscal.md) | Libros, archivos para el organismo y calendario con dígito de verificación | Propuesto |
+| [0042](0042-numero-de-control-del-proveedor-autorizado.md) | Número de control que asigna un proveedor autorizado | Propuesto |

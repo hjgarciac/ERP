@@ -75,6 +75,9 @@ internal sealed class OrganizationDirectory(OrganizationDbContext db, INumbering
             found.Branch.IsActive && found.CompanyActive, today[branchId]);
     }
 
+    public Task<DateTime?> FindLocalTimeAsync(Guid branchId, DateTimeOffset instant, CancellationToken cancellationToken) =>
+        series.FindLocalTimeAsync(branchId, instant, cancellationToken);
+
     public async Task<CompanyDto?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken)
     {
         var (company, branches) = await db.ReadInTenantAsync(

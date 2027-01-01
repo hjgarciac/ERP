@@ -162,6 +162,21 @@ internal sealed class NumberingSeriesRepository(OrganizationDbContext db, ITenan
             },
             cancellationToken);
 
+    public Task<DateTime?> FindLocalTimeAsync(Guid branchId, DateTimeOffset instant, CancellationToken cancellationToken)
+    {
+        var utc = instant.ToUniversalTime();
+        return db.ReadInTenantAsync(
+            ct => db.Database
+                .SqlQuery<DateTime?>(
+                    $"""
+                    SELECT {utc} AT TIME ZONE time_zone AS "Value"
+                    FROM organization.branch
+                    WHERE tenant_id = {tenant.TenantId} AND id = {branchId}
+                    """)
+                .FirstOrDefaultAsync(ct),
+            cancellationToken);
+    }
+
     public Task<bool> TryMarkAlertedAsync(Guid id, DateOnly today, CancellationToken cancellationToken) =>
         db.ExecuteInTenantTransactionAsync(
             async ct => await db.Series

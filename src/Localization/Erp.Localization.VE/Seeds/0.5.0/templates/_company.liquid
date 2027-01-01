@@ -1,0 +1,7 @@
+<div>
+      {% if company %}<div><strong>{{ company.name }}</strong></div>
+      {% if company.tax_id %}<div><span class="label">{{ "localization.print.ve.rif" | t }}:</span> {{ company.tax_id }}</div>{% endif %}{% endif %}
+      {% for field in fields.company %}<div><span class="label">{{ field.label | t }}:</span> {% for text in field.texts %}{{ text | t }}{% unless forloop.last %}, {% endunless %}{% endfor %}</div>
+      {% if field.code == "ve.vat_regime" and field.texts[0] contains ".options.formal" %}<div><strong>{{ "localization.print.ve.formal_taxpayer" | t }}</strong></div>{% endif %}
+      {% endfor %}
+    </div>

@@ -56,6 +56,8 @@ internal sealed class FiscalDocumentRow
 
     public string? UniqueCode { get; init; }
 
+    public string? ControlNumber { get; init; }
+
     public string? Messages { get; init; }
 
     public string? ErrorCode { get; init; }
@@ -197,6 +199,7 @@ internal sealed class FiscalQueries(LocalizationDbContext db, IAccessControl acc
             FailingSince = s.FailingSince,
             TrackingId = s.TrackingId,
             UniqueCode = s.UniqueCode,
+            ControlNumber = s.ControlNumber,
             Messages = s.Messages,
             ErrorCode = s.ErrorCode,
             SettledAt = s.SettledAt,

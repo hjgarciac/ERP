@@ -42,6 +42,10 @@ internal sealed class FiscalPrintData(ILocalizationExtensions extensions, IParti
         var simulated = connection?.Environment == FiscalEnvironment.Simulated;
         return submission is { Status: FiscalSubmissionStates.Accepted }
             ? new FiscalPrint(simulated, submission.UniqueCode, submission.QrContent)
+            {
+                ControlNumber = submission.ControlNumber,
+                Details = submission.ReadReceiptDetails(),
+            }
             : new FiscalPrint(simulated, null, null);
     }
 

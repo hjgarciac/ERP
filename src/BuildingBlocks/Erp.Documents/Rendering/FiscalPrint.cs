@@ -15,6 +15,12 @@ public sealed record FiscalPrint(bool Simulated, string? UniqueCode, string? QrC
 
     private const string ModelKey = "fiscal";
 
+    /// <summary>Segundo número, el que asigna el proveedor autorizado donde la norma lo usa; <c>null</c> si aún no lo tiene.</summary>
+    public string? ControlNumber { get; init; }
+
+    /// <summary>Datos del proveedor que la norma manda imprimir, por la clave que eligió el paquete.</summary>
+    public IReadOnlyDictionary<string, string> Details { get; init; } = new Dictionary<string, string>();
+
     public void AddTo(IDictionary<string, object?> model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -23,6 +29,8 @@ public sealed record FiscalPrint(bool Simulated, string? UniqueCode, string? QrC
             ["simulated"] = Simulated,
             ["unique_code"] = UniqueCode,
             ["qr"] = QrContent,
+            ["control_number"] = ControlNumber,
+            ["details"] = Details.ToDictionary(d => d.Key, d => (object?)d.Value, StringComparer.Ordinal),
         };
     }
 

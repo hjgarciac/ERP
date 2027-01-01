@@ -3,8 +3,10 @@ using System.Text.Json;
 using Erp.Documents.Fiscal;
 using Erp.Documents.Model;
 using Erp.Documents.Rendering;
+using Erp.Documents.States;
 using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Packages;
+using Erp.Modules.Catalog.Contracts.Products;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Parties.Contracts;
 
@@ -16,7 +18,7 @@ namespace Erp.Modules.Localization.Application;
 /// </summary>
 internal sealed class PackagePrintData(
     ILocalizationExtensions extensions, LocalizationRegistry registry, IPartiesApi parties, IOrganizationDirectory organization,
-    IssuedDocuments documents) : IDocumentPrintDataSource
+    IssuedDocuments documents, ICatalogProductsApi products, IFiscalStore store) : IDocumentPrintDataSource
 {
     private const string LabelPrefix = "localization.print.";
     private const string DateFormat = "yyyy-MM-dd";
@@ -36,12 +38,18 @@ internal sealed class PackagePrintData(
         var series = fields.Exists(f => f.Source == PrintFieldSource.Numbering) && document.SeriesId is { } seriesId
             ? await organization.FindSeriesAsync(seriesId, cancellationToken)
             : null;
+        var found = new Found(party, series, await ReadContactAsync(fields, document, cancellationToken), await ReadIssueTimeAsync(fields, document, cancellationToken));
+        if (fields.Exists(f => f.Source == PrintFieldSource.ProductCode))
+        {
+            await AddProductCodesAsync(document, model, cancellationToken);
+        }
+
         var places = new Dictionary<string, object?>();
-        foreach (var place in fields.GroupBy(f => f.Place))
+        foreach (var place in fields.Where(f => f.Source != PrintFieldSource.ProductCode).GroupBy(f => f.Place))
         {
             places[JsonNamingPolicy.CamelCase.ConvertName(place.Key.ToString())] = place
                 .OrderBy(f => f.Order).ThenBy(f => f.Code, StringComparer.Ordinal)
-                .Select(f => (Field: f, Texts: TextsOf(f, document, company, data, party, series)))
+                .Select(f => (Field: f, Texts: TextsOf(f, document, company, data, found)))
                 .Where(f => f.Texts.Count > 0)
                 .Select(f => (object?)new Dictionary<string, object?>
                 {
@@ -60,21 +68,77 @@ internal sealed class PackagePrintData(
                 ["type"] = corrected.DocumentType,
                 ["number"] = corrected.NumberText,
                 ["date"] = corrected.DocumentDate?.ToString(DateFormat, CultureInfo.InvariantCulture),
+                ["total"] = corrected.Total,
+                ["currency"] = corrected.CurrencyCode,
+                ["control_number"] = corrected.FiscalStatus == DocumentStates.FiscalNone
+                    ? null
+                    : (await store.FindControlNumbersAsync([corrected.Id], cancellationToken)).GetValueOrDefault(corrected.Id),
             };
         }
     }
 
+    /// <summary>Lo que solo se lee si algún campo lo pide.</summary>
+    /// <param name="Contact">Datos de contacto del tercero, por <see cref="PartyContactFields"/>.</param>
+    /// <param name="IssuedAt">En la zona horaria de la sucursal.</param>
+    private sealed record Found(
+        IReadOnlyList<PartyTaxAttributeValue> Party, NumberingSeriesDto? Series, IReadOnlyDictionary<string, string> Contact, DateTime? IssuedAt);
+
+    private async Task<IReadOnlyDictionary<string, string>> ReadContactAsync(
+        List<PrintFieldSeed> fields, Document document, CancellationToken cancellationToken)
+    {
+        var contact = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (document.PartyId is not { } party)
+        {
+            return contact;
+        }
+
+        foreach (var field in fields.Where(f => f.Source == PrintFieldSource.PartyContact).Select(f => f.Field!).Distinct(StringComparer.Ordinal))
+        {
+            var text = field == PartyContactFields.Address
+                ? await parties.FindDocumentAddressAsync(party, cancellationToken)
+                : await parties.FindDocumentEmailAsync(party, cancellationToken);
+            if (!string.IsNullOrEmpty(text))
+            {
+                contact[field] = text;
+            }
+        }
+
+        return contact;
+    }
+
+    private async Task<DateTime?> ReadIssueTimeAsync(List<PrintFieldSeed> fields, Document document, CancellationToken cancellationToken) =>
+        fields.Exists(f => f.Source == PrintFieldSource.IssueTime) && document.IssuedAt is { } issued
+            ? await organization.FindLocalTimeAsync(document.BranchId, issued, cancellationToken)
+            : null;
+
+    /// <summary>Agrega a cada línea, como <c>code</c>, el código de su producto.</summary>
+    private async Task AddProductCodesAsync(Document document, IDictionary<string, object?> model, CancellationToken cancellationToken)
+    {
+        var ids = document.Lines.Where(l => l.ProductId is not null).ToDictionary(l => l.LineNumber, l => l.ProductId!.Value);
+        if (ids.Count == 0 || model["lines"] is not IEnumerable<object?> lines)
+        {
+            return;
+        }
+
+        var known = await products.FindManyAsync([.. ids.Values.Distinct()], cancellationToken);
+        foreach (var line in lines.OfType<IDictionary<string, object?>>())
+        {
+            line["code"] = line["number"] is int number && ids.TryGetValue(number, out var id) && known.TryGetValue(id, out var product) ? product.Sku : null;
+        }
+    }
+
     private static IReadOnlyList<string> TextsOf(
-        PrintFieldSeed field, Document document, CompanyProfile company, PackageData data, IReadOnlyList<PartyTaxAttributeValue> party,
-        NumberingSeriesDto? series) => field.Source switch
+        PrintFieldSeed field, Document document, CompanyProfile company, PackageData data, Found found) => field.Source switch
         {
             PrintFieldSource.Text => [$"{LabelPrefix}{field.Code}.text"],
             PrintFieldSource.CompanyAttribute when document.DocumentDate is { } date => Named(
                 data, FiscalAttributeScope.Company, "organization.fiscal_attributes.", field.Field!, company.Fiscal.AttributesOn(field.Field!, date)),
             PrintFieldSource.PartyAttribute => Named(
-                data, FiscalAttributeScope.Party, "parties.tax_attributes.", field.Field!, party.Where(a => a.Key == field.Field).Select(a => a.Value)),
+                data, FiscalAttributeScope.Party, "parties.tax_attributes.", field.Field!, found.Party.Where(a => a.Key == field.Field).Select(a => a.Value)),
             PrintFieldSource.Ext => ReadExt(document.Ext, field.Field!),
-            PrintFieldSource.Numbering when series is not null => Numbering(field.Field!, series),
+            PrintFieldSource.Numbering when found.Series is { } series => Numbering(field.Field!, series),
+            PrintFieldSource.PartyContact when found.Contact.TryGetValue(field.Field!, out var contact) => [contact],
+            PrintFieldSource.IssueTime when found.IssuedAt is { } issued => [issued.ToString(field.Field, CultureInfo.InvariantCulture)],
             _ => [],
         };
 

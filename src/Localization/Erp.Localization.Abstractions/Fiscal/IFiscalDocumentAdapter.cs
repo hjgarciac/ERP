@@ -68,7 +68,20 @@ public sealed record FiscalResponse(FiscalOutcome Outcome, string? Transition, s
 /// <param name="QrContent">Texto del código QR que va en la representación impresa.</param>
 /// <param name="ContentType">Tipo de medio de <paramref name="Content"/>.</param>
 /// <param name="Content">Archivo legal que se guarda y se entrega al tercero, exacto.</param>
-public sealed record FiscalReceipt(string? UniqueCode, string? QrContent, string ContentType, ReadOnlyMemory<byte> Content);
+public sealed record FiscalReceipt(string? UniqueCode, string? QrContent, string ContentType, ReadOnlyMemory<byte> Content)
+{
+    /// <summary>Lo que cabe en <see cref="ControlNumber"/>.</summary>
+    public const int ControlNumberMaxLength = 50;
+
+    /// <summary>Segundo número que le asigna el proveedor autorizado, donde la norma lo usa. Va en el PDF y en los reportes legales.</summary>
+    public string? ControlNumber { get; init; }
+
+    /// <summary>
+    /// Otros datos del proveedor que la norma manda imprimir, con la clave que elija el paquete. La plantilla los lee en
+    /// <c>fiscal.details.{clave}</c>. Nunca credenciales.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Details { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>Cómo se entrega un documento aceptado al tercero.</summary>
 /// <param name="Transition">Transición fiscal que se aplica al enviárselo; <c>null</c> = ninguna.</param>
@@ -86,6 +99,12 @@ public interface IFiscalDocumentAdapter
 {
     /// <summary>Proveedores que una empresa puede elegir; vacío si el país no transmite.</summary>
     IReadOnlyList<FiscalProvider> Providers { get; }
+
+    /// <summary>
+    /// Si necesita el código de cada producto, la dirección y el correo del tercero, y el total y el número de control de lo que corrige.
+    /// Si no, el núcleo se ahorra leerlos.
+    /// </summary>
+    bool UsesDetails => false;
 
     /// <summary>Si ese tipo de documento se transmite.</summary>
     bool Handles(string documentType);

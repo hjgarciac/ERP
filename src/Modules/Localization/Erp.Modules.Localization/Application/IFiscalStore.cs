@@ -29,6 +29,9 @@ internal interface IFiscalStore
     /// <summary>Última ronda del documento.</summary>
     Task<FiscalSubmission?> FindLatestAsync(Guid documentId, CancellationToken cancellationToken);
 
+    /// <summary>Número de control de esos documentos. Los que no lo tienen no vienen.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> FindControlNumbersAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken);
+
     void Add(FiscalSubmission submission);
 
     /// <summary>Las que siguen esperando un envío o un resultado, por estado.</summary>

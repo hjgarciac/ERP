@@ -56,6 +56,8 @@ internal sealed class FiscalSubmissionConfiguration : IEntityTypeConfiguration<F
         builder.Property(s => s.UniqueCode).HasMaxLength(200);
         builder.Property(s => s.PayloadType).HasMaxLength(100);
         builder.Property(s => s.QrContent).HasMaxLength(2000);
+        builder.Property(s => s.ControlNumber).HasMaxLength(FiscalReceipt.ControlNumberMaxLength);
+        builder.Property(s => s.ReceiptDetails).HasColumnType("jsonb");
         builder.Property(s => s.ReceiptType).HasMaxLength(100);
         builder.Property(s => s.Messages).HasMaxLength(FiscalSubmission.MessagesMaxLength);
         builder.Property(s => s.ErrorCode).HasMaxLength(100);

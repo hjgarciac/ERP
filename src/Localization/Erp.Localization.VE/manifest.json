@@ -2,7 +2,7 @@
   // En vista previa: solo lo ven y lo activan los tenants de prueba (ADR-0038). Pendientes: docs/localization/VE-pendientes.md.
   "code": "ve",
   "country": "VE",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "preview": true,
   "minCoreVersion": "1.0.0",
   "dependencies": [],

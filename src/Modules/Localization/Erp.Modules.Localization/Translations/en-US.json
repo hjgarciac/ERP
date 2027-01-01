@@ -11,6 +11,7 @@
   "localization.fiscal.mail.greeting": "To {party}:",
   "localization.fiscal.mail.body": "{company} is sending you this document: {type} {number}, dated {date}, for {currency} {total}. It is attached.",
   "localization.fiscal.mail.code": "Unique code: {code}",
+  "localization.fiscal.mail.control_number": "Control number: {control}",
   "localization.fiscal.mail.automatic": "This message was sent automatically: please do not reply.",
   "localization.fiscal.mail.redirected": "Test message. In production it would have gone to {recipient}."
 }

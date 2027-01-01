@@ -14,6 +14,11 @@ public sealed class FiscalSeedsTests
     [InlineData("report-formats.json", """[{ "report": "r", "code": "c", "documents": { "sales.invoice": 2 }, "columns": [{ "header": "X", "field": "net" }] }]""")]
     [InlineData("retention.json", """[{ "documentType": "sales.invoice", "years": 0, "validFrom": "2020-01-01" }]""")]
     [InlineData("print-fields.json", """[{ "code": "a", "documentTypes": ["sales.invoice"], "place": "company", "source": "companyAttribute" }]""")]
+    [InlineData("print-fields.json", """[{ "code": "a", "documentTypes": ["sales.invoice"], "place": "party", "source": "partyContact", "field": "phone" }]""")]
+    [InlineData("print-fields.json", """[{ "code": "a", "documentTypes": ["sales.invoice"], "place": "document", "source": "issueTime", "field": "H" }]""")]
+    [InlineData("print-fields.json", """[{ "code": "a", "documentTypes": ["sales.invoice"], "place": "document", "source": "issueTime" }]""")]
+    [InlineData("print-fields.json", """[{ "code": "a", "documentTypes": ["sales.invoice"], "place": "document", "source": "productCode" }]""")]
+    [InlineData("print-fields.json", """[{ "code": "a", "documentTypes": ["sales.invoice"], "place": "line", "source": "text" }]""")]
     public void Wrong_fiscal_data_stops_the_package_from_loading(string file, string content) =>
         Should.Throw<PackageException>(() => Parse(Manifest(), ("Seeds/1.0.0/" + file, content)));
 

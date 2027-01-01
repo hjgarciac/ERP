@@ -106,6 +106,7 @@ public sealed class DocumentHtmlRenderer(
             ["net"] = l.NetAmount,
             ["tax"] = l.TaxAmount,
             ["total"] = l.Total,
+            ["taxed"] = l.Taxes.Any(t => !t.IsWithholding),
         }).ToList();
         var taxes = document.Taxes.Select(t => (object?)new Dictionary<string, object?>
         {

@@ -69,6 +69,9 @@ internal interface INumberingSeriesRepository
     /// <summary>Fecha de hoy en cada sucursal, según su zona horaria.</summary>
     Task<IReadOnlyDictionary<Guid, DateOnly>> GetTodayAsync(IReadOnlyCollection<Guid> branchIds, CancellationToken cancellationToken);
 
+    /// <summary>Qué hora era en la sucursal en ese instante, según su zona horaria; <c>null</c> si no existe.</summary>
+    Task<DateTime?> FindLocalTimeAsync(Guid branchId, DateTimeOffset instant, CancellationToken cancellationToken);
+
     /// <summary>Apunta el aviso del día; <c>false</c> si otro proceso ya lo hizo.</summary>
     Task<bool> TryMarkAlertedAsync(Guid id, DateOnly today, CancellationToken cancellationToken);
 }

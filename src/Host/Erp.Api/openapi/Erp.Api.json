@@ -21572,6 +21572,7 @@
           "settledAt",
           "trackingId",
           "uniqueCode",
+          "controlNumber",
           "messages",
           "errorCode",
           "errorText",
@@ -21643,6 +21644,12 @@
             ]
           },
           "uniqueCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controlNumber": {
             "type": [
               "null",
               "string"
