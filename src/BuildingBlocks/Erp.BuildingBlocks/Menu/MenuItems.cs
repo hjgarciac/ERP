@@ -67,6 +67,18 @@ public sealed partial record MenuItemDefinition
     private static partial Regex CodePattern();
 }
 
+/// <summary>
+/// Condición de unos ítems de menú que no depende del plan, los permisos ni los flags: p. ej. que alguna empresa del tenant use lo que
+/// muestran. La pone el módulo dueño de los ítems con <see cref="MenuExtensions.AddMenuCondition{T}"/>.
+/// </summary>
+public interface IMenuCondition
+{
+    /// <summary>Ítems que solo se muestran si se cumple.</summary>
+    IReadOnlyCollection<string> Items { get; }
+
+    Task<bool> IsMetAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>Secciones de primer nivel comunes. Las declara la plataforma; cualquier módulo puede colgar ítems de ellas.</summary>
 public static class MenuSections
 {
@@ -150,6 +162,30 @@ public sealed class MenuItemCatalog
 
 public static class MenuExtensions
 {
+    public static IServiceCollection AddMenuCondition<T>(this IServiceCollection services)
+        where T : class, IMenuCondition
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return services.AddScoped<IMenuCondition, T>();
+    }
+
+    /// <summary>Ítems que no se muestran porque su condición no se cumple.</summary>
+    public static async Task<IReadOnlyCollection<string>> HiddenItemsAsync(
+        this IEnumerable<IMenuCondition> conditions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        var hidden = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var condition in conditions)
+        {
+            if (!await condition.IsMetAsync(cancellationToken))
+            {
+                hidden.UnionWith(condition.Items);
+            }
+        }
+
+        return hidden;
+    }
+
     /// <summary>Declara los ítems de un módulo, cuyos textos trae su ensamblado (<see cref="TranslationExtensions.AddTranslations"/>).</summary>
     public static IServiceCollection AddMenuItems(
         this IServiceCollection services, string moduleName, Assembly translations, params MenuItemDefinition[] definitions)

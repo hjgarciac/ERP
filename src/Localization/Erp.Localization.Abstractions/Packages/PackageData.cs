@@ -15,7 +15,10 @@ public interface IPackageSeed
 /// <param name="Code">El que dan las reglas como <c>tax.code</c>.</param>
 /// <param name="Rates">Tarifas por periodo.</param>
 /// <param name="Withholding">Es retención: no cambia el total, sí lo que se paga.</param>
-public sealed record TaxSeed(string Code, IReadOnlyList<TaxRateSeed> Rates, bool Withholding = false) : IPackageSeed
+/// <param name="Certificate">
+/// Quien la practica entrega un comprobante: el que emitimos al proveedor y el que nos da el cliente. Solo en una retención.
+/// </param>
+public sealed record TaxSeed(string Code, IReadOnlyList<TaxRateSeed> Rates, bool Withholding = false, bool Certificate = false) : IPackageSeed
 {
     public string Key => Code;
 }
@@ -173,7 +176,8 @@ public sealed record PackageData
     /// </summary>
     public IReadOnlyList<PackageItem> ToItems() =>
     [
-        .. Taxes.Select(t => Item(PackageItemKinds.Tax, t.Code, null, null, new { t.Withholding })),
+        .. Taxes.Select(t => Item(
+            PackageItemKinds.Tax, t.Code, null, null, t.Certificate ? new { t.Withholding, t.Certificate } : (object)new { t.Withholding })),
         .. Taxes.SelectMany(t => t.Rates.Select(r =>
             Item(PackageItemKinds.TaxRate, $"{t.Code}.{r.Code}", r.ValidFrom, r.ValidTo, new { Tax = t.Code, r.Percent }))),
         .. DocumentTypes.Select(d =>

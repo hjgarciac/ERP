@@ -86,13 +86,15 @@ public sealed partial class LocalizationPackage
         var seeds = files.Where(f => f.Key.StartsWith(SeedsFolder, StringComparison.Ordinal))
             .Select(f => (Parts: f.Key[SeedsFolder.Length..].Split('/', 2), Text: f.Value))
             .GroupBy(f => f.Parts[0], StringComparer.Ordinal)
-            .Select(g => ReadSeed(manifest, g.Key, g.ToDictionary(f => f.Parts.Length > 1 ? f.Parts[1] : string.Empty, f => f.Text, StringComparer.Ordinal)))
+            .Select(g => ReadSeed(
+                manifest, g.Key, g.ToDictionary(f => f.Parts.Length > 1 ? f.Parts[1] : string.Empty, f => f.Text, StringComparer.Ordinal), files))
             .OrderBy(s => s.Version)
             .ToList();
         return new LocalizationPackage(manifest, seeds);
     }
 
-    private static PackageSeedVersion ReadSeed(PackageManifest manifest, string folder, Dictionary<string, string> files)
+    private static PackageSeedVersion ReadSeed(
+        PackageManifest manifest, string folder, Dictionary<string, string> files, IReadOnlyDictionary<string, string> all)
     {
         if (!SemanticVersion.TryParse(folder, out var version))
         {
@@ -133,7 +135,7 @@ public sealed partial class LocalizationPackage
             Templates =
             [
                 .. templates.Where(t => !IsFragment(t))
-                    .Select(t => new TemplateSeed(t[TemplatesFolder.Length..^TemplateExtension.Length], Expand(source, t, pending))),
+                    .Select(t => new TemplateSeed(t[TemplatesFolder.Length..^TemplateExtension.Length], Expand(source, t, pending, EarlierFragments(all, version)))),
             ],
             FiscalDeadlines = List<FiscalDeadlineSeed>("fiscal-calendar"),
             ReportFormats = List<ReportFormatSeed>("report-formats"),
@@ -155,18 +157,40 @@ public sealed partial class LocalizationPackage
     private static bool IsTemplate(string path) =>
         path.StartsWith(TemplatesFolder, StringComparison.Ordinal) && path.EndsWith(TemplateExtension, StringComparison.Ordinal);
 
-    /// <summary>Trozo que comparten varias plantillas de la misma versión: <c>templates/_nombre.liquid</c>.</summary>
+    /// <summary>Trozo que comparten varias plantillas, también de versiones posteriores: <c>templates/_nombre.liquid</c>.</summary>
     private static bool IsFragment(string path) => path[TemplatesFolder.Length] == '_';
+
+    /// <summary>Los trozos de las versiones anteriores; de cada uno, el más nuevo.</summary>
+    private static Dictionary<string, string> EarlierFragments(IReadOnlyDictionary<string, string> all, SemanticVersion version)
+    {
+        var fragments = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (seed, path, text) in all.Where(f => f.Key.StartsWith(SeedsFolder, StringComparison.Ordinal))
+            .Select(f => (Parts: f.Key[SeedsFolder.Length..].Split('/', 2), f.Value))
+            .Where(f => f.Parts.Length > 1 && IsTemplate(f.Parts[1]) && IsFragment(f.Parts[1]))
+            .Select(f => (Seed: SemanticVersion.TryParse(f.Parts[0], out var v) ? v : null, Path: f.Parts[1], Text: f.Value))
+            .Where(f => f.Seed is not null && f.Seed < version)
+            .OrderBy(f => f.Seed))
+        {
+            fragments[path] = text;
+        }
+
+        return fragments;
+    }
 
     /// <summary>
     /// Copia cada <c>{% include "_nombre" %}</c> dentro de la plantilla: la que guarda una empresa queda completa y se puede cambiar
     /// sola. Un trozo no incluye otros.
     /// </summary>
-    private static string Expand(string source, string path, Dictionary<string, string> files) => IncludePattern().Replace(
+    private static string Expand(
+        string source, string path, Dictionary<string, string> files, Dictionary<string, string> earlier) => IncludePattern().Replace(
         files[path],
-        match => files.TryGetValue($"{TemplatesFolder}{match.Groups["name"].Value}{TemplateExtension}", out var fragment)
-            ? fragment.TrimEnd()
-            : throw new PackageException($"{source}/{path}: no existe el trozo '{match.Groups["name"].Value}'."));
+        match =>
+        {
+            var name = $"{TemplatesFolder}{match.Groups["name"].Value}{TemplateExtension}";
+            return files.TryGetValue(name, out var fragment) || earlier.TryGetValue(name, out fragment)
+                ? fragment.TrimEnd()
+                : throw new PackageException($"{source}/{path}: no existe el trozo '{match.Groups["name"].Value}'.");
+        });
 
     [GeneratedRegex("\\{%\\s*include\\s+\"(?<name>_[a-z_]+)\"\\s*%\\}", RegexOptions.CultureInvariant)]
     private static partial Regex IncludePattern();
@@ -240,6 +264,11 @@ public sealed partial class LocalizationPackage
         {
             // Son comunes a toda la instalación o a todo el tenant: sin prefijo, dos países chocarían.
             Ensure(code.StartsWith(prefix, StringComparison.Ordinal), $"'{code}' debe empezar por '{prefix}'.");
+        }
+
+        foreach (var tax in data.Taxes.Where(t => t.Certificate))
+        {
+            Ensure(tax.Withholding, $"'{tax.Code}' pide comprobante y no es una retención.");
         }
 
         foreach (var unit in data.ValueUnits.Where(u => u.Rate is not null))

@@ -697,12 +697,12 @@ public sealed class DocumentEngine<TContext>(
         var scope = document.IsEditable ? type.RoundingScope : document.RoundingScope;
         var options = new CalculationOptions(
             pin.Value.Date ?? date,
-            RoundingPolicy.For(currency.Currency, scope, currency.CashIncrement),
+            RoundingPolicy.For(currency.Currency, scope, type.HasFixedAmounts ? 0m : currency.CashIncrement),
             RoundingPolicy.For(baseCurrency.Currency, scope),
             reference is null ? null : RoundingPolicy.For(reference.Currency, scope),
             pin.Value.RuleSetId)
         {
-            WithoutTaxRules = pin.Value.WithoutRules,
+            WithoutTaxRules = pin.Value.WithoutRules || type.HasFixedAmounts,
             TaxSources = pin.Value.Sources,
             PinnedTaxUnitValues = pin.Value.UnitValues,
         };

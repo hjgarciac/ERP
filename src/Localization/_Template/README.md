@@ -49,7 +49,7 @@ En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido e
 
 | Archivo | Contenido |
 |---------|-----------|
-| `taxes.json` | Impuestos y retenciones, con sus tarifas por fecha |
+| `taxes.json` | Impuestos y retenciones, con sus tarifas por fecha. `certificate`, solo en una retención: quien retiene entrega un comprobante (ADR-0040) |
 | `rules.json` | Cuándo se aplica cada tarifa. `set`: `taxes` (documentos) o `payment_taxes` (pagos) |
 | `fiscal-calendar.json` | Vencimientos por obligación, periodo y última cifra de la identificación (opcional) |
 | `report-formats.json` | Columnas de los reportes legales, por año y versión (opcional) |
@@ -106,8 +106,8 @@ Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y an
 
 Los vencimientos y los reportes en columnas son datos: `fiscal-calendar.json` y `report-formats.json`. Para cada reporte registre una clase que
 herede de `SeededLegalReport` con su código. Implemente `ILegalReport` solo si el archivo no cabe en columnas, e `IFiscalCalendar` solo si el
-plazo no depende de la identificación. Lo que se imprime está en `print-fields.json` y `templates/`; los trozos compartidos empiezan por `_`. Sus
-nombres visibles son las traducciones `localization.reports.<código>` y `localization.obligations.<código>`. Las cuentas contables no
+plazo no depende de la identificación. Lo que se imprime está en `print-fields.json` y `templates/`; los trozos compartidos empiezan por `_`, y una
+versión puede usar los de las anteriores sin copiarlos. Sus nombres visibles son las traducciones `localization.reports.<código>` y `localization.obligations.<código>`. Las cuentas contables no
 van aquí: las asigna cada cliente en su formato de exportación.
 
 ### 8. Conformidad y casos dorados
