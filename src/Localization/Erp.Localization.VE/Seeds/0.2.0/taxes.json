@@ -1,0 +1,23 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// "ret_iva" y "ret_islr" se practican al comprar. Las que nos practica un cliente no se calculan al vender: se registran con su comprobante.
+[
+  {
+    "code": "ret_iva",
+    "withholding": true,
+    "rates": [
+      { "code": "partial", "percent": 75, "validFrom": "2026-01-01" },
+      { "code": "full", "percent": 100, "validFrom": "2026-01-01" }
+    ]
+  },
+  {
+    "code": "ret_islr",
+    "withholding": true,
+    "rates": [
+      { "code": "natural_low", "percent": 1, "validFrom": "2026-01-01" },
+      { "code": "legal_services", "percent": 2, "validFrom": "2026-01-01" },
+      { "code": "natural_and_freight", "percent": 3, "validFrom": "2026-01-01" },
+      { "code": "legal_general", "percent": 5, "validFrom": "2026-01-01" }
+    ]
+  },
+  { "code": "igtf", "rates": [{ "code": "foreign_currency", "percent": 3, "validFrom": "2026-01-01" }] }
+]

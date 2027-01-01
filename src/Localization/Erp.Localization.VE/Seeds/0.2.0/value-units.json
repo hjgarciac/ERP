@@ -1,0 +1,8 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// Unidad tributaria. Hasta el 2026-12-30, un valor fijo; desde el 2026-12-31, el tipo de cambio de la moneda de mayor valor del banco central, que hoy
+// es el euro: si llega a ser otra, se cierra este periodo y se abre uno nuevo. Termina el 2028-12-31 porque después sigue la inflación, sin reglamentar.
+// Se usa la tasa de la fecha del documento. Falta confirmar qué día corresponde.
+[
+  { "code": "ve_ut", "value": 43, "validFrom": "2026-01-01", "validTo": "2026-12-30" },
+  { "code": "ve_ut", "value": 1, "validFrom": "2026-12-31", "validTo": "2028-12-31", "rate": { "currency": "EUR", "rateType": "official" } }
+]

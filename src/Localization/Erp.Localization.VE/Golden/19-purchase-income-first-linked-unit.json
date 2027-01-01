@@ -1,0 +1,19 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Primer día de la unidad ligada al euro (tasa de ejemplo): (100.000 − 83,3334 × 1.010) × 3 %",
+  "documentType": "purchasing.invoice",
+  "date": "2026-12-31",
+  "party": { "attributes": { "ve.income_person": "natural_resident" } },
+  "rates": [
+    { "from": "EUR", "rateType": "official", "date": "2026-12-30", "rate": 1008 },
+    { "from": "EUR", "rateType": "official", "date": "2026-12-31", "rate": 1010 }
+  ],
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 100000 }
+  ],
+  "expected": {
+    "net": 100000, "tax": 0, "withholding": 475, "total": 100000, "payable": 99525,
+    "taxes": [{ "code": "ret_islr", "rate": 3, "base": 100000, "amount": 475, "withholding": true }]
+  }
+}

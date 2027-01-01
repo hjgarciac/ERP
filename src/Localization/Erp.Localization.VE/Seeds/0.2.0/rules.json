@@ -1,0 +1,177 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// Retención de IVA: la practica un sujeto pasivo especial, sobre el IVA que trae la compra. Si el proveedor no dice su porcentaje, es la general (75).
+// Retención de ISLR: por concepto del producto y tipo de persona del proveedor; sin uno de los dos no se retiene. Al natural residente se le resta un
+// sustraendo de unidad × tarifa × 83,3334, que es lo mismo que descontar 83,3334 unidades de la base: por debajo de ellas no se retiene.
+// Los no residentes no tienen regla: las fuentes no coinciden en sus tarifas y bases.
+[
+  {
+    "set": "taxes",
+    "code": "vat_withholding_partial",
+    "description": "Retención de IVA, general",
+    "priority": 50,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.taxpayer_class", "value": "special" },
+        { "op": "not", "condition": { "op": "in", "attribute": "party.withholding_profile", "values": ["100", "none"] } }
+      ]
+    },
+    "outcome": { "tax.code": "ret_iva", "tax.rate": 75, "tax.withholding": true, "tax.base_tax": "iva" }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_withholding_partial_luxury",
+    "description": "Retención de IVA, general, sobre la alícuota adicional",
+    "priority": 51,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.taxpayer_class", "value": "special" },
+        { "op": "not", "condition": { "op": "in", "attribute": "party.withholding_profile", "values": ["100", "none"] } }
+      ]
+    },
+    "outcome": { "tax.code": "ret_iva", "tax.rate": 75, "tax.withholding": true, "tax.base_tax": "iva_adicional" }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_withholding_full",
+    "description": "Retención de todo el IVA",
+    "priority": 52,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.taxpayer_class", "value": "special" },
+        { "op": "eq", "attribute": "party.withholding_profile", "value": "100" }
+      ]
+    },
+    "outcome": { "tax.code": "ret_iva", "tax.rate": 100, "tax.withholding": true, "tax.base_tax": "iva" }
+  },
+  {
+    "set": "taxes",
+    "code": "vat_withholding_full_luxury",
+    "description": "Retención de todo el IVA, sobre la alícuota adicional",
+    "priority": 53,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.taxpayer_class", "value": "special" },
+        { "op": "eq", "attribute": "party.withholding_profile", "value": "100" }
+      ]
+    },
+    "outcome": { "tax.code": "ret_iva", "tax.rate": 100, "tax.withholding": true, "tax.base_tax": "iva_adicional" }
+  },
+  {
+    "set": "taxes",
+    "code": "income_natural_general",
+    "description": "ISLR, natural residente: honorarios, comisiones, arrendamiento de inmuebles y publicidad",
+    "priority": 60,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+        { "op": "eq", "attribute": "party.income_regime", "value": "natural_resident" },
+        { "op": "in", "attribute": "line.withholding_category", "values": ["ve.fees", "ve.commissions", "ve.rent", "ve.advertising"] }
+      ]
+    },
+    "outcome": { "tax.code": "ret_islr", "tax.rate": 3, "tax.withholding": true,
+      "tax.base_deduction": 83.3334, "tax.base_deduction_unit": "ve_ut" }
+  },
+  {
+    "set": "taxes",
+    "code": "income_natural_services",
+    "description": "ISLR, natural residente: servicios y fletes",
+    "priority": 61,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+        { "op": "eq", "attribute": "party.income_regime", "value": "natural_resident" },
+        { "op": "in", "attribute": "line.withholding_category", "values": ["ve.services", "ve.freight"] }
+      ]
+    },
+    "outcome": { "tax.code": "ret_islr", "tax.rate": 1, "tax.withholding": true,
+      "tax.base_deduction": 83.3334, "tax.base_deduction_unit": "ve_ut" }
+  },
+  {
+    "set": "taxes",
+    "code": "income_legal_general",
+    "description": "ISLR, jurídica domiciliada: honorarios, comisiones, arrendamiento de inmuebles y publicidad",
+    "priority": 62,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+        { "op": "eq", "attribute": "party.income_regime", "value": "legal_domiciled" },
+        { "op": "in", "attribute": "line.withholding_category", "values": ["ve.fees", "ve.commissions", "ve.rent", "ve.advertising"] }
+      ]
+    },
+    "outcome": { "tax.code": "ret_islr", "tax.rate": 5, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_legal_services",
+    "description": "ISLR, jurídica domiciliada: servicios",
+    "priority": 63,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+        { "op": "eq", "attribute": "party.income_regime", "value": "legal_domiciled" },
+        { "op": "in", "attribute": "line.withholding_category", "values": ["ve.services"] }
+      ]
+    },
+    "outcome": { "tax.code": "ret_islr", "tax.rate": 2, "tax.withholding": true }
+  },
+  {
+    "set": "taxes",
+    "code": "income_legal_freight",
+    "description": "ISLR, jurídica domiciliada: fletes",
+    "priority": 64,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "in", "attribute": "document.type", "values": ["purchasing.order", "purchasing.receipt", "purchasing.invoice", "purchasing.return", "purchasing.credit_note"] },
+        { "op": "eq", "attribute": "company.withholding_agent", "value": "yes" },
+        { "op": "eq", "attribute": "party.income_regime", "value": "legal_domiciled" },
+        { "op": "in", "attribute": "line.withholding_category", "values": ["ve.freight"] }
+      ]
+    },
+    "outcome": { "tax.code": "ret_islr", "tax.rate": 3, "tax.withholding": true }
+  },
+  {
+    // Lo cobra un sujeto pasivo especial sobre lo que recibe en otra moneda, IVA incluido, sin un banco del país de por medio. El medio de pago no dice
+    // de qué banco viene una transferencia: se supone del exterior. Tarjeta y cheque se dejan fuera.
+    "set": "payment_taxes",
+    "code": "igtf",
+    "description": "IGTF sobre lo cobrado en divisas",
+    "priority": 10,
+    "validFrom": "2026-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "company.taxpayer_class", "value": "special" },
+        { "op": "eq", "attribute": "payment.kind", "value": "receipt" },
+        { "op": "neq", "attribute": "payment.currency", "value": "VES" },
+        { "op": "in", "attribute": "payment.method", "values": ["cash", "transfer", "other"] }
+      ]
+    },
+    "outcome": { "tax_code": "igtf", "rate_percent": 3 }
+  }
+]

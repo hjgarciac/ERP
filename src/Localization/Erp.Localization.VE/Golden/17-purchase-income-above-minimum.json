@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Natural residente, apenas sobre el mínimo: (3.700 − 3.583,3362) × 3 %",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "party": { "attributes": { "ve.income_person": "natural_resident" } },
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 3700 }
+  ],
+  "expected": {
+    "net": 3700, "tax": 0, "withholding": 3.5, "total": 3700, "payable": 3696.5,
+    "taxes": [{ "code": "ret_islr", "rate": 3, "base": 3700, "amount": 3.5, "withholding": true }]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "No residente: sin regla hasta confirmar su tarifa y su base",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "party": { "attributes": { "ve.income_person": "natural_non_resident" } },
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 10000 }
+  ],
+  "expected": {
+    "net": 10000, "tax": 0, "withholding": 0, "total": 10000, "payable": 10000,
+    "taxes": []
+  }
+}

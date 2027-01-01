@@ -1,0 +1,20 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Retención general sobre la alícuota general y la adicional; lo exento no lleva",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "ve.taxpayer_class": "special" } },
+  "lines": [
+    { "taxCategory": "ve.luxury", "quantity": 1, "unitPrice": 1000 },
+    { "taxCategory": "ve.exempt", "quantity": 1, "unitPrice": 500 }
+  ],
+  "expected": {
+    "net": 1500, "tax": 310, "withholding": 232.5, "total": 1810, "payable": 1577.5,
+    "taxes": [
+      { "code": "iva", "rate": 16, "base": 1000, "amount": 160 },
+      { "code": "iva_adicional", "rate": 15, "base": 1000, "amount": 150 },
+      { "code": "ret_iva", "rate": 75, "base": 310, "amount": 232.5, "withholding": true }
+    ]
+  }
+}

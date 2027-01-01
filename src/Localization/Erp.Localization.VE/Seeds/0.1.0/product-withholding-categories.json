@@ -1,4 +1,4 @@
-// TODO-LEGAL: conceptos por confirmar con el Decreto 1.808. Ninguna regla los usa todavía: se pueden ir asignando a los productos.
+// TODO-LEGAL: conceptos por confirmar con el Decreto 1.808. Las reglas de 0.2.0 los usan para la retención de ISLR.
 [
   { "code": "ve.fees" },
   { "code": "ve.services" },

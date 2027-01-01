@@ -1,0 +1,20 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Proveedor marcado para la retención de todo el IVA, con un bien suntuario: se retienen las dos alícuotas",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "ve.taxpayer_class": "special" } },
+  "party": { "attributes": { "ve.vat_withholding": "100" } },
+  "lines": [
+    { "taxCategory": "ve.luxury", "quantity": 1, "unitPrice": 1000 }
+  ],
+  "expected": {
+    "net": 1000, "tax": 310, "withholding": 310, "total": 1310, "payable": 1000,
+    "taxes": [
+      { "code": "iva", "rate": 16, "base": 1000, "amount": 160 },
+      { "code": "iva_adicional", "rate": 15, "base": 1000, "amount": 150 },
+      { "code": "ret_iva", "rate": 100, "base": 310, "amount": 310, "withholding": true }
+    ]
+  }
+}

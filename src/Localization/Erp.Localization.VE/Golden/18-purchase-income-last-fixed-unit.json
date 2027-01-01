@@ -1,0 +1,19 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Último día de la unidad fija: (100.000 − 83,3334 × 43) × 3 %, aunque haya tasa",
+  "documentType": "purchasing.invoice",
+  "date": "2026-12-30",
+  "party": { "attributes": { "ve.income_person": "natural_resident" } },
+  "rates": [
+    { "from": "EUR", "rateType": "official", "date": "2026-12-30", "rate": 1008 },
+    { "from": "EUR", "rateType": "official", "date": "2026-12-31", "rate": 1010 }
+  ],
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 100000 }
+  ],
+  "expected": {
+    "net": 100000, "tax": 0, "withholding": 2892.5, "total": 100000, "payable": 97107.5,
+    "taxes": [{ "code": "ret_islr", "rate": 3, "base": 100000, "amount": 2892.5, "withholding": true }]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "En una venta no se calcula lo que retendrá el cliente: se registra cuando entrega su comprobante",
+  "documentType": "sales.invoice",
+  "date": "2026-08-15",
+  "party": { "attributes": { "ve.taxpayer_class": "special", "ve.withholding_agent": "yes" } },
+  "lines": [
+    { "taxCategory": "ve.general", "withholdingCategory": "ve.services", "quantity": 1, "unitPrice": 10000 }
+  ],
+  "expected": {
+    "net": 10000, "tax": 1600, "withholding": 0, "total": 11600, "payable": 11600,
+    "taxes": [{ "code": "iva", "rate": 16, "base": 10000, "amount": 1600 }]
+  }
+}
