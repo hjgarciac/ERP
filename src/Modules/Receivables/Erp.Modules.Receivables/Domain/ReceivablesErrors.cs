@@ -70,6 +70,26 @@ public static class ReceivablesErrors
 
     public static readonly Error RevaluationNotFound = Error.NotFound("receivables.revaluation.not_found", "La revaluación no existe.");
 
+    public static readonly Error WithholdingNotFound = Error.NotFound("receivables.withholding.not_found", "El comprobante de retención no existe.");
+
+    /// <summary>Con <c>taxCode</c>: el país de la empresa no documenta esa retención con comprobante.</summary>
+    public static readonly Error WithholdingTaxInvalid = Error.Validation(
+        "receivables.withholding.tax_invalid", "La empresa no recibe comprobantes de esa retención.");
+
+    public static readonly Error WithholdingDateInvalid = Error.Validation(
+        "receivables.withholding.date_invalid", "La fecha del comprobante no puede ser posterior a hoy.");
+
+    /// <summary>Con <c>line</c>.</summary>
+    public static readonly Error WithholdingAmountInvalid = Error.Validation(
+        "receivables.withholding.amount_invalid",
+        "Lo retenido debe ser positivo, no superar la base y llevar los decimales de la moneda de la empresa.");
+
+    /// <summary>Con <c>number</c>: el cliente ya tiene otro vigente de esa retención con ese número.</summary>
+    public static readonly Error WithholdingNumberTaken = Error.Conflict(
+        "receivables.withholding.number_taken", "Ya está registrado un comprobante de ese cliente con ese número.");
+
+    public static readonly Error WithholdingVoided = Error.Conflict("receivables.withholding.voided", "El comprobante ya está anulado.");
+
     public static readonly Error RegisterNotFound = Error.NotFound("receivables.cash_register.not_found", "La caja no existe.");
 
     public static readonly Error RegisterInvalid = Error.Validation(

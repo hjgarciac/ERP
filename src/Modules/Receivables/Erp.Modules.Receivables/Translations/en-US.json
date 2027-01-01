@@ -10,6 +10,8 @@
   "menu.receivables.cash_sessions.keywords": "session,shift,cashier,count,difference,short,over,review",
   "menu.receivables.cash_registers": "Cash registers",
   "menu.receivables.cash_registers.keywords": "register,drawer,till,counter",
+  "menu.receivables.withholdings": "Customer withholdings",
+  "menu.receivables.withholdings.keywords": "withholding,certificate,customer,withheld tax",
   "menu.receivables.payable": "Accounts payable",
   "menu.receivables.payable.keywords": "supplier,balance,due,aging,debt",
   "menu.receivables.disbursements": "Disbursements",

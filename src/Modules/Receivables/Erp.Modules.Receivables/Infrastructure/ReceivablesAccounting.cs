@@ -22,6 +22,7 @@ internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAc
             {
                 var result = new List<AccountingMovement>();
                 await PaymentsAsync(result, companyId, from, to, ct);
+                await WithholdingsAsync(result, companyId, from, to, ct);
                 await AllocationsAsync(result, companyId, from, to, ct);
                 await RevaluationsAsync(result, companyId, from, to, ct);
                 await CashMovementsAsync(result, companyId, from, to, ct);
@@ -65,6 +66,35 @@ internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAc
                 result.Add(Line(ReceivablesCategories.Treasury(line.Method, line.Currency), sign * tax.BaseAmount, line.Currency, sign * tax.Amount, taxRate, tax.TaxCode));
                 result.Add(Line(ReceivablesCategories.PaymentTax(tax.TaxCode), -sign * tax.BaseAmount, line.Currency, -sign * tax.Amount, taxRate, tax.TaxCode));
             }
+        }
+    }
+
+    /// <summary>Lo que retuvo un cliente baja lo que debe y queda a favor de la empresa; anular el comprobante lo devuelve en su fecha.</summary>
+    private async Task WithholdingsAsync(List<AccountingMovement> result, Guid companyId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var withholdings = await db.Withholdings.AsNoTracking()
+            .Where(w => w.CompanyId == companyId
+                && ((w.PostingDate >= from && w.PostingDate <= to) || (w.VoidedOn != null && w.VoidedOn >= from && w.VoidedOn <= to)))
+            .ToListAsync(ct);
+        foreach (var withholding in withholdings)
+        {
+            if (withholding.PostingDate >= from && withholding.PostingDate <= to)
+            {
+                Add(withholding, withholding.PostingDate, withholding.Amount, ReceivablesNames.WithholdingReceived, withholding.Id);
+            }
+
+            if (withholding.VoidedOn is { } voided && voided >= from && voided <= to)
+            {
+                Add(withholding, voided, -withholding.Amount, ReceivablesNames.WithholdingReceived + ".reversal", ReversalId(withholding.Id));
+            }
+        }
+
+        void Add(WithholdingReceived w, DateOnly date, decimal amount, string type, Guid id)
+        {
+            result.Add(AccountingMovement.Of(
+                date, Source, type, id, w.Number, w.PartyId, ReceivablesCategories.WithholdingReceived(w.TaxCode), amount, w.Currency, amount, 1m, w.TaxCode));
+            result.Add(AccountingMovement.Of(
+                date, Source, type, id, w.Number, w.PartyId, ReceivablesCategories.Customer, -amount, w.Currency, -amount, 1m, w.TaxCode));
         }
     }
 
@@ -181,10 +211,10 @@ internal sealed class ReceivablesAccountingSource(ReceivablesDbContext db) : IAc
         result.Add(AccountingMovement.Of(date, Source, type, id, number, null, category, -baseAmount, currency, -amount, rate, text));
     }
 
-    /// <summary>Id estable del asiento del reverso de una aplicación (distinto del de la aplicación).</summary>
-    private static Guid ReversalId(Guid allocationId)
+    /// <summary>Id estable del asiento del reverso de una aplicación o de un comprobante (distinto del de su asiento).</summary>
+    private static Guid ReversalId(Guid id)
     {
-        var bytes = allocationId.ToByteArray();
+        var bytes = id.ToByteArray();
         bytes[^1] ^= 0xFF;
         return new Guid(bytes);
     }

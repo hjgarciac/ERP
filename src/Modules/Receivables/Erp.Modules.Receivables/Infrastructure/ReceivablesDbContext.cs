@@ -56,6 +56,10 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
 
     public DbSet<CashCount> CashCounts => Set<CashCount>();
 
+    public DbSet<WithholdingReceived> Withholdings => Set<WithholdingReceived>();
+
+    public DbSet<WithholdingReceivedLine> WithholdingLines => Set<WithholdingReceivedLine>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         Configure(modelBuilder.Entity<OpenItem>());
@@ -71,6 +75,49 @@ public sealed class ReceivablesDbContext(DbContextOptions<ReceivablesDbContext> 
         Configure(modelBuilder.Entity<CashSession>());
         Configure(modelBuilder.Entity<CashMovement>());
         Configure(modelBuilder.Entity<CashCount>());
+        Configure(modelBuilder.Entity<WithholdingReceived>());
+        Configure(modelBuilder.Entity<WithholdingReceivedLine>());
+    }
+
+    private static void Configure(EntityTypeBuilder<WithholdingReceived> builder)
+    {
+        builder.ToTable("withholding_received", table =>
+        {
+            table.HasCheckConstraint("ck_withholding_received_amount", "amount > 0");
+            table.HasCheckConstraint(
+                "ck_withholding_received_voided",
+                "(voided_at IS NULL) = (voided_on IS NULL) AND (voided_at IS NULL) = (voided_by IS NULL) AND (voided_at IS NULL) = (void_reason IS NULL)");
+        });
+        builder.HasTenantKey();
+        builder.Ignore(w => w.IsVoided);
+        builder.Property(w => w.TaxCode).HasMaxLength(PaymentTax.CodeMaxLength);
+        builder.Property(w => w.Number).HasMaxLength(WithholdingReceived.NumberMaxLength);
+        builder.Property(w => w.Currency).HasMaxLength(3).IsFixedLength();
+        builder.Property(w => w.Amount).HasPrecision(19, 4);
+        builder.Property(w => w.Notes).HasMaxLength(WithholdingReceived.NotesMaxLength);
+        builder.Property(w => w.VoidReason).HasMaxLength(WithholdingReceived.ReasonMaxLength);
+        builder.BelongsTo<WithholdingReceived, OpenItem>(w => w.OpenItemId, DeleteBehavior.Restrict);
+
+        // El mismo papel no abona dos veces; anulado, se puede volver a registrar bien.
+        builder.HasIndex(w => new { w.TenantId, w.CompanyId, w.PartyId, w.TaxCode, w.Number }, WithholdingStore.NumberIndex)
+            .IsUnique().HasFilter("voided_at IS NULL");
+        builder.HasIndex(w => new { w.TenantId, w.CompanyId, w.PostingDate }, "ix_withholding_received_company_date");
+        builder.HasIndex(w => new { w.TenantId, w.CompanyId, w.VoidedOn }, "ix_withholding_received_voided").HasFilter("voided_on IS NOT NULL");
+    }
+
+    private static void Configure(EntityTypeBuilder<WithholdingReceivedLine> builder)
+    {
+        builder.ToTable("withholding_received_line", table =>
+            table.HasCheckConstraint("ck_withholding_received_line_amounts", "amount > 0 AND amount <= tax_base"));
+        builder.HasTenantKey();
+        builder.Property(l => l.TaxBase).HasPrecision(19, 4);
+        builder.Property(l => l.Amount).HasPrecision(19, 4);
+        builder.HasOne<WithholdingReceived>().WithMany()
+            .HasForeignKey(l => new { l.TenantId, l.WithholdingId }).HasPrincipalKey(w => new { w.TenantId, w.Id })
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_withholding_received_line_withholding");
+        builder.BelongsTo<WithholdingReceivedLine, OpenItem>(l => l.OpenItemId, DeleteBehavior.Restrict);
+        builder.HasIndex(l => new { l.TenantId, l.WithholdingId, l.LineNumber }, "ix_withholding_received_line_number").IsUnique();
+        builder.ExcludeFromAudit(ReceivablesColumns.Immutable);
     }
 
     private static void Configure(EntityTypeBuilder<CashRegister> builder)

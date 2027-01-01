@@ -119,6 +119,13 @@ internal sealed class LedgerSql(DbTransaction transaction, Guid tenantId, Guid u
             """,
             new { Tenant = tenantId, Item = itemId });
 
+    public async Task<IReadOnlyList<Guid>> AllocationItemsAsync(Guid itemId) =>
+        [
+            .. await _connection.QueryAsync<Guid>(Command(
+                "SELECT DISTINCT charge_item_id FROM receivables.allocation WHERE tenant_id = @Tenant AND credit_item_id = @Item",
+                new { Tenant = tenantId, Item = itemId })),
+        ];
+
     public async Task<AllocationRow?> LockAllocationAsync(Guid id) =>
         (await ReadAllocationsAsync(
             """

@@ -125,6 +125,9 @@ internal interface ILedgerWriter
     /// <summary>Aplicaciones de una partida (como cargo o como abono), bloqueadas.</summary>
     Task<List<AllocationRow>> AllocationsOfAsync(Guid itemId, bool activeOnly);
 
+    /// <summary>Partidas a las que esta se ha aplicado, sin bloquear nada: para bloquearlas antes que sus aplicaciones.</summary>
+    Task<IReadOnlyList<Guid>> AllocationItemsAsync(Guid itemId);
+
     Task<AllocationRow?> LockAllocationAsync(Guid id);
 
     /// <summary>Desaplica: marca la aplicación y devuelve los importes a ambas partidas (que deben estar bloqueadas).</summary>

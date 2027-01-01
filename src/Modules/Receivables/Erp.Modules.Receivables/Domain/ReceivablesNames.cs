@@ -32,6 +32,9 @@ public static class ReceivablesNames
     /// <summary>Aplicación de un saldo a favor, sin recibo (para la exportación).</summary>
     public const string Application = "receivables.application";
 
+    /// <summary>Comprobante de retención que entregó un cliente.</summary>
+    public const string WithholdingReceived = "receivables.withholding_received";
+
     public const string Revaluation = "receivables.revaluation";
     public const string RevaluationReversal = "receivables.revaluation_reversal";
 
@@ -111,6 +114,10 @@ public static class ReceivablesCategories
 
     /// <summary>Caja o banco de un medio de pago: <c>treasury.{medio}.{moneda}</c>.</summary>
     public static string Treasury(string method, string currency) => $"treasury.{method}.{currency.ToLowerInvariant()}";
+
+    /// <summary>Lo que retuvo un cliente, a favor de la empresa: <c>withholding_received.{código}</c>.</summary>
+    public static string WithholdingReceived(string code) =>
+        "withholding_received." + Erp.BuildingBlocks.Accounting.AccountingCategories.Segment(code);
 
     /// <summary>Impuesto sobre pagos que definió un paquete de país: <c>payment_tax.{código}</c>.</summary>
     public static string PaymentTax(string code) => "payment_tax." + Erp.BuildingBlocks.Accounting.AccountingCategories.Segment(code);
