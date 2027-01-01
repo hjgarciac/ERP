@@ -104,7 +104,8 @@
     "requestApproval": "Solicitar aprobación",
     "approvalRequested": "Aprobación solicitada.",
     "saveChanges": "Guardar cambios",
-    "linked": "Las líneas de este borrador vienen de otro documento (una recepción o una solicitud) y no se cambian aquí."
+    "linked": "Las líneas de este borrador vienen de otro documento (una recepción o una solicitud) y no se cambian aquí.",
+    "controlNumber": "N.º de control"
   },
   "list": {
     "orders": {
@@ -186,5 +187,54 @@
     "approvals": "Aprobaciones",
     "approvalLine": "{{amount}} · solicitada {{date}}",
     "edit": "Editar"
+  },
+  "certificates": {
+    "title": "Comprobantes de retención",
+    "description": "Lo que la empresa retuvo a sus proveedores. Un comprobante emitido no se edita: se anula.",
+    "new": "Nuevo comprobante",
+    "notUsed": "La empresa activa no entrega comprobantes de retención.",
+    "noBranch": "Elige una sucursal activa para continuar.",
+    "number": "Número",
+    "date": "Fecha",
+    "supplier": "Proveedor",
+    "tax": "Retención",
+    "total": "Retenido",
+    "status": "Estado",
+    "statuses": {
+      "issued": "Emitido",
+      "voided": "Anulado"
+    },
+    "newDescription": "Elige el proveedor, la retención y los documentos que certifica.",
+    "chooseSupplier": "Elige un proveedor",
+    "pending": "Documentos por certificar",
+    "none": "Este proveedor no tiene retenciones por certificar en la sucursal.",
+    "more": "Hay más documentos: emite este comprobante y luego otro con el resto.",
+    "document": "Documento",
+    "control": "N.º de control",
+    "base": "Base",
+    "rate": "Tarifa",
+    "withheld": "Retenido",
+    "notes": "Notas (opcional)",
+    "issue": "Emitir comprobante",
+    "issued": "Comprobante {{number}} emitido.",
+    "detail": "Comprobante de retención",
+    "documentTotal": "Total del documento",
+    "download": "Descargar PDF",
+    "preparing": "El PDF se está generando.",
+    "fileName": "comprobante-de-retencion.pdf",
+    "void": "Anular",
+    "reason": "Motivo de la anulación",
+    "voidHelp": "El número no se vuelve a usar y los documentos quedan otra vez por certificar.",
+    "confirmVoid": "Confirmar anulación",
+    "voided": "Comprobante anulado.",
+    "voidedBecause": "Anulado: {{reason}}",
+    "exportFileName": "comprobantes-de-retencion",
+    "types": {
+      "purchasing": {
+        "invoice": "Factura",
+        "support_document": "Documento soporte",
+        "credit_note": "Nota crédito"
+      }
+    }
   }
 }

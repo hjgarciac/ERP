@@ -214,6 +214,12 @@ function PurchaseDetail({ kind, id, onDone }: { kind: EntryKind; id: string; onD
             </dd>
           </div>
         ) : null}
+        {doc.controlNumber ? (
+          <div>
+            <dt className="inline text-muted-foreground">{t('entry.controlNumber')}: </dt>
+            <dd className="inline">{doc.controlNumber}</dd>
+          </div>
+        ) : null}
         {doc.notes ? (
           <div className="sm:col-span-2">
             <dt className="inline text-muted-foreground">{t('entry.notes')}: </dt>

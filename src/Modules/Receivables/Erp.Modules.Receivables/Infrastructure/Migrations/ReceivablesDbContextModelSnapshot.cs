@@ -1373,6 +1373,200 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
                     b.HasAnnotation("Erp:AuditExcluded", "Se inserta una vez y nunca cambia (lo impide un trigger): la fila misma es el rastro.");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.WithholdingReceived", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateOnly>("CertificateDate")
+                        .HasColumnType("date")
+                        .HasColumnName("certificate_date");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency")
+                        .IsFixedLength();
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("OpenItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("open_item_id");
+
+                    b.Property<Guid>("PartyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("party_id");
+
+                    b.Property<DateOnly>("PostingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("posting_date");
+
+                    b.Property<string>("TaxCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("tax_code");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<Guid?>("VoidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("voided_by");
+
+                    b.Property<DateOnly?>("VoidedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("voided_on");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_withholding_received");
+
+                    b.HasIndex("TenantId", "OpenItemId")
+                        .HasDatabaseName("ix_withholding_received_tenant_id_open_item_id");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "PostingDate" }, "ix_withholding_received_company_date")
+                        .HasDatabaseName("ix_withholding_received_company_date");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "PartyId", "TaxCode", "Number" }, "ix_withholding_received_number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_withholding_received_number")
+                        .HasFilter("voided_at IS NULL");
+
+                    b.HasIndex(new[] { "TenantId", "CompanyId", "VoidedOn" }, "ix_withholding_received_voided")
+                        .HasDatabaseName("ix_withholding_received_voided")
+                        .HasFilter("voided_on IS NOT NULL");
+
+                    b.ToTable("withholding_received", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_withholding_received_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_withholding_received_voided", "(voided_at IS NULL) = (voided_on IS NULL) AND (voided_at IS NULL) = (voided_by IS NULL) AND (voided_at IS NULL) = (void_reason IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.WithholdingReceivedLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<Guid>("OpenItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("open_item_id");
+
+                    b.Property<decimal>("TaxBase")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("tax_base");
+
+                    b.Property<Guid>("WithholdingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("withholding_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_withholding_received_line");
+
+                    b.HasIndex("TenantId", "OpenItemId")
+                        .HasDatabaseName("ix_withholding_received_line_tenant_id_open_item_id");
+
+                    b.HasIndex(new[] { "TenantId", "WithholdingId", "LineNumber" }, "ix_withholding_received_line_number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_withholding_received_line_number");
+
+                    b.ToTable("withholding_received_line", "receivables", t =>
+                        {
+                            t.HasCheckConstraint("ck_withholding_received_line_amounts", "amount > 0 AND amount <= tax_base");
+                        });
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Se inserta una vez y nunca cambia (lo impide un trigger): la fila misma es el rastro.");
+                });
+
             modelBuilder.Entity("Erp.Modules.Receivables.Domain.Allocation", b =>
                 {
                     b.HasOne("Erp.Modules.Receivables.Domain.OpenItem", null)
@@ -1481,6 +1675,33 @@ namespace Erp.Modules.Receivables.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_revaluation_line_revaluation_tenant_id_revaluation_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.WithholdingReceived", b =>
+                {
+                    b.HasOne("Erp.Modules.Receivables.Domain.OpenItem", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "OpenItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_withholding_received_open_item_tenant_id_open_item_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Receivables.Domain.WithholdingReceivedLine", b =>
+                {
+                    b.HasOne("Erp.Modules.Receivables.Domain.WithholdingReceived", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "WithholdingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_withholding_received_line_withholding");
+
+                    b.HasOne("Erp.Modules.Receivables.Domain.OpenItem", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "OpenItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_withholding_received_line_open_item_tenant_id_open_item_id");
                 });
 #pragma warning restore 612, 618
         }

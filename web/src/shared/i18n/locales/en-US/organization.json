@@ -132,7 +132,16 @@
       "expiring": "Expiring soon",
       "exhausted": "Used up",
       "running_out": "Running out"
-    }
+    },
+    "numberPeriod": "Period in the number",
+    "numberPeriodHelp": "Goes between the prefix and the sequence, which does not start over.",
+    "numberPeriods": {
+      "none": "No period",
+      "year": "Year (2026)",
+      "year_month": "Year and month (202612)"
+    },
+    "numberDigits": "Sequence digits",
+    "numberDigitsHelp": "Pads with leading zeros. Empty: no zeros."
   },
   "documentTypes": {
     "organization": {
@@ -155,7 +164,8 @@
       "invoice": "Supplier invoice",
       "support_document": "Support document",
       "return": "Return to supplier",
-      "credit_note": "Supplier credit note"
+      "credit_note": "Supplier credit note",
+      "withholding_certificate": "Withholding certificate"
     },
     "receivables": {
       "receipt": "Cash receipt",

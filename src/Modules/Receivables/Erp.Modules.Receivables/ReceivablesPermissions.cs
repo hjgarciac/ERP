@@ -22,6 +22,14 @@ public static class ReceivablesPermissions
     /// <summary>Aplicar saldos a favor (anticipos, notas crédito) a documentos y desaplicar.</summary>
     public const string ApplicationCreate = "receivables.application.create";
 
+    /// <summary>Ver los comprobantes de retención que entregan los clientes.</summary>
+    public const string WithholdingRead = "receivables.withholding.read";
+
+    /// <summary>Registrarlos: abonan las facturas sin que entre dinero.</summary>
+    public const string WithholdingCreate = "receivables.withholding.create";
+
+    public const string WithholdingVoid = "receivables.withholding.void";
+
     /// <summary>Ver revaluaciones de saldos en moneda extranjera (por empresa).</summary>
     public const string RevaluationRead = "receivables.revaluation.read";
 

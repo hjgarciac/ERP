@@ -87,6 +87,12 @@ public static class OrganizationErrors
     public static readonly Error PrefixInvalid = Error.Validation(
         "organization.numbering.prefix_invalid", "El prefijo admite hasta 20 letras, números, puntos, barras y guiones.");
 
+    public static readonly Error NumberFormatInvalid = Error.Validation(
+        "organization.numbering.number_format_invalid", "El número admite entre 1 y 15 cifras, y el periodo puede ser el año o el año y el mes.");
+
+    public static readonly Error NumberDigitsTooFew = Error.Validation(
+        "organization.numbering.number_digits_too_few", "El último número del rango tiene más cifras de las que admite el formato.");
+
     public static readonly Error RangeInvalid = Error.Validation(
         "organization.numbering.range_invalid", "El rango debe empezar en 1 o más y terminar en el mismo número o después.");
 

@@ -44,11 +44,8 @@ public sealed record NumberingSelection(Guid SeriesId, string Code, Guid? RuleSe
 /// <param name="Prefix">Prefijo; vacío si no tiene.</param>
 /// <param name="Number">Consecutivo.</param>
 /// <param name="IssuedOn">Fecha de emisión en la zona horaria de la sucursal.</param>
-public sealed record DocumentNumber(Guid SeriesId, string Prefix, long Number, DateOnly IssuedOn)
-{
-    /// <summary>Como se imprime: prefijo y número.</summary>
-    public string Text => Prefix + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
-}
+/// <param name="Text">Como se imprime: prefijo y número, con el periodo y los ceros que pida la serie.</param>
+public sealed record DocumentNumber(Guid SeriesId, string Prefix, long Number, DateOnly IssuedOn, string Text);
 
 /// <summary>Por qué una serie no puede numerar. Sus códigos son contrato público.</summary>
 public static class NumberingErrors

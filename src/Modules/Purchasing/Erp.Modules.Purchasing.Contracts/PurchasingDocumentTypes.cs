@@ -26,10 +26,18 @@ public static class PurchasingDocumentTypes
     /// <summary>Nota crédito del proveedor sobre una factura suya (devolución o rebaja de valor).</summary>
     public const string CreditNote = "purchasing.credit_note";
 
+    /// <summary>
+    /// Comprobante que se entrega al proveedor por lo retenido en sus facturas. No es una compra: no está en <see cref="All"/>.
+    /// </summary>
+    public const string WithholdingCertificate = "purchasing.withholding_certificate";
+
     /// <summary>Esquema donde se guardan: el <c>Store</c> de los eventos de documentos.</summary>
     public const string Store = "purchasing";
 
     public static IReadOnlyList<string> All { get; } = [Requisition, Order, Receipt, Invoice, SupportDocument, Return, CreditNote];
+
+    /// <summary>Documentos en los que se practican retenciones al proveedor; la nota las devuelve.</summary>
+    public static IReadOnlyList<string> Withheld { get; } = [Invoice, SupportDocument, CreditNote];
 
     /// <summary>Lo que hace deber al proveedor: su factura o el documento que la reemplaza.</summary>
     public static bool IsBill(string type) => type is Invoice or SupportDocument;

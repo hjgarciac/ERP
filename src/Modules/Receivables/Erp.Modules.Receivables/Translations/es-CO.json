@@ -10,6 +10,8 @@
   "menu.receivables.cash_sessions.keywords": "turno,cajero,arqueo,diferencia,faltante,sobrante,revisar",
   "menu.receivables.cash_registers": "Cajas",
   "menu.receivables.cash_registers.keywords": "caja registradora,cajón,mostrador,punto de pago",
+  "menu.receivables.withholdings": "Retenciones de clientes",
+  "menu.receivables.withholdings.keywords": "retención,comprobante,cliente,impuesto retenido",
   "menu.receivables.payable": "Cuentas por pagar",
   "menu.receivables.payable.keywords": "proveedor,saldo,vencimiento,antigüedad,deuda",
   "menu.receivables.disbursements": "Comprobantes de egreso",

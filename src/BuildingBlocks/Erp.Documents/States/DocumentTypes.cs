@@ -100,6 +100,7 @@ public sealed class DocumentTypeDefinition
         IsNumbered = builder.Numbered;
         FiscalTransitionOnIssue = builder.FiscalOnIssue;
         TaxRulesFromLinkKind = builder.TaxRulesSource;
+        HasFixedAmounts = builder.FixedAmounts;
     }
 
     /// <summary><c>modulo.tipo</c>; el mismo con que se numera (P13).</summary>
@@ -128,6 +129,9 @@ public sealed class DocumentTypeDefinition
     /// <c>null</c> = la vigente en la fecha del documento.
     /// </summary>
     public string? TaxRulesFromLinkKind { get; }
+
+    /// <summary>Sus importes ya vienen calculados de otros documentos: ni impuestos ni redondeo de caja.</summary>
+    public bool HasFixedAmounts { get; }
 
     public DocumentStateMachine Track(DocumentTrack track) => track == DocumentTrack.Fiscal ? Fiscal : Lifecycle;
 }
@@ -180,6 +184,8 @@ public sealed partial class DocumentTypeBuilder
 
     internal string? TaxRulesSource { get; private set; }
 
+    internal bool FixedAmounts { get; private set; }
+
     public DocumentTypeBuilder RequireParty()
     {
         PartyRequired = true;
@@ -196,6 +202,16 @@ public sealed partial class DocumentTypeBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rateType);
         DefaultRateType = rateType;
+        return this;
+    }
+
+    /// <summary>
+    /// Documento que certifica importes de otros ya emitidos: no se le calculan impuestos, aunque haya reglas, ni se redondea a la moneda en
+    /// efectivo.
+    /// </summary>
+    public DocumentTypeBuilder WithFixedAmounts()
+    {
+        FixedAmounts = true;
         return this;
     }
 

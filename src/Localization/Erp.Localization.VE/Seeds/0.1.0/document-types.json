@@ -1,5 +1,5 @@
 // TODO-LEGAL: códigos del tipo de documento del archivo de retenciones de IVA, por confirmar. Aquí no están el tiquete de máquina fiscal, la guía de
-// despacho ni los comprobantes de retención: aún no se emiten (docs/localization/VE-plan.md).
+// despacho, que aún no se emiten, ni el comprobante de retención: no se conoce si lleva código (docs/localization/VE-pendientes.md).
 [
   { "code": "01", "documentType": "sales.invoice", "validFrom": "2026-01-01" },
   { "code": "02", "documentType": "sales.debit_note", "validFrom": "2026-01-01" },

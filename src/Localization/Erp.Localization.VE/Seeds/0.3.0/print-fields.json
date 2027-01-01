@@ -1,0 +1,6 @@
+// Los mismos campos de 0.1.0, también en el comprobante de retención.
+// TODO-LEGAL: confirmar qué exige la norma en el comprobante. Falta el domicilio fiscal de la empresa y del proveedor, que el núcleo no entrega.
+[
+  { "code": "ve.taxpayer_class", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.withholding_certificate"], "place": "company", "source": "companyAttribute", "field": "ve.taxpayer_class", "order": 1 },
+  { "code": "ve.preview_legend", "documentTypes": ["sales.invoice", "sales.credit_note", "sales.debit_note", "purchasing.withholding_certificate"], "place": "footer", "source": "text", "order": 1 }
+]

@@ -2849,6 +2849,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchasing/withholding-certificates/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetWithholdingCertificateOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/withholding-certificates/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListPendingWithholdingCertificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/withholding-certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListWithholdingCertificates"];
+        put?: never;
+        post: operations["IssueWithholdingCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/withholding-certificates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetWithholdingCertificate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/withholding-certificates/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadWithholdingCertificatePdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/withholding-certificates/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoidWithholdingCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receivables/receivable/items": {
         parameters: {
             query?: never;
@@ -3195,6 +3291,70 @@ export interface paths {
         get?: never;
         put: operations["SaveAccountingExportLayout"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/withholdings/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetReceivedWithholdingOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/withholdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListReceivedWithholdings"];
+        put?: never;
+        post: operations["RegisterReceivedWithholding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/withholdings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetReceivedWithholding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receivables/withholdings/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoidReceivedWithholding"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5251,6 +5411,55 @@ export interface components {
             /** Format: uint32 */
             rowVersion: number | string;
         };
+        CertificateLineResponse: {
+            /** Format: int32 */
+            lineNumber: number | string;
+            /** Format: uuid */
+            documentId: string;
+            documentType: string;
+            documentNumber: null | string;
+            controlNumber: null | string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: double */
+            documentTotal: number | string;
+            /** Format: double */
+            taxBase: number | string;
+            /** Format: double */
+            rate: number | string;
+            /** Format: double */
+            withheld: number | string;
+        };
+        CertificateResponse: {
+            header: components["schemas"]["CertificateSummary"];
+            notes: null | string;
+            statusReason: null | string;
+            /** Format: date-time */
+            voidedAt: null | string;
+            lines: components["schemas"]["CertificateLineResponse"][];
+        };
+        CertificateSummary: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: null | string;
+            number: null | string;
+            /** Format: date */
+            date: string;
+            taxCode: string;
+            currency: string;
+            /** Format: double */
+            total: number | string;
+            hasPdf: boolean;
+            /** Format: uint32 */
+            rowVersion: number | string;
+        };
         ChangePlanRequest: {
             plan: null | string;
         };
@@ -5378,6 +5587,11 @@ export interface components {
             /** Format: uint32 */
             rowVersion: number | string;
         };
+        CompanyWithholdingCertificates: {
+            /** Format: uuid */
+            companyId: string;
+            taxes: components["schemas"]["WithholdingCertificateOption"][];
+        };
         ConditionTraceResponse: {
             path: string;
             operator: string;
@@ -5404,6 +5618,8 @@ export interface components {
             legalName: string;
             baseCurrency: string;
             isActive: boolean;
+            /** @default false */
+            usesCertificates?: boolean;
         };
         ContextWarehouseResponse: {
             /** Format: uuid */
@@ -5731,6 +5947,11 @@ export interface components {
             nextCursor: null | string;
             hasMore?: boolean;
         };
+        CursorPageOfCertificateSummary: {
+            items: components["schemas"]["CertificateSummary"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
         CursorPageOfCommissionRateResponse: {
             items: components["schemas"]["CommissionRateResponse"][];
             nextCursor: null | string;
@@ -5798,6 +6019,11 @@ export interface components {
         };
         CursorPageOfPaymentSummaryResponse: {
             items: components["schemas"]["PaymentSummaryResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfPendingCertificateResponse: {
+            items: components["schemas"]["PendingCertificateResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -5878,6 +6104,11 @@ export interface components {
         };
         CursorPageOfWarehouseResponse: {
             items: components["schemas"]["WarehouseResponse"][];
+            nextCursor: null | string;
+            hasMore?: boolean;
+        };
+        CursorPageOfWithholdingSummaryResponse: {
+            items: components["schemas"]["WithholdingSummaryResponse"][];
             nextCursor: null | string;
             hasMore?: boolean;
         };
@@ -6363,6 +6594,7 @@ export interface components {
             documentDate?: null | string;
             /** @default false */
             issue?: boolean;
+            controlNumber?: null | string;
         };
         InvoiceMatchResponse: {
             /** Format: uuid */
@@ -6400,6 +6632,15 @@ export interface components {
             code: string;
             /** Format: int32 */
             decimalPlaces: number | string;
+        };
+        IssueCertificateRequest: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            supplierId: string;
+            taxCode: string;
+            documentIds: string[];
+            notes?: null | string;
         };
         IssuePurchaseDocumentRequest: {
             /** Format: uint32 */
@@ -6604,6 +6845,9 @@ export interface components {
             alerts: string[];
             /** Format: int32 */
             version: number | string;
+            numberPeriod?: null | string;
+            /** Format: int32 */
+            numberDigits?: null | number | string;
         };
         OpenCashSessionRequest: {
             /** Format: uuid */
@@ -6933,6 +7177,29 @@ export interface components {
              */
             intervalDays?: number | string;
         };
+        PendingCertificateResponse: {
+            /** Format: uuid */
+            documentId: string;
+            documentType: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: null | string;
+            number: null | string;
+            controlNumber: null | string;
+            /** Format: date */
+            date: string;
+            currency: string;
+            taxes: components["schemas"]["PendingCertificateTaxResponse"][];
+        };
+        PendingCertificateTaxResponse: {
+            taxCode: string;
+            /** Format: double */
+            withheld: number | string;
+        };
         PendingLineResponse: {
             /** Format: uuid */
             lineId: string;
@@ -7193,6 +7460,7 @@ export interface components {
             lines: null | components["schemas"]["PurchaseCreditNoteLineRequest"][];
             /** @default false */
             issue?: boolean;
+            controlNumber?: null | string;
         };
         PurchaseDocumentRequest: {
             /** Format: uuid */
@@ -7211,6 +7479,7 @@ export interface components {
             supplierDate?: null | string;
             /** @default false */
             issue?: boolean;
+            controlNumber?: null | string;
         };
         PurchaseDocumentResponse: {
             header: components["schemas"]["PurchaseDocumentSummary"];
@@ -7227,6 +7496,7 @@ export interface components {
             taxes: components["schemas"]["PurchaseTaxResponse"][];
             approvals: components["schemas"]["PurchaseApprovalResponse"][];
             pending: null | components["schemas"]["PurchasePendingLineResponse"][];
+            controlNumber?: null | string;
         };
         PurchaseDocumentSummary: {
             /** Format: uuid */
@@ -7530,6 +7800,18 @@ export interface components {
             /** Format: date */
             validTo: null | string;
         };
+        RegisterWithholdingRequest: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            partyId: string;
+            taxCode: string;
+            number: string;
+            /** Format: date */
+            certificateDate: string;
+            lines: components["schemas"]["WithholdingLineRequest"][];
+            notes?: null | string;
+        };
         RenameRuleSetRequest: {
             name: null | string;
             /** Format: uint32 */
@@ -7561,6 +7843,7 @@ export interface components {
             supplierNumber?: null | string;
             /** Format: date */
             supplierDate?: null | string;
+            controlNumber?: null | string;
         };
         ReplaceSalesDocumentRequest: {
             /** Format: uuid */
@@ -8239,6 +8522,9 @@ export interface components {
             isActive: null | boolean;
             /** Format: int32 */
             version: null | number | string;
+            numberPeriod?: null | string;
+            /** Format: int32 */
+            numberDigits?: null | number | string;
         };
         SavePartyAddressRequest: {
             name: null | string;
@@ -8555,6 +8841,7 @@ export interface components {
             documentDate?: null | string;
             /** @default false */
             issue?: boolean;
+            controlNumber?: null | string;
         };
         TaxAttributeDefinitionResponse: {
             key: string;
@@ -8907,10 +9194,18 @@ export interface components {
             name: null | string;
             value: null | string;
         };
+        VoidCertificateRequest: {
+            reason: string;
+            /** Format: uint32 */
+            rowVersion: null | number | string;
+        };
         VoidSalesDocumentRequest: {
             reason: string;
             /** Format: uint32 */
             rowVersion: null | number | string;
+        };
+        VoidWithholdingRequest: {
+            reason: string;
         };
         WarehouseResponse: {
             /** Format: uuid */
@@ -8938,6 +9233,68 @@ export interface components {
             available: number | string;
             /** Format: double */
             inTransit: number | string;
+        };
+        WithholdingCertificateOption: {
+            code: string;
+            name: string;
+        };
+        WithholdingCertificateOptions: {
+            companies: components["schemas"]["CompanyWithholdingCertificates"][];
+        };
+        WithholdingLineRequest: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: double */
+            taxBase: number | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        WithholdingLineResponse: {
+            /** Format: int32 */
+            lineNumber: number | string;
+            /** Format: uuid */
+            itemId: string;
+            documentType: string;
+            /** Format: uuid */
+            documentId: string;
+            documentNumber: null | string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: double */
+            taxBase: number | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        WithholdingResponse: {
+            header: components["schemas"]["WithholdingSummaryResponse"];
+            /** Format: uuid */
+            openItemId: string;
+            notes: null | string;
+            /** Format: date-time */
+            voidedAt: null | string;
+            voidReason: null | string;
+            lines: components["schemas"]["WithholdingLineResponse"][];
+        };
+        WithholdingSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            partyId: string;
+            partyName: null | string;
+            taxCode: string;
+            number: string;
+            /** Format: date */
+            certificateDate: string;
+            /** Format: date */
+            postingDate: string;
+            currency: string;
+            /** Format: double */
+            amount: number | string;
         };
     };
     responses: never;
@@ -14319,6 +14676,173 @@ export interface operations {
             };
         };
     };
+    GetWithholdingCertificateOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithholdingCertificateOptions"];
+                };
+            };
+        };
+    };
+    ListPendingWithholdingCertificates: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                supplierId?: string;
+                taxCode?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfPendingCertificateResponse"];
+                };
+            };
+        };
+    };
+    ListWithholdingCertificates: {
+        parameters: {
+            query?: {
+                status?: string;
+                branchId?: string;
+                supplierId?: string;
+                taxCode?: string;
+                from?: string;
+                to?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfCertificateSummary"];
+                };
+            };
+        };
+    };
+    IssueWithholdingCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCertificateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateResponse"];
+                };
+            };
+        };
+    };
+    GetWithholdingCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateResponse"];
+                };
+            };
+        };
+    };
+    DownloadWithholdingCertificatePdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoidWithholdingCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidCertificateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateResponse"];
+                };
+            };
+        };
+    };
     ListReceivableItems: {
         parameters: {
             query?: {
@@ -14900,6 +15424,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportLayoutResponse"];
+                };
+            };
+        };
+    };
+    GetReceivedWithholdingOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithholdingCertificateOptions"];
+                };
+            };
+        };
+    };
+    ListReceivedWithholdings: {
+        parameters: {
+            query?: {
+                branchId?: string;
+                partyId?: string;
+                taxCode?: string;
+                voided?: boolean;
+                from?: string;
+                to?: string;
+                Cursor?: string;
+                Limit?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPageOfWithholdingSummaryResponse"];
+                };
+            };
+        };
+    };
+    RegisterReceivedWithholding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterWithholdingRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithholdingResponse"];
+                };
+            };
+        };
+    };
+    GetReceivedWithholding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithholdingResponse"];
+                };
+            };
+        };
+    };
+    VoidReceivedWithholding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidWithholdingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithholdingResponse"];
                 };
             };
         };

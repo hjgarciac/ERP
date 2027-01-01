@@ -51,6 +51,9 @@ public sealed class ReceivablesModule : IModule
         services.AddScoped<ICashStore, CashStore>();
         services.AddScoped<CashDesk>();
         services.AddScoped<CashQueries>();
+        services.AddScoped<IWithholdingStore, WithholdingStore>();
+        services.AddScoped<WithholdingsService>();
+        services.AddScoped<WithholdingQueries>();
         services.AddScoped<IAgingReport, AgingReport>();
         services.AddAccountingSource<ReceivablesAccountingSource>();
 
@@ -71,6 +74,9 @@ public sealed class ReceivablesModule : IModule
             Permission(ReceivablesPermissions.DisbursementRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.DisbursementCreate, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.ApplicationCreate, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.WithholdingRead, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.WithholdingCreate, DefaultRoles.Accountant),
+            Permission(ReceivablesPermissions.WithholdingVoid, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.RevaluationRead, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.RevaluationCreate, DefaultRoles.Accountant),
             Permission(ReceivablesPermissions.AccountingExport, DefaultRoles.Accountant),
@@ -100,6 +106,10 @@ public sealed class ReceivablesModule : IModule
             {
                 Parent = Section, Route = "/receivables/cash-sessions", Permission = ReceivablesPermissions.CashSessionRead,
             },
+            new MenuItemDefinition(WithholdingsMenuCondition.Item, 26, "receipt-text")
+            {
+                Parent = Section, Route = "/receivables/withholdings", Permission = ReceivablesPermissions.WithholdingRead,
+            },
             new MenuItemDefinition("receivables.payable", 30, "file-clock")
             {
                 Parent = Section, Route = "/receivables/payable", Permission = ReceivablesPermissions.PayableRead,
@@ -116,9 +126,10 @@ public sealed class ReceivablesModule : IModule
             {
                 Parent = Section, Route = "/receivables/cash-registers", Permission = ReceivablesPermissions.CashRegisterManage,
             });
+        services.AddMenuCondition<WithholdingsMenuCondition>();
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapReceivablesEndpoints().MapCashEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapReceivablesEndpoints().MapWithholdingEndpoints().MapCashEndpoints();
 
     private static PermissionDefinition Permission(string code, params string[] roles) =>
         new(code, "permissions." + code, ModuleName) { DefaultRoles = roles };

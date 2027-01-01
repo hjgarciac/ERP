@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Errors;
 using Erp.BuildingBlocks.FeatureFlags;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Licensing;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Messaging;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.BuildingBlocks.Translations;
@@ -29,6 +30,7 @@ internal sealed record MenuChange(string Code, bool Hidden, string? Label);
 internal sealed class MenuAdministration(
     IMenuItemReader items,
     IMenuOverrideRepository overrides,
+    IEnumerable<IMenuCondition> conditions,
     IEntitlements entitlements,
     IFeatureFlags flags,
     TranslationCatalog translations,
@@ -170,10 +172,13 @@ internal sealed class MenuAdministration(
     }
 
     private async Task<IReadOnlyList<MenuNode>> ArrangeAvailableAsync(
-        IReadOnlyList<MenuItem> all, IReadOnlyCollection<MenuOverride> changes, CancellationToken cancellationToken) =>
-        MenuTree.ForAdministration(
-            all,
+        IReadOnlyList<MenuItem> all, IReadOnlyCollection<MenuOverride> changes, CancellationToken cancellationToken)
+    {
+        var hidden = await conditions.HiddenItemsAsync(cancellationToken);
+        return MenuTree.ForAdministration(
+            [.. all.Where(i => !hidden.Contains(i.Code))],
             changes,
             await entitlements.GetAsync(TenantId, cancellationToken),
             await flags.GetEnabledAsync(TenantId, cancellationToken));
+    }
 }

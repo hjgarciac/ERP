@@ -61,7 +61,8 @@
     },
     "receivables": {
       "receipt": "Recibo de caja",
-      "disbursement": "Comprobante de egreso"
+      "disbursement": "Comprobante de egreso",
+      "withholding_received": "Comprobante de retención"
     }
   },
   "detail": {
@@ -338,5 +339,47 @@
       "saved": "{{name}} guardada.",
       "exportFileName": "cajas"
     }
+  },
+  "withholdings": {
+    "title": "Retenciones recibidas",
+    "description": "Comprobantes que entregan los clientes por lo que retuvieron al pagar.",
+    "new": "Registrar comprobante",
+    "notUsed": "La empresa activa no recibe comprobantes de retención.",
+    "noBranch": "Elige una sucursal activa para continuar.",
+    "number": "N.º del comprobante",
+    "certificateDate": "Fecha del comprobante",
+    "postingDate": "Registrado",
+    "tax": "Retención",
+    "amount": "Retenido",
+    "status": "Estado",
+    "statuses": {
+      "registered": "Registrado",
+      "voided": "Anulado"
+    },
+    "newDescription": "Lo retenido se abona a las facturas que indica el comprobante.",
+    "invoices": "Facturas del comprobante",
+    "none": "El cliente no tiene facturas con saldo en la sucursal.",
+    "cannotRead": "No tienes permiso para ver las facturas del cliente.",
+    "invoice": "Factura",
+    "balance": "Saldo",
+    "base": "Base",
+    "withheld": "Retenido",
+    "baseOf": "Base de {{number}}",
+    "withheldOf": "Retenido en {{number}}",
+    "exceeds": "Supera el saldo.",
+    "exceedsBase": "Supera la base.",
+    "total": "Total retenido",
+    "notes": "Notas (opcional)",
+    "submit": "Registrar comprobante",
+    "registered": "Comprobante {{number}} registrado.",
+    "detail": "Comprobante de retención recibido",
+    "document": "Documento",
+    "void": "Anular",
+    "reason": "Motivo de la anulación",
+    "voidHelp": "Las facturas vuelven a deber lo que se abonó con el comprobante.",
+    "confirmVoid": "Confirmar anulación",
+    "voided": "Comprobante anulado.",
+    "voidedBecause": "Anulado: {{reason}}",
+    "exportFileName": "retenciones-recibidas"
   }
 }

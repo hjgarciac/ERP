@@ -58,6 +58,11 @@ internal sealed class DocumentFlows
         "purchasing.return", "purchasing.credit_note",
     ];
 
+    /// <summary>
+    /// Solo existen donde el paquete lo pide, y sobre documentos con retenciones: los prueba <see cref="VenezuelanCertificateTests"/>.
+    /// </summary>
+    public static IReadOnlyList<string> TypesOfSomePackages { get; } = ["purchasing.withholding_certificate"];
+
     public Task<IssuedDocument> IssueAsync(string type) => _flows[type]();
 
     public async Task<IssuedDocument> CreditAsync(IssuedDocument invoice) => await IssueAsync(

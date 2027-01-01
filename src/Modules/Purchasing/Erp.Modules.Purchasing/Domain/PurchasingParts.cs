@@ -80,6 +80,7 @@ public static class ReceiptTracking
 public sealed class SupplierReference : TenantOwnedEntity<Guid>
 {
     public const int NumberMaxLength = 60;
+    public const int ControlNumberMaxLength = 30;
     public const int ReasonMaxLength = 500;
 
     private SupplierReference(Guid id)
@@ -92,6 +93,11 @@ public sealed class SupplierReference : TenantOwnedEntity<Guid>
     /// <summary>Número del documento del proveedor; obligatorio en facturas y notas crédito.</summary>
     public string? SupplierNumber { get; private set; }
 
+    /// <summary>
+    /// Segundo número del documento del proveedor, el que trae el papel o el proveedor autorizado, donde la norma lo usa; siempre opcional.
+    /// </summary>
+    public string? ControlNumber { get; private set; }
+
     public DateOnly? SupplierDate { get; private set; }
 
     /// <summary>Recepción que se devuelve o factura que se acredita.</summary>
@@ -102,8 +108,14 @@ public sealed class SupplierReference : TenantOwnedEntity<Guid>
 
     public static Result<SupplierReference> Create(
         Guid documentId, string? supplierNumber, DateOnly? supplierDate, Guid? correctedDocumentId, string? reason,
-        bool numberRequired, bool reasonRequired)
+        bool numberRequired, bool reasonRequired, string? controlNumber = null)
     {
+        var control = string.IsNullOrWhiteSpace(controlNumber) ? null : controlNumber.Trim();
+        if (control is { Length: > ControlNumberMaxLength })
+        {
+            return Result.Failure<SupplierReference>(PurchasingErrors.ControlNumberInvalid);
+        }
+
         var number = string.IsNullOrWhiteSpace(supplierNumber) ? null : supplierNumber.Trim();
         var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         if ((numberRequired && number is null) || number is { Length: > NumberMaxLength })
@@ -119,6 +131,7 @@ public sealed class SupplierReference : TenantOwnedEntity<Guid>
         return Result.Success(new SupplierReference(documentId)
         {
             SupplierNumber = number,
+            ControlNumber = control,
             SupplierDate = supplierDate,
             CorrectedDocumentId = correctedDocumentId,
             Reason = text,

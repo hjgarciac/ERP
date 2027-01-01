@@ -43,4 +43,12 @@ public static class PurchasingPermissions
 
     /// <summary>Registrar notas crédito del proveedor sobre sus facturas.</summary>
     public const string CreditNoteCreate = "purchasing.credit_note.create";
+
+    public const string CertificateRead = "purchasing.certificate.read";
+
+    /// <summary>Emitir comprobantes de retención a los proveedores.</summary>
+    public const string CertificateCreate = "purchasing.certificate.create";
+
+    /// <summary>Anular un comprobante de retención emitido, con motivo.</summary>
+    public const string CertificateVoid = "purchasing.certificate.void";
 }

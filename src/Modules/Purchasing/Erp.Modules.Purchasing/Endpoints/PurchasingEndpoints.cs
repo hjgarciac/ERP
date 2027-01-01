@@ -124,10 +124,11 @@ internal static class PurchasingEndpoints
         approvals.MapPost("/{id:guid}/reject", (Guid id, DecidePurchaseApprovalRequest request, PurchasingDocuments documents, PurchasingQueries queries, CancellationToken ct) =>
                 DecideAsync(id, false, request, documents, queries, ct))
             .Writes<DecidePurchaseApprovalRequest>(PurchasingPermissions.OrderApprove).WithName("RejectPurchaseOrder");
+        endpoints.MapCertificateEndpoints();
         return endpoints;
     }
 
-    private static RouteHandlerBuilder Writes<TRequest>(this RouteHandlerBuilder endpoint, string permission)
+    internal static RouteHandlerBuilder Writes<TRequest>(this RouteHandlerBuilder endpoint, string permission)
         where TRequest : class =>
         endpoint.RequirePermissionInAnyScope(permission).RequireIdempotency<TRequest>().WithValidation<TRequest>();
 
@@ -422,6 +423,7 @@ internal static class PurchasingEndpoints
             request.SupplierDate,
             request.Lines?.Select(l => new InvoiceLineInput(l.ReceiptLineId, l.Quantity, l.UnitPrice)).ToList(),
             request.DocumentDate,
+            request.ControlNumber,
             request.Issue,
             cancellationToken);
         return await CreatedAsync(route, created, queries, cancellationToken);
@@ -458,7 +460,8 @@ internal static class PurchasingEndpoints
 
         var created = await flows.CreditAsync(
             request.InvoiceId, request.SupplierNumber, request.SupplierDate, request.Reason,
-            request.Lines?.Select(l => new CreditNoteLineInput(l.InvoiceLineId, l.Quantity, l.UnitPrice)).ToList(), request.Issue, cancellationToken);
+            request.Lines?.Select(l => new CreditNoteLineInput(l.InvoiceLineId, l.Quantity, l.UnitPrice)).ToList(),
+            request.ControlNumber, request.Issue, cancellationToken);
         return await CreatedAsync("credit-notes", created, queries, cancellationToken);
     }
 

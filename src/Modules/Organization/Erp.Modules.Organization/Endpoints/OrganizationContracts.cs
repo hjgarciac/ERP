@@ -13,13 +13,18 @@ public sealed record OrganizationContextResponse(
     IReadOnlyList<ContextBranchResponse> Branches,
     IReadOnlyList<ContextWarehouseResponse> Warehouses)
 {
-    internal static OrganizationContextResponse From(OrganizationContext context) => new(
-        [.. context.Companies.Select(c => new ContextCompanyResponse(c.Id, c.LegalName, c.BaseCurrency, c.IsActive))],
+    internal static OrganizationContextResponse From(OrganizationContext context, IReadOnlyCollection<Guid> withCertificates) => new(
+        [
+            .. context.Companies.Select(c =>
+                new ContextCompanyResponse(c.Id, c.LegalName, c.BaseCurrency, c.IsActive, withCertificates.Contains(c.Id))),
+        ],
         [.. context.Branches.Select(b => new ContextBranchResponse(b.Id, b.CompanyId, b.Code, b.Name, b.TimeZone, b.IsActive))],
         [.. context.Warehouses.Select(w => new ContextWarehouseResponse(w.Id, w.BranchId, w.Code, w.Name, OrganizationNames.Of(w.Type), w.IsActive))]);
 }
 
-public sealed record ContextCompanyResponse(Guid Id, string LegalName, string BaseCurrency, bool IsActive);
+/// <summary>Empresa que el usuario puede elegir.</summary>
+/// <param name="UsesCertificates">Su país documenta retenciones con comprobantes: las pantallas de compras piden también el número de control.</param>
+public sealed record ContextCompanyResponse(Guid Id, string LegalName, string BaseCurrency, bool IsActive, bool UsesCertificates = false);
 
 /// <summary>Sucursal que el usuario puede elegir.</summary>
 /// <param name="TimeZone">Nombre IANA: decide la fecha de los documentos de la sucursal.</param>

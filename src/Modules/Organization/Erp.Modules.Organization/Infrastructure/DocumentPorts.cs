@@ -29,7 +29,10 @@ internal sealed class DocumentNumbering(INumberingService numbering) : IDocument
         var next = await numbering.NextAsync(choice.SeriesId, transaction, cancellationToken);
         return next.IsFailure
             ? Result.Failure<AssignedNumber>(next.Error)
-            : Result.Success(new AssignedNumber(next.Value.SeriesId, next.Value.Prefix, next.Value.Number, next.Value.IssuedOn, choice.RuleSetId));
+            : Result.Success(new AssignedNumber(next.Value.SeriesId, next.Value.Prefix, next.Value.Number, next.Value.IssuedOn, choice.RuleSetId)
+            {
+                Text = next.Value.Text,
+            });
     }
 }
 

@@ -121,6 +121,12 @@ export const useSaveLocation = () =>
     );
   });
 
+/** Cómo saldría el siguiente número si se emitiera en esa fecha (AAAA-MM-DD). */
+export function nextNumberText(series: NumberingSeries, date: string): string {
+  const period = { year: date.slice(0, 4), year_month: date.slice(0, 7).replace('-', '') }[series.numberPeriod ?? ''] ?? '';
+  return `${series.prefix}${period}${String(series.nextNumber).padStart(Number(series.numberDigits ?? 0), '0')}`;
+}
+
 export const useSaveSeries = () =>
   useSave(({ id, ...body }: { id: string | null } & Schemas['SaveNumberingSeriesRequest'], headers) =>
     id === null

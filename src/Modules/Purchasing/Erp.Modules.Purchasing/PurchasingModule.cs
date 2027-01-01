@@ -7,6 +7,7 @@ using Erp.Documents;
 using Erp.Documents.Accounting;
 using Erp.Documents.Issuing;
 using Erp.Documents.Model;
+using Erp.Documents.Rendering;
 using Erp.Documents.States;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Purchasing.Application;
@@ -63,7 +64,13 @@ public sealed class PurchasingModule : IModule
         services.AddDocumentType(Name, PurchasingDocumentTypes.CreditNote, type => type
             .RequireParty()
             .TaxRulesFromSource(DocumentLinkKinds.Return));
-        services.AddDocumentTypes(Name, [.. PurchasingDocumentTypes.All.Select(code => new NumberedType(code))]);
+        services.AddDocumentType(Name, PurchasingDocumentTypes.WithholdingCertificate, type => type.RequireParty().WithFixedAmounts());
+        services.AddDocumentTypes(
+            Name,
+            [
+                .. PurchasingDocumentTypes.All.Select(code => new NumberedType(code)),
+                new NumberedType(PurchasingDocumentTypes.WithholdingCertificate) { OnlyWithCertificates = true },
+            ]);
 
         services.AddScoped<PurchasingStore>();
         services.AddScoped<IPurchasingStore>(sp => sp.GetRequiredService<PurchasingStore>());
@@ -74,6 +81,10 @@ public sealed class PurchasingModule : IModule
         services.AddScoped<PurchaseFlows>();
         services.AddScoped<PurchasingQueries>();
         services.AddScoped<IOpenOrdersReport, OpenOrdersReport>();
+        services.AddScoped<ICertificateStore, CertificateStore>();
+        services.AddScoped<CertificateIssuer>();
+        services.AddScoped<CertificateQueries>();
+        services.AddScoped<IDocumentPrintDataSource, CertificatePrintData>();
 
         // En este orden: primero lo que solo revisa, después lo que escribe.
         services.AddScoped<IDocumentEffect, OrderApprovalEffect>();
@@ -81,6 +92,8 @@ public sealed class PurchasingModule : IModule
         services.AddScoped<IDocumentEffect, ReceiptStockEffect>();
         services.AddScoped<IDocumentEffect, PurchaseReturnStockEffect>();
         services.AddScoped<IDocumentEffect, PayableItemEffect>();
+        services.AddScoped<IDocumentEffect, CertificateSourcesEffect>();
+        services.AddScoped<IDocumentTransitionEffect, CertifiedSourceEffect>();
         services.AddScoped<IDocumentTransitionEffect, CancelPayableItemEffect>();
         services.TryAddScoped<IReceivablesLedger, NoPayablesLedger>();
         services.AddDocumentAccounting<PurchasingDbContext>(
@@ -109,6 +122,9 @@ public sealed class PurchasingModule : IModule
             Permission(PurchasingPermissions.ReturnCreate, DefaultRoles.WarehouseKeeper),
             Permission(PurchasingPermissions.CreditNoteRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
             Permission(PurchasingPermissions.CreditNoteCreate, DefaultRoles.Accountant),
+            Permission(PurchasingPermissions.CertificateRead, DefaultRoles.Purchasing, DefaultRoles.Accountant),
+            Permission(PurchasingPermissions.CertificateCreate, DefaultRoles.Accountant),
+            Permission(PurchasingPermissions.CertificateVoid, DefaultRoles.Accountant),
 
             // Especial: ningún rol lo trae; el administrador lo asigna (con su límite de monto) a quien deba aprobar.
             Permission(PurchasingPermissions.OrderApprove));
@@ -132,10 +148,15 @@ public sealed class PurchasingModule : IModule
             {
                 Parent = Section, Route = "/purchasing/invoices", Permission = PurchasingPermissions.InvoiceRead,
             },
+            new MenuItemDefinition(CertificatesMenuCondition.Item, 35, "receipt-text")
+            {
+                Parent = Section, Route = "/purchasing/withholding-certificates", Permission = PurchasingPermissions.CertificateRead,
+            },
             new MenuItemDefinition("purchasing.approvals", 40, "check-circle")
             {
                 Parent = Section, Route = "/purchasing/approvals", Permission = PurchasingPermissions.OrderApprove,
             });
+        services.AddMenuCondition<CertificatesMenuCondition>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapPurchasingEndpoints();

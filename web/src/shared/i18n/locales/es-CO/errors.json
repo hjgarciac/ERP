@@ -279,6 +279,8 @@
       "validity_invalid": "La vigencia no puede terminar antes de empezar.",
       "alert_invalid": "Avisa entre el 1 y el 100 % del rango y con un máximo de 365 días.",
       "in_use": "La serie ya numeró documentos: solo se puede cambiar hasta cuándo sirve, sus avisos y su estado.",
+      "number_format_invalid": "El número admite entre 1 y 15 cifras, y el periodo puede ser el año o el año y el mes.",
+      "number_digits_too_few": "El último número del rango tiene más cifras de las que admite el formato.",
       "range_overlap": "Otra serie de la empresa usa números de ese rango con el mismo prefijo y tipo de documento."
     }
   },
@@ -625,6 +627,16 @@
   },
   "purchasing": {
     "document": { "not_found": "El documento de compra no existe o no está a tu alcance." },
+    "control_number_invalid": "El número de control admite hasta 30 caracteres.",
+    "certificate": {
+      "not_found": "El comprobante no existe o no está a tu alcance.",
+      "tax_invalid": "La empresa no entrega comprobantes de esa retención.",
+      "source_invalid": "Uno de los documentos no es de este proveedor y sucursal, no está vigente o no tiene esa retención.",
+      "total_invalid": "Lo retenido debe ser mayor que lo devuelto por las notas crédito.",
+      "already_certified": "Uno de los documentos ya está en otro comprobante vigente.",
+      "source_certified": "El documento está en un comprobante de retención vigente: anula primero el comprobante.",
+      "pdf_not_ready": "El PDF todavía se está generando. Inténtalo de nuevo en unos segundos."
+    },
     "approval": {
       "not_found": "La solicitud de aprobación no existe.",
       "not_needed": "La orden no necesita aprobación.",
@@ -744,6 +756,14 @@
     "validity_invalid": "La vigencia no puede ser anterior a la fecha del documento."
   },
   "receivables": {
+    "withholding": {
+      "not_found": "El comprobante de retención no existe o no está a tu alcance.",
+      "tax_invalid": "La empresa no recibe comprobantes de esa retención.",
+      "date_invalid": "La fecha del comprobante no puede ser posterior a hoy.",
+      "amount_invalid": "Línea {{line}}: lo retenido debe ser positivo, no superar la base y llevar los decimales de la moneda de la empresa.",
+      "number_taken": "Ya está registrado un comprobante de ese cliente con el número {{number}}.",
+      "voided": "El comprobante ya está anulado."
+    },
     "cash_register": {
       "not_found": "La caja no existe o no está a tu alcance.",
       "invalid": "La caja necesita un código y un nombre.",

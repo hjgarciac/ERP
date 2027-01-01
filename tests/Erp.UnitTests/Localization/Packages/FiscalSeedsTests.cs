@@ -30,6 +30,30 @@ public sealed class FiscalSeedsTests
             Parse(Manifest(), ("Seeds/1.0.0/templates/sales.invoice.liquid", "{% include \"_nope\" %}")));
     }
 
+    [Fact]
+    public void A_template_also_uses_the_newest_part_of_an_earlier_version()
+    {
+        var package = Parse(
+            Manifest(version: "1.3.0"),
+            ("Seeds/1.0.0/templates/_total.liquid", "1"),
+            ("Seeds/1.1.0/templates/_total.liquid", "2"),
+            ("Seeds/1.2.0/templates/sales.invoice.liquid", "<p>{% include \"_total\" %}</p>"),
+            ("Seeds/1.3.0/templates/_total.liquid", "3"));
+
+        package.Data.Templates.ShouldHaveSingleItem().Content.ShouldBe("<p>2</p>", "Una versión publicada no cambia por lo que traiga otra posterior.");
+    }
+
+    [Fact]
+    public void Only_a_withholding_asks_for_a_certificate_and_the_rest_are_stored_as_before()
+    {
+        Should.Throw<PackageException>(() => Parse(
+            Manifest(), ("Seeds/1.0.0/taxes.json", """[{ "code": "vat", "certificate": true, "rates": [] }]""")));
+
+        var package = Parse(Manifest(), ("Seeds/1.0.0/taxes.json",
+            """[{ "code": "vat", "rates": [] }, { "code": "wh", "withholding": true, "certificate": true, "rates": [] }]"""));
+        package.Data.ToItems().Select(i => i.Data).ShouldBe(["""{"withholding":false}""", """{"withholding":true,"certificate":true}"""]);
+    }
+
     [Theory]
     [InlineData(16, null)]
     [InlineData(15, 15)]

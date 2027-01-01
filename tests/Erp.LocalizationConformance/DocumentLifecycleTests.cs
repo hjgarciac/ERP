@@ -45,7 +45,7 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
     [Fact]
     public void Every_document_type_of_the_core_has_a_flow() =>
         api.Api.Services.GetRequiredService<DocumentTypeRegistry>().All.Select(t => t.Code)
-            .ShouldBe(DocumentFlows.Types, ignoreOrder: true, "Un tipo nuevo necesita su flujo en DocumentFlows.");
+            .ShouldBe([.. DocumentFlows.Types, .. DocumentFlows.TypesOfSomePackages], ignoreOrder: true, "Un tipo nuevo necesita su flujo en DocumentFlows.");
 
     [Theory]
     [MemberData(nameof(Documents))]

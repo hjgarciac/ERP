@@ -104,7 +104,8 @@
     "requestApproval": "Request approval",
     "approvalRequested": "Approval requested.",
     "saveChanges": "Save changes",
-    "linked": "The lines of this draft come from another document (a receipt or a requisition) and are not changed here."
+    "linked": "The lines of this draft come from another document (a receipt or a requisition) and are not changed here.",
+    "controlNumber": "Control no."
   },
   "list": {
     "orders": {
@@ -186,5 +187,54 @@
     "approvals": "Approvals",
     "approvalLine": "{{amount}} · requested {{date}}",
     "edit": "Edit"
+  },
+  "certificates": {
+    "title": "Withholding certificates",
+    "description": "What the company withheld from its suppliers. An issued certificate is not edited: it is voided.",
+    "new": "New certificate",
+    "notUsed": "The active company does not deliver withholding certificates.",
+    "noBranch": "Choose an active branch to continue.",
+    "number": "Number",
+    "date": "Date",
+    "supplier": "Supplier",
+    "tax": "Withholding",
+    "total": "Withheld",
+    "status": "Status",
+    "statuses": {
+      "issued": "Issued",
+      "voided": "Voided"
+    },
+    "newDescription": "Choose the supplier, the withholding and the documents it certifies.",
+    "chooseSupplier": "Choose a supplier",
+    "pending": "Documents to certify",
+    "none": "This supplier has no withholdings to certify in the branch.",
+    "more": "There are more documents: issue this certificate and then another one with the rest.",
+    "document": "Document",
+    "control": "Control no.",
+    "base": "Base",
+    "rate": "Rate",
+    "withheld": "Withheld",
+    "notes": "Notes (optional)",
+    "issue": "Issue certificate",
+    "issued": "Certificate {{number}} issued.",
+    "detail": "Withholding certificate",
+    "documentTotal": "Document total",
+    "download": "Download PDF",
+    "preparing": "The PDF is being generated.",
+    "fileName": "withholding-certificate.pdf",
+    "void": "Void",
+    "reason": "Reason for voiding",
+    "voidHelp": "The number is not used again and the documents can be certified again.",
+    "confirmVoid": "Confirm void",
+    "voided": "Certificate voided.",
+    "voidedBecause": "Voided: {{reason}}",
+    "exportFileName": "withholding-certificates",
+    "types": {
+      "purchasing": {
+        "invoice": "Invoice",
+        "support_document": "Support document",
+        "credit_note": "Credit note"
+      }
+    }
   }
 }

@@ -3,6 +3,7 @@ using Erp.BuildingBlocks.Caching;
 using Erp.BuildingBlocks.FeatureFlags;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Licensing;
+using Erp.BuildingBlocks.Menu;
 using Erp.BuildingBlocks.Tenancy;
 using Erp.BuildingBlocks.Translations;
 using Erp.Modules.Platform.Domain.Menu;
@@ -21,6 +22,7 @@ internal sealed record UserMenuItem(
 internal sealed class UserMenu(
     IMenuItemReader items,
     IMenuOverrideRepository overrides,
+    IEnumerable<IMenuCondition> conditions,
     IMenuShortcutStore shortcuts,
     IEntitlements entitlements,
     IFeatureFlags flags,
@@ -108,7 +110,9 @@ internal sealed class UserMenu(
             licensed,
             await permissions.GetUsableAsync(permissionCatalog, licensed, tenantId, current.UserId, cancellationToken),
             await flags.GetEnabledAsync(tenantId, cancellationToken));
-        var nodes = MenuTree.ForUser(await items.ListAsync(cancellationToken), await overrides.ListAsync(cancellationToken), access);
+        var hidden = await conditions.HiddenItemsAsync(cancellationToken);
+        var nodes = MenuTree.ForUser(
+            [.. (await items.ListAsync(cancellationToken)).Where(i => !hidden.Contains(i.Code))], await overrides.ListAsync(cancellationToken), access);
         return [.. nodes.Select(n => new UserMenuItem(
             n.Item.Code,
             n.Item.ParentCode,

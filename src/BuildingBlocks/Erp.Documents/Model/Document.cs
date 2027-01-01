@@ -58,7 +58,8 @@ public static class RateSources
 /// <summary>Consecutivo asignado al emitir.</summary>
 public sealed record AssignedNumber(Guid SeriesId, string Prefix, long Number, DateOnly IssuedOn, Guid? NumberingRuleSetId)
 {
-    public string Text => Prefix + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>Como se imprime; quien numera puede darlo con otro formato.</summary>
+    public string Text { get; init; } = Prefix + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 /// <summary>

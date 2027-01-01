@@ -1106,6 +1106,11 @@ namespace Erp.Modules.Purchasing.Infrastructure.Migrations
                         .HasColumnName("document_id")
                         .HasColumnOrder(1);
 
+                    b.Property<string>("ControlNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("control_number");
+
                     b.Property<Guid?>("CorrectedDocumentId")
                         .HasColumnType("uuid")
                         .HasColumnName("corrected_document_id");
@@ -1152,6 +1157,161 @@ namespace Erp.Modules.Purchasing.Infrastructure.Migrations
                         .HasFilter("supplier_number IS NOT NULL");
 
                     b.ToTable("supplier_reference", "purchasing");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de compra: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Purchasing.Domain.WithholdingCertificate", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("TaxCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("tax_code");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_withholding_certificate");
+
+                    b.ToTable("withholding_certificate", "purchasing");
+
+                    b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de compra: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Purchasing.Domain.WithholdingCertificateLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id")
+                        .HasColumnOrder(0);
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1);
+
+                    b.Property<string>("ControlNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("control_number");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)")
+                        .HasColumnName("rate");
+
+                    b.Property<DateOnly>("SourceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("source_date");
+
+                    b.Property<Guid>("SourceDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_document_id");
+
+                    b.Property<decimal>("SourceNet")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("source_net");
+
+                    b.Property<string>("SourceNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("source_number");
+
+                    b.Property<decimal>("SourceTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("source_total");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("source_type");
+
+                    b.Property<decimal>("TaxBase")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("tax_base");
+
+                    b.Property<string>("TaxCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("tax_code");
+
+                    b.Property<string>("Taxes")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("taxes");
+
+                    b.Property<decimal>("Withheld")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("withheld");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_withholding_certificate_line");
+
+                    b.HasIndex(new[] { "TenantId", "DocumentId", "LineNumber" }, "ix_withholding_certificate_line_number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_withholding_certificate_line_number");
+
+                    b.HasIndex(new[] { "TenantId", "SourceDocumentId", "TaxCode" }, "ix_withholding_certificate_line_source")
+                        .HasDatabaseName("ix_withholding_certificate_line_source");
+
+                    b.ToTable("withholding_certificate_line", "purchasing");
 
                     b.HasAnnotation("Erp:AuditExcluded", "Pertenece a un documento de compra: el rastro está en su encabezado, que sí se audita, y al emitirse ya no cambia.");
                 });
@@ -1285,6 +1445,33 @@ namespace Erp.Modules.Purchasing.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_supplier_reference_document_tenant_id_document_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Purchasing.Domain.WithholdingCertificate", b =>
+                {
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_withholding_certificate_document_tenant_id_document_id");
+                });
+
+            modelBuilder.Entity("Erp.Modules.Purchasing.Domain.WithholdingCertificateLine", b =>
+                {
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_withholding_certificate_line_document_tenant_id_document_id");
+
+                    b.HasOne("Erp.Documents.Model.Document", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SourceDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_withholding_certificate_line_source");
                 });
 
             modelBuilder.Entity("Erp.Documents.Model.Document", b =>

@@ -61,7 +61,8 @@
     },
     "receivables": {
       "receipt": "Cash receipt",
-      "disbursement": "Disbursement"
+      "disbursement": "Disbursement",
+      "withholding_received": "Withholding certificate"
     }
   },
   "detail": {
@@ -338,5 +339,47 @@
       "saved": "{{name}} saved.",
       "exportFileName": "cash-registers"
     }
+  },
+  "withholdings": {
+    "title": "Withholdings received",
+    "description": "Certificates customers deliver for what they withheld when paying.",
+    "new": "Register certificate",
+    "notUsed": "The active company does not receive withholding certificates.",
+    "noBranch": "Choose an active branch to continue.",
+    "number": "Certificate no.",
+    "certificateDate": "Certificate date",
+    "postingDate": "Registered",
+    "tax": "Withholding",
+    "amount": "Withheld",
+    "status": "Status",
+    "statuses": {
+      "registered": "Registered",
+      "voided": "Voided"
+    },
+    "newDescription": "The withheld amount is applied to the invoices listed on the certificate.",
+    "invoices": "Invoices on the certificate",
+    "none": "The customer has no invoices with a balance in the branch.",
+    "cannotRead": "You are not allowed to see the customer’s invoices.",
+    "invoice": "Invoice",
+    "balance": "Balance",
+    "base": "Base",
+    "withheld": "Withheld",
+    "baseOf": "Base of {{number}}",
+    "withheldOf": "Withheld on {{number}}",
+    "exceeds": "Exceeds the balance.",
+    "exceedsBase": "Exceeds the base.",
+    "total": "Total withheld",
+    "notes": "Notes (optional)",
+    "submit": "Register certificate",
+    "registered": "Certificate {{number}} registered.",
+    "detail": "Withholding certificate received",
+    "document": "Document",
+    "void": "Void",
+    "reason": "Reason for voiding",
+    "voidHelp": "The invoices owe again what was applied with the certificate.",
+    "confirmVoid": "Confirm void",
+    "voided": "Certificate voided.",
+    "voidedBecause": "Voided: {{reason}}",
+    "exportFileName": "withholdings-received"
   }
 }

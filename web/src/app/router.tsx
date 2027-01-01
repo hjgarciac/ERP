@@ -266,6 +266,18 @@ const purchaseApprovalsRoute = createRoute({
   beforeLoad: requireAccess({ permission: purchasingPermissions.orderApprove }),
   component: lazyRouteComponent(() => import('@/features/purchasing/PurchaseApprovalsPage'), 'PurchaseApprovalsPage'),
 });
+const withholdingCertificatesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/purchasing/withholding-certificates',
+  beforeLoad: requireAccess({ permission: purchasingPermissions.certificateRead }),
+  component: lazyRouteComponent(() => import('@/features/purchasing/WithholdingCertificatesPage'), 'WithholdingCertificatesPage'),
+});
+const withholdingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/receivables/withholdings',
+  beforeLoad: requireAccess({ permission: receivablesPermissions.withholdingRead }),
+  component: lazyRouteComponent(() => import('@/features/receivables/WithholdingsPage'), 'WithholdingsPage'),
+});
 const receivableRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/receivables/receivable',
@@ -675,6 +687,8 @@ export const routeTree = rootRoute.addChildren([
     editPurchaseInvoiceRoute,
     invoiceReceiptsRoute,
     purchaseApprovalsRoute,
+    withholdingCertificatesRoute,
+    withholdingsRoute,
     receivableRoute,
     payableRoute,
     receiptsRoute,
