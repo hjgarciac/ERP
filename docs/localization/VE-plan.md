@@ -3,7 +3,8 @@
 Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas las fases 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)), 1 y 2
 ([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La 3, la 4
 ([ADR-0040](../adr/0040-comprobantes-de-retencion.md)) y la 5 ([ADR-0041](../adr/0041-libros-archivos-y-calendario-fiscal.md)) están construidas y esperan
-que un contador [las valide](VE-pendientes.md).
+que un contador [las valide](VE-pendientes.md). De la 6 está la parte simulada ([ADR-0042](../adr/0042-numero-de-control-del-proveedor-autorizado.md)):
+falta elegir una imprenta digital.
 
 **Ningún valor legal de este documento está validado.** Salen de firmas, prensa y blogs, no de la Gaceta Oficial. Entran al paquete como
 `TODO-LEGAL` y un contador venezolano los confirma antes de la versión 1.0.0.
@@ -65,7 +66,7 @@ letra C.
 ## 4. Lo que hay que agregar al núcleo
 
 Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 y las reglas del 5, en el ADR-0039; el 4, en el ADR-0040; el 6 y los reportes
-del 5, en el ADR-0041.
+del 5, en el ADR-0041; la impresión del 5, en el ADR-0042.
 
 1. **Mostrar solo lo del país del tenant (hecho).** Las identificaciones, los atributos, las categorías y las fuentes de tasas se filtran por los países de
    las empresas del tenant, más lo que ya esté asignado. Además, el manifiesto admite `preview`: un paquete así solo se activa en tenants de prueba. Solo lo
@@ -81,7 +82,7 @@ del 5, en el ADR-0041.
    * Reglas de pagos: clase de contribuyente de la empresa (hecho). Sin ella no se distingue quién cobra IGTF.
    * Reglas de documentos: perfil de retención del tercero, para 75 % o 100 % (hecho).
    * Reportes: número de control y de la factura del proveedor, documento corregido y comprobantes (hecho). Faltan los impuestos sobre el pago, para el IGTF.
-   * Impresión: hora de emisión, domicilio fiscal e impuestos en la moneda de la empresa. Falta; va antes de la fase 6.
+   * Impresión: hora de emisión, domicilios, código del producto, número de control e importes en la moneda de la empresa (hecho).
 6. **Calendario con dígito de verificación (hecho).** La terminación se tomaba sin él; en el RIF el último dígito es ese (por confirmar).
 
 ### Tablas
@@ -91,6 +92,7 @@ del 5, en el ADR-0041.
 | `purchasing` | Nuevas `withholding_certificate` y `withholding_certificate_line`; `control_number` en la referencia del proveedor |
 | `receivables` | Nuevas `withholding_received` y `withholding_received_line` |
 | `organization` | Formato y periodo opcionales en la serie de numeración |
+| `localization` | `control_number` y `receipt_details jsonb` opcionales en `fiscal_submission` |
 | `sales`, `purchasing` | `tax_unit_values jsonb` opcional en los documentos |
 
 Las nuevas llevan `tenant_id` primero en la clave y los índices, RLS, auditoría y trigger de inmutabilidad. Las columnas nuevas son opcionales: no se
@@ -118,7 +120,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 | **3. Retenciones, IGTF y tasa (construida, sin validar)** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
 | **4. Comprobantes (construida, sin validar)** | Paquete 0.3.0: 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
 | **5. Libros y calendario (construida, sin validar)** | Paquete 0.4.0: libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |
-| **6. Factura digital** | Adaptador simulado y luego una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
+| **6. Factura digital (simulada construida; falta la real)** | Paquete 0.5.0: adaptador simulado, número de control y contenido de la norma. Después, una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
 | **7. Piloto** | Validación completa y versión 1.0.0 | Sin `TODO-LEGAL`; se quita `preview` |
 
 La fase 0 debe entrar antes que la 1: la suite exige que todo paquete del repositorio esté instalado en la Api, así que el proyecto se vuelve visible en
@@ -141,6 +143,9 @@ por inflación, y retenciones municipales, que se agregan después como datos.
 
 1. **Medio de emisión inicial.** Recomiendo solo imprenta digital: sirve antes y después de abril. La forma libre obligaría a capturar números de control
    preimpresos para algo que desaparece.
+   * **Falta elegir la imprenta digital y tener acceso a su ambiente de pruebas.** Conviene preguntarle si exige recibir los documentos en orden, cuánto
+     tarda en asignar el número, cómo anula y si recibe guías y comprobantes de retención. Sirve de ejemplo la
+     [documentación pública de Unidigital](https://docs.unidigital.global/).
 2. **Fuente de la tasa.** Recomiendo leer el sitio del BCV, con carga manual de respaldo; un servicio pago solo si resulta inestable.
 3. **Contador.** Hace falta uno venezolano desde la fase 3.
 
