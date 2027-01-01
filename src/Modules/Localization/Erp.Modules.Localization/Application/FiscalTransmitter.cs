@@ -195,7 +195,7 @@ internal sealed partial class FiscalStep(
 
         if (submission.SentPayload() is not { } payload)
         {
-            var read = await reader.ReadAsync(submission.Store, document, company, connection.Environment, cancellationToken);
+            var read = await reader.ReadAsync(submission.Store, document, company, connection.Environment, adapter.UsesDetails, cancellationToken);
             if (read.IsFailure)
             {
                 if (read.Error.Code == FiscalErrors.ReferencePending.Code)

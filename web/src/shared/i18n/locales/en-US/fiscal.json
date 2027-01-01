@@ -65,6 +65,7 @@
     "failingSince": "No answer since",
     "trackingId": "Tracking number",
     "uniqueCode": "Unique code",
+    "controlNumber": "Control number",
     "download": "Download what was sent",
     "downloadReceipt": "Download the XML",
     "downloadPdf": "Download the PDF",

@@ -50,6 +50,11 @@ public interface IPartiesApi
     /// tenga. <c>null</c> si no hay ninguno.
     /// </summary>
     Task<string?> FindDocumentEmailAsync(Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// La dirección que va en sus documentos: la principal o, si no tiene, la primera activa. <c>null</c> si no hay ninguna.
+    /// </summary>
+    Task<string?> FindDocumentAddressAsync(Guid partyId, CancellationToken cancellationToken);
 }
 
 /// <summary>Lo que otros módulos necesitan saber de un tercero.</summary>

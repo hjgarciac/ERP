@@ -32,6 +32,7 @@ internal sealed class DeliveryMail(TranslationCatalog translations)
             ["currency"] = document.CurrencyCode,
             ["total"] = document.Total.ToString("N2", DocumentHtmlRenderer.NumbersOf(translations, Language)),
             ["code"] = submission.UniqueCode,
+            ["control"] = submission.ControlNumber,
             ["recipient"] = intendedFor,
         };
         var mark = Find(FiscalPrint.SimulatedKey);
@@ -50,6 +51,11 @@ internal sealed class DeliveryMail(TranslationCatalog translations)
         if (submission.UniqueCode is not null)
         {
             body.AppendLine().AppendLine(Text("code"));
+        }
+
+        if (submission.ControlNumber is not null)
+        {
+            body.AppendLine().AppendLine(Text("control_number"));
         }
 
         body.AppendLine().AppendLine(Text("automatic"));

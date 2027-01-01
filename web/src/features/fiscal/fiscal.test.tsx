@@ -46,7 +46,7 @@ const document = (over: Partial<FiscalDocument> = {}): FiscalDocument => ({
 });
 const round = (over: Partial<FiscalRound> = {}): FiscalRound => ({
   id: 's-1', round: 1, status: 'rejected', providerName: 'Simulador', environment: 'simulated', attempts: 1, nextAttemptAt: null, failingSince: null,
-  settledAt: '2026-12-01T15:00:05Z', trackingId: 'SIMULADO-1', uniqueCode: null, messages: ['SIM-01: no existe.'], errorCode: null, errorText: null,
+  settledAt: '2026-12-01T15:00:05Z', trackingId: 'SIMULADO-1', uniqueCode: null, controlNumber: null, messages: ['SIM-01: no existe.'], errorCode: null, errorText: null,
   hasContent: true, hasReceipt: false, ...over,
 });
 const delivery = (over: Partial<FiscalDelivery> = {}): FiscalDelivery => ({

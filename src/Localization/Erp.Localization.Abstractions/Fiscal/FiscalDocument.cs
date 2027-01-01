@@ -5,7 +5,14 @@ namespace Erp.Localization.Abstractions.Fiscal;
 /// <summary>Tercero de un documento, con lo que regía en su fecha.</summary>
 /// <param name="TaxAttributes">Atributos fiscales por clave; más de un valor solo si el paquete lo permite.</param>
 public sealed record FiscalParty(
-    Guid Id, string Name, string IdType, string IdNumber, string? CheckDigit, ILookup<string, string> TaxAttributes);
+    Guid Id, string Name, string IdType, string IdNumber, string? CheckDigit, ILookup<string, string> TaxAttributes)
+{
+    /// <summary>Su dirección hoy. Un adaptador solo la recibe si la pide (<see cref="IFiscalDocumentAdapter.UsesDetails"/>).</summary>
+    public string? Address { get; init; }
+
+    /// <summary>El correo al que se le envían sus documentos; igual que <see cref="Address"/>, a pedido.</summary>
+    public string? Email { get; init; }
+}
 
 /// <summary>Impuesto o retención de una línea o de un documento.</summary>
 /// <param name="Rate">19 = 19 %.</param>
@@ -22,13 +29,28 @@ public sealed record FiscalLine(
     decimal Total,
     string? TaxCategory,
     string? WithholdingCategory,
-    IReadOnlyList<FiscalTax> Taxes);
+    IReadOnlyList<FiscalTax> Taxes)
+{
+    /// <summary>Código del producto. Un adaptador solo lo recibe si lo pide (<see cref="IFiscalDocumentAdapter.UsesDetails"/>).</summary>
+    public string? Code { get; init; }
+
+    public Guid? ProductId { get; init; }
+}
 
 /// <summary>Documento que este corrige (la factura de una nota).</summary>
 public sealed record FiscalReference(Guid DocumentId, string DocumentType, string? Number, DateOnly? Date)
 {
     /// <summary>Lo que dice el documento del tercero, si es suyo; <c>null</c> si es nuestro o no se pidió.</summary>
     public FiscalExternalNumber? External { get; init; }
+
+    /// <summary>Número de control del documento, si es nuestro y el proveedor autorizado ya se lo asignó.</summary>
+    public string? ControlNumber { get; init; }
+
+    /// <summary>Total del documento, en <see cref="Currency"/>; <c>null</c> si no se pidió.</summary>
+    public decimal? Total { get; init; }
+
+    /// <summary>Moneda de <see cref="Total"/>.</summary>
+    public string? Currency { get; init; }
 }
 
 /// <summary>Cómo identifica un tercero su documento: nosotros lo registramos con otro número.</summary>
@@ -70,4 +92,10 @@ public sealed record FiscalDocument(
     /// Los números del tercero en un documento suyo. Un reporte solo los recibe si los pide (<see cref="ILegalReport.UsesDetails"/>).
     /// </summary>
     public FiscalExternalNumber? External { get; init; }
+
+    /// <summary>
+    /// Número de control que el proveedor autorizado le asignó a un documento nuestro; <c>null</c> si aún no lo tiene. Un reporte solo lo
+    /// recibe si lo pide (<see cref="ILegalReport.UsesDetails"/>).
+    /// </summary>
+    public string? ControlNumber { get; init; }
 }

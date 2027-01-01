@@ -53,7 +53,7 @@ En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido e
 | `rules.json` | Cuándo se aplica cada tarifa. `set`: `taxes` (documentos) o `payment_taxes` (pagos) |
 | `fiscal-calendar.json` | Vencimientos por obligación, periodo y última cifra de la identificación (opcional). Con `includesCheckDigit`, la última cifra es el dígito de verificación |
 | `report-formats.json` | Columnas de los reportes legales, por año y versión (opcional) |
-| `print-fields.json` | Datos del país que se imprimen en cada documento (opcional) |
+| `print-fields.json` | Datos que se imprimen en cada documento (opcional): atributos, campos de país, numeración, leyendas, dirección o correo del tercero, hora de emisión y código del producto |
 | `retention.json` | Años de conservación por tipo de documento (opcional) |
 | `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }`. Con `rate` (`currency`, `rateType`) depende de una tasa de cambio (ADR-0039) |
 | `product-tax-categories.json` | Categorías fiscales de los productos |
@@ -94,12 +94,15 @@ Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y an
 * Nunca se llama dentro de la transacción de negocio: lo ejecuta un worker.
 * Toda operación puede repetirse sin efectos dobles.
 * Hay un adaptador por paquete y puede haber varios proveedores: declárelos en `Providers`, con los datos que pide cada uno. Cada empresa elige el
-  suyo y el adaptador recibe esa conexión en cada llamada (ADR-0030).
+  suyo y el adaptador recibe esa conexión en cada llamada (ADR-0030). Empiece por el código del país los códigos de proveedores y campos
+  (`xx_simulated`): sus traducciones son comunes a toda la instalación y una clave repetida no deja arrancar.
 * `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite. El núcleo solo lo permite en tenants de prueba.
 * Conteste `Unavailable` solo si es seguro que el documento no llegó; si se perdió la respuesta, `NoResponse`: el núcleo consulta antes de
   reenviar. Un `Result` fallido es un error que reintentar no arregla.
 * Con un documento aceptado devuelva su `FiscalReceipt`: código definitivo, texto del QR y archivo legal. El núcleo los guarda, los pone en el PDF y
-  se los envía al tercero. `DeliveryOf` dice qué tipos de documento se le envían y qué transición se aplica al hacerlo.
+  se los envía al tercero. Si la norma usa un segundo número que asigna el proveedor, va en `ControlNumber`; otros datos suyos que se impriman, en
+  `Details` (la plantilla los lee en `fiscal.control_number` y `fiscal.details`). Lo que el sobre necesite del producto, del tercero y de lo que se corrige
+  llega solo con `UsesDetails` (ADR-0042). `DeliveryOf` dice qué tipos de documento se le envían y qué transición se aplica al hacerlo.
 * Las credenciales llegan en la conexión: nunca en el repositorio, en un log ni en un mensaje de error.
 
 ### 7. Contabilidad y reportes

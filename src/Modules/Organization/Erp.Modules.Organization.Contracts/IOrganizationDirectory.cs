@@ -30,6 +30,9 @@ public interface IOrganizationDirectory
     /// <summary>La sucursal con su empresa; <c>null</c> si no existe.</summary>
     Task<BranchDto?> FindBranchAsync(Guid branchId, CancellationToken cancellationToken);
 
+    /// <summary>Qué hora era en la zona horaria de la sucursal en ese instante; <c>null</c> si no existe.</summary>
+    Task<DateTime?> FindLocalTimeAsync(Guid branchId, DateTimeOffset instant, CancellationToken cancellationToken);
+
     /// <summary>La empresa con su moneda y sus sucursales; <c>null</c> si no existe.</summary>
     Task<CompanyDto?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 

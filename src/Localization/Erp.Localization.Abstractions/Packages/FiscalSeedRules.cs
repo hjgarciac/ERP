@@ -125,6 +125,9 @@ internal static class FiscalSeedRules
         var valid = field.Source switch
         {
             PrintFieldSource.Text => field.Field is null,
+            PrintFieldSource.ProductCode => field.Field is null && field.Place == PrintFieldPlace.Line,
+            PrintFieldSource.PartyContact => PartyContactFields.All.Contains(field.Field, StringComparer.Ordinal),
+            PrintFieldSource.IssueTime => IsTimeFormat(field.Field),
             PrintFieldSource.Numbering => NumberingFields.All.Contains(field.Field, StringComparer.Ordinal),
             PrintFieldSource.CompanyAttribute => HasAttribute(FiscalAttributeScope.Company),
             PrintFieldSource.PartyAttribute => HasAttribute(FiscalAttributeScope.Party),
@@ -135,7 +138,31 @@ internal static class FiscalSeedRules
             yield return $"no puede leer '{field.Field}'";
         }
 
+        if (field.Place == PrintFieldPlace.Line && field.Source != PrintFieldSource.ProductCode)
+        {
+            yield return "en una línea solo puede ir el código del producto";
+        }
+
         bool HasAttribute(FiscalAttributeScope scope) => data.FiscalAttributes.Any(a => a.Scope == scope && a.Code == field.Field);
+    }
+
+    /// <summary>De más de una letra: .NET lee una sola como el nombre de un formato que depende del idioma.</summary>
+    private static bool IsTimeFormat(string? format)
+    {
+        if (format is not { Length: > 1 })
+        {
+            return false;
+        }
+
+        try
+        {
+            _ = new TimeOnly(1, 2, 3).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private static IEnumerable<string> Of(DocumentRetentionSeed retention)

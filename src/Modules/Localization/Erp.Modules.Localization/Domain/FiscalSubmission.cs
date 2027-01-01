@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.SharedKernel.Domain;
 using Erp.SharedKernel.Results;
@@ -119,6 +120,12 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
 
     /// <summary>Texto del código QR que devolvió el proveedor al aceptarlo.</summary>
     public string? QrContent { get; private set; }
+
+    /// <summary>Segundo número que asignó el proveedor autorizado, donde la norma lo usa.</summary>
+    public string? ControlNumber { get; private set; }
+
+    /// <summary>Datos del proveedor que van en el PDF: un objeto JSON de textos. <c>null</c> si no devolvió ninguno.</summary>
+    public string? ReceiptDetails { get; private set; }
 
     public string? ReceiptType { get; private set; }
 
@@ -304,8 +311,14 @@ public sealed class FiscalSubmission : TenantOwnedEntity<Guid>
         {
             (UniqueCode, QrContent) = (receipt.UniqueCode ?? UniqueCode, receipt.QrContent);
             (ReceiptType, Receipt) = (receipt.ContentType, receipt.Content.ToArray());
+            ControlNumber = receipt.ControlNumber;
+            ReceiptDetails = receipt.Details.Count == 0 ? null : JsonSerializer.Serialize(receipt.Details);
         }
     }
+
+    /// <summary>Lo guardado en <see cref="ReceiptDetails"/>; vacío si no hay.</summary>
+    public IReadOnlyDictionary<string, string> ReadReceiptDetails() =>
+        ReceiptDetails is null ? new Dictionary<string, string>() : JsonSerializer.Deserialize<Dictionary<string, string>>(ReceiptDetails)!;
 
     private void Stop(string status, Error error)
     {

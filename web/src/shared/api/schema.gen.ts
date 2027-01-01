@@ -6414,6 +6414,7 @@ export interface components {
             settledAt: null | string;
             trackingId: null | string;
             uniqueCode: null | string;
+            controlNumber: null | string;
             messages: string[];
             errorCode: null | string;
             errorText: null | string;

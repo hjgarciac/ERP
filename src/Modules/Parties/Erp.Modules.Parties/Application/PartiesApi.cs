@@ -59,4 +59,10 @@ internal sealed class PartiesApi(IPartyRepository repository, IPartyCreditUsage 
             .Where(c => c is { IsActive: true, Email: not null })
             .OrderByDescending(c => c.IsPrimary)
             .FirstOrDefault()?.Email;
+
+    public async Task<string?> FindDocumentAddressAsync(Guid partyId, CancellationToken cancellationToken) =>
+        (await repository.ListAddressesAsync(partyId, cancellationToken))
+            .Where(a => a.IsActive)
+            .OrderByDescending(a => a.IsPrimary)
+            .FirstOrDefault()?.Line;
 }

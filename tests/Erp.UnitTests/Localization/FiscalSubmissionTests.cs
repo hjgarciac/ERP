@@ -55,6 +55,22 @@ public sealed class FiscalSubmissionTests
     }
 
     [Fact]
+    public void It_keeps_the_control_number_and_the_details_only_if_the_provider_gives_them()
+    {
+        Send();
+        _submission.Record(
+            new FiscalResponse(FiscalOutcome.Accepted, null, "t", []) { Receipt = new FiscalReceipt(null, null, "text/plain", default) }, Schedule, Now);
+        (_submission.ControlNumber, _submission.ReceiptDetails, _submission.ReadReceiptDetails().Count).ShouldBe((null, null, 0));
+
+        var receipt = new FiscalReceipt(null, null, "text/plain", default)
+        {
+            ControlNumber = "00-00000001", Details = new Dictionary<string, string> { ["printer"] = "Imprenta" },
+        };
+        _submission.Record(new FiscalResponse(FiscalOutcome.Accepted, null, "t", []) { Receipt = receipt }, Schedule, Now);
+        (_submission.ControlNumber, _submission.ReadReceiptDetails()["printer"]).ShouldBe(("00-00000001", "Imprenta"));
+    }
+
+    [Fact]
     public void Rejected_takes_the_messages_as_the_reason()
     {
         Send();

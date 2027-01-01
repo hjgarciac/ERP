@@ -541,6 +541,11 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("connection_id");
 
+                    b.Property<string>("ControlNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("control_number");
+
                     b.Property<Guid>("DocumentId")
                         .HasColumnType("uuid")
                         .HasColumnName("document_id");
@@ -613,6 +618,10 @@ namespace Erp.Modules.Localization.Infrastructure.Migrations
                     b.Property<byte[]>("Receipt")
                         .HasColumnType("bytea")
                         .HasColumnName("receipt");
+
+                    b.Property<string>("ReceiptDetails")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("receipt_details");
 
                     b.Property<string>("ReceiptType")
                         .HasMaxLength(100)

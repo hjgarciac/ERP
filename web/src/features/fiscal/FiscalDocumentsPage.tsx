@@ -234,6 +234,7 @@ function Round({ round }: { round: FiscalRound }) {
     [t('detail.failingSince'), round.failingSince ? format.dateTime(round.failingSince) : null],
     [t('detail.trackingId'), round.trackingId],
     [t('detail.uniqueCode'), round.uniqueCode],
+    [t('detail.controlNumber'), round.controlNumber],
   ];
   return (
     <Card className="space-y-3 p-4" aria-label={title}>

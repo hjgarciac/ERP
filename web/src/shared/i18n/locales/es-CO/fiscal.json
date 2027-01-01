@@ -65,6 +65,7 @@
     "failingSince": "Sin respuesta desde",
     "trackingId": "Radicado",
     "uniqueCode": "Código único",
+    "controlNumber": "Número de control",
     "download": "Descargar lo enviado",
     "downloadReceipt": "Descargar el XML",
     "downloadPdf": "Descargar el PDF",

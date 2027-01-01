@@ -102,6 +102,9 @@ public enum PrintFieldPlace
 
     /// <summary>Al pie.</summary>
     Footer = 4,
+
+    /// <summary>En cada línea. Solo para <see cref="PrintFieldSource.ProductCode"/>, que la plantilla lee en <c>line.code</c>.</summary>
+    Line = 5,
 }
 
 public enum PrintFieldSource
@@ -120,12 +123,21 @@ public enum PrintFieldSource
 
     /// <summary>Leyenda fija: la traducción <c>localization.print.{code}.text</c>.</summary>
     Text = 5,
+
+    /// <summary>Dónde encontrar al tercero: uno de <see cref="PartyContactFields"/>, como esté al imprimir.</summary>
+    PartyContact = 6,
+
+    /// <summary>Hora de emisión en la zona de la sucursal, con el formato .NET que diga el campo (<c>HH:mm:ss</c>).</summary>
+    IssueTime = 7,
+
+    /// <summary>Código del producto de cada línea.</summary>
+    ProductCode = 8,
 }
 
 /// <summary>Dato que se imprime en unos documentos además de los comunes.</summary>
 /// <param name="Code">Su rótulo es la traducción <c>localization.print.{code}</c>; una leyenda no lleva rótulo.</param>
 /// <param name="DocumentTypes">Tipos del núcleo en los que sale.</param>
-/// <param name="Field">Qué atributo, campo o dato de la serie; una leyenda no lo usa.</param>
+/// <param name="Field">Qué atributo, campo o dato de la serie, o el formato de la hora; una leyenda y el código del producto no lo usan.</param>
 /// <param name="Order">Posición entre los del mismo lugar.</param>
 public sealed record PrintFieldSeed(
     string Code,
@@ -147,6 +159,18 @@ public static class NumberingFields
     public const string ValidTo = "valid_to";
 
     public static IReadOnlyList<string> All { get; } = [Prefix, Range, ValidFrom, ValidTo];
+}
+
+/// <summary>Datos de contacto de un tercero que se pueden imprimir.</summary>
+public static class PartyContactFields
+{
+    /// <summary>La dirección principal o, si no tiene, la primera activa.</summary>
+    public const string Address = "address";
+
+    /// <summary>El correo al que se le envían sus documentos.</summary>
+    public const string Email = "email";
+
+    public static IReadOnlyList<string> All { get; } = [Address, Email];
 }
 
 /// <summary>Cuántos años se conserva un tipo de documento.</summary>

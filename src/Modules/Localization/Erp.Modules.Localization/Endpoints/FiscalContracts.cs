@@ -149,6 +149,7 @@ public sealed record FiscalDeliveryResponse(
 /// <param name="Attempts">Envíos hechos, sin contar las consultas.</param>
 /// <param name="NextAttemptAt">Cuándo se vuelve a intentar; <c>null</c> = no hay nada pendiente.</param>
 /// <param name="FailingSince">Desde cuándo no contesta el proveedor.</param>
+/// <param name="ControlNumber">Segundo número, el que asigna el proveedor autorizado donde la norma lo usa.</param>
 /// <param name="HasContent">Si hay contenido enviado para descargar.</param>
 /// <param name="HasReceipt">Si el proveedor devolvió el archivo legal.</param>
 public sealed record FiscalRoundResponse(
@@ -163,6 +164,7 @@ public sealed record FiscalRoundResponse(
     DateTimeOffset? SettledAt,
     string? TrackingId,
     string? UniqueCode,
+    string? ControlNumber,
     IReadOnlyList<string> Messages,
     string? ErrorCode,
     string? ErrorText,
@@ -172,7 +174,7 @@ public sealed record FiscalRoundResponse(
     internal static FiscalRoundResponse From(FiscalDocumentRow r, FiscalTexts texts) => new(
         r.Id, r.Round, r.Status, r.Provider is null ? null : texts.Provider(r.Provider),
         r.Environment is { } environment ? FiscalNames.Of(environment) : null, r.Attempts, r.NextAttemptAt, r.FailingSince, r.SettledAt,
-        r.TrackingId, r.UniqueCode, r.Messages?.Split('\n') ?? [], r.ErrorCode, texts.Error(r.ErrorCode), r.HasPayload, r.HasReceipt);
+        r.TrackingId, r.UniqueCode, r.ControlNumber, r.Messages?.Split('\n') ?? [], r.ErrorCode, texts.Error(r.ErrorCode), r.HasPayload, r.HasReceipt);
 }
 
 /// <summary>Nombres estables que viajan en la Api.</summary>

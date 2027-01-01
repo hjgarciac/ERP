@@ -1,6 +1,7 @@
 using Erp.BuildingBlocks.Accounting;
 using Erp.Documents.Fiscal;
 using Erp.Documents.Model;
+using Erp.Documents.States;
 using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.Abstractions.Packages;
@@ -23,7 +24,7 @@ internal sealed record LegalReportRequest(int? Year, DateOnly? From, DateOnly? T
 internal sealed class LegalReports(
     ILocalizationExtensions extensions, LocalizationRegistry registry, IssuedDocuments documents,
     IEnumerable<IAccountingMovementSource> movements, IEnumerable<IFiscalDocumentDetailSource> details,
-    IEnumerable<IFiscalCertificateSource> certificates, IPartiesApi parties)
+    IEnumerable<IFiscalCertificateSource> certificates, IPartiesApi parties, IFiscalStore store)
 {
     private const int MaxDays = 366;
     private const int FirstYear = 2000;
@@ -133,9 +134,13 @@ internal sealed class LegalReports(
             }
         }
 
-        return [.. found.Select(d => known.TryGetValue(d.Id, out var detail)
-            ? d with { External = detail.External, References = detail.Corrected is { } corrected ? [corrected] : [] }
-            : d)];
+        var transmitted = found.Where(d => d.FiscalStatus != DocumentStates.FiscalNone).Select(d => d.Id).ToList();
+        var controls = await store.FindControlNumbersAsync(transmitted, cancellationToken);
+        return [.. found
+            .Select(d => controls.TryGetValue(d.Id, out var control) ? d with { ControlNumber = control } : d)
+            .Select(d => known.TryGetValue(d.Id, out var detail)
+                ? d with { External = detail.External, References = detail.Corrected is { } corrected ? [corrected] : [] }
+                : d)];
     }
 
     private async Task<IReadOnlyList<FiscalCertificate>> ReadCertificatesAsync(
