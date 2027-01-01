@@ -45,7 +45,12 @@ public sealed record RuleSeed(
 
 /// <summary>Valor de una unidad con la que la ley expresa umbrales.</summary>
 /// <param name="Code">Empieza por <c>{paquete}_</c>: las unidades son comunes a todo el tenant.</param>
-public sealed record ValueUnitSeed(string Code, decimal Value, DateOnly ValidFrom, DateOnly? ValidTo = null) : IPackageSeed
+/// <param name="Value">Fijo, en la moneda del país; o en la de <paramref name="Rate"/>, si está ligada a una tasa.</param>
+/// <param name="ValidFrom">Primer día.</param>
+/// <param name="ValidTo">Último día, incluido; <c>null</c> = sin fin.</param>
+/// <param name="Rate">Tasa a la que está ligada: vale cada día lo que diga ella. Solo la admiten las reglas de documentos (<c>taxes</c>).</param>
+public sealed record ValueUnitSeed(
+    string Code, decimal Value, DateOnly ValidFrom, DateOnly? ValidTo = null, ValueUnitRate? Rate = null) : IPackageSeed
 {
     public string Key => FormattableString.Invariant($"{Code}@{ValidFrom:yyyy-MM-dd}");
 }

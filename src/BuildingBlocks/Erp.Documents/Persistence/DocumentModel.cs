@@ -1,8 +1,11 @@
+using System.Text.Json;
 using Erp.BuildingBlocks.Auditing;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Documents.Model;
+using Erp.Documents.Taxes;
 using Erp.SharedKernel.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Erp.Documents.Persistence;
@@ -28,6 +31,9 @@ public static class DocumentModel
     public static ModelBuilder ApplyDocumentModel(this ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        // Va en una columna jsonb del documento: sin esto EF lo tomaría por otra tabla.
+        modelBuilder.Ignore<TaxUnitValue>();
         ConfigureDocument(modelBuilder.Entity<Document>());
         ConfigureLine(modelBuilder.Entity<DocumentLine>());
         ConfigureLineTax(modelBuilder.Entity<DocumentLineTax>());
@@ -73,6 +79,12 @@ public static class DocumentModel
         builder.Property(d => d.FiscalStatus).HasMaxLength(30);
         builder.Property(d => d.StatusReason).HasMaxLength(Document.ReasonMaxLength);
         builder.Property(d => d.Ext).HasColumnType("jsonb");
+        builder.Property(d => d.TaxUnitValues).HasColumnType("jsonb").HasConversion(
+            values => JsonSerializer.Serialize(values, JsonSerializerOptions.Web),
+            json => JsonSerializer.Deserialize<List<TaxUnitValue>>(json, JsonSerializerOptions.Web),
+            new ValueComparer<IReadOnlyList<TaxUnitValue>>(
+                (a, b) => ReferenceEquals(a, b) || (a != null && b != null && a.SequenceEqual(b)),
+                values => values.Aggregate(0, (hash, value) => HashCode.Combine(hash, value))));
         builder.Property(d => d.PdfObjectKey).HasMaxLength(300);
 
         builder.HasMany(d => d.Lines).WithOne()

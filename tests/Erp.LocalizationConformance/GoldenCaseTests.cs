@@ -14,7 +14,7 @@ public sealed class GoldenCaseTests(ConformanceApi api)
     public async Task Golden_case(string file)
     {
         var golden = GoldenFiles.Cases[file];
-        await ShouldMatchAsync(await api.CompanyAsync(golden.Package, golden.Company, golden.Party), golden);
+        await ShouldMatchAsync(await api.CompanyAsync(golden.Package, golden.Company, golden.Party, golden.Rates), golden);
     }
 
     /// <summary>La empresa, con el perfil que pide el caso, obtiene exactamente su resultado.</summary>

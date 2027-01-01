@@ -1,0 +1,25 @@
+{
+  // TODO-LEGAL: resultado inventado; en un paquete real lo valida un contador del país.
+  // La unidad vale 2 EUR × 1,5 = 3; el mínimo y el descuento son 10 unidades: 30. (100 + 50 − 30) × 5 % = 6.
+  "package": "xx",
+  "description": "Retención con descuento de la base en una unidad ligada a una tasa: se descuenta una vez, no por línea",
+  "documentType": "sales.invoice",
+  "date": "2025-06-30",
+  "rates": [
+    { "from": "EUR", "rateType": "official", "date": "2025-06-27", "rate": 1.25 },
+    { "from": "EUR", "rateType": "official", "date": "2025-06-30", "rate": 1.5 },
+    { "from": "EUR", "rateType": "official", "date": "2025-07-01", "rate": 3 }
+  ],
+  "lines": [
+    { "taxCategory": "xx.standard", "withholdingCategory": "xx.fees", "quantity": 1, "unitPrice": 100 },
+    { "taxCategory": "xx.standard", "withholdingCategory": "xx.fees", "quantity": 1, "unitPrice": 50 },
+    { "taxCategory": "xx.standard", "withholdingCategory": "xx.goods", "quantity": 1, "unitPrice": 1000 }
+  ],
+  "expected": {
+    "net": 1150, "tax": 138, "withholding": 6, "total": 1288, "payable": 1282,
+    "taxes": [
+      { "code": "sales_tax", "rate": 12, "base": 1150, "amount": 138 },
+      { "code": "fees_withholding", "rate": 5, "base": 150, "amount": 6, "withholding": true }
+    ]
+  }
+}

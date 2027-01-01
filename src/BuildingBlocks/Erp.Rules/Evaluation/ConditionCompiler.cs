@@ -13,10 +13,27 @@ internal sealed class EvaluationState(RuleContext context, DateOnly date, ValueU
 
     public decimal? UnitValue(string code)
     {
-        var value = units.Find(code, date);
-        if (value is null)
+        if (units.Find(code, date) is not { } unit)
         {
             Error ??= RuleErrors.ValueUnitNotAvailable.With("unit", code).With("date", date);
+            return null;
+        }
+
+        if (unit.Rate is not { } rate)
+        {
+            return unit.Value;
+        }
+
+        if (!context.UnitValues.TryGetValue(code, out var value))
+        {
+            Error ??= RuleErrors.ValueUnitRateMissing.With("unit", code).With("date", date).With("currency", rate.Currency);
+            return null;
+        }
+
+        if (value is <= 0 or > ValueUnitTable.MaxValue)
+        {
+            Error ??= RuleErrors.ValueUnitInvalid.With("unit", code);
+            return null;
         }
 
         return value;

@@ -7,7 +7,9 @@ using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Rules.Application;
 
-internal sealed record SimulationInput(string Name, DateOnly Date, JsonElement Context);
+/// <param name="UnitValues">Valor supuesto de las unidades ligadas a una tasa: la simulación no consulta tasas.</param>
+internal sealed record SimulationInput(
+    string Name, DateOnly Date, JsonElement Context, IReadOnlyDictionary<string, decimal>? UnitValues = null);
 
 /// <param name="PublishedVersion">Versión con la que se comparó; <c>null</c> si nunca se ha publicado.</param>
 internal sealed record SimulationReport(int? PublishedVersion, IReadOnlyList<SimulationResult> Cases);
@@ -39,20 +41,20 @@ internal sealed class RuleSimulation(IRuleSetRepository ruleSets, IValueUnitRepo
                 return Result.Failure<SimulationReport>(context.Error.With("case", input.Name));
             }
 
-            cases.Add(new SimulationCase(input.Name, context.Value, input.Date));
+            cases.Add(new SimulationCase(input.Name, input.UnitValues is { } values ? context.Value.WithUnitValues(values) : context.Value, input.Date));
         }
 
-        var values = (await units.ListAsync(cancellationToken)).Select(u => u.ToValueUnit()).ToList();
-        var draft = Compile(candidate, definition, values);
+        var current = (await units.ListAsync(cancellationToken)).Select(u => u.ToValueUnit()).ToList();
+        var draft = Compile(candidate, definition, current);
         if (draft.IsFailure)
         {
             return Result.Failure<SimulationReport>(draft.Error);
         }
 
         CompiledRuleSet? published = null;
-        if (await ruleSets.FindCurrentAsync(candidate.Code, cancellationToken) is { } current)
+        if (await ruleSets.FindCurrentAsync(candidate.Code, cancellationToken) is { } inForce)
         {
-            var compiled = Compile(current, definition, values);
+            var compiled = Compile(inForce, definition, current);
             if (compiled.IsFailure)
             {
                 return Result.Failure<SimulationReport>(compiled.Error);

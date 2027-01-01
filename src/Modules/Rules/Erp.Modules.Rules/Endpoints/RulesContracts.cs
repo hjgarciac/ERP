@@ -26,9 +26,10 @@ public sealed record RuleDefinitionResponse(
 /// <param name="Kind"><c>text</c>, <c>number</c>, <c>boolean</c> o <c>date</c>.</param>
 /// <param name="Required">En el resultado: toda regla debe traerlo.</param>
 /// <param name="Options">Únicos textos admitidos; vacío = cualquiera.</param>
-public sealed record RuleFieldResponse(string Key, string Kind, bool Required, IReadOnlyList<string> Options)
+/// <param name="UnitField">En el resultado: campo que dice en qué unidad de valor está este importe; <c>null</c> = no admite unidad.</param>
+public sealed record RuleFieldResponse(string Key, string Kind, bool Required, IReadOnlyList<string> Options, string? UnitField)
 {
-    internal static RuleFieldResponse From(RuleField field) => new(field.Key, RuleNames.Of(field.Kind), field.Required, field.Options);
+    internal static RuleFieldResponse From(RuleField field) => new(field.Key, RuleNames.Of(field.Kind), field.Required, field.Options, field.UnitField);
 }
 
 /// <summary>Conjunto en la lista, con su última versión.</summary>

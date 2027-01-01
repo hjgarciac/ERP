@@ -41,6 +41,7 @@ public sealed record SampleParty
 /// <param name="Company">Lo que cambia respecto del perfil.</param>
 /// <param name="Party">Lo que cambia respecto del perfil.</param>
 /// <param name="Currency"><c>null</c> = la moneda base del paquete.</param>
+/// <param name="Rates">Tasas de cambio que se registran antes, para las unidades de valor ligadas a una.</param>
 public sealed record GoldenCase(
     string Package,
     string Description,
@@ -50,7 +51,11 @@ public sealed record GoldenCase(
     GoldenResult Expected,
     SampleCompany? Company = null,
     SampleParty? Party = null,
-    string? Currency = null);
+    string? Currency = null,
+    IReadOnlyList<GoldenRate>? Rates = null);
+
+/// <summary>Tasa hacia la moneda del paquete; sin hora, rige desde el comienzo del día.</summary>
+public sealed record GoldenRate(string From, string RateType, DateOnly Date, decimal Rate, TimeOnly Time = default);
 
 public sealed record GoldenLine(
     decimal Quantity, decimal UnitPrice, string? TaxCategory = null, decimal DiscountPercent = 0, bool PriceIncludesTax = false,

@@ -50,4 +50,12 @@ public static class RuleErrors
     /// <summary>No es «no se cumple»: sin el valor de la unidad no se puede saber si la regla aplica.</summary>
     public static readonly Error ValueUnitNotAvailable =
         new("rules.value_unit.not_available", "La unidad de valor no tiene un valor para la fecha indicada.");
+
+    /// <summary>La unidad está ligada a una tasa y quien evalúa no dio su valor para esa fecha.</summary>
+    public static readonly Error ValueUnitRateMissing =
+        new("rules.value_unit.rate_missing", "Falta la tasa de cambio con la que se valora la unidad.");
+
+    /// <summary>Solo lo admiten los tipos de reglas cuyo documento guarda el valor usado: si no, no se podría recalcular igual.</summary>
+    public static readonly Error ValueUnitRateNotSupported =
+        Error.Validation("rules.value_unit.rate_not_supported", "Este tipo de reglas no admite unidades ligadas a una tasa de cambio.");
 }

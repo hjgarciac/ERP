@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Erp.Rules;
 
 namespace Erp.Localization.Abstractions.Packages;
 
@@ -239,6 +240,13 @@ public sealed partial class LocalizationPackage
         {
             // Son comunes a toda la instalación o a todo el tenant: sin prefijo, dos países chocarían.
             Ensure(code.StartsWith(prefix, StringComparison.Ordinal), $"'{code}' debe empezar por '{prefix}'.");
+        }
+
+        foreach (var unit in data.ValueUnits.Where(u => u.Rate is not null))
+        {
+            Ensure(
+                ValueUnitTable.Create([new ValueUnit(unit.Code, unit.ValidFrom, null, unit.Value, unit.Rate)]).IsSuccess,
+                $"la tasa de '{unit.Key}' no es válida.");
         }
 
         foreach (var (key, from, to) in data.Taxes.SelectMany(t => t.Rates.Select(r => ($"{t.Code}.{r.Code}", (DateOnly?)r.ValidFrom, r.ValidTo)))

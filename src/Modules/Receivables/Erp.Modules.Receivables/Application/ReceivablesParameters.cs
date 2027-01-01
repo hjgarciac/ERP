@@ -1,5 +1,6 @@
 using Erp.BuildingBlocks.Authorization;
 using Erp.BuildingBlocks.Parameters;
+using Erp.Localization.Abstractions.Taxes;
 using Erp.Rules;
 
 namespace Erp.Modules.Receivables.Application;
@@ -65,6 +66,9 @@ internal static class PaymentTaxRules
 
     public const string BranchCode = "branch.code";
 
+    /// <summary>Clase de contribuyente de la empresa, si su paquete de país la declara.</summary>
+    public const string CompanyTaxpayerClass = TaxRuleInputs.CompanyTaxpayerClass;
+
     /// <summary>Código del impuesto que resulta.</summary>
     public const string TaxCode = "tax_code";
 
@@ -80,6 +84,7 @@ internal static class PaymentTaxRules
             new RuleField(ForeignCurrency, RuleValueKind.Boolean),
             new RuleField(BaseAmount, RuleValueKind.Number),
             new RuleField(BranchCode, RuleValueKind.Text),
+            new RuleField(CompanyTaxpayerClass, RuleValueKind.Text),
         ],
         [
             new RuleField(TaxCode, RuleValueKind.Text) { Required = true },

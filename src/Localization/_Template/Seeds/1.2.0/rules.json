@@ -1,0 +1,56 @@
+// TODO-LEGAL: condiciones inventadas.
+[
+  {
+    // "tax.base_deduction" se descuenta de la base una vez por concepto y documento. Aquí está en unidades; sin "tax.base_deduction_unit" sería
+    // un importe en la moneda de la empresa.
+    "set": "taxes",
+    "code": "fees_withholding",
+    "description": "Honorarios por encima de 10 unidades, sobre lo que pase de ellas",
+    "priority": 40,
+    "validFrom": "2025-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "line.withholding_category", "value": "xx.fees" },
+        { "op": "gt", "attribute": "withholding.base_amount", "value": { "units": 10, "of": "xx_indexed" } }
+      ]
+    },
+    "outcome": {
+      "tax.code": "fees_withholding", "tax.rate": 5, "tax.withholding": true,
+      "tax.base_deduction": 10, "tax.base_deduction_unit": "xx_indexed"
+    }
+  },
+  {
+    "set": "taxes",
+    "code": "sales_tax_withholding_partial",
+    "description": "Retención de una parte del impuesto, según el perfil del tercero",
+    "priority": 50,
+    "validFrom": "2025-01-01",
+    "condition": { "op": "eq", "attribute": "party.withholding_profile", "value": "partial" },
+    "outcome": { "tax.code": "sales_tax_withholding", "tax.rate": 75, "tax.withholding": true, "tax.base_tax": "sales_tax" }
+  },
+  {
+    "set": "taxes",
+    "code": "sales_tax_withholding_full",
+    "description": "Retención de todo el impuesto, según el perfil del tercero",
+    "priority": 60,
+    "validFrom": "2025-01-01",
+    "condition": { "op": "eq", "attribute": "party.withholding_profile", "value": "full" },
+    "outcome": { "tax.code": "sales_tax_withholding", "tax.rate": 100, "tax.withholding": true, "tax.base_tax": "sales_tax" }
+  },
+  {
+    "set": "payment_taxes",
+    "code": "special_payment",
+    "description": "Pagos en divisa que recibe una empresa de clase especial",
+    "priority": 20,
+    "validFrom": "2025-01-01",
+    "condition": {
+      "op": "and",
+      "conditions": [
+        { "op": "eq", "attribute": "company.taxpayer_class", "value": "special" },
+        { "op": "eq", "attribute": "payment.foreign_currency", "value": true }
+      ]
+    },
+    "outcome": { "tax_code": "special_payment", "rate_percent": 3 }
+  }
+]

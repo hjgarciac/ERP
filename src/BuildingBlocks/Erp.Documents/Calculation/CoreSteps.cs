@@ -62,6 +62,7 @@ internal sealed class TaxStep(ITaxCalculator calculator) : IDocumentCalculationS
         {
             WithoutRules = calculation.Options.WithoutTaxRules,
             Sources = calculation.Options.TaxSources,
+            UnitValues = calculation.Options.PinnedTaxUnitValues,
         };
         var taxes = await calculator.CalculateAsync(request, cancellationToken);
         if (taxes.IsFailure)
@@ -89,6 +90,7 @@ internal sealed class TaxStep(ITaxCalculator calculator) : IDocumentCalculationS
         }
 
         (calculation.TaxRuleSetId, calculation.TaxRuleSetVersion) = (taxes.Value.RuleSetId, taxes.Value.RuleSetVersion);
+        calculation.TaxUnitValues = taxes.Value.UnitValues;
         return Result.Success();
     }
 }
@@ -165,7 +167,10 @@ internal sealed class RoundingStep : IDocumentCalculationStep
             referenceTotal,
             calculation.TaxRuleSetId,
             calculation.TaxRuleSetVersion,
-            policy.Scope);
+            policy.Scope)
+        {
+            TaxUnitValues = calculation.TaxUnitValues,
+        };
         if (new[] { result.Subtotal, result.Total, result.BaseTotal, result.ReferenceTotal ?? 0m, result.TaxTotal }
                 .Any(a => Math.Abs(a) > MaxAmount) ||
             lines.Any(l => Math.Abs(l.Gross) > MaxAmount))

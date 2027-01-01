@@ -59,6 +59,9 @@ public sealed class CompiledRuleSet
         return Result.Success(new CompiledRuleSet(source, rules));
     }
 
+    /// <summary>La unidad como la lleva esta versión ese día; <c>null</c> si no la usa o no tiene valor.</summary>
+    public ValueUnit? FindUnit(string code, DateOnly date) => _units.Find(code, date);
+
     /// <summary>Aplica las reglas vigentes ese día.</summary>
     /// <param name="context">Datos, creados con la misma definición que el conjunto.</param>
     /// <param name="date">Fecha contable o fiscal del documento.</param>
@@ -107,7 +110,13 @@ public sealed class CompiledRuleSet
                 continue;
             }
 
-            applied.Add(new AppliedRule(rule.Code, rule.Outcome, condition));
+            var outcome = ResolveUnits(rule.Outcome, state);
+            if (state.Error is { } unitError)
+            {
+                return Result.Failure<RuleEvaluation>(unitError.With("rule", rule.Code));
+            }
+
+            applied.Add(new AppliedRule(rule.Code, outcome, condition));
             excluded = rule.Combination == RuleCombination.Exclusive;
             if (excluded && !explain)
             {
@@ -116,6 +125,23 @@ public sealed class CompiledRuleSet
         }
 
         return Result.Success(new RuleEvaluation(Id, Code, Version, date, applied, trace));
+    }
+
+    /// <summary>El resultado con los importes que están en una unidad ya multiplicados por su valor.</summary>
+    private IReadOnlyDictionary<string, RuleValue> ResolveUnits(IReadOnlyDictionary<string, RuleValue> outcome, EvaluationState state)
+    {
+        Dictionary<string, RuleValue>? resolved = null;
+        foreach (var field in Definition.Outcome)
+        {
+            if (field.UnitField is { } unitField && outcome.TryGetValue(unitField, out var unit) &&
+                outcome.TryGetValue(field.Key, out var quantity) && state.UnitValue(unit.Text) is { } value)
+            {
+                resolved ??= new Dictionary<string, RuleValue>(outcome, StringComparer.Ordinal);
+                resolved[field.Key] = RuleValue.From(quantity.Number * value);
+            }
+        }
+
+        return resolved ?? outcome;
     }
 
     private static Error? Validate(Rule rule, RuleSetVersion source)
@@ -130,15 +156,25 @@ public sealed class CompiledRuleSet
             return outcomeError;
         }
 
-        if (rule.Condition is null)
+        if (rule.Condition is not null && RuleConditionValidator.Validate(rule.Condition, source.Definition) is { } conditionError)
         {
-            return null;
+            return conditionError;
         }
 
-        return RuleConditionValidator.Validate(rule.Condition, source.Definition) ??
-               (rule.Condition.ReferencedUnits().FirstOrDefault(u => !source.Units.Contains(u)) is { } unknown
-                   ? RuleErrors.ValueUnitUnknown.With("unit", unknown)
-                   : null);
+        foreach (var unit in rule.ReferencedUnits(source.Definition))
+        {
+            if (!source.Units.Contains(unit))
+            {
+                return RuleErrors.ValueUnitUnknown.With("unit", unit);
+            }
+
+            if (!source.Definition.AllowsLinkedUnits && source.Units.IsLinked(unit))
+            {
+                return RuleErrors.ValueUnitRateNotSupported.With("unit", unit);
+            }
+        }
+
+        return null;
     }
 
     private sealed record CompiledRule(

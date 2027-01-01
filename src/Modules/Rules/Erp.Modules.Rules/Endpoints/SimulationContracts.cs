@@ -14,7 +14,9 @@ public sealed record SimulateRequest(IReadOnlyList<SimulationCaseRequest>? Cases
 /// <param name="Name">Para reconocer el caso en la respuesta.</param>
 /// <param name="Date">Fecha del documento.</param>
 /// <param name="Context">Valor de cada atributo; los que falten cuentan como ausentes.</param>
-public sealed record SimulationCaseRequest(string? Name, DateOnly? Date, JsonElement? Context);
+/// <param name="UnitValues">Valor supuesto de cada unidad ligada a una tasa de cambio, por código.</param>
+public sealed record SimulationCaseRequest(
+    string? Name, DateOnly? Date, JsonElement? Context, IReadOnlyDictionary<string, decimal>? UnitValues = null);
 
 /// <summary>Los mismos casos con la versión simulada y con la que rige.</summary>
 /// <param name="PublishedVersion">Versión con la que se comparó; <c>null</c> si nunca se ha publicado.</param>

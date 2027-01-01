@@ -156,7 +156,7 @@ internal sealed class RuleSeeder(
                 continue;
             }
 
-            var updated = stored.Change(unit.ValidFrom, unit.ValidTo, unit.Value, all);
+            var updated = stored.Change(unit.ValidFrom, unit.ValidTo, unit.Value, all, unit.Rate);
             if (updated.IsFailure)
             {
                 return updated.Error;
@@ -173,7 +173,7 @@ internal sealed class RuleSeeder(
                 continue;
             }
 
-            var created = ValueUnitValue.Create(unit.Code, unit.ValidFrom, unit.ValidTo, unit.Value, all);
+            var created = ValueUnitValue.Create(unit.Code, unit.ValidFrom, unit.ValidTo, unit.Value, all, unit.Rate);
             if (created.IsFailure)
             {
                 return created.Error;

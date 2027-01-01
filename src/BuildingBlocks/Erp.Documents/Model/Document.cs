@@ -1,5 +1,6 @@
 using Erp.Documents.Calculation;
 using Erp.Documents.States;
+using Erp.Documents.Taxes;
 using Erp.SharedKernel.Domain;
 using Erp.SharedKernel.Results;
 
@@ -174,6 +175,12 @@ public sealed class Document : TenantOwnedEntity<Guid>
     public Guid? TaxRuleSetId { get; private set; }
 
     public int? TaxRuleSetVersion { get; private set; }
+
+    /// <summary>
+    /// Con cuánto se valoraron las unidades ligadas a una tasa de cambio que usaron esas reglas; <c>null</c> si ninguna. Forma parte de la
+    /// versión: sin él, recalcular con la tasa de otro día daría otra cosa.
+    /// </summary>
+    public IReadOnlyList<TaxUnitValue>? TaxUnitValues { get; private set; }
 
     public string Ext { get; private set; } = "{}";
 
@@ -355,6 +362,7 @@ public sealed class Document : TenantOwnedEntity<Guid>
             result.RoundingAdjustment, result.Total, result.Total - result.WithholdingTotal);
         (BaseTotal, ReferenceTotal) = (result.BaseTotal, result.ReferenceTotal);
         (TaxRuleSetId, TaxRuleSetVersion, RoundingScope) = (result.TaxRuleSetId, result.TaxRuleSetVersion, result.RoundingScope);
+        TaxUnitValues = result.TaxUnitValues.Count == 0 ? null : result.TaxUnitValues;
         return Result.Success();
     }
 

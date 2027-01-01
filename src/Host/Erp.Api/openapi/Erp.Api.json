@@ -16724,6 +16724,18 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "rateCurrency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rateType": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18432,6 +18444,18 @@
               "string"
             ],
             "format": "double"
+          },
+          "rateCurrency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rateType": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27886,7 +27910,8 @@
           "key",
           "kind",
           "required",
-          "options"
+          "options",
+          "unitField"
         ],
         "type": "object",
         "properties": {
@@ -27904,6 +27929,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "unitField": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30267,6 +30298,20 @@
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
+          },
+          "unitValues": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
           }
         }
       },
@@ -32563,6 +32608,8 @@
           "validFrom",
           "validTo",
           "value",
+          "rateCurrency",
+          "rateType",
           "rowVersion"
         ],
         "type": "object",
@@ -32592,6 +32639,18 @@
               "string"
             ],
             "format": "double"
+          },
+          "rateCurrency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rateType": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "rowVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

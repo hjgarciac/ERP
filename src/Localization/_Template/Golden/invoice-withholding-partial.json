@@ -1,0 +1,16 @@
+{
+  // TODO-LEGAL: resultado inventado; en un paquete real lo valida un contador del país.
+  "package": "xx",
+  "description": "El perfil del cliente decide cuánto del impuesto retiene: 75 %",
+  "documentType": "sales.invoice",
+  "date": "2025-06-30",
+  "party": { "attributes": { "xx.withholding_profile": "partial" } },
+  "lines": [{ "taxCategory": "xx.standard", "quantity": 1, "unitPrice": 1000 }],
+  "expected": {
+    "net": 1000, "tax": 120, "withholding": 90, "total": 1120, "payable": 1030,
+    "taxes": [
+      { "code": "sales_tax", "rate": 12, "base": 1000, "amount": 120 },
+      { "code": "sales_tax_withholding", "rate": 75, "base": 120, "amount": 90, "withholding": true }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 using Erp.Modules.Rules.Domain.ValueUnits;
+using Erp.Rules;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Modules.Rules.Application;
@@ -7,11 +8,11 @@ namespace Erp.Modules.Rules.Application;
 internal sealed class ValueUnitAdministration(IValueUnitRepository units)
 {
     public Task<Result<ValueUnitValue>> CreateAsync(
-        string code, DateOnly validFrom, DateOnly? validTo, decimal value, CancellationToken cancellationToken) =>
+        string code, DateOnly validFrom, DateOnly? validTo, decimal value, ValueUnitRate? rate, CancellationToken cancellationToken) =>
         units.ExecuteExclusivelyAsync(
             async ct =>
             {
-                var created = ValueUnitValue.Create(code, validFrom, validTo, value, await units.ListAsync(ct));
+                var created = ValueUnitValue.Create(code, validFrom, validTo, value, await units.ListAsync(ct), rate);
                 if (created.IsSuccess)
                 {
                     units.Add(created.Value);
@@ -23,8 +24,8 @@ internal sealed class ValueUnitAdministration(IValueUnitRepository units)
             cancellationToken);
 
     public Task<Result<ValueUnitValue>> ChangeAsync(
-        Guid id, DateOnly validFrom, DateOnly? validTo, decimal value, uint rowVersion, CancellationToken cancellationToken) =>
-        EditAsync(id, rowVersion, (unit, all) => unit.Change(validFrom, validTo, value, all), cancellationToken);
+        Guid id, DateOnly validFrom, DateOnly? validTo, decimal value, ValueUnitRate? rate, uint rowVersion, CancellationToken cancellationToken) =>
+        EditAsync(id, rowVersion, (unit, all) => unit.Change(validFrom, validTo, value, all, rate), cancellationToken);
 
     public Task<Result<ValueUnitValue>> RemoveAsync(Guid id, uint rowVersion, CancellationToken cancellationToken) =>
         EditAsync(

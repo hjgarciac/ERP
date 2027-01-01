@@ -1,0 +1,20 @@
+// TODO-LEGAL: retenciones y tarifas inventadas.
+[
+  {
+    "code": "fees_withholding",
+    "withholding": true,
+    "rates": [{ "code": "general", "percent": 5, "validFrom": "2025-01-01" }]
+  },
+  {
+    "code": "sales_tax_withholding",
+    "withholding": true,
+    "rates": [
+      { "code": "partial", "percent": 75, "validFrom": "2025-01-01" },
+      { "code": "full", "percent": 100, "validFrom": "2025-01-01" }
+    ]
+  },
+  {
+    "code": "special_payment",
+    "rates": [{ "code": "general", "percent": 3, "validFrom": "2025-01-01" }]
+  }
+]

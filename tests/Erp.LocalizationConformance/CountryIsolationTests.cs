@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Organization;
 using Erp.Localization.Abstractions.Packages;
@@ -112,6 +113,7 @@ public sealed class CountryIsolationTests(ConformanceApi api)
             cases.ShouldNotBeEmpty();
             foreach (var golden in cases)
             {
+                await company.RegisterRatesAsync(golden.Rates ?? []);
                 await GoldenCaseTests.ShouldMatchAsync(company, golden);
             }
         }
@@ -120,9 +122,10 @@ public sealed class CountryIsolationTests(ConformanceApi api)
     [Fact]
     public async Task A_preview_package_is_only_seen_and_activated_by_test_tenants()
     {
+        var package = AsPreview(AssemblyOf("xx"));
+        var version = package.Manifest.Version.ToString();
         await using var preview = new IdentityApiFactory(api.Database, configure: services =>
         {
-            var package = AsPreview(AssemblyOf("xx"));
             services.Remove(services.Single(d => PackageOf(d) == package.Manifest.Code && d.ServiceType == typeof(LocalizationPackage)));
             services.AddSingleton(package);
         });
@@ -138,7 +141,7 @@ public sealed class CountryIsolationTests(ConformanceApi api)
 
         // XX no es un país de ISO 3166-1: sin su paquete ni siquiera existe.
         await RefusedAsync(customer, "PUT",
-            await CompanyRouteAsync(customer), await CompanyAsync(customer, "xx", "0.1.0"), "organization.company.country_invalid");
+            await CompanyRouteAsync(customer), await CompanyAsync(customer, "xx", version), "organization.company.country_invalid");
 
         await ShouldOfferAsync(customer, colombia: true, other: false);
 
@@ -147,7 +150,7 @@ public sealed class CountryIsolationTests(ConformanceApi api)
         using var tester = preview.ClientFor(test);
         (await PackagesAsync(tester)).ShouldBe(["co", "ve", "xx"], ignoreOrder: true);
         await ShouldOfferAsync(tester, colombia: true, other: false);
-        await ActivateAsync(tester, "xx", "0.1.0");
+        await ActivateAsync(tester, "xx", version);
         await ShouldOfferAsync(tester, colombia: false, other: true);
     }
 
@@ -272,7 +275,7 @@ public sealed class CountryIsolationTests(ConformanceApi api)
                 n =>
                 {
                     using var reader = new StreamReader(assembly.GetManifestResourceStream(n)!);
-                    return reader.ReadToEnd().Replace("\"version\": \"1.1.0\"", "\"version\": \"0.1.0\", \"preview\": true", StringComparison.Ordinal);
+                    return Regex.Replace(reader.ReadToEnd(), """(?<="version": ")1(\.\d+\.\d+")""", """0$1, "preview": true""");
                 },
                 StringComparer.Ordinal);
         var package = LocalizationPackage.Parse("vista previa", files);

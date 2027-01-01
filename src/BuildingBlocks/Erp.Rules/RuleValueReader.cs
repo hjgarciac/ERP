@@ -75,6 +75,15 @@ public static class RuleValueReader
             }
         }
 
+        foreach (var amount in definition.Outcome.Where(f => f.UnitField is not null && outcome.ContainsKey(f.UnitField)))
+        {
+            // Una unidad sin su cantidad es un importe que falta, no un cero.
+            if (!outcome.TryGetValue(amount.Key, out var quantity) || quantity.Number is < 0 or > ValueUnitTable.MaxQuantity)
+            {
+                return RuleErrors.ValueInvalid.With("field", amount.Key);
+            }
+        }
+
         return definition.Outcome.FirstOrDefault(f => f.Required && !outcome.ContainsKey(f.Key)) is { } missing
             ? RuleErrors.OutcomeFieldRequired.With("field", missing.Key)
             : null;

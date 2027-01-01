@@ -1,0 +1,5 @@
+// TODO-LEGAL: unidad inventada, ligada a una tasa de cambio. Vale 2 EUR, que se llevan a la moneda de la empresa con la tasa oficial del día
+// del documento; el documento guarda el valor usado. Solo la admiten las reglas de documentos ("taxes").
+[
+  { "code": "xx_indexed", "value": 2, "validFrom": "2025-01-01", "rate": { "currency": "EUR", "rateType": "official" } }
+]

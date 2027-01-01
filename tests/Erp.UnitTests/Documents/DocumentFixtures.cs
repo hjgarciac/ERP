@@ -112,6 +112,10 @@ internal sealed class FakeRuleEvaluator : IDocumentRuleEvaluator
         return Task.FromResult(Result.Success<RuleEvaluation?>(
             new RuleEvaluation(id, TaxRules.RuleSetCode, version, date, applied, [])));
     }
+
+    public Task<Result<ValueUnit?>> FindUnitAsync(
+        string code, string unit, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<ValueUnit?>(null));
 }
 
 /// <summary>Cualquier empresa existe y ninguna tiene paquete de país.</summary>

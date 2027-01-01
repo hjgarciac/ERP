@@ -299,6 +299,10 @@ namespace Erp.Modules.Purchasing.Infrastructure.Migrations
                         .HasColumnType("numeric(19,4)")
                         .HasColumnName("tax_total");
 
+                    b.Property<string>("TaxUnitValues")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("tax_unit_values");
+
                     b.Property<decimal>("Total")
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)")

@@ -24,4 +24,8 @@ internal sealed class DocumentRuleEvaluator(IRuleEvaluator evaluator) : IDocumen
             ? Result.Success<RuleEvaluation?>(null)
             : Result.Failure<RuleEvaluation?>(evaluated.Error);
     }
+
+    public Task<Result<ValueUnit?>> FindUnitAsync(
+        string code, string unit, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken) =>
+        evaluator.FindUnitAsync(code, pinnedRuleSetId, TaxRules.Definition, unit, date, cancellationToken);
 }

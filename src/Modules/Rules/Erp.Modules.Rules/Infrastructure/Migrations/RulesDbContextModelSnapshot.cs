@@ -292,6 +292,17 @@ namespace Erp.Modules.Rules.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("code");
 
+                    b.Property<string>("RateCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("rate_currency")
+                        .IsFixedLength();
+
+                    b.Property<string>("RateType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("rate_type");
+
                     b.Property<DateOnly>("ValidFrom")
                         .HasColumnType("date")
                         .HasColumnName("valid_from");
@@ -337,6 +348,8 @@ namespace Erp.Modules.Rules.Infrastructure.Migrations
                     b.ToTable("value_unit", "rules", t =>
                         {
                             t.HasCheckConstraint("ck_value_unit_period", "valid_to IS NULL OR valid_to >= valid_from");
+
+                            t.HasCheckConstraint("ck_value_unit_rate", "(rate_currency IS NULL) = (rate_type IS NULL)");
 
                             t.HasCheckConstraint("ck_value_unit_value", "value > 0");
                         });
