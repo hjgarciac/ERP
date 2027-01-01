@@ -3,6 +3,8 @@ import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchUnits, permissions, unitListKey, useRemoveUnit, useSaveUnit, type ValueUnit } from './api';
+import { permissions as currencyPermissions, useRateTypes } from '@/features/currencies/api';
+import { useCurrencyText } from '@/features/currencies/useCurrencyText';
 import { fieldErrorMessage } from '@/shared/api/queryClient';
 import { usePermissions } from '@/shared/auth/me';
 import { useFormat } from '@/shared/i18n/useFormat';
@@ -14,7 +16,7 @@ import type { DataTableColumn } from '@/shared/ui/data-table/types';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Field } from '@/shared/ui/field';
-import { Input } from '@/shared/ui/input';
+import { Input, NativeSelect } from '@/shared/ui/input';
 import { PageHeader } from '@/shared/ui/misc';
 import { toast } from '@/shared/ui/toast-store';
 
@@ -24,6 +26,7 @@ const VALUE_DECIMALS = 8;
 export function ValueUnitsPage() {
   const { t } = useTranslation('rules');
   const format = useFormat();
+  const currencyText = useCurrencyText();
   const can = usePermissions();
   const remove = useRemoveUnit();
   const [editing, setEditing] = useState<ValueUnit | 'new' | null>(null);
@@ -41,9 +44,17 @@ export function ValueUnitsPage() {
         id: 'value',
         header: t('units.value'),
         align: 'end',
-        cell: (u) => format.quantity(u.value, VALUE_DECIMALS),
+        cell: (u) =>
+          u.rateCurrency && u.rateType
+            ? t('units.linkedValue', {
+                value: format.quantity(u.value, VALUE_DECIMALS),
+                currency: u.rateCurrency,
+                type: currencyText.rateType(u.rateType),
+              })
+            : format.quantity(u.value, VALUE_DECIMALS),
         csv: (u) => String(u.value),
       },
+      { id: 'rateCurrency', header: t('units.rateCurrency'), cell: (u) => u.rateCurrency ?? '—', csv: (u) => u.rateCurrency },
     ];
     if (!canManage) return data;
     return [
@@ -64,7 +75,7 @@ export function ValueUnitsPage() {
         ),
       },
     ];
-  }, [t, format, canManage]);
+  }, [t, format, currencyText, canManage]);
 
   return (
     <>
@@ -117,17 +128,29 @@ export function ValueUnitsPage() {
 function UnitForm({ existing, onDone }: { existing: ValueUnit | null; onDone: () => void }) {
   const { t } = useTranslation('rules');
   const save = useSaveUnit(existing);
+  const currencyText = useCurrencyText();
+  // Quien no puede ver las tasas escribe los códigos.
+  const rates = useRateTypes(usePermissions()(currencyPermissions.ratesRead)).data;
   const [form, setForm] = useState({
     code: existing?.code ?? '',
     validFrom: existing?.validFrom ?? '',
     validTo: existing?.validTo ?? '',
     value: existing ? String(existing.value).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : '',
+    rateCurrency: existing?.rateCurrency ?? '',
+    rateType: existing?.rateType ?? '',
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (save.isPending) return;
     save.mutate(
-      { code: form.code.trim(), validFrom: form.validFrom || null, validTo: form.validTo || null, value: form.value || null },
+      {
+        code: form.code.trim(),
+        validFrom: form.validFrom || null,
+        validTo: form.validTo || null,
+        value: form.value || null,
+        rateCurrency: form.rateCurrency.trim().toUpperCase() || null,
+        rateType: form.rateType.trim() || null,
+      },
       {
         onSuccess: () => {
           toast({ variant: 'success', title: t('units.saved') });
@@ -163,6 +186,34 @@ function UnitForm({ existing, onDone }: { existing: ValueUnit | null; onDone: ()
       <Field label={t('units.value')} error={fieldErrorMessage(save.error, 'value')}>
         {(c) => <Input {...c} type="number" min={0} step="any" required value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} />}
       </Field>
+      <fieldset>
+        <legend className="text-sm font-medium">{t('units.rate')}</legend>
+        <p className="mt-1 mb-2 text-sm text-muted-foreground">{t('units.rateHelp')}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('units.rateCurrency')}>
+            {(c) => (
+              <CodeInput
+                {...c}
+                codes={rates?.currencies}
+                label={currencyText.currency}
+                value={form.rateCurrency}
+                onChange={(rateCurrency) => setForm({ ...form, rateCurrency })}
+              />
+            )}
+          </Field>
+          <Field label={t('units.rateType')}>
+            {(c) => (
+              <CodeInput
+                {...c}
+                codes={rates?.items.map((type) => type.code)}
+                label={(code) => currencyText.rateType(code, rates?.items)}
+                value={form.rateType}
+                onChange={(rateType) => setForm({ ...form, rateType })}
+              />
+            )}
+          </Field>
+        </div>
+      </fieldset>
       <div className="flex justify-end gap-2 pt-2">
         <DialogClose asChild>
           <Button variant="outline">{t('common:actions.cancel')}</Button>
@@ -172,5 +223,36 @@ function UnitForm({ existing, onDone }: { existing: ValueUnit | null; onDone: ()
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Lista de códigos o, si no se conocen, un campo para escribirlo. El que ya tenía se ofrece aunque no esté en la lista. */
+function CodeInput({
+  codes,
+  label,
+  value,
+  onChange,
+  ...control
+}: {
+  id?: string;
+  'aria-invalid'?: true;
+  'aria-describedby'?: string;
+  codes: readonly string[] | undefined;
+  label: (code: string) => string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation('rules');
+  if (codes === undefined) return <Input {...control} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />;
+  const options = value === '' || codes.includes(value) ? codes : [value, ...codes];
+  return (
+    <NativeSelect {...control} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t('units.noRate')}</option>
+      {options.map((code) => (
+        <option key={code} value={code}>
+          {label(code)}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useChangeVersion, useUnitCodes, type Rule, type RuleDefinition, type RuleSetVersion } from './api';
+import { useChangeVersion, useUnitCodes, type Rule, type RuleDefinition, type RuleField, type RuleSetVersion } from './api';
 import { readRoot, writeRoot, writeValue } from './condition';
 import { ConditionEditor } from './ConditionEditor';
 import { todayIn } from '@/shared/i18n/today';
@@ -64,6 +64,13 @@ export function RuleForm({
   const { path, outcomeField } = ruleError(error);
   const unit = (error?.problem['args'] as { unit?: string } | undefined)?.unit;
   const message = error ? t(`errors:${error.code}`, { field: text.outcome(outcomeField ?? ''), unit, defaultValue: t('errors:validation.invalid') }) : '';
+  // Los campos que dicen en qué unidad está otro se eligen entre las unidades que hay.
+  const unitFields = new Set(definition.outcome.map((f) => f.unitField));
+  const withUnits = (field: RuleField): RuleField => {
+    if (!unitFields.has(field.key)) return field;
+    const current = outcome[field.key] ?? '';
+    return { ...field, options: current === '' || unitCodes.includes(current) ? [...unitCodes] : [current, ...unitCodes] };
+  };
   const isInline = path !== undefined || outcomeField !== undefined || Object.keys(error?.fieldErrors ?? {}).length > 0;
 
   const submit = (event: FormEvent) => {
@@ -138,7 +145,7 @@ export function RuleForm({
                 {(c) => (
                   <ValueInput
                     {...c}
-                    field={field}
+                    field={withUnits(field)}
                     text={text}
                     optional={!field.required}
                     value={outcome[field.key] ?? ''}

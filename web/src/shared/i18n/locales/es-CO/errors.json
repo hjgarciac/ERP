@@ -180,9 +180,11 @@
     "value_unit": {
       "not_found": "Ese valor ya no existe. Recarga la página.",
       "unknown": "La unidad {{unit}} no existe.",
-      "invalid": "Revisa el código, las fechas y el valor: debe ser mayor que cero, con 8 decimales como máximo.",
+      "invalid": "Revisa el código, las fechas y el valor: debe ser mayor que cero, con 8 decimales como máximo. Si la ligas a una tasa, indica la moneda y el tipo.",
       "overlap": "La unidad ya tiene un valor en esas fechas.",
-      "not_available": "La unidad {{unit}} no tiene un valor para esa fecha."
+      "not_available": "La unidad {{unit}} no tiene un valor para esa fecha.",
+      "rate_missing": "La unidad {{unit}} está ligada a una tasa de cambio y falta su valor.",
+      "rate_not_supported": "La unidad {{unit}} está ligada a una tasa de cambio: estas reglas solo admiten unidades de valor fijo."
     }
   },
   "currencies": {

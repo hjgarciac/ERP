@@ -149,7 +149,7 @@ function ComparisonEditor({
 }: Shared & { node: Comparison; number: number; path: string; onChange: (node: Comparison) => void; onRemove: () => void }) {
   const { t } = useTranslation('rules');
   // Un atributo que el módulo ya no declara: se ve su clave y la Api lo rechaza al guardar.
-  const field = definition.attributes.find((a) => a.key === node.attribute) ?? { key: node.attribute, kind: 'text', required: false, options: [] };
+  const field = definition.attributes.find((a) => a.key === node.attribute) ?? { key: node.attribute, kind: 'text', required: false, options: [], unitField: null };
   const setOperand = (index: number, operand: Operand) =>
     onChange({ ...node, operands: node.operands.map((o, i) => (i === index ? operand : o)) });
 
