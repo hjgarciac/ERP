@@ -74,6 +74,23 @@ public sealed class RateFeedTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task A_source_nobody_chose_is_not_even_asked()
+    {
+        var unused = new FakeProvider("unused") { Rates = [Rate(0, 1)] };
+        var withoutPlan = new FakeProvider("without_plan") { Rates = [Rate(0, 1)] };
+        var used = new FakeProvider("used") { Rates = [Rate(0, 2)] };
+        await TenantAsync(withoutPlan.Code, plan: "entrepreneur");
+        var first = await TenantAsync(used.Code);
+        var second = await TenantAsync(used.Code);
+
+        await Feed(unused, withoutPlan, used).RunAsync(Ct);
+
+        (unused.Calls, withoutPlan.Calls, used.Calls).ShouldBe((0, 0, 1), "La elegida se consulta una vez para todos.");
+        (await RatesAsync(first)).Single().Rate.ShouldBe(2m);
+        (await RatesAsync(second)).Single().Rate.ShouldBe(2m);
+    }
+
+    [Fact]
     public async Task An_unusable_rate_is_skipped_without_losing_the_rest()
     {
         var provider = new FakeProvider
@@ -152,8 +169,13 @@ public sealed class RateFeedTests(PostgresFixture fixture)
 
         public bool Fails { get; set; }
 
-        public Task<IReadOnlyList<ProvidedRate>> GetRatesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-            Fails ? throw new HttpRequestException("Fuente caída.") : Task.FromResult(Rates);
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<ProvidedRate>> GetRatesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Fails ? throw new HttpRequestException("Fuente caída.") : Task.FromResult(Rates);
+        }
     }
 
     private sealed class FixedClock : TimeProvider

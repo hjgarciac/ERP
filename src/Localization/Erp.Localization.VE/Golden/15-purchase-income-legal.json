@@ -1,0 +1,23 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Jurídica domiciliada: el porcentaje completo de cada concepto, sin descuento",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 10000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.commissions", "quantity": 1, "unitPrice": 5000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.rent", "quantity": 1, "unitPrice": 20000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.advertising", "quantity": 1, "unitPrice": 4000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.services", "quantity": 1, "unitPrice": 10000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.freight", "quantity": 1, "unitPrice": 8000 }
+  ],
+  "expected": {
+    "net": 57000, "tax": 0, "withholding": 2390, "total": 57000, "payable": 54610,
+    "taxes": [
+      { "code": "ret_islr", "rate": 5, "base": 39000, "amount": 1950, "withholding": true },
+      { "code": "ret_islr", "rate": 2, "base": 10000, "amount": 200, "withholding": true },
+      { "code": "ret_islr", "rate": 3, "base": 8000, "amount": 240, "withholding": true }
+    ]
+  }
+}

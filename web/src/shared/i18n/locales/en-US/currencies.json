@@ -47,7 +47,8 @@
   },
   "providers": {
     "simulated": "Simulated (testing only)",
-    "co_trm": "Representative market rate (open data)"
+    "co_trm": "Representative market rate (open data)",
+    "ve_bcv": "Central Bank of Venezuela"
   },
   "rates": {
     "title": "Exchange rates",

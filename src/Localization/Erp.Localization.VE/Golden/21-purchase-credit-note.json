@@ -1,0 +1,19 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "La nota de crédito de un proveedor devuelve las dos retenciones",
+  "documentType": "purchasing.credit_note",
+  "date": "2026-08-15",
+  "company": { "ext": { "ve.taxpayer_class": "special" } },
+  "lines": [
+    { "taxCategory": "ve.general", "withholdingCategory": "ve.services", "quantity": 1, "unitPrice": 10000 }
+  ],
+  "expected": {
+    "net": 10000, "tax": 1600, "withholding": 1400, "total": 11600, "payable": 10200,
+    "taxes": [
+      { "code": "iva", "rate": 16, "base": 10000, "amount": 1600 },
+      { "code": "ret_iva", "rate": 75, "base": 1600, "amount": 1200, "withholding": true },
+      { "code": "ret_islr", "rate": 2, "base": 10000, "amount": 200, "withholding": true }
+    ]
+  }
+}

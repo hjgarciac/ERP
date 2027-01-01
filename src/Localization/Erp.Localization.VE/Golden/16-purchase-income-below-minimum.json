@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Natural residente, un céntimo por debajo del mínimo: no se retiene",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "party": { "attributes": { "ve.income_person": "natural_resident" } },
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 3583.33 }
+  ],
+  "expected": {
+    "net": 3583.33, "tax": 0, "withholding": 0, "total": 3583.33, "payable": 3583.33,
+    "taxes": []
+  }
+}

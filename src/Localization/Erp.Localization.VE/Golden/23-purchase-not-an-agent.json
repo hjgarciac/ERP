@@ -1,0 +1,15 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  "package": "ve",
+  "description": "Una empresa que no es agente de ISLR ni sujeto pasivo especial no retiene nada",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "company": { "ext": { "ve.withholding_agent": "no" } },
+  "lines": [
+    { "taxCategory": "ve.general", "withholdingCategory": "ve.services", "quantity": 1, "unitPrice": 10000 }
+  ],
+  "expected": {
+    "net": 10000, "tax": 1600, "withholding": 0, "total": 11600, "payable": 11600,
+    "taxes": [{ "code": "iva", "rate": 16, "base": 10000, "amount": 1600 }]
+  }
+}

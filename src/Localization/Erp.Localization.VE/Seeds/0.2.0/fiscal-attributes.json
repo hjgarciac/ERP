@@ -1,0 +1,7 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// Solo los que cambian respecto de 0.1.0: el porcentaje de retención de IVA ya lo usan las reglas y admite "none" (proveedor excluido), y la empresa
+// debe decir si retiene ISLR.
+[
+  { "code": "ve.vat_withholding", "scope": "party", "options": ["75", "100", "none"], "taxInput": "party.withholding_profile" },
+  { "code": "ve.withholding_agent", "scope": "company", "options": ["yes", "no"], "required": true, "taxInput": "company.withholding_agent" }
+]

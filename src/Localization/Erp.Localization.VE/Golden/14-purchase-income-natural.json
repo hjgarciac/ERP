@@ -1,0 +1,25 @@
+{
+  // TODO-LEGAL: calculado a mano con tarifas sin validar; falta que lo revise un contador venezolano.
+  // Se redondea cada concepto, no la suma. Al 1 %: servicios 64,17 + fletes 44,17. Al 3 %: 192,50 + 42,50 + 492,50 + 12,50.
+  "package": "ve",
+  "description": "Natural residente, con la unidad de Bs 43: a cada concepto se le descuentan 3.583,3362 una vez, aunque tenga dos líneas",
+  "documentType": "purchasing.invoice",
+  "date": "2026-08-15",
+  "party": { "attributes": { "ve.income_person": "natural_resident" } },
+  "lines": [
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 6000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.fees", "quantity": 1, "unitPrice": 4000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.commissions", "quantity": 1, "unitPrice": 5000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.rent", "quantity": 1, "unitPrice": 20000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.advertising", "quantity": 1, "unitPrice": 4000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.services", "quantity": 1, "unitPrice": 10000 },
+    { "taxCategory": "ve.exempt", "withholdingCategory": "ve.freight", "quantity": 1, "unitPrice": 8000 }
+  ],
+  "expected": {
+    "net": 57000, "tax": 0, "withholding": 848.34, "total": 57000, "payable": 56151.66,
+    "taxes": [
+      { "code": "ret_islr", "rate": 3, "base": 39000, "amount": 740, "withholding": true },
+      { "code": "ret_islr", "rate": 1, "base": 18000, "amount": 108.34, "withholding": true }
+    ]
+  }
+}
