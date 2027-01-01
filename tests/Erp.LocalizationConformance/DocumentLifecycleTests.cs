@@ -143,8 +143,9 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
             var translations = services.GetRequiredService<Erp.BuildingBlocks.Translations.TranslationCatalog>();
             var profile = (await localization.FindCompanyAsync(company.Company, ct))!;
             var date = document.DocumentDate!.Value;
+            // Un solo día: hay archivos que no admiten fechas de dos periodos.
             var input = new LegalReportInput(
-                profile, date.AddDays(-1), date.AddDays(1), [await FiscalAsync(services, company, document, ct)], await MovementsAsync(services, company, ct));
+                profile, date, date, [await FiscalAsync(services, company, document, ct)], await MovementsAsync(services, company, ct));
             var (from, to) = (new DateOnly(date.Year, 1, 1), new DateOnly(date.Year, 12, 31));
             foreach (var report in localization.GetAll<ILegalReport>(company.Active))
             {
@@ -160,6 +161,12 @@ public sealed class DocumentLifecycleTests(ConformanceApi api)
                 foreach (var format in formats)
                 {
                     var file = report.Generate(asked with { Format = format });
+                    if (file.IsFailure && file.Error.Code == LegalReportErrors.Empty.Code)
+                    {
+                        // Un archivo de compras no tiene qué decir de una venta.
+                        continue;
+                    }
+
                     file.IsSuccess.ShouldBeTrue(file.IsFailure ? file.Error.Code : null);
                     file.Value.Content.Length.ShouldBePositive();
                     file.Value.Content.ToArray().ShouldBe(

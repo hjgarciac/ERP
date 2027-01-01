@@ -68,5 +68,20 @@
   "localization.print.ve.base_total": "Total in bolivars",
   "localization.print.ve.taxpayer_class": "Taxpayer class",
   "localization.print.ve.vat_regime": "VAT status",
-  "localization.print.ve.preview_legend.text": "Test document with no fiscal validity."
+  "localization.print.ve.preview_legend.text": "Test document with no fiscal validity.",
+  "localization.obligations.ve.special_fortnight": "VAT, income tax advance and IGTF (twice a month)",
+  "localization.obligations.ve.vat_withholding": "VAT withholdings (twice a month)",
+  "localization.obligations.ve.income_withholding": "Income tax withholdings (monthly)",
+  "localization.obligations.ve.vat_monthly": "VAT (monthly)",
+  "localization.obligations.ve.income_annual": "Income tax (annual)",
+  "localization.reports.ve.purchase_book": "Purchase book",
+  "localization.reports.ve.purchase_book.formats.detail": "Detail by document",
+  "localization.reports.ve.purchase_book.formats.summary": "Period summary",
+  "localization.reports.ve.sales_book": "Sales book",
+  "localization.reports.ve.sales_book.formats.detail": "Detail by document",
+  "localization.reports.ve.sales_book.formats.summary": "Period summary",
+  "localization.reports.ve.vat_withholdings": "VAT withholdings for the tax portal (one half-month)",
+  "localization.reports.ve.vat_withholdings.formats.txt": "TXT file",
+  "localization.reports.ve.income_withholdings": "Income tax withholdings for the tax portal (one month)",
+  "localization.reports.ve.income_withholdings.formats.xml": "XML file"
 }

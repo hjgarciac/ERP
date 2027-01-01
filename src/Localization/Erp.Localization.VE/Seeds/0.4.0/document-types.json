@@ -1,0 +1,6 @@
+// TODO-LEGAL: códigos del tipo de documento del archivo de retenciones de IVA, por confirmar: los mismos de las ventas, en las compras.
+// El documento soporte no lleva: en ese archivo solo van facturas y notas.
+[
+  { "code": "01", "documentType": "purchasing.invoice", "validFrom": "2026-01-01" },
+  { "code": "03", "documentType": "purchasing.credit_note", "validFrom": "2026-01-01" }
+]
