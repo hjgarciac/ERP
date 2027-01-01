@@ -1,0 +1,24 @@
+// TODO-LEGAL: Datos SIN validar por un contador. Vea docs/localization/VE-pendientes.md.
+// Las mismas retenciones de 0.2.0; "certificate": quien retiene entrega un comprobante, al comprar el nuestro y al vender el del cliente.
+[
+  {
+    "code": "ret_iva",
+    "withholding": true,
+    "certificate": true,
+    "rates": [
+      { "code": "partial", "percent": 75, "validFrom": "2026-01-01" },
+      { "code": "full", "percent": 100, "validFrom": "2026-01-01" }
+    ]
+  },
+  {
+    "code": "ret_islr",
+    "withholding": true,
+    "certificate": true,
+    "rates": [
+      { "code": "natural_low", "percent": 1, "validFrom": "2026-01-01" },
+      { "code": "legal_services", "percent": 2, "validFrom": "2026-01-01" },
+      { "code": "natural_and_freight", "percent": 3, "validFrom": "2026-01-01" },
+      { "code": "legal_general", "percent": 5, "validFrom": "2026-01-01" }
+    ]
+  }
+]

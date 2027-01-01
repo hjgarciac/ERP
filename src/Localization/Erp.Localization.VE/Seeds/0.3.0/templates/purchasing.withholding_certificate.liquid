@@ -1,0 +1,71 @@
+{% comment %} TODO-LEGAL: contenido mínimo del comprobante por confirmar. Los importes van en bolívares, aunque la factura sea en divisa. {% endcomment %}
+{% assign tax = "localization.print.ve.taxes." | append: certificate.tax %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ "localization.print.ve.title.withholding_certificate" | t }} {{ document.number }}</title>
+{% include "_styles" %}
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="label">{{ "localization.print.ve.certificate.agent" | t }}</div>
+      {% include "_company" %}
+    </div>
+    <div class="title">
+      <h1>{{ "localization.print.ve.title.withholding_certificate" | t }}</h1>
+      <div>{{ tax | t }}</div>
+      <div class="number">{{ document.number }}</div>
+    </div>
+  </div>
+  <div class="meta">
+    <div>
+      <div class="label">{{ "localization.print.ve.certificate.subject" | t }}</div>
+      {% include "_party" %}
+    </div>
+    <div>
+      <div><span class="label">{{ "documents.pdf.date" | t }}:</span> {{ document.date }}</div>
+      <div><span class="label">{{ "localization.print.ve.certificate.period" | t }}:</span> {{ document.date | slice: 0, 7 }}</div>
+      <div><span class="label">{{ "documents.pdf.currency" | t }}:</span> {{ document.currency }}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{{ "documents.pdf.date" | t }}</th>
+        <th>{{ "localization.print.ve.certificate.document" | t }}</th>
+        <th>{{ "localization.print.ve.certificate.control_number" | t }}</th>
+        <th class="num">{{ "documents.pdf.total" | t }}</th>
+        <th>{{ "documents.pdf.tax" | t }}</th>
+        <th class="num">{{ "localization.print.ve.certificate.base" | t }}</th>
+        <th class="num">%</th>
+        <th class="num">{{ "localization.print.ve.certificate.withheld" | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in certificate.lines %}
+      <tr>
+        <td>{{ line.number }}</td>
+        <td>{{ line.date }}</td>
+        <td>{{ line.type | t }} {{ line.document }}</td>
+        <td>{{ line.control_number }}</td>
+        <td class="num">{{ line.total | amount: document.decimals }}</td>
+        <td>{% for item in line.taxes %}{% assign name = "localization.print.ve.taxes." | append: item.code %}<div>{{ name | t }} {{ item.rate | number }} %: {{ item.base | amount: document.decimals }} / {{ item.amount | amount: document.decimals }}</div>{% endfor %}</td>
+        <td class="num">{{ line.base | amount: document.decimals }}</td>
+        <td class="num">{{ line.rate | number }}</td>
+        <td class="num">{{ line.withheld | amount: document.decimals }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr class="grand"><td>{{ "localization.print.ve.certificate.total" | t }}</td><td class="num">{{ certificate.total | amount: document.decimals }} {{ document.currency }}</td></tr>
+  </table>
+
+  {% include "_footer" %}
+</body>
+</html>
