@@ -221,7 +221,8 @@ Actividad y municipio. También la clase de contribuyente y el dato de agente de
 ## 14. Factura digital
 
 Según la Providencia SNAT/2026/00093, que rige desde el 2027-04-19. Su texto se leyó en una transcripción, no en la Gaceta. **Solo funciona con una imprenta
-simulada**: ningún número de control es real y cada PDF lleva la marca «SIMULADO, SIN VALIDEZ FISCAL».
+simulada**: ningún número de control es real y cada PDF lleva la marca «SIMULADO, SIN VALIDEZ FISCAL». Para verla funcionar hay un
+[simulador](../../tools/Erp.DigitalPrinterSimulator/README.md) que exige orden y asigna números consecutivos, como una real.
 
 | ✓ | Dato | Valor cargado | Origen |
 |---|------|---------------|--------|
@@ -242,7 +243,8 @@ simulada**: ningún número de control es real y cada PDF lleva la marca «SIMUL
 
 Preguntas abiertas:
 
-* ¿Qué se hace con el número de una factura que se anuló antes de tener número de control? ¿Se informa?
+* ¿Qué se hace con el número de una factura que se anuló antes de tener número de control? ¿Se informa? Si la imprenta exige orden, las siguientes de esa
+  serie **no salen** hasta resolverlo. Quizá no se deba permitir esa anulación.
 * Si en contingencia se usó un talonario en papel, ¿cómo se registra esa venta? Hoy no se puede capturar su número.
 * Una nota sobre una factura anterior a la factura digital sale sin el número de control de esa factura. ¿Hay que escribirlo?
 * ¿Cuándo es obligatorio enviar por la imprenta las guías de despacho y los comprobantes de retención? Hoy no se envían.

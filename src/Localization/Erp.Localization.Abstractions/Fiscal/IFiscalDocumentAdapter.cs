@@ -5,7 +5,10 @@ namespace Erp.Localization.Abstractions.Fiscal;
 /// <summary>Contra qué trabaja el adaptador.</summary>
 public enum FiscalEnvironment
 {
-    /// <summary>Sin red: el adaptador responde solo, siempre igual. Con este se corre la suite de conformidad.</summary>
+    /// <summary>
+    /// Sin validez y solo para tenants de prueba. El adaptador responde solo, sin red y siempre igual: con este se corre la suite de conformidad.
+    /// Un paquete puede ofrecer además un simulador aparte, al que se llama por red.
+    /// </summary>
     Simulated = 1,
 
     /// <summary>El de pruebas del organismo o del proveedor.</summary>
@@ -51,6 +54,11 @@ public enum FiscalOutcome
 
     /// <summary>Respuesta a una consulta: el proveedor no tiene el documento. Se puede enviar.</summary>
     NotFound = 6,
+
+    /// <summary>
+    /// No lo recibió porque antes debe llegar otro: hay proveedores que los exigen en orden de numeración. Se reintenta y no cuenta como caída.
+    /// </summary>
+    Postponed = 7,
 }
 
 /// <summary>Respuesta del organismo.</summary>

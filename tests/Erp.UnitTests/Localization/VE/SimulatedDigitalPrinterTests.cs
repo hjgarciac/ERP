@@ -8,6 +8,7 @@ using Erp.Localization.Abstractions.Packages;
 using Erp.Localization.VE.Documents;
 using Erp.Localization.VE.Fiscal;
 using Erp.SharedKernel.Results;
+using Microsoft.Extensions.Options;
 
 namespace Erp.UnitTests.Localization.VE;
 
@@ -22,7 +23,7 @@ public sealed class SimulatedDigitalPrinterTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private VenezuelanFiscalAdapter Adapter => new(_clock);
+    private VenezuelanFiscalAdapter Adapter => new(_clock, new NoNetwork(), Options.Create(new PrinterSimulatorOptions()));
 
     [Theory]
     [InlineData(null, FiscalOutcome.Accepted, FiscalOutcome.Accepted)]
@@ -263,5 +264,11 @@ public sealed class SimulatedDigitalPrinterTests
         public DateTimeOffset Now { get; set; }
 
         public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    /// <summary>Esta imprenta contesta sola.</summary>
+    private sealed class NoNetwork : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => throw new InvalidOperationException("La imprenta simulada no usa la red.");
     }
 }

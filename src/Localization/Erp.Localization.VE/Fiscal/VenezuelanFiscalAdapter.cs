@@ -6,14 +6,16 @@ using Erp.Localization.Abstractions.Companies;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.Localization.VE.Documents;
 using Erp.SharedKernel.Results;
+using Microsoft.Extensions.Options;
 
 namespace Erp.Localization.VE.Fiscal;
 
 /// <summary>
-/// Factura y notas digitales, por medio de la imprenta digital que tenga la empresa. Hoy solo está el simulador: una imprenta real se agrega a la
-/// lista con su propia clase (docs/localization/VE-pendientes.md).
+/// Factura y notas digitales, por medio de la imprenta digital que tenga la empresa. Hoy solo hay simuladas: la que contesta sin red y la que corre
+/// aparte, si la instalación la configuró. Una real se agrega a la lista con su propia clase (docs/localization/VE-pendientes.md).
 /// </summary>
-internal sealed class VenezuelanFiscalAdapter(TimeProvider clock) : IFiscalDocumentAdapter
+internal sealed class VenezuelanFiscalAdapter(TimeProvider clock, IHttpClientFactory clients, IOptions<PrinterSimulatorOptions> simulator)
+    : IFiscalDocumentAdapter
 {
     internal const string FiscalAddress = "ve.fiscal_address";
 
@@ -34,7 +36,9 @@ internal sealed class VenezuelanFiscalAdapter(TimeProvider clock) : IFiscalDocum
 
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
 
-    private readonly IDigitalPrinter[] _printers = [new SimulatedDigitalPrinter(clock)];
+    private readonly IDigitalPrinter[] _printers = string.IsNullOrEmpty(simulator.Value.Url)
+        ? [new SimulatedDigitalPrinter(clock)]
+        : [new SimulatedDigitalPrinter(clock), new PrinterSimulatorClient(clients, simulator)];
 
     public IReadOnlyList<FiscalProvider> Providers => [.. _printers.Select(p => p.Definition)];
 

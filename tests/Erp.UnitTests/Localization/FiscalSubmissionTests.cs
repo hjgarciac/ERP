@@ -26,6 +26,20 @@ public sealed class FiscalSubmissionTests
         _submission.SentPayload()!.Content.ToArray().ShouldBe([1, 2, 3]);
     }
 
+    /// <summary>Hay proveedores que exigen recibirlos en orden de numeración.</summary>
+    [Fact]
+    public void One_that_must_wait_its_turn_is_sent_again_and_is_not_an_outage()
+    {
+        Send();
+        Answer(FiscalOutcome.Postponed);
+
+        (_submission.Status, _submission.MayHaveArrived, _submission.IsInFlight, _submission.FailingSince)
+            .ShouldBe((FiscalSubmissionStates.Queued, false, false, null));
+        _submission.NextAttemptAt.ShouldBe(Now + Schedule.RetryBase);
+        _submission.SentPayload().ShouldNotBeNull();
+        _submission.NeedsContingency(Schedule, Now.AddDays(1)).ShouldBeFalse();
+    }
+
     [Fact]
     public void Accepted_waits_until_the_document_shows_it()
     {

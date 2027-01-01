@@ -15,3 +15,5 @@ Herramientas de desarrollo y operación que no forman parte del runtime.
   exige `--force`: los documentos emitidos no se pueden borrar. `--operable archivo.json` los deja además listos para facturar por la Api
   (administrador, moneda, precios, numeración) y escribe sus ids; con `--package co` les activa ese paquete y su proveedor fiscal simulado.
   `--concurrent N` llena N tenants a la vez. Así prepara sus datos la prueba de carga ([tests/load](../tests/load/README.md)).
+- `Erp.DigitalPrinterSimulator` – imprenta digital de mentira para la factura digital de Venezuela, con una página para ver lo que recibe
+  ([instrucciones](Erp.DigitalPrinterSimulator/README.md)).
