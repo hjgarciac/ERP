@@ -120,7 +120,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 | **3. Retenciones, IGTF y tasa (construida, sin validar)** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
 | **4. Comprobantes (construida, sin validar)** | Paquete 0.3.0: 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
 | **5. Libros y calendario (construida, sin validar)** | Paquete 0.4.0: libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |
-| **6. Factura digital (simulada construida; falta la real)** | Paquete 0.5.0: adaptador simulado, número de control y contenido de la norma. Después, una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
+| **6. Factura digital (simulada construida; falta la real)** | Paquete 0.5.0: número de control, contenido de la norma y [simulador de imprenta](../../tools/Erp.DigitalPrinterSimulator/README.md). Después, una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
 | **7. Piloto** | Validación completa y versión 1.0.0 | Sin `TODO-LEGAL`; se quita `preview` |
 
 La fase 0 debe entrar antes que la 1: la suite exige que todo paquete del repositorio esté instalado en la Api, así que el proyecto se vuelve visible en

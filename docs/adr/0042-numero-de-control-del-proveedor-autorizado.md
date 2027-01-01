@@ -48,7 +48,14 @@ En el paquete `ve` (0.5.0):
 * Estados de la factura y las notas: emitida, con número de control, entregada, rechazada y en contingencia.
 * Se anula mientras no tenga número de control; después se corrige con una nota. Si no se sabe si la imprenta la recibió, no se puede anular.
 * El adaptador arma un contenido neutro. Cada imprenta real será una clase `IDigitalPrinter` que lo traduce a su formato.
-* Hoy solo hay una imprenta simulada, para tenants de prueba. No guarda nada: sus números salen del documento y **no son consecutivos**.
+* Hoy solo hay imprentas simuladas, para tenants de prueba:
+  * `ve_simulated` contesta sin red y siempre igual. No guarda nada: sus números salen del documento y **no son consecutivos**. Con ella corre la suite.
+  * `ve_printer_simulator` llama a `tools/Erp.DigitalPrinterSimulator`, un programa aparte que se porta como una imprenta real: pide clave, exige cada
+    serie en orden, tarda en asignar, da números consecutivos y rechaza lo que no cuadra. Solo se ofrece si la instalación configura su dirección; una
+    empresa no puede cambiarla.
+
+**Los que llegan antes de tiempo esperan.** `FiscalOutcome.Postponed` dice que el proveedor no recibió el documento porque falta uno anterior. Se reintenta con
+la misma espera creciente de siempre, se puede anular y no cuenta como caída, así que no lleva a contingencia.
 
 ## Consecuencias
 * Positivas:
@@ -56,11 +63,14 @@ En el paquete `ve` (0.5.0):
   * No hay pantallas, endpoints ni permisos nuevos: la conexión, el seguimiento y la entrega son los que ya existen.
 * Negativas:
   * La dirección y el correo del tercero se imprimen como estén al generar el PDF, no como estaban al emitir. El PDF que se entrega queda guardado.
-  * Los envíos no van en orden estricto de numeración. Hay imprentas que lo exigen: habrá que resolverlo al integrar una así.
+  * El ERP no envía en orden: reintenta hasta que al documento le toca. Con muchas facturas seguidas, las últimas pueden tardar varios minutos.
+  * Con una imprenta que exige orden, anular una factura sin número de control deja un hueco que **detiene su serie**. En el simulador se salta desde su
+    página; con una real hay que preguntarle cómo se informa.
   * En contingencia, el documento solo espera. El talonario en papel que admite la norma no se registra en el sistema.
   * Las guías de despacho y los comprobantes de retención no pasan por la imprenta.
 
 ## Confirmación
 * `SimulatedDigitalPrinterTests` (unitarias): respuestas, contenido enviado en bolívares y en divisa, exentos, contribuyente formal y anulación.
 * `VenezuelanDigitalInvoiceTests` (conformidad): desde la emisión por la Api hasta el PDF, el correo y el libro de ventas.
+* `PrinterBookTests` (unitarias) y `VenezuelanPrinterSimulatorTests` (conformidad, por red): orden, demora, respuesta perdida, caída, clave equivocada y notas.
 * `ColombianTransmissionTests`, `FiscalDeliveryTests` y los casos dorados de los países existentes pasan sin cambios.

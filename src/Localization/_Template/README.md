@@ -96,7 +96,9 @@ Implemente `IFiscalDocumentAdapter`: armar, enviar, consultar, contingencia y an
 * Hay un adaptador por paquete y puede haber varios proveedores: declárelos en `Providers`, con los datos que pide cada uno. Cada empresa elige el
   suyo y el adaptador recibe esa conexión en cada llamada (ADR-0030). Empiece por el código del país los códigos de proveedores y campos
   (`xx_simulated`): sus traducciones son comunes a toda la instalación y una clave repetida no deja arrancar.
-* `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite. El núcleo solo lo permite en tenants de prueba.
+* `FiscalEnvironment.Simulated` responde sin red y siempre igual: con él corre la suite, que usa el **primer** proveedor que lo tenga. El núcleo solo lo
+  permite en tenants de prueba.
+* Conteste `Postponed` si el proveedor exige orden y falta un documento anterior: se reintenta sin contar como caída (ADR-0042).
 * Conteste `Unavailable` solo si es seguro que el documento no llegó; si se perdió la respuesta, `NoResponse`: el núcleo consulta antes de
   reenviar. Un `Result` fallido es un error que reintentar no arregla.
 * Con un documento aceptado devuelva su `FiscalReceipt`: código definitivo, texto del QR y archivo legal. El núcleo los guarda, los pone en el PDF y

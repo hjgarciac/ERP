@@ -66,6 +66,13 @@ npm --prefix web run dev
 Si usas el app de Claude, las previews `api` y `web` de [.claude/launch.json](../.claude/launch.json) levantan los
 pasos 3 y 5. **El Worker no tiene preview**: arráncalo aparte.
 
+**6. Imprenta simulada**, solo para probar la factura digital de Venezuela. Cómo usarla:
+[tools/Erp.DigitalPrinterSimulator](../tools/Erp.DigitalPrinterSimulator/README.md).
+
+```powershell
+dotnet run --project tools/Erp.DigitalPrinterSimulator
+```
+
 ## 3. Monitorear
 
 ### Revisión rápida
