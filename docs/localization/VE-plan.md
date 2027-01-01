@@ -1,7 +1,8 @@
 # Venezuela: plan del paquete `ve`
 
-Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas la fase 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)), la 1
-([qué falta validar](VE-pendientes.md)) y la 2 ([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)); sigue la 3.
+Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas las fases 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)), 1 y 2
+([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La 3 está construida y espera que un contador
+[la valide](VE-pendientes.md); la 4 no depende de eso.
 
 **Ningún valor legal de este documento está validado.** Salen de firmas, prensa y blogs, no de la Gaceta Oficial. Entran al paquete como
 `TODO-LEGAL` y un contador venezolano los confirma antes de la versión 1.0.0.
@@ -32,7 +33,7 @@ Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas la fase 0 
 | Calendario 2027 | Publicado (Gaceta 43.530), por último dígito del RIF. Las fuentes discrepan en la primera fecha: 4 u 8 de enero | Baja en las fechas |
 
 Tarifas de ISLR para empezar (natural residente / jurídica domiciliada): honorarios 3 / 5, servicios 1 / 2, arrendamiento de inmuebles 3 / 5, fletes 1 / 3,
-publicidad 3 / 5. Para no residentes las fuentes no coinciden: esas reglas no se cargan hasta confirmarlas.
+publicidad 3 / 5, comisiones 3 / 5. Para no residentes las fuentes no coinciden: esas reglas no se cargan hasta confirmarlas.
 
 **Por qué importa la UT.** El mínimo para retener es 83,3334 UT. Con Bs 43 son unos Bs 3.583; si la UT valiera un euro a unos Bs 1.010 (cifra vista en
 el pie de una página de prensa), serían unos Bs 84.000. Un valor viejo retendría a quien no corresponde.
@@ -41,7 +42,7 @@ el pie de una página de prensa), serían unos Bs 84.000. Un valor viejo retendr
 
 | Archivo | Contenido |
 |---|---|
-| `manifest.json` | `ve`, `VE`, 0.1.0, VES, `America/Caracas`, `dd/MM/yyyy` |
+| `manifest.json` | `ve`, `VE`, 0.2.0, VES, `America/Caracas`, `dd/MM/yyyy` |
 | `id-types.json`, `Parties/` | `ve_rif` (letra V, E, J, P, G o C + 8 dígitos + verificador), `ve_ci`, `ve_passport` |
 | `fiscal-attributes.json` | Régimen de IVA (ordinario, formal), clase (especial, no especial), persona para ISLR (natural o jurídica, residente o no), agente de retención, porcentaje de retención de IVA del proveedor, actividad y municipio |
 | `product-tax-categories.json` | General, reducida, suntuaria, exenta, no sujeta, exportación |
@@ -112,7 +113,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 | **0. Aislamiento (hecha)** | 4.1 y las pruebas de la sección 5 | Colombia no cambia con la plantilla `XX` instalada como segundo país |
 | **1. Base (hecha)** | Paquete 0.1.0: RIF, atributos, categorías, IVA, documentos, plantillas, traducciones | Una empresa de prueba emite una factura con IVA y pasa la conformidad |
 | **2. Cálculo (hecha)** | 4.2, 4.3 y las reglas de 4.5 (ADR-0039) | Casos de unidad variable y sustraendo con datos de la plantilla |
-| **3. Retenciones, IGTF y tasa** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
+| **3. Retenciones, IGTF y tasa (construida, sin validar)** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
 | **4. Comprobantes** | 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
 | **5. Libros y calendario** | Libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |
 | **6. Factura digital** | Adaptador simulado y luego una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
@@ -130,7 +131,7 @@ por inflación, y retenciones municipales, que se agregan después como datos.
 |---|---|
 | Aún no sale el Manual Técnico de facturación digital | El simulado permite avanzar; la fase 6 real espera al proveedor |
 | Hasta el 2027-04-19 siguen las reglas anteriores, con máquina fiscal obligatoria en ciertos sectores | No ofrecer tiquete de mostrador en Venezuela antes de esa fecha |
-| El BCV no publica una API que haya podido encontrar | Fuente reemplazable, carga manual y aviso si la tasa envejece |
+| El BCV no publica una API que haya podido encontrar | Fuente reemplazable y carga manual. Falta un aviso cuando la tasa envejece |
 | La reforma del IVA puede publicarse durante el proyecto | Versión nueva de semillas con sus fechas, sin código |
 | No está claro qué norma rige la homologación del software | Consultarlo antes del piloto |
 
@@ -146,6 +147,7 @@ por inflación, y retenciones municipales, que se agregan después como datos.
 * ¿Qué UT se usa en una retención: la del día del pago, la del abono en cuenta o la del periodo? ¿Se redondea?
 * ¿El sustraendo se aplica por pago, por factura o por mes?
 * ¿El IGTF va en la factura, en un documento aparte o en ambos? ¿Y si se cobra después de facturar?
+* ¿Qué medios de pago en divisas llevan IGTF? ¿Y una transferencia desde una cuenta en divisas de un banco nacional?
 * ¿Cuándo se reinicia el secuencial de los comprobantes?
 * ¿Tarifas y bases de ISLR para no residentes? ¿Códigos de concepto y formatos oficiales vigentes del TXT y el XML?
 * ¿El último dígito del calendario es el verificador?
