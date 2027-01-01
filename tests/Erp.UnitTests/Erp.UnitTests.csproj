@@ -8,6 +8,7 @@
     <PackageReference Include="FsCheck" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\tools\Erp.DigitalPrinterSimulator\Erp.DigitalPrinterSimulator.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.SharedKernel\Erp.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.Rules\Erp.Rules.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Erp.Documents\Erp.Documents.csproj" />

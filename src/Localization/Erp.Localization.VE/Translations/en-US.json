@@ -105,6 +105,8 @@
   "localization.print.ve.certificate.agent_signature": "Signature of the withholding agent",
   "localization.print.ve.certificate.delivered_on": "Delivery date",
   "localization.fiscal.providers.ve_simulated": "Simulated digital printer (no fiscal validity)",
+  "localization.fiscal.providers.ve_printer_simulator": "Simulated printer running as a separate program (no fiscal validity)",
+  "localization.fiscal.fields.ve_printer_key": "Printer key",
   "localization.fiscal.fields.ve_scenario": "What it should answer",
   "localization.fiscal.fields.ve_scenario.options.accept": "Assigns the control number",
   "localization.fiscal.fields.ve_scenario.options.reject": "Rejects",
@@ -116,5 +118,7 @@
   "errors.localization.ve.document_invalid": "The document has no legal type or customer, so it cannot be transmitted.",
   "errors.localization.ve.issuer_incomplete": "The company has no RIF or fiscal address. Add them in Organization, Companies.",
   "errors.localization.ve.cancel_not_supported": "A document with a control number cannot be voided: correct it with a note.",
+  "errors.localization.ve.printer_key_rejected": "The digital printer did not accept the key. Check it in the connection.",
+  "errors.localization.ve.printer_unreachable": "Could not reach the digital printer. Check that it is running.",
   "errors.localization.ve.simulator_scenario_invalid": "The minutes down must be a number between 1 and 1440."
 }

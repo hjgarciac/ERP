@@ -105,6 +105,8 @@
   "localization.print.ve.certificate.agent_signature": "Firma del agente de retención",
   "localization.print.ve.certificate.delivered_on": "Fecha de entrega",
   "localization.fiscal.providers.ve_simulated": "Imprenta digital simulada (sin validez fiscal)",
+  "localization.fiscal.providers.ve_printer_simulator": "Imprenta simulada en un programa aparte (sin validez fiscal)",
+  "localization.fiscal.fields.ve_printer_key": "Clave de la imprenta",
   "localization.fiscal.fields.ve_scenario": "Qué debe contestar",
   "localization.fiscal.fields.ve_scenario.options.accept": "Asigna el número de control",
   "localization.fiscal.fields.ve_scenario.options.reject": "Rechaza",
@@ -116,5 +118,7 @@
   "errors.localization.ve.document_invalid": "Al documento le falta el tipo legal o el cliente: no se puede transmitir.",
   "errors.localization.ve.issuer_incomplete": "A la empresa le falta el RIF o el domicilio fiscal. Complételos en Organización, Empresas.",
   "errors.localization.ve.cancel_not_supported": "Un documento con número de control no se anula: se corrige con una nota.",
+  "errors.localization.ve.printer_key_rejected": "La imprenta digital no aceptó la clave. Revísela en la conexión.",
+  "errors.localization.ve.printer_unreachable": "No se pudo hablar con la imprenta digital. Revise que esté encendida.",
   "errors.localization.ve.simulator_scenario_invalid": "Los minutos de caída deben ser un número entre 1 y 1440."
 }

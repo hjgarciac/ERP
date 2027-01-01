@@ -1,8 +1,5 @@
 using System.Globalization;
-using System.Net.Mime;
 using System.Security.Cryptography;
-using System.Text;
-using System.Xml.Linq;
 using Erp.Localization.Abstractions.Fiscal;
 using Erp.SharedKernel.Results;
 
@@ -24,12 +21,6 @@ internal sealed class SimulatedDigitalPrinter(TimeProvider clock) : IDigitalPrin
     /// <summary>Con <see cref="Outage"/>: minutos desde la emisión del documento que dura caída; vacío = hasta cambiar de escenario.</summary>
     public const string OutageMinutesField = "ve_outage_minutes";
 
-    /// <summary>Empieza lo que identifica un documento simulado, para que nadie lo confunda con uno real.</summary>
-    public const string Prefix = "SIMULADO-";
-
-    /// <summary>Dentro del archivo y del QR, que no se traducen.</summary>
-    private const string Notice = "SIMULADO, SIN VALIDEZ FISCAL";
-
     public const string Accept = "accept";
     public const string Reject = "reject";
 
@@ -44,9 +35,6 @@ internal sealed class SimulatedDigitalPrinter(TimeProvider clock) : IDigitalPrin
 
     /// <summary>Las cifras después del identificador.</summary>
     private const int LastControl = 99_999_999;
-
-    /// <summary>Hora legal de Venezuela, sin horario de verano.</summary>
-    private static readonly TimeSpan LegalTime = TimeSpan.FromHours(-4);
 
     private static readonly Error ScenarioInvalid = Error.Validation(
         "localization.ve.simulator_scenario_invalid", "El escenario del simulador o los minutos de caída no son válidos.");
@@ -83,37 +71,10 @@ internal sealed class SimulatedDigitalPrinter(TimeProvider clock) : IDigitalPrin
     public Task<Result> TestAsync(FiscalConnection connection, CancellationToken cancellationToken) =>
         Task.FromResult(TryRead(connection, out _, out _) ? Result.Success() : Result.Failure(ScenarioInvalid));
 
-    private static PrinterAnswer Accepted(FiscalTracking document)
+    private static PrinterAnswer Accepted(FiscalTracking document) => new(FiscalOutcome.Accepted, TrackingOf(document.DocumentId))
     {
-        var (code, control) = (Prefix + document.UniqueCode, ControlOf(document.DocumentId));
-        var assigned = document.IssuedAt.ToOffset(LegalTime).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        var xml = new XDocument(new XElement(
-            "DocumentoSimulado",
-            new XElement("Aviso", Notice),
-            new XElement("Tipo", document.DocumentType),
-            new XElement("Numero", document.Number),
-            new XElement("NumeroControl", control),
-            new XElement("FechaAsignacion", assigned),
-            new XElement("Codigo", code)));
-        return new PrinterAnswer(FiscalOutcome.Accepted, TrackingOf(document.DocumentId))
-        {
-            Receipt = new FiscalReceipt(
-                code, $"{Notice}\nNumero: {document.Number}\nControl: {control}", MediaTypeNames.Application.Xml, Encoding.UTF8.GetBytes(xml.ToString()))
-            {
-                ControlNumber = control,
-                Details = new Dictionary<string, string>
-                {
-                    [PrinterDetails.Name] = "Imprenta digital simulada",
-                    [PrinterDetails.TaxId] = Prefix + "RIF",
-                    [PrinterDetails.Authorization] = Prefix + "PROVIDENCIA",
-                    [PrinterDetails.AuthorizationDate] = assigned,
-                    [PrinterDetails.RangeFrom] = Format(1),
-                    [PrinterDetails.RangeTo] = Format(LastControl),
-                    [PrinterDetails.AssignedOn] = assigned,
-                },
-            },
-        };
-    }
+        Receipt = SimulatedReceipt.Create(document, ControlOf(document.DocumentId), document.IssuedAt, Format(1), Format(LastControl)),
+    };
 
     /// <summary>Sale del documento: el mismo siempre tiene el mismo.</summary>
     internal static string ControlOf(Guid documentId) =>
@@ -121,7 +82,7 @@ internal sealed class SimulatedDigitalPrinter(TimeProvider clock) : IDigitalPrin
 
     private static string Format(int number) => number.ToString("'00-'00000000", CultureInfo.InvariantCulture);
 
-    private static string TrackingOf(Guid documentId) => Prefix + documentId.ToString("N", CultureInfo.InvariantCulture);
+    private static string TrackingOf(Guid documentId) => SimulatedReceipt.Prefix + documentId.ToString("N", CultureInfo.InvariantCulture);
 
     private Task<Result<PrinterAnswer>> Answer(FiscalConnection connection, DateTimeOffset issuedAt, Func<string, PrinterAnswer> respond)
     {

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Imprenta digital de mentira para desarrollo y demostraciones (ADR-0042). No usa nada del ERP: se le habla por HTTP, como a una real. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Erp.UnitTests" />
+    <InternalsVisibleTo Include="Erp.LocalizationConformance" />
+  </ItemGroup>
+</Project>
