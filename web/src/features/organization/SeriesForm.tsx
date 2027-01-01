@@ -35,6 +35,8 @@ export function SeriesForm({ existing, branchId, onDone }: { existing: Numbering
     alertPercent: existing ? String(existing.alertPercent ?? '') : '90',
     alertDays: existing ? String(existing.alertDays ?? '') : '30',
     isActive: existing?.isActive ?? true,
+    numberPeriod: existing?.numberPeriod ?? '',
+    numberDigits: String(existing?.numberDigits ?? ''),
   });
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change });
   const locked = existing?.inUse ?? false;
@@ -70,6 +72,8 @@ export function SeriesForm({ existing, branchId, onDone }: { existing: Numbering
             alertDays: toNumber(form.alertDays),
             isActive: form.isActive,
             version: existing?.version ?? null,
+            numberPeriod: form.numberPeriod || null,
+            numberDigits: toNumber(form.numberDigits),
           },
           {
             onSuccess: () => {
@@ -130,6 +134,28 @@ export function SeriesForm({ existing, branchId, onDone }: { existing: Numbering
           inputMode="numeric"
           value={form.nextNumber}
           onChange={(value) => set({ nextNumber: digits(value) })}
+        />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t('numbering.numberPeriod')} help={t('numbering.numberPeriodHelp')}>
+          {(c) => (
+            <NativeSelect {...c} disabled={locked} value={form.numberPeriod} onChange={(e) => set({ numberPeriod: e.target.value })}>
+              <option value="">{t('numbering.numberPeriods.none')}</option>
+              {['year', 'year_month'].map((period) => (
+                <option key={period} value={period}>
+                  {t(`numbering.numberPeriods.${period}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+        <TextField
+          label={t('numbering.numberDigits')}
+          help={t('numbering.numberDigitsHelp')}
+          disabled={locked}
+          inputMode="numeric"
+          value={form.numberDigits}
+          onChange={(value) => set({ numberDigits: digits(value, 2) })}
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

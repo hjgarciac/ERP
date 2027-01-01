@@ -132,7 +132,16 @@
       "expiring": "Por vencer",
       "exhausted": "Agotada",
       "running_out": "Por agotarse"
-    }
+    },
+    "numberPeriod": "Periodo en el número",
+    "numberPeriodHelp": "Va entre el prefijo y el consecutivo, que no vuelve a empezar.",
+    "numberPeriods": {
+      "none": "Sin periodo",
+      "year": "Año (2026)",
+      "year_month": "Año y mes (202612)"
+    },
+    "numberDigits": "Cifras del consecutivo",
+    "numberDigitsHelp": "Completa con ceros a la izquierda. Vacío: sin ceros."
   },
   "documentTypes": {
     "organization": {
@@ -155,7 +164,8 @@
       "invoice": "Factura de proveedor",
       "support_document": "Documento soporte",
       "return": "Devolución a proveedor",
-      "credit_note": "Nota crédito de proveedor"
+      "credit_note": "Nota crédito de proveedor",
+      "withholding_certificate": "Comprobante de retención"
     },
     "receivables": {
       "receipt": "Recibo de caja",

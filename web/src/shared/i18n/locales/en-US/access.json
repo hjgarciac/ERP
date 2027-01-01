@@ -241,6 +241,11 @@
         "read": "View every cashier's sessions",
         "operate": "Open and close their own cash session and record cash in and out",
         "review": "Review the differences of other people's sessions"
+      },
+      "withholding": {
+        "read": "View the withholding certificates of customers",
+        "create": "Register the withholding certificates of customers",
+        "void": "Void withholding certificates of customers"
       }
     },
     "localization": {
@@ -258,6 +263,13 @@
       },
       "legal_report": {
         "export": "Download a company's legal reports"
+      }
+    },
+    "purchasing": {
+      "certificate": {
+        "read": "View the withholding certificates for suppliers",
+        "create": "Issue withholding certificates for suppliers",
+        "void": "Void withholding certificates for suppliers"
       }
     }
   },

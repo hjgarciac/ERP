@@ -30,6 +30,9 @@ export const permissions = {
   receiptCreate: 'purchasing.receipt.create',
   invoiceRead: 'purchasing.invoice.read',
   invoiceCreate: 'purchasing.invoice.create',
+  certificateRead: 'purchasing.certificate.read',
+  certificateCreate: 'purchasing.certificate.create',
+  certificateVoid: 'purchasing.certificate.void',
 } as const;
 
 export const purchasingKey = ['purchasing'] as const;
@@ -178,6 +181,8 @@ export interface InvoiceReceiptsVariables {
   receiptIds: string[];
   supplierNumber: string;
   supplierDate: string | null;
+  /** Solo donde se usa: así el resto no lo envía. */
+  controlNumber?: string;
   lines: InvoiceLineInput[];
 }
 
@@ -212,5 +217,76 @@ export function useReplacePurchaseDocument(kind: EntryKind) {
     mutationFn: ({ id, body }: { id: string; body: ReplacePurchaseDraft }, key: string): Promise<PurchaseDocument> =>
       unwrap(api.PUT(document(kind), { headers: idempotencyHeaders(key), params: { path: { id } }, body })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: purchasingKey }),
+  });
+}
+
+// ---------- Comprobantes de retención ----------
+
+export type Certificate = Schemas['CertificateSummary'];
+export type CertificateDetail = Schemas['CertificateResponse'];
+export type PendingCertificate = Schemas['PendingCertificateResponse'];
+export type CertificateOptions = Schemas['WithholdingCertificateOptions'];
+export type CertificateDraft = Schemas['IssueCertificateRequest'];
+
+const certificates = `${base}/withholding-certificates` as const;
+
+export const certificatesKey = [...purchasingKey, 'certificates'] as const;
+export const certificatePdfPath = (id: string) => `${certificates}/${id}/pdf`;
+
+/** Las retenciones que cada empresa documenta con comprobante; vacío donde el país no los usa. */
+export const fetchCertificateOptions = (signal: AbortSignal): Promise<CertificateOptions> => unwrap(api.GET(`${certificates}/options`, { signal }));
+
+export const fetchCertificates = (
+  branchId: string | undefined,
+  { cursor, limit, filters }: Pick<DataTableQuery, 'cursor' | 'limit' | 'filters'>,
+  signal: AbortSignal,
+): Promise<CursorPage<Certificate>> =>
+  unwrap(
+    api.GET(certificates, {
+      signal,
+      params: {
+        query: {
+          Limit: limit,
+          ...(cursor ? { Cursor: cursor } : {}),
+          ...(branchId ? { branchId } : {}),
+          ...(filters['status'] ? { status: filters['status'] } : {}),
+          ...(filters['supplier'] ? { supplierId: filters['supplier'] } : {}),
+          ...(filters['tax'] ? { taxCode: filters['tax'] } : {}),
+          ...(filters['dateFrom'] ? { from: filters['dateFrom'] } : {}),
+          ...(filters['dateTo'] ? { to: filters['dateTo'] } : {}),
+        },
+      },
+    }),
+  );
+
+export const fetchCertificate = (id: string, signal: AbortSignal): Promise<CertificateDetail> =>
+  unwrap(api.GET(`${certificates}/{id}`, { signal, params: { path: { id } } }));
+
+/** Documentos del proveedor con esa retención que no están en un comprobante vigente (hasta 100). */
+export const fetchPendingCertificates = (
+  branchId: string,
+  supplierId: string,
+  taxCode: string,
+  signal: AbortSignal,
+): Promise<CursorPage<PendingCertificate>> =>
+  unwrap(api.GET(`${certificates}/pending`, { signal, params: { query: { Limit: 100, branchId, supplierId, taxCode } } }));
+
+export function useIssueCertificate() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: (body: CertificateDraft, key: string): Promise<CertificateDetail> =>
+      unwrap(api.POST(certificates, { headers: idempotencyHeaders(key), body })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: certificatesKey }),
+  });
+}
+
+export function useVoidCertificate() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ id, reason, rowVersion }: { id: string; reason: string; rowVersion: number | string }, key: string): Promise<CertificateDetail> =>
+      unwrap(api.POST(`${certificates}/{id}/void`, { headers: idempotencyHeaders(key), params: { path: { id } }, body: { reason, rowVersion } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: certificatesKey }),
   });
 }

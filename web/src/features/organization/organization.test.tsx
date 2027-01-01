@@ -317,13 +317,43 @@ describe('numeración', () => {
 
     await user.click(screen.getByRole('button', { name: 'Editar FAC' }));
     const dialog = within(screen.getByRole('dialog'));
-    for (const label of ['Tipo de documento', 'Código', 'Prefijo', 'Desde', 'Siguiente número', 'Vigente desde', 'Numeración fiscal']) {
+    for (const label of [
+      'Tipo de documento', 'Código', 'Prefijo', 'Desde', 'Siguiente número', 'Periodo en el número', 'Cifras del consecutivo', 'Vigente desde',
+      'Numeración fiscal',
+    ]) {
       expect(await dialog.findByLabelText(label)).toBeDisabled();
     }
     await user.clear(dialog.getByLabelText('Hasta'));
     await user.type(dialog.getByLabelText('Hasta'), '2000');
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(sent).toMatchObject({ rangeTo: 2000, nextNumber: null, version: 4 }));
+  });
+
+  it('guarda el periodo y los ceros de una serie, y muestra cómo sale el siguiente número', async () => {
+    let sent: unknown;
+    const formatted = { ...series, prefix: 'R-', nextNumber: 7, numberPeriod: 'year_month', numberDigits: 8, alerts: [] };
+    mockApi(
+      me,
+      routes({
+        'GET /organization/numbering-series': () => page(formatted),
+        'POST /organization/numbering-series': ({ body }) => {
+          sent = body;
+          return [201, formatted];
+        },
+      }),
+    );
+    renderApp('/admin/numbering');
+    const user = userEvent.setup();
+    expect(await screen.findByRole('cell', { name: /^R-\d{6}00000007$/ }, { timeout: 5000 })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva serie' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.selectOptions(await dialog.findByLabelText('Tipo de documento'), 'organization.sample_invoice');
+    await user.type(dialog.getByLabelText('Código'), 'RET');
+    await user.selectOptions(dialog.getByLabelText('Periodo en el número'), 'Año y mes (202612)');
+    await user.type(dialog.getByLabelText('Cifras del consecutivo'), '8');
+    await user.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent).toMatchObject({ code: 'RET', numberPeriod: 'year_month', numberDigits: 8 }));
   });
 
   it('una serie nueva empieza hoy con la fecha de su sucursal', async () => {

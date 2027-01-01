@@ -8377,6 +8377,301 @@
         }
       }
     },
+    "/api/v1/purchasing/withholding-certificates/options": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "GetWithholdingCertificateOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingCertificateOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/withholding-certificates/pending": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "ListPendingWithholdingCertificates",
+        "parameters": [
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "supplierId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "taxCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfPendingCertificateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/withholding-certificates": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "ListWithholdingCertificates",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "supplierId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "taxCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfCertificateSummary"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "IssueWithholdingCertificate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCertificateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/withholding-certificates/{id}": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "GetWithholdingCertificate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/withholding-certificates/{id}/pdf": {
+      "get": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "DownloadWithholdingCertificatePdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/purchasing/withholding-certificates/{id}/void": {
+      "post": {
+        "tags": [
+          "Purchasing"
+        ],
+        "operationId": "VoidWithholdingCertificate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidCertificateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/receivables/receivable/items": {
       "get": {
         "tags": [
@@ -9458,6 +9753,213 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExportLayoutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/receivables/withholdings/options": {
+      "get": {
+        "tags": [
+          "Receivables"
+        ],
+        "operationId": "GetReceivedWithholdingOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingCertificateOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/receivables/withholdings": {
+      "get": {
+        "tags": [
+          "Receivables"
+        ],
+        "operationId": "ListReceivedWithholdings",
+        "parameters": [
+          {
+            "name": "branchId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "partyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "taxCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "voided",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfWithholdingSummaryResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Receivables"
+        ],
+        "operationId": "RegisterReceivedWithholding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterWithholdingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/receivables/withholdings/{id}": {
+      "get": {
+        "tags": [
+          "Receivables"
+        ],
+        "operationId": "GetReceivedWithholding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/receivables/withholdings/{id}/void": {
+      "post": {
+        "tags": [
+          "Receivables"
+        ],
+        "operationId": "VoidReceivedWithholding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidWithholdingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithholdingResponse"
                 }
               }
             }
@@ -16670,6 +17172,206 @@
           }
         }
       },
+      "CertificateLineResponse": {
+        "required": [
+          "lineNumber",
+          "documentId",
+          "documentType",
+          "documentNumber",
+          "controlNumber",
+          "documentDate",
+          "documentTotal",
+          "taxBase",
+          "rate",
+          "withheld"
+        ],
+        "type": "object",
+        "properties": {
+          "lineNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "documentNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "documentTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "taxBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "withheld": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CertificateResponse": {
+        "required": [
+          "header",
+          "notes",
+          "statusReason",
+          "voidedAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "header": {
+            "$ref": "#/components/schemas/CertificateSummary"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statusReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "voidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateLineResponse"
+            }
+          }
+        }
+      },
+      "CertificateSummary": {
+        "required": [
+          "id",
+          "status",
+          "companyId",
+          "branchId",
+          "supplierId",
+          "supplierName",
+          "number",
+          "date",
+          "taxCode",
+          "currency",
+          "total",
+          "hasPdf",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "number": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "hasPdf": {
+            "type": "boolean"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "ChangePlanRequest": {
         "required": [
           "plan"
@@ -17220,6 +17922,25 @@
           }
         }
       },
+      "CompanyWithholdingCertificates": {
+        "required": [
+          "companyId",
+          "taxes"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingCertificateOption"
+            }
+          }
+        }
+      },
       "ConditionTraceResponse": {
         "required": [
           "path",
@@ -17318,6 +18039,10 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "usesCertificates": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -18823,6 +19548,30 @@
           }
         }
       },
+      "CursorPageOfCertificateSummary": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
       "CursorPageOfCommissionRateResponse": {
         "required": [
           "items",
@@ -19146,6 +19895,30 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PaymentSummaryResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CursorPageOfPendingCertificateResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingCertificateResponse"
             }
           },
           "nextCursor": {
@@ -19530,6 +20303,30 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WarehouseResponse"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CursorPageOfWithholdingSummaryResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingSummaryResponse"
             }
           },
           "nextCursor": {
@@ -21625,6 +22422,12 @@
           "issue": {
             "type": "boolean",
             "default": false
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -21775,6 +22578,41 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "IssueCertificateRequest": {
+        "required": [
+          "branchId",
+          "supplierId",
+          "taxCode",
+          "documentIds"
+        ],
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "documentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -22616,6 +23454,21 @@
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "numberPeriod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "numberDigits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -24030,6 +24883,94 @@
           }
         }
       },
+      "PendingCertificateResponse": {
+        "required": [
+          "documentId",
+          "documentType",
+          "companyId",
+          "branchId",
+          "supplierId",
+          "supplierName",
+          "number",
+          "controlNumber",
+          "date",
+          "currency",
+          "taxes"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "number": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingCertificateTaxResponse"
+            }
+          }
+        }
+      },
+      "PendingCertificateTaxResponse": {
+        "required": [
+          "taxCode",
+          "withheld"
+        ],
+        "type": "object",
+        "properties": {
+          "taxCode": {
+            "type": "string"
+          },
+          "withheld": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "PendingLineResponse": {
         "required": [
           "lineId",
@@ -25094,6 +26035,12 @@
           "issue": {
             "type": "boolean",
             "default": false
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -25164,6 +26111,12 @@
           "issue": {
             "type": "boolean",
             "default": false
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -25257,6 +26210,12 @@
             "items": {
               "$ref": "#/components/schemas/PurchasePendingLineResponse"
             }
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26530,6 +27489,49 @@
           }
         }
       },
+      "RegisterWithholdingRequest": {
+        "required": [
+          "branchId",
+          "partyId",
+          "taxCode",
+          "number",
+          "certificateDate",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "certificateDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingLineRequest"
+            }
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RenameRuleSetRequest": {
         "required": [
           "name",
@@ -26664,6 +27666,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29638,6 +30646,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "numberPeriod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "numberDigits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -31086,6 +32109,12 @@
           "issue": {
             "type": "boolean",
             "default": false
+          },
+          "controlNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -32683,6 +33712,27 @@
           }
         }
       },
+      "VoidCertificateRequest": {
+        "required": [
+          "reason",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          }
+        }
+      },
       "VoidSalesDocumentRequest": {
         "required": [
           "reason",
@@ -32701,6 +33751,17 @@
               "string"
             ],
             "format": "uint32"
+          }
+        }
+      },
+      "VoidWithholdingRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -32797,6 +33858,239 @@
             "format": "double"
           },
           "inTransit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "WithholdingCertificateOption": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "WithholdingCertificateOptions": {
+        "required": [
+          "companies"
+        ],
+        "type": "object",
+        "properties": {
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyWithholdingCertificates"
+            }
+          }
+        }
+      },
+      "WithholdingLineRequest": {
+        "required": [
+          "itemId",
+          "taxBase",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taxBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "WithholdingLineResponse": {
+        "required": [
+          "lineNumber",
+          "itemId",
+          "documentType",
+          "documentId",
+          "documentNumber",
+          "documentDate",
+          "taxBase",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "lineNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "taxBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "WithholdingResponse": {
+        "required": [
+          "header",
+          "openItemId",
+          "notes",
+          "voidedAt",
+          "voidReason",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "header": {
+            "$ref": "#/components/schemas/WithholdingSummaryResponse"
+          },
+          "openItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "voidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "voidReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WithholdingLineResponse"
+            }
+          }
+        }
+      },
+      "WithholdingSummaryResponse": {
+        "required": [
+          "id",
+          "status",
+          "companyId",
+          "branchId",
+          "partyId",
+          "partyName",
+          "taxCode",
+          "number",
+          "certificateDate",
+          "postingDate",
+          "currency",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "certificateDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "postingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",

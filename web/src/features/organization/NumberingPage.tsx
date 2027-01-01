@@ -1,11 +1,12 @@
 import { Pencil, Plus, TriangleAlert } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchSeries, keys, permissions, useNumberingAlerts, type NumberingSeries } from './api';
+import { fetchSeries, keys, nextNumberText, permissions, useNumberingAlerts, type NumberingSeries } from './api';
 import { FormDialog } from '@/shared/ui/form-dialog';
 import { SeriesForm } from './SeriesForm';
 import { BranchSelect } from './StructureForms';
 import { usePermissions } from '@/shared/auth/me';
+import { todayIn } from '@/shared/i18n/today';
 import { useFormat } from '@/shared/i18n/useFormat';
 import { useActiveOrg, useOrgContext, useOrgReady } from '@/shared/layout/org';
 import { usePageTitle } from '@/shared/lib/usePageTitle';
@@ -35,6 +36,8 @@ export function NumberingPage() {
     const until = (s: NumberingSeries) => (s.validTo ? format.date(s.validTo) : t('numbering.noEnd'));
     return {
       branchOf,
+      // El periodo es el de hoy en la sucursal, que es cuando se emitiría.
+      next: (s: NumberingSeries) => nextNumberText(s, todayIn(context?.branches.find((b) => b.id === s.branchId)?.timeZone ?? 'UTC')),
       documentType: (code: string) => t(`documentTypes.${code}`, { defaultValue: code }),
       range: (s: NumberingSeries) => `${format.number(s.rangeFrom)} – ${s.rangeTo === null ? t('numbering.noEnd') : format.number(s.rangeTo)}`,
       validity: (s: NumberingSeries) => `${format.date(s.validFrom)} – ${until(s)}`,
@@ -50,7 +53,7 @@ export function NumberingPage() {
       { id: 'code', header: t('code'), cell: (s) => s.code, csv: (s) => s.code },
       { id: 'documentType', header: t('numbering.documentType'), cell: (s) => text.documentType(s.documentType), csv: (s) => s.documentType },
       { id: 'branch', header: t('warehouses.branch'), cell: text.branchOf, csv: text.branchOf },
-      { id: 'next', header: t('numbering.next'), cell: (s) => `${s.prefix}${String(s.nextNumber)}`, csv: (s) => `${s.prefix}${String(s.nextNumber)}` },
+      { id: 'next', header: t('numbering.next'), cell: text.next, csv: text.next },
       { id: 'range', header: t('numbering.range'), cell: text.range, csv: (s) => `${String(s.rangeFrom)}-${String(s.rangeTo ?? '')}` },
       { id: 'validity', header: t('numbering.validity'), cell: text.validity, csv: (s) => `${s.validFrom}/${s.validTo ?? ''}` },
       {

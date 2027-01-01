@@ -39,6 +39,9 @@ export const permissions = {
   cashSessionRead: 'receivables.cash_session.read',
   cashSessionOperate: 'receivables.cash_session.operate',
   cashSessionReview: 'receivables.cash_session.review',
+  withholdingRead: 'receivables.withholding.read',
+  withholdingCreate: 'receivables.withholding.create',
+  withholdingVoid: 'receivables.withholding.void',
 } as const;
 
 export const createPermission = { receipts: permissions.receiptCreate, disbursements: permissions.disbursementCreate } as const;
@@ -208,4 +211,63 @@ export function exportPath({ companyId, from, to, layout, allowUnmapped }: Expor
   if (layout) query.set('layout', layout);
   if (allowUnmapped) query.set('allowUnmapped', 'true');
   return `${base}/accounting/export?${query.toString()}`;
+}
+
+// ---------- Comprobantes de retención que entregan los clientes ----------
+
+export type Withholding = Schemas['WithholdingSummaryResponse'];
+export type WithholdingDetail = Schemas['WithholdingResponse'];
+export type WithholdingOptions = Schemas['WithholdingCertificateOptions'];
+export type WithholdingDraft = Schemas['RegisterWithholdingRequest'];
+
+export const withholdingsKey = [...receivablesKey, 'withholdings'] as const;
+
+/** Las retenciones que cada empresa documenta con comprobante; vacío donde el país no los usa. */
+export const fetchWithholdingOptions = (signal: AbortSignal): Promise<WithholdingOptions> => unwrap(api.GET(`${base}/withholdings/options`, { signal }));
+
+export const fetchWithholdings = (
+  branchId: string | undefined,
+  { cursor, limit, filters }: Pick<DataTableQuery, 'cursor' | 'limit' | 'filters'>,
+  signal: AbortSignal,
+): Promise<CursorPage<Withholding>> =>
+  unwrap(
+    api.GET(`${base}/withholdings`, {
+      signal,
+      params: {
+        query: {
+          Limit: limit,
+          ...(cursor ? { Cursor: cursor } : {}),
+          ...(branchId ? { branchId } : {}),
+          ...(filters['party'] ? { partyId: filters['party'] } : {}),
+          ...(filters['tax'] ? { taxCode: filters['tax'] } : {}),
+          ...(filters['status'] ? { voided: filters['status'] === 'voided' } : {}),
+          ...(filters['dateFrom'] ? { from: filters['dateFrom'] } : {}),
+          ...(filters['dateTo'] ? { to: filters['dateTo'] } : {}),
+        },
+      },
+    }),
+  );
+
+export const fetchWithholding = (id: string, signal: AbortSignal): Promise<WithholdingDetail> =>
+  unwrap(api.GET(`${base}/withholdings/{id}`, { signal, params: { path: { id } } }));
+
+/** Registra el comprobante y abona lo retenido a sus facturas. */
+export function useRegisterWithholding() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: (body: WithholdingDraft, key: string): Promise<WithholdingDetail> =>
+      unwrap(api.POST(`${base}/withholdings`, { headers: idempotencyHeaders(key), body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: receivablesKey }),
+  });
+}
+
+export function useVoidWithholding() {
+  const queryClient = useQueryClient();
+  return useIdempotentMutation({
+    meta: { suppressErrorToast: true },
+    mutationFn: ({ id, reason }: { id: string; reason: string }, key: string): Promise<WithholdingDetail> =>
+      unwrap(api.POST(`${base}/withholdings/{id}/void`, { headers: idempotencyHeaders(key), params: { path: { id } }, body: { reason } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: receivablesKey }),
+  });
 }

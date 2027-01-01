@@ -279,6 +279,8 @@
       "validity_invalid": "It cannot end before it starts.",
       "alert_invalid": "Alert between 1 and 100% of the range, and 365 days at most.",
       "in_use": "The series has already numbered documents: only its end, its alerts and its status can change.",
+      "number_format_invalid": "The number takes between 1 and 15 digits, and the period can be the year or the year and month.",
+      "number_digits_too_few": "The last number of the range has more digits than the format allows.",
       "range_overlap": "Another series of the company uses numbers in that range with the same prefix and document type."
     }
   },
@@ -625,6 +627,16 @@
   },
   "purchasing": {
     "document": { "not_found": "The purchasing document does not exist or is out of your scope." },
+    "control_number_invalid": "The control number takes up to 30 characters.",
+    "certificate": {
+      "not_found": "The certificate does not exist or is out of your scope.",
+      "tax_invalid": "The company does not deliver certificates for that withholding.",
+      "source_invalid": "One of the documents is not from this supplier and branch, is not in force or does not have that withholding.",
+      "total_invalid": "What was withheld must be greater than what the credit notes give back.",
+      "already_certified": "One of the documents is already on another certificate in force.",
+      "source_certified": "The document is on a withholding certificate in force: void the certificate first.",
+      "pdf_not_ready": "The PDF is still being generated. Try again in a few seconds."
+    },
     "approval": {
       "not_found": "The approval request does not exist.",
       "not_needed": "The order does not need approval.",
@@ -744,6 +756,14 @@
     "validity_invalid": "The validity date cannot be before the document date."
   },
   "receivables": {
+    "withholding": {
+      "not_found": "The withholding certificate does not exist or is out of your scope.",
+      "tax_invalid": "The company does not receive certificates for that withholding.",
+      "date_invalid": "The certificate date cannot be later than today.",
+      "amount_invalid": "Line {{line}}: what was withheld must be positive, not exceed the base and use the decimals of the company currency.",
+      "number_taken": "A certificate from that customer with number {{number}} is already registered.",
+      "voided": "The certificate is already voided."
+    },
     "cash_register": {
       "not_found": "The cash register does not exist or is out of your reach.",
       "invalid": "The cash register needs a code and a name.",

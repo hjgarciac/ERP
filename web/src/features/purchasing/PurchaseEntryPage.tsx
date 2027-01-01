@@ -152,6 +152,7 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
   const warehouseId = warehouseChoice || warehouses[0]?.id || '';
   const [supplierNumber, setSupplierNumber] = useState(existing?.supplierNumber ?? '');
   const [supplierDate, setSupplierDate] = useState(existing?.supplierDate ?? '');
+  const [controlNumber, setControlNumber] = useState(existing?.controlNumber ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [lines, setLines] = useState<DraftLine[]>(() => existing?.lines.map((l) => draftLineOf(l, warehouseOf(existing))) ?? []);
   // Cambia con cada guardado: si después falla la emisión, volver a guardar parte de la versión que quedó.
@@ -164,6 +165,8 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
   const requestApproval = useRequestPurchaseApproval();
   const [approvalDraft, setApprovalDraft] = useState<string | null>(null);
   const isInvoice = kind === 'invoices';
+  // Solo donde el país lo usa, o si el borrador ya lo trae: reemplazarlo sin él lo borraría.
+  const usesControl = isInvoice && (Boolean(org?.company.usesCertificates) || Boolean(existing?.controlNumber));
 
   const add = (product: PurchaseProduct) =>
     setLines((current) => {
@@ -223,6 +226,7 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
       warehouseId: warehouseId || null,
       notes: notes.trim() || null,
       ...(isInvoice ? { supplierNumber: supplierNumber.trim(), supplierDate: supplierDate || null } : {}),
+      ...(usesControl ? { controlNumber: controlNumber.trim() || null } : {}),
       // Lo que la pantalla no captura se conserva: sin enviarlo, el borrador lo perdería al reemplazarse.
       ...(existing?.header.documentDate ? { documentDate: existing.header.documentDate } : {}),
       ...(existing && existing.header.currency !== existing.header.baseCurrency ? { currency: existing.header.currency } : {}),
@@ -301,6 +305,11 @@ function PurchaseEntryPage({ kind, existing }: { kind: EntryKind; existing?: Pur
               <Field label={t('entry.supplierDate')}>
                 {(c) => <Input {...c} type="date" value={supplierDate} onChange={(e) => setSupplierDate(e.target.value)} />}
               </Field>
+              {usesControl ? (
+                <Field label={t('entry.controlNumber')}>
+                  {(c) => <Input {...c} value={controlNumber} maxLength={30} onChange={(e) => setControlNumber(e.target.value)} />}
+                </Field>
+              ) : null}
             </>
           ) : null}
           <div className="sm:col-span-2 lg:col-span-4">

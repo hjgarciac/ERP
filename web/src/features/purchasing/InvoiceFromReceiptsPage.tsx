@@ -46,12 +46,15 @@ export function InvoiceFromReceiptsPage() {
   usePageTitle(t('fromReceipts.title'));
   const format = useFormat();
   const navigate = useNavigate();
-  const branch = useActiveOrg()?.branch ?? null;
+  const org = useActiveOrg();
+  const branch = org?.branch ?? null;
+  const usesControl = Boolean(org?.company.usesCertificates);
   const [supplier, setSupplier] = useState<Choice | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [supplierNumber, setSupplierNumber] = useState('');
   const [supplierDate, setSupplierDate] = useState('');
+  const [controlNumber, setControlNumber] = useState('');
   const invoice = useInvoiceReceipts();
 
   const receipts = useQuery({
@@ -83,7 +86,13 @@ export function InvoiceFromReceiptsPage() {
   const submit = () => {
     if (!complete || invoice.isPending) return;
     invoice.mutate(
-      { receiptIds: chosen, supplierNumber: supplierNumber.trim(), supplierDate: supplierDate || null, lines: toInvoice },
+      {
+        receiptIds: chosen,
+        supplierNumber: supplierNumber.trim(),
+        supplierDate: supplierDate || null,
+        ...(usesControl && controlNumber.trim() ? { controlNumber: controlNumber.trim() } : {}),
+        lines: toInvoice,
+      },
       {
         onSuccess: (issued: PurchaseDocument) => {
           toast({
@@ -125,6 +134,11 @@ export function InvoiceFromReceiptsPage() {
           <Field label={t('entry.supplierDate')}>
             {(c) => <Input {...c} type="date" value={supplierDate} onChange={(e) => setSupplierDate(e.target.value)} />}
           </Field>
+          {usesControl ? (
+            <Field label={t('entry.controlNumber')}>
+              {(c) => <Input {...c} value={controlNumber} maxLength={30} onChange={(e) => setControlNumber(e.target.value)} />}
+            </Field>
+          ) : null}
         </Card>
 
         {supplier ? (

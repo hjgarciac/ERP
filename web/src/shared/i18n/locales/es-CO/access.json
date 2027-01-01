@@ -241,6 +241,11 @@
         "read": "Consultar los turnos de caja de todos los cajeros",
         "operate": "Abrir y cerrar su turno de caja y registrar entradas y salidas de efectivo",
         "review": "Revisar las diferencias de los turnos de otros"
+      },
+      "withholding": {
+        "read": "Consultar los comprobantes de retención de los clientes",
+        "create": "Registrar los comprobantes de retención de los clientes",
+        "void": "Anular comprobantes de retención de los clientes"
       }
     },
     "localization": {
@@ -258,6 +263,13 @@
       },
       "legal_report": {
         "export": "Descargar los reportes legales de una empresa"
+      }
+    },
+    "purchasing": {
+      "certificate": {
+        "read": "Consultar los comprobantes de retención a proveedores",
+        "create": "Emitir comprobantes de retención a proveedores",
+        "void": "Anular comprobantes de retención a proveedores"
       }
     }
   },
