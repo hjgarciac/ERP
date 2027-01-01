@@ -55,19 +55,23 @@ En `Seeds/<versión>/`. Los archivos admiten comentarios; un campo desconocido e
 | `report-formats.json` | Columnas de los reportes legales, por año y versión (opcional) |
 | `print-fields.json` | Datos del país que se imprimen en cada documento (opcional) |
 | `retention.json` | Años de conservación por tipo de documento (opcional) |
-| `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }` |
+| `value-units.json` | Unidad de valor del país, un valor por periodo; en una condición: `{ "units": 10, "of": "ec_unit" }`. Con `rate` (`currency`, `rateType`) depende de una tasa de cambio (ADR-0039) |
 | `product-tax-categories.json` | Categorías fiscales de los productos |
 | `product-withholding-categories.json` | Conceptos de retención de los productos, aparte de su categoría fiscal |
 | `fiscal-attributes.json` | Datos del tercero (`party`) y de la empresa (`company`). `options` da los valores admitidos; `taxInput` los entrega a las reglas; `multiple` admite varios a la vez (sin `taxInput`) |
 
 Las condiciones de `taxes` pueden usar `document.type`, `document.currency`, `party.country`, `line.tax_category`,
 `line.withholding_category`, `line.has_product`, `branch.municipality` y, del tercero (`party.`) y de la empresa (`company.`),
-`tax_regime`, `income_regime`, `taxpayer_class`, `withholding_agent`, `self_withholding` y `activity`. Solo las retenciones pueden
+`tax_regime`, `income_regime`, `taxpayer_class`, `withholding_agent`, `self_withholding` y `activity`; del tercero, además, `withholding_profile`. Solo las retenciones pueden
 comparar `withholding.base_amount` (lo del mismo concepto en el documento) y `document.base_amount`, y calcularse sobre otro impuesto con
 `tax.base_tax`. Una comparación con un dato que falta es falsa, también `neq`: para «no es» use `not`. Las de `payment_taxes`,
-`payment.kind`, `payment.method`, `payment.currency`, `payment.foreign_currency`, `payment.base_amount` y `branch.code`. Formato de las condiciones:
+`payment.kind`, `payment.method`, `payment.currency`, `payment.foreign_currency`, `payment.base_amount`, `branch.code` y `company.taxpayer_class`. Formato de las condiciones:
 [ADR-0014](../../../docs/adr/0014-motor-de-reglas.md). Si el cálculo no cabe en reglas, implemente `ITaxRuleProvider` y regístrelo con
 `UseTaxRules`.
+
+A una retención se le puede restar un importe de la base antes del porcentaje, una vez por concepto y documento: `tax.base_deduction` y, si está en
+una unidad de valor, `tax.base_deduction_unit`. Las unidades con `rate` solo sirven en `taxes`; el documento guarda el valor que usó. Los tenants
+del país necesitan entonces un plan con varias monedas y tasas registradas. Hay un ejemplo de todo en `Seeds/1.2.0`.
 
 ### 4. Identificación
 
@@ -116,7 +120,8 @@ La suite encuentra el paquete sola. Para cada tipo de documento del núcleo lo c
 anula o acredita y exporta. Además ejecuta cada `Golden/*.json`:
 
 * `profile.json`: la empresa y el tercero con los que se prueba, y una categoría gravada.
-* Un archivo por caso, con el documento y el resultado exacto. `company` y `party` cambian lo que haga falta del perfil.
+* Un archivo por caso, con el documento y el resultado exacto. `company` y `party` cambian lo que haga falta del perfil, y
+  `rates` registra las tasas de cambio que necesite.
 
 Cada tarifa necesita al menos un caso. **Los resultados esperados los calcula y valida un contador del país**, no el
 sistema: si no, el caso solo comprueba que el error es estable.
