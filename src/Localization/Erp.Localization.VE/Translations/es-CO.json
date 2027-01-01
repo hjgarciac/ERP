@@ -68,5 +68,20 @@
   "localization.print.ve.base_total": "Total en bolívares",
   "localization.print.ve.taxpayer_class": "Clase de contribuyente",
   "localization.print.ve.vat_regime": "Condición ante el IVA",
-  "localization.print.ve.preview_legend.text": "Documento de prueba, sin validez fiscal."
+  "localization.print.ve.preview_legend.text": "Documento de prueba, sin validez fiscal.",
+  "localization.obligations.ve.special_fortnight": "IVA, anticipo de ISLR e IGTF (quincenal)",
+  "localization.obligations.ve.vat_withholding": "Retenciones de IVA (quincenal)",
+  "localization.obligations.ve.income_withholding": "Retenciones de ISLR (mensual)",
+  "localization.obligations.ve.vat_monthly": "IVA (mensual)",
+  "localization.obligations.ve.income_annual": "ISLR (anual)",
+  "localization.reports.ve.purchase_book": "Libro de compras",
+  "localization.reports.ve.purchase_book.formats.detail": "Detalle por documento",
+  "localization.reports.ve.purchase_book.formats.summary": "Resumen del período",
+  "localization.reports.ve.sales_book": "Libro de ventas",
+  "localization.reports.ve.sales_book.formats.detail": "Detalle por documento",
+  "localization.reports.ve.sales_book.formats.summary": "Resumen del período",
+  "localization.reports.ve.vat_withholdings": "Retenciones de IVA para el portal (una quincena)",
+  "localization.reports.ve.vat_withholdings.formats.txt": "Archivo TXT",
+  "localization.reports.ve.income_withholdings": "Retenciones de ISLR para el portal (un mes)",
+  "localization.reports.ve.income_withholdings.formats.xml": "Archivo XML"
 }

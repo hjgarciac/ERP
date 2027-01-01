@@ -25,7 +25,15 @@ public sealed record FiscalLine(
     IReadOnlyList<FiscalTax> Taxes);
 
 /// <summary>Documento que este corrige (la factura de una nota).</summary>
-public sealed record FiscalReference(Guid DocumentId, string DocumentType, string? Number, DateOnly? Date);
+public sealed record FiscalReference(Guid DocumentId, string DocumentType, string? Number, DateOnly? Date)
+{
+    /// <summary>Lo que dice el documento del tercero, si es suyo; <c>null</c> si es nuestro o no se pidió.</summary>
+    public FiscalExternalNumber? External { get; init; }
+}
+
+/// <summary>Cómo identifica un tercero su documento: nosotros lo registramos con otro número.</summary>
+/// <param name="ControlNumber">Segundo número, el que trae el papel o el proveedor autorizado, donde la norma lo usa.</param>
+public sealed record FiscalExternalNumber(string? Number, string? ControlNumber, DateOnly? Date);
 
 /// <summary>
 /// Copia inmutable de un documento emitido, sin nada del modelo interno: es lo único que ve un adaptador fiscal o un reporte
@@ -56,4 +64,10 @@ public sealed record FiscalDocument(
     decimal Total,
     decimal PayableTotal,
     IReadOnlyList<FiscalReference> References,
-    string Ext);
+    string Ext)
+{
+    /// <summary>
+    /// Los números del tercero en un documento suyo. Un reporte solo los recibe si los pide (<see cref="ILegalReport.UsesDetails"/>).
+    /// </summary>
+    public FiscalExternalNumber? External { get; init; }
+}

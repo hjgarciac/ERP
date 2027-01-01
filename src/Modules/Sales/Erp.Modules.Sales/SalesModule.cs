@@ -12,6 +12,7 @@ using Erp.Documents.Model;
 using Erp.Documents.States;
 using Erp.Localization.Abstractions.Documents;
 using Erp.Documents.Taxes;
+using Erp.Localization.Abstractions.Fiscal;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Receivables.Contracts;
 using Erp.Modules.Sales.Application;
@@ -70,6 +71,7 @@ public sealed class SalesModule : IModule
         services.AddScoped<SalesDetails>();
         services.AddScoped<ISalesStore>(sp => sp.GetRequiredService<SalesDetails>());
         services.AddScoped<ICorrectedDocumentSource>(sp => sp.GetRequiredService<SalesDetails>());
+        services.AddScoped<IFiscalDocumentDetailSource, SalesFiscalDetails>();
         services.AddScoped<ISalesEngine, SalesEngine>();
         services.AddScoped<ISalesSummarySource, SalesSummarySource>();
         services.AddScoped<ReferenceRates>();

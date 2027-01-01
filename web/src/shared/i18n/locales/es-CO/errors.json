@@ -319,7 +319,10 @@
       "format_required": "Elige el formato del reporte.",
       "value_unmapped": "El documento {{document}} tiene un dato sin código oficial en «{{column}}»: {{value}}.",
       "period_invalid": "Indica el año, si el reporte es anual, o dos fechas en orden.",
-      "period_too_long": "El periodo no puede pasar de un año."
+      "period_too_long": "El periodo no puede pasar de un año.",
+      "period_mismatch": "El archivo se presenta por un periodo fijo: elige fechas de un solo mes o quincena.",
+      "company_id_required": "A la empresa le falta la identificación completa, con su dígito de verificación.",
+      "empty": "No hay nada que informar en ese periodo."
     }
   },
   "mail": {

@@ -1,0 +1,442 @@
+// Vencimientos de 2027. TODO-LEGAL: datos SIN validar por un contador (docs/localization/VE-pendientes.md, sección 11).
+// Los de los especiales salen de la Providencia SNAT/2026/000102, Gaceta Oficial 43.530 del 2026-12-28, leída en la transcripción de un diario.
+// "dueDates" va por el último dígito del RIF, que es el de verificación ("includesCheckDigit").
+// Si la fecha cae en un día no hábil, se deja como está: avisar antes no hace daño. La segunda quincena y el mes de diciembre de 2027 vencen en
+// 2028, en un calendario que aún no se publica: de un periodo que no esté aquí, nadie avisa.
+[
+  // IVA, anticipo de ISLR e IGTF de los especiales: dos veces al mes (artículo 1, literal a).
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2026-12-16", "periodEnd": "2026-12-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-01-08", "1": "2027-01-06", "2": "2027-01-11", "3": "2027-01-13", "4": "2027-01-15", "5": "2027-01-04", "6": "2027-01-12", "7": "2027-01-05", "8": "2027-01-07", "9": "2027-01-14" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-01-01", "periodEnd": "2027-01-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-01-25", "1": "2027-01-21", "2": "2027-01-22", "3": "2027-01-20", "4": "2027-01-28", "5": "2027-01-19", "6": "2027-01-27", "7": "2027-01-26", "8": "2027-01-18", "9": "2027-01-29" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-01-16", "periodEnd": "2027-01-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-02-12", "1": "2027-02-01", "2": "2027-02-15", "3": "2027-02-02", "4": "2027-02-12", "5": "2027-02-03", "6": "2027-02-10", "7": "2027-02-11", "8": "2027-02-04", "9": "2027-02-05" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-02-01", "periodEnd": "2027-02-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-02-23", "1": "2027-02-19", "2": "2027-02-26", "3": "2027-02-17", "4": "2027-02-24", "5": "2027-02-16", "6": "2027-02-26", "7": "2027-02-18", "8": "2027-02-22", "9": "2027-02-25" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-02-16", "periodEnd": "2027-02-28", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-03-02", "1": "2027-03-04", "2": "2027-03-12", "3": "2027-03-03", "4": "2027-03-10", "5": "2027-03-08", "6": "2027-03-11", "7": "2027-03-05", "8": "2027-03-09", "9": "2027-03-15" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-03-01", "periodEnd": "2027-03-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-03-18", "1": "2027-03-16", "2": "2027-03-30", "3": "2027-03-29", "4": "2027-03-19", "5": "2027-03-31", "6": "2027-03-22", "7": "2027-03-17", "8": "2027-03-23", "9": "2027-03-24" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-03-16", "periodEnd": "2027-03-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-04-09", "1": "2027-04-06", "2": "2027-04-14", "3": "2027-04-08", "4": "2027-04-07", "5": "2027-04-13", "6": "2027-04-02", "7": "2027-04-05", "8": "2027-04-12", "9": "2027-04-15" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-04-01", "periodEnd": "2027-04-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-04-30", "1": "2027-04-20", "2": "2027-04-23", "3": "2027-04-27", "4": "2027-04-21", "5": "2027-04-28", "6": "2027-04-22", "7": "2027-04-16", "8": "2027-04-29", "9": "2027-04-26" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-04-16", "periodEnd": "2027-04-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-05-12", "1": "2027-05-07", "2": "2027-05-04", "3": "2027-05-13", "4": "2027-05-10", "5": "2027-05-14", "6": "2027-05-05", "7": "2027-05-06", "8": "2027-05-11", "9": "2027-05-03" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-05-01", "periodEnd": "2027-05-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-05-28", "1": "2027-05-20", "2": "2027-05-21", "3": "2027-05-25", "4": "2027-05-19", "5": "2027-05-26", "6": "2027-05-18", "7": "2027-05-27", "8": "2027-05-31", "9": "2027-05-24" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-05-16", "periodEnd": "2027-05-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-06-11", "1": "2027-06-02", "2": "2027-06-09", "3": "2027-06-03", "4": "2027-06-07", "5": "2027-06-15", "6": "2027-06-04", "7": "2027-06-14", "8": "2027-06-10", "9": "2027-06-08" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-06-01", "periodEnd": "2027-06-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-06-25", "1": "2027-06-21", "2": "2027-06-28", "3": "2027-06-18", "4": "2027-06-16", "5": "2027-06-23", "6": "2027-06-17", "7": "2027-06-22", "8": "2027-06-29", "9": "2027-06-30" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-06-16", "periodEnd": "2027-06-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-07-13", "1": "2027-07-06", "2": "2027-07-07", "3": "2027-07-09", "4": "2027-07-02", "5": "2027-07-01", "6": "2027-07-08", "7": "2027-07-14", "8": "2027-07-12", "9": "2027-07-15" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-07-01", "periodEnd": "2027-07-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-07-23", "1": "2027-07-19", "2": "2027-07-22", "3": "2027-07-20", "4": "2027-07-27", "5": "2027-07-21", "6": "2027-07-30", "7": "2027-07-29", "8": "2027-07-26", "9": "2027-07-28" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-07-16", "periodEnd": "2027-07-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-08-02", "1": "2027-08-06", "2": "2027-08-03", "3": "2027-08-05", "4": "2027-08-09", "5": "2027-08-04", "6": "2027-08-10", "7": "2027-08-12", "8": "2027-08-11", "9": "2027-08-13" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-08-01", "periodEnd": "2027-08-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-08-19", "1": "2027-08-23", "2": "2027-08-25", "3": "2027-08-20", "4": "2027-08-18", "5": "2027-08-17", "6": "2027-08-30", "7": "2027-08-27", "8": "2027-08-24", "9": "2027-08-26" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-08-16", "periodEnd": "2027-08-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-09-13", "1": "2027-09-08", "2": "2027-09-07", "3": "2027-09-03", "4": "2027-09-09", "5": "2027-09-06", "6": "2027-09-15", "7": "2027-09-14", "8": "2027-09-10", "9": "2027-09-02" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-09-01", "periodEnd": "2027-09-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-09-27", "1": "2027-09-30", "2": "2027-09-22", "3": "2027-09-28", "4": "2027-09-20", "5": "2027-09-17", "6": "2027-09-23", "7": "2027-09-29", "8": "2027-09-24", "9": "2027-09-21" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-09-16", "periodEnd": "2027-09-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-10-13", "1": "2027-10-11", "2": "2027-10-07", "3": "2027-10-08", "4": "2027-10-04", "5": "2027-10-06", "6": "2027-10-01", "7": "2027-10-14", "8": "2027-10-05", "9": "2027-10-15" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-10-01", "periodEnd": "2027-10-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-10-26", "1": "2027-10-28", "2": "2027-10-25", "3": "2027-10-22", "4": "2027-10-20", "5": "2027-10-21", "6": "2027-10-19", "7": "2027-10-27", "8": "2027-10-18", "9": "2027-10-29" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-10-16", "periodEnd": "2027-10-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-11-08", "1": "2027-11-10", "2": "2027-11-03", "3": "2027-11-05", "4": "2027-11-11", "5": "2027-11-02", "6": "2027-11-04", "7": "2027-11-09", "8": "2027-11-12", "9": "2027-11-15" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-11-01", "periodEnd": "2027-11-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-11-17", "1": "2027-11-30", "2": "2027-11-25", "3": "2027-11-18", "4": "2027-11-23", "5": "2027-11-19", "6": "2027-11-24", "7": "2027-11-29", "8": "2027-11-22", "9": "2027-11-26" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-11-16", "periodEnd": "2027-11-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-12-01", "1": "2027-12-14", "2": "2027-12-02", "3": "2027-12-08", "4": "2027-12-06", "5": "2027-12-03", "6": "2027-12-07", "7": "2027-12-13", "8": "2027-12-10", "9": "2027-12-09" }
+  },
+  {
+    "obligation": "ve.special_fortnight", "periodStart": "2027-12-01", "periodEnd": "2027-12-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-12-20", "1": "2027-12-30", "2": "2027-12-17", "3": "2027-12-28", "4": "2027-12-21", "5": "2027-12-27", "6": "2027-12-16", "7": "2027-12-29", "8": "2027-12-23", "9": "2027-12-22" }
+  },
+  // Retenciones de IVA practicadas: las mismas fechas. Las practican los especiales.
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2026-12-16", "periodEnd": "2026-12-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-01-08", "1": "2027-01-06", "2": "2027-01-11", "3": "2027-01-13", "4": "2027-01-15", "5": "2027-01-04", "6": "2027-01-12", "7": "2027-01-05", "8": "2027-01-07", "9": "2027-01-14" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-01-01", "periodEnd": "2027-01-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-01-25", "1": "2027-01-21", "2": "2027-01-22", "3": "2027-01-20", "4": "2027-01-28", "5": "2027-01-19", "6": "2027-01-27", "7": "2027-01-26", "8": "2027-01-18", "9": "2027-01-29" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-01-16", "periodEnd": "2027-01-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-02-12", "1": "2027-02-01", "2": "2027-02-15", "3": "2027-02-02", "4": "2027-02-12", "5": "2027-02-03", "6": "2027-02-10", "7": "2027-02-11", "8": "2027-02-04", "9": "2027-02-05" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-02-01", "periodEnd": "2027-02-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-02-23", "1": "2027-02-19", "2": "2027-02-26", "3": "2027-02-17", "4": "2027-02-24", "5": "2027-02-16", "6": "2027-02-26", "7": "2027-02-18", "8": "2027-02-22", "9": "2027-02-25" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-02-16", "periodEnd": "2027-02-28", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-03-02", "1": "2027-03-04", "2": "2027-03-12", "3": "2027-03-03", "4": "2027-03-10", "5": "2027-03-08", "6": "2027-03-11", "7": "2027-03-05", "8": "2027-03-09", "9": "2027-03-15" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-03-01", "periodEnd": "2027-03-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-03-18", "1": "2027-03-16", "2": "2027-03-30", "3": "2027-03-29", "4": "2027-03-19", "5": "2027-03-31", "6": "2027-03-22", "7": "2027-03-17", "8": "2027-03-23", "9": "2027-03-24" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-03-16", "periodEnd": "2027-03-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-04-09", "1": "2027-04-06", "2": "2027-04-14", "3": "2027-04-08", "4": "2027-04-07", "5": "2027-04-13", "6": "2027-04-02", "7": "2027-04-05", "8": "2027-04-12", "9": "2027-04-15" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-04-01", "periodEnd": "2027-04-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-04-30", "1": "2027-04-20", "2": "2027-04-23", "3": "2027-04-27", "4": "2027-04-21", "5": "2027-04-28", "6": "2027-04-22", "7": "2027-04-16", "8": "2027-04-29", "9": "2027-04-26" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-04-16", "periodEnd": "2027-04-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-05-12", "1": "2027-05-07", "2": "2027-05-04", "3": "2027-05-13", "4": "2027-05-10", "5": "2027-05-14", "6": "2027-05-05", "7": "2027-05-06", "8": "2027-05-11", "9": "2027-05-03" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-05-01", "periodEnd": "2027-05-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-05-28", "1": "2027-05-20", "2": "2027-05-21", "3": "2027-05-25", "4": "2027-05-19", "5": "2027-05-26", "6": "2027-05-18", "7": "2027-05-27", "8": "2027-05-31", "9": "2027-05-24" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-05-16", "periodEnd": "2027-05-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-06-11", "1": "2027-06-02", "2": "2027-06-09", "3": "2027-06-03", "4": "2027-06-07", "5": "2027-06-15", "6": "2027-06-04", "7": "2027-06-14", "8": "2027-06-10", "9": "2027-06-08" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-06-01", "periodEnd": "2027-06-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-06-25", "1": "2027-06-21", "2": "2027-06-28", "3": "2027-06-18", "4": "2027-06-16", "5": "2027-06-23", "6": "2027-06-17", "7": "2027-06-22", "8": "2027-06-29", "9": "2027-06-30" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-06-16", "periodEnd": "2027-06-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-07-13", "1": "2027-07-06", "2": "2027-07-07", "3": "2027-07-09", "4": "2027-07-02", "5": "2027-07-01", "6": "2027-07-08", "7": "2027-07-14", "8": "2027-07-12", "9": "2027-07-15" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-07-01", "periodEnd": "2027-07-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-07-23", "1": "2027-07-19", "2": "2027-07-22", "3": "2027-07-20", "4": "2027-07-27", "5": "2027-07-21", "6": "2027-07-30", "7": "2027-07-29", "8": "2027-07-26", "9": "2027-07-28" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-07-16", "periodEnd": "2027-07-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-08-02", "1": "2027-08-06", "2": "2027-08-03", "3": "2027-08-05", "4": "2027-08-09", "5": "2027-08-04", "6": "2027-08-10", "7": "2027-08-12", "8": "2027-08-11", "9": "2027-08-13" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-08-01", "periodEnd": "2027-08-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-08-19", "1": "2027-08-23", "2": "2027-08-25", "3": "2027-08-20", "4": "2027-08-18", "5": "2027-08-17", "6": "2027-08-30", "7": "2027-08-27", "8": "2027-08-24", "9": "2027-08-26" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-08-16", "periodEnd": "2027-08-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-09-13", "1": "2027-09-08", "2": "2027-09-07", "3": "2027-09-03", "4": "2027-09-09", "5": "2027-09-06", "6": "2027-09-15", "7": "2027-09-14", "8": "2027-09-10", "9": "2027-09-02" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-09-01", "periodEnd": "2027-09-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-09-27", "1": "2027-09-30", "2": "2027-09-22", "3": "2027-09-28", "4": "2027-09-20", "5": "2027-09-17", "6": "2027-09-23", "7": "2027-09-29", "8": "2027-09-24", "9": "2027-09-21" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-09-16", "periodEnd": "2027-09-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-10-13", "1": "2027-10-11", "2": "2027-10-07", "3": "2027-10-08", "4": "2027-10-04", "5": "2027-10-06", "6": "2027-10-01", "7": "2027-10-14", "8": "2027-10-05", "9": "2027-10-15" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-10-01", "periodEnd": "2027-10-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-10-26", "1": "2027-10-28", "2": "2027-10-25", "3": "2027-10-22", "4": "2027-10-20", "5": "2027-10-21", "6": "2027-10-19", "7": "2027-10-27", "8": "2027-10-18", "9": "2027-10-29" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-10-16", "periodEnd": "2027-10-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-11-08", "1": "2027-11-10", "2": "2027-11-03", "3": "2027-11-05", "4": "2027-11-11", "5": "2027-11-02", "6": "2027-11-04", "7": "2027-11-09", "8": "2027-11-12", "9": "2027-11-15" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-11-01", "periodEnd": "2027-11-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-11-17", "1": "2027-11-30", "2": "2027-11-25", "3": "2027-11-18", "4": "2027-11-23", "5": "2027-11-19", "6": "2027-11-24", "7": "2027-11-29", "8": "2027-11-22", "9": "2027-11-26" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-11-16", "periodEnd": "2027-11-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-12-01", "1": "2027-12-14", "2": "2027-12-02", "3": "2027-12-08", "4": "2027-12-06", "5": "2027-12-03", "6": "2027-12-07", "7": "2027-12-13", "8": "2027-12-10", "9": "2027-12-09" }
+  },
+  {
+    "obligation": "ve.vat_withholding", "periodStart": "2027-12-01", "periodEnd": "2027-12-15", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-12-20", "1": "2027-12-30", "2": "2027-12-17", "3": "2027-12-28", "4": "2027-12-21", "5": "2027-12-27", "6": "2027-12-16", "7": "2027-12-29", "8": "2027-12-23", "9": "2027-12-22" }
+  },
+  // Retenciones de ISLR practicadas en el mes: los especiales según el calendario (literal c); los demás, los diez primeros días del mes siguiente.
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2026-12-01", "periodEnd": "2026-12-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-01-08", "1": "2027-01-06", "2": "2027-01-11", "3": "2027-01-13", "4": "2027-01-15", "5": "2027-01-04", "6": "2027-01-12", "7": "2027-01-05", "8": "2027-01-07", "9": "2027-01-14" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2026-12-01", "periodEnd": "2026-12-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-01-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-01-01", "periodEnd": "2027-01-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-02-12", "1": "2027-02-01", "2": "2027-02-15", "3": "2027-02-02", "4": "2027-02-12", "5": "2027-02-03", "6": "2027-02-10", "7": "2027-02-11", "8": "2027-02-04", "9": "2027-02-05" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-01-01", "periodEnd": "2027-01-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-02-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-02-01", "periodEnd": "2027-02-28", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-03-02", "1": "2027-03-04", "2": "2027-03-12", "3": "2027-03-03", "4": "2027-03-10", "5": "2027-03-08", "6": "2027-03-11", "7": "2027-03-05", "8": "2027-03-09", "9": "2027-03-15" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-02-01", "periodEnd": "2027-02-28",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-03-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-03-01", "periodEnd": "2027-03-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-04-09", "1": "2027-04-06", "2": "2027-04-14", "3": "2027-04-08", "4": "2027-04-07", "5": "2027-04-13", "6": "2027-04-02", "7": "2027-04-05", "8": "2027-04-12", "9": "2027-04-15" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-03-01", "periodEnd": "2027-03-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-04-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-04-01", "periodEnd": "2027-04-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-05-12", "1": "2027-05-07", "2": "2027-05-04", "3": "2027-05-13", "4": "2027-05-10", "5": "2027-05-14", "6": "2027-05-05", "7": "2027-05-06", "8": "2027-05-11", "9": "2027-05-03" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-04-01", "periodEnd": "2027-04-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-05-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-05-01", "periodEnd": "2027-05-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-06-11", "1": "2027-06-02", "2": "2027-06-09", "3": "2027-06-03", "4": "2027-06-07", "5": "2027-06-15", "6": "2027-06-04", "7": "2027-06-14", "8": "2027-06-10", "9": "2027-06-08" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-05-01", "periodEnd": "2027-05-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-06-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-06-01", "periodEnd": "2027-06-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-07-13", "1": "2027-07-06", "2": "2027-07-07", "3": "2027-07-09", "4": "2027-07-02", "5": "2027-07-01", "6": "2027-07-08", "7": "2027-07-14", "8": "2027-07-12", "9": "2027-07-15" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-06-01", "periodEnd": "2027-06-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-07-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-07-01", "periodEnd": "2027-07-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-08-02", "1": "2027-08-06", "2": "2027-08-03", "3": "2027-08-05", "4": "2027-08-09", "5": "2027-08-04", "6": "2027-08-10", "7": "2027-08-12", "8": "2027-08-11", "9": "2027-08-13" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-07-01", "periodEnd": "2027-07-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-08-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-08-01", "periodEnd": "2027-08-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-09-13", "1": "2027-09-08", "2": "2027-09-07", "3": "2027-09-03", "4": "2027-09-09", "5": "2027-09-06", "6": "2027-09-15", "7": "2027-09-14", "8": "2027-09-10", "9": "2027-09-02" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-08-01", "periodEnd": "2027-08-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-09-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-09-01", "periodEnd": "2027-09-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-10-13", "1": "2027-10-11", "2": "2027-10-07", "3": "2027-10-08", "4": "2027-10-04", "5": "2027-10-06", "6": "2027-10-01", "7": "2027-10-14", "8": "2027-10-05", "9": "2027-10-15" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-09-01", "periodEnd": "2027-09-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-10-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-10-01", "periodEnd": "2027-10-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-11-08", "1": "2027-11-10", "2": "2027-11-03", "3": "2027-11-05", "4": "2027-11-11", "5": "2027-11-02", "6": "2027-11-04", "7": "2027-11-09", "8": "2027-11-12", "9": "2027-11-15" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-10-01", "periodEnd": "2027-10-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-11-10" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "special", "periodStart": "2027-11-01", "periodEnd": "2027-11-30", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "0": "2027-12-01", "1": "2027-12-14", "2": "2027-12-02", "3": "2027-12-08", "4": "2027-12-06", "5": "2027-12-03", "6": "2027-12-07", "7": "2027-12-13", "8": "2027-12-10", "9": "2027-12-09" }
+  },
+  {
+    "obligation": "ve.income_withholding", "group": "regular", "periodStart": "2027-11-01", "periodEnd": "2027-11-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.withholding_agent": ["yes"] },
+    "dueDates": { "*": "2027-12-10" }
+  },
+  // IVA mensual de los ordinarios que no son especiales: los quince primeros días del mes siguiente.
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2026-12-01", "periodEnd": "2026-12-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-01-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-01-01", "periodEnd": "2027-01-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-02-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-02-01", "periodEnd": "2027-02-28",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-03-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-03-01", "periodEnd": "2027-03-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-04-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-04-01", "periodEnd": "2027-04-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-05-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-05-01", "periodEnd": "2027-05-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-06-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-06-01", "periodEnd": "2027-06-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-07-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-07-01", "periodEnd": "2027-07-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-08-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-08-01", "periodEnd": "2027-08-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-09-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-09-01", "periodEnd": "2027-09-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-10-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-10-01", "periodEnd": "2027-10-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-11-15" }
+  },
+  {
+    "obligation": "ve.vat_monthly", "periodStart": "2027-11-01", "periodEnd": "2027-11-30",
+    "appliesTo": { "ve.taxpayer_class": ["regular"], "ve.vat_regime": ["ordinary"] },
+    "dueDates": { "*": "2027-12-15" }
+  },
+  // ISLR del ejercicio 2026: los especiales según el calendario (literal f); los demás, tres meses después del cierre.
+  {
+    "obligation": "ve.income_annual", "group": "special", "periodStart": "2026-01-01", "periodEnd": "2026-12-31", "includesCheckDigit": true,
+    "appliesTo": { "ve.taxpayer_class": ["special"] },
+    "dueDates": { "0": "2027-03-04", "1": "2027-03-12", "2": "2027-03-09", "3": "2027-01-29", "4": "2027-03-04", "5": "2027-01-29", "6": "2027-03-09", "7": "2027-02-26", "8": "2027-03-12", "9": "2027-02-26" }
+  },
+  {
+    "obligation": "ve.income_annual", "group": "regular", "periodStart": "2026-01-01", "periodEnd": "2026-12-31",
+    "appliesTo": { "ve.taxpayer_class": ["regular"] },
+    "dueDates": { "*": "2027-03-31" }
+  }
+]

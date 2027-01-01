@@ -14,7 +14,11 @@ public sealed record LegalReportInput(
     DateOnly To,
     IReadOnlyList<FiscalDocument> Documents,
     IReadOnlyList<AccountingMovement> Movements,
-    string? Format = null);
+    string? Format = null)
+{
+    /// <summary>Comprobantes vigentes del periodo; vacío si el reporte no los pide (<see cref="ILegalReport.UsesCertificates"/>).</summary>
+    public IReadOnlyList<FiscalCertificate> Certificates { get; init; } = [];
+}
 
 public sealed record LegalReportFile(string FileName, string ContentType, ReadOnlyMemory<byte> Content);
 
@@ -45,6 +49,12 @@ public interface ILegalReport
     /// <summary>Si no usa los movimientos contables, el núcleo se ahorra leerlos.</summary>
     bool UsesMovements => true;
 
+    /// <summary>Si necesita los números del tercero y el documento que corrige cada uno.</summary>
+    bool UsesDetails => false;
+
+    /// <summary>Si necesita los comprobantes de retención del periodo.</summary>
+    bool UsesCertificates => false;
+
     /// <summary>Formatos disponibles para un año; ninguno si el reporte tiene uno solo, sin código.</summary>
     IReadOnlyList<LegalReportFormat> GetFormats(CompanyProfile company, int year) => [];
 
@@ -63,4 +73,16 @@ public static class LegalReportErrors
     /// <summary>Un dato no tiene código oficial en el formato: se corrige en el paquete o en el tercero.</summary>
     public static readonly Error ValueUnmapped = Error.Conflict(
         "localization.report.value_unmapped", "Un dato de un documento no tiene código oficial en el formato.");
+
+    /// <summary>El archivo se presenta por un periodo fijo y las fechas no están dentro de uno solo.</summary>
+    public static readonly Error PeriodMismatch = Error.Validation(
+        "localization.report.period_mismatch", "El archivo se presenta por un periodo fijo: elija fechas de un solo mes o quincena.");
+
+    /// <summary>Al archivo le falta quien lo presenta.</summary>
+    public static readonly Error CompanyIdRequired = Error.Conflict(
+        "localization.report.company_id_required", "La empresa no tiene completa la identificación que pide el archivo.");
+
+    /// <summary>El organismo no recibe un archivo vacío: se declara sin él.</summary>
+    public static readonly Error Empty = Error.Conflict(
+        "localization.report.empty", "No hay nada que informar en ese periodo.");
 }

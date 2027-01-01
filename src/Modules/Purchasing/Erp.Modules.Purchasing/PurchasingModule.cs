@@ -9,6 +9,7 @@ using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.Rendering;
 using Erp.Documents.States;
+using Erp.Localization.Abstractions.Fiscal;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Purchasing.Application;
 using Erp.Modules.Purchasing.Contracts;
@@ -85,6 +86,8 @@ public sealed class PurchasingModule : IModule
         services.AddScoped<CertificateIssuer>();
         services.AddScoped<CertificateQueries>();
         services.AddScoped<IDocumentPrintDataSource, CertificatePrintData>();
+        services.AddScoped<IFiscalDocumentDetailSource, PurchasingFiscalDetails>();
+        services.AddScoped<IFiscalCertificateSource, IssuedCertificateSource>();
 
         // En este orden: primero lo que solo revisa, después lo que escribe.
         services.AddScoped<IDocumentEffect, OrderApprovalEffect>();

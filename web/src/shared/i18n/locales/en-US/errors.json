@@ -319,7 +319,10 @@
       "format_required": "Choose the report format.",
       "value_unmapped": "Document {{document}} has a value without an official code in “{{column}}”: {{value}}.",
       "period_invalid": "Enter the year, for a yearly report, or two dates in order.",
-      "period_too_long": "The period cannot be longer than one year."
+      "period_too_long": "The period cannot be longer than one year.",
+      "period_mismatch": "The file covers a fixed period: choose dates within a single month or half-month.",
+      "company_id_required": "The company is missing its full tax ID, including the check digit.",
+      "empty": "There is nothing to report in that period."
     }
   },
   "mail": {

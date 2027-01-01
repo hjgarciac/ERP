@@ -1,8 +1,9 @@
 # Venezuela: plan del paquete `ve`
 
 Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas las fases 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)), 1 y 2
-([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La 3 y la 4
-([ADR-0040](../adr/0040-comprobantes-de-retencion.md)) están construidas y esperan que un contador [las valide](VE-pendientes.md).
+([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La 3, la 4
+([ADR-0040](../adr/0040-comprobantes-de-retencion.md)) y la 5 ([ADR-0041](../adr/0041-libros-archivos-y-calendario-fiscal.md)) están construidas y esperan
+que un contador [las valide](VE-pendientes.md).
 
 **Ningún valor legal de este documento está validado.** Salen de firmas, prensa y blogs, no de la Gaceta Oficial. Entran al paquete como
 `TODO-LEGAL` y un contador venezolano los confirma antes de la versión 1.0.0.
@@ -63,7 +64,8 @@ letra C.
 
 ## 4. Lo que hay que agregar al núcleo
 
-Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 y las reglas del 5, en el ADR-0039; el 4, en el ADR-0040.
+Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 y las reglas del 5, en el ADR-0039; el 4, en el ADR-0040; el 6 y los reportes
+del 5, en el ADR-0041.
 
 1. **Mostrar solo lo del país del tenant (hecho).** Las identificaciones, los atributos, las categorías y las fuentes de tasas se filtran por los países de
    las empresas del tenant, más lo que ya esté asignado. Además, el manifiesto admite `preview`: un paquete así solo se activa en tenants de prueba. Solo lo
@@ -78,10 +80,9 @@ Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 
 5. **Más datos para las reglas y para lo fiscal.**
    * Reglas de pagos: clase de contribuyente de la empresa (hecho). Sin ella no se distingue quién cobra IGTF.
    * Reglas de documentos: perfil de retención del tercero, para 75 % o 100 % (hecho).
-   * `FiscalDocument`: número de control, número de la factura del proveedor, impuestos sobre el pago y comprobantes. Hoy una compra solo expone su
-     número interno.
-   * Impresión: hora de emisión, domicilio fiscal e impuestos en la moneda de la empresa.
-6. **Calendario con dígito de verificación.** Hoy la terminación se toma sin él; en el RIF el último dígito es ese (por confirmar).
+   * Reportes: número de control y de la factura del proveedor, documento corregido y comprobantes (hecho). Faltan los impuestos sobre el pago, para el IGTF.
+   * Impresión: hora de emisión, domicilio fiscal e impuestos en la moneda de la empresa. Falta; va antes de la fase 6.
+6. **Calendario con dígito de verificación (hecho).** La terminación se tomaba sin él; en el RIF el último dígito es ese (por confirmar).
 
 ### Tablas
 
@@ -116,7 +117,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 | **2. Cálculo (hecha)** | 4.2, 4.3 y las reglas de 4.5 (ADR-0039) | Casos de unidad variable y sustraendo con datos de la plantilla |
 | **3. Retenciones, IGTF y tasa (construida, sin validar)** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
 | **4. Comprobantes (construida, sin validar)** | Paquete 0.3.0: 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
-| **5. Libros y calendario** | Libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |
+| **5. Libros y calendario (construida, sin validar)** | Paquete 0.4.0: libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |
 | **6. Factura digital** | Adaptador simulado y luego una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
 | **7. Piloto** | Validación completa y versión 1.0.0 | Sin `TODO-LEGAL`; se quita `preview` |
 
@@ -155,6 +156,8 @@ por inflación, y retenciones municipales, que se agregan después como datos.
 
 ## 9. Fuentes
 
+* Archivos del portal: [Portal SENIAT](https://portalseniat.com/retenciones-iva-islr), [LS Tributos](https://www.lstributos.com/)
+* Libros: [Andes Ventas](https://andesventas.com/blog/libro-de-ventas-seniat), [R. Solitario](https://rsolitario.com/)
 * Código Orgánico Tributario y UT: [Nayma Consultores](https://naymaconsultores.com/reforma-tributaria-2026-descarga-gacetas-7120-7121/),
   [La Verdad de Monagas](https://laverdaddemonagas.com/2026/12/31/nueva-unidad-tributaria/)
 * ISLR: [reforma, Finanzas Digital](https://finanzasdigital.com/reforma-del-islr-elimina-el-impuesto-a-los-grandes-patrimonios),

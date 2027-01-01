@@ -5,6 +5,7 @@ using Erp.BuildingBlocks.Modules;
 using Erp.BuildingBlocks.Parameters;
 using Erp.BuildingBlocks.Persistence;
 using Erp.Localization.Abstractions.Packages;
+using Erp.Localization.Abstractions.Fiscal;
 using Erp.Modules.Organization.Contracts;
 using Erp.Modules.Parties.Contracts;
 using Erp.Modules.Receivables.Application;
@@ -54,6 +55,7 @@ public sealed class ReceivablesModule : IModule
         services.AddScoped<IWithholdingStore, WithholdingStore>();
         services.AddScoped<WithholdingsService>();
         services.AddScoped<WithholdingQueries>();
+        services.AddScoped<IFiscalCertificateSource, ReceivedCertificateSource>();
         services.AddScoped<IAgingReport, AgingReport>();
         services.AddAccountingSource<ReceivablesAccountingSource>();
 

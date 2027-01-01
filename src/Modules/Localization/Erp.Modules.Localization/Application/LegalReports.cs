@@ -22,7 +22,8 @@ internal sealed record LegalReportRequest(int? Year, DateOnly? From, DateOnly? T
 /// </summary>
 internal sealed class LegalReports(
     ILocalizationExtensions extensions, LocalizationRegistry registry, IssuedDocuments documents,
-    IEnumerable<IAccountingMovementSource> movements, IPartiesApi parties)
+    IEnumerable<IAccountingMovementSource> movements, IEnumerable<IFiscalDocumentDetailSource> details,
+    IEnumerable<IFiscalCertificateSource> certificates, IPartiesApi parties)
 {
     private const int MaxDays = 366;
     private const int FirstYear = 2000;
@@ -70,9 +71,11 @@ internal sealed class LegalReports(
             return report.Generate(input);
         }
 
+        var found = await ReadAsync(company, format?.DocumentTypes, from, to, cancellationToken);
         return report.Generate(input with
         {
-            Documents = await ReadAsync(company, format?.DocumentTypes, from, to, cancellationToken),
+            Documents = report.UsesDetails ? await WithDetailsAsync(found, cancellationToken) : found,
+            Certificates = report.UsesCertificates ? await ReadCertificatesAsync(companyId, from, to, cancellationToken) : [],
             Movements = report.UsesMovements ? await ReadMovementsAsync(companyId, from, to, cancellationToken) : [],
         });
     }
@@ -116,6 +119,38 @@ internal sealed class LegalReports(
         var names = await parties.GetNamesAsync(partyIds, cancellationToken);
         var attributes = await parties.ListTaxAttributesAsync(partyIds, cancellationToken);
         return [.. found.Select(d => d.Party is { } party ? d with { Party = PartyOf(party.Id, d.Date, names, attributes) } : d)];
+    }
+
+    private async Task<IReadOnlyList<FiscalDocument>> WithDetailsAsync(IReadOnlyList<FiscalDocument> found, CancellationToken cancellationToken)
+    {
+        var ids = found.Select(d => d.Id).ToList();
+        var known = new Dictionary<Guid, FiscalDocumentDetails>();
+        foreach (var source in details)
+        {
+            foreach (var (id, detail) in await source.FindAsync(ids, cancellationToken))
+            {
+                known[id] = detail;
+            }
+        }
+
+        return [.. found.Select(d => known.TryGetValue(d.Id, out var detail)
+            ? d with { External = detail.External, References = detail.Corrected is { } corrected ? [corrected] : [] }
+            : d)];
+    }
+
+    private async Task<IReadOnlyList<FiscalCertificate>> ReadCertificatesAsync(
+        Guid companyId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var found = new List<FiscalCertificate>();
+        foreach (var source in certificates)
+        {
+            found.AddRange(await source.ListAsync(companyId, from, to, cancellationToken));
+        }
+
+        var partyIds = found.Select(c => c.PartyId).ToHashSet();
+        var names = await parties.GetNamesAsync(partyIds, cancellationToken);
+        var attributes = await parties.ListTaxAttributesAsync(partyIds, cancellationToken);
+        return [.. found.Select(c => c with { Party = PartyOf(c.PartyId, c.Date, names, attributes) })];
     }
 
     private static readonly ILookup<string, string> NoAttributes = Array.Empty<string>().ToLookup(a => a, StringComparer.Ordinal);

@@ -5,20 +5,23 @@ namespace Erp.Localization.Abstractions.Packages;
 /// <param name="PeriodStart">Primer día del periodo que se declara.</param>
 /// <param name="PeriodEnd">Último día del periodo.</param>
 /// <param name="DueDates">
-/// Último día para cumplir por terminación de la identificación, sin dígito de verificación: una o dos cifras; gana la más larga.
-/// <c>*</c> = cualquiera. Entre todas deben cubrir cualquier número.
+/// Último día para cumplir por terminación de la identificación, sin dígito de verificación salvo que
+/// <paramref name="IncludesCheckDigit"/> diga lo contrario: una o dos cifras; gana la más larga. <c>*</c> = cualquiera. Entre todas deben cubrir
+/// cualquier número.
 /// </param>
 /// <param name="AppliesTo">
 /// Valores que debe tener la empresa al cierre del periodo, por atributo fiscal; basta uno de cada lista. <c>null</c> = todas.
 /// </param>
 /// <param name="Group">Distingue dos calendarios de la misma obligación y periodo para empresas distintas.</param>
+/// <param name="IncludesCheckDigit">La terminación cuenta el dígito de verificación, que es la última cifra de la identificación.</param>
 public sealed record FiscalDeadlineSeed(
     string Obligation,
     DateOnly PeriodStart,
     DateOnly PeriodEnd,
     IReadOnlyDictionary<string, DateOnly> DueDates,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? AppliesTo = null,
-    string? Group = null) : IPackageSeed
+    string? Group = null,
+    bool IncludesCheckDigit = false) : IPackageSeed
 {
     /// <summary>Terminación que vale para cualquier identificación.</summary>
     public const string AnyEnding = "*";
