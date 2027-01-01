@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Erp.Localization.Abstractions.Packages;
 using Erp.SharedKernel.Results;
 
@@ -45,7 +44,7 @@ internal static class TabularReport
             }
         }
 
-        return Result.Success(new LegalReportFile(fileName, "text/csv", Encode(format, rows.Values)));
+        return Result.Success(new LegalReportFile(fileName, DelimitedText.ContentType, Encode(format, rows.Values)));
     }
 
     /// <summary>El separador de columnas del formato.</summary>
@@ -149,32 +148,19 @@ internal static class TabularReport
     {
         var delimiter = DelimiterOf(format)!;
         var numbers = Numbers(format);
-        var csv = new StringBuilder();
-        if (format.IncludeHeader)
-        {
-            csv.AppendJoin(delimiter, format.Columns.Select(c => Escape(c.Header, delimiter))).Append("\r\n");
-        }
-
+        IEnumerable<IEnumerable<string>> header = format.IncludeHeader ? [format.Columns.Select(c => c.Header)] : [];
         var hasMeasures = format.Columns.Any(c => ReportFields.IsMeasure(c.Field) && c.Field != ReportFields.Documents);
-        foreach (var row in rows)
-        {
-            // Una compra y su nota crédito por el total se cancelan: no hay nada que informar.
-            if (hasMeasures && row.Sums.All(s => s == 0))
-            {
-                continue;
-            }
 
-            csv.AppendJoin(delimiter, format.Columns.Select((c, i) => Escape(Cell(c, row, i), delimiter))).Append("\r\n");
-        }
-
-        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())];
+        // Una compra y su nota crédito por el total se cancelan: no hay nada que informar.
+        var cells = rows.Where(r => !hasMeasures || r.Sums.Any(s => s != 0)).Select(r => format.Columns.Select((c, i) => Cell(c, r, i)));
+        return DelimitedText.Encode(header.Concat(cells), delimiter);
 
         string Cell(ReportColumnSeed column, Row row, int index) => column.Field switch
         {
             ReportFields.Documents => row.Documents.Count.ToString(CultureInfo.InvariantCulture),
             _ when ReportFields.IsMeasure(column.Field) => decimal.Round(row.Sums[index], column.Decimals, MidpointRounding.AwayFromZero)
                 .ToString("F" + column.Decimals.ToString(CultureInfo.InvariantCulture), numbers),
-            _ => Protect(row.Texts[index]),
+            _ => DelimitedText.Protect(row.Texts[index]),
         };
     }
 
@@ -184,14 +170,6 @@ internal static class TabularReport
         numbers.NumberDecimalSeparator = format.DecimalSeparator;
         return numbers;
     }
-
-    /// <summary>El nombre de un tercero no se puede convertir en una fórmula al abrir el archivo en una hoja de cálculo.</summary>
-    private static string Protect(string text) => text.Length > 0 && text[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + text : text;
-
-    private static string Escape(string text, string delimiter) =>
-        text.Contains(delimiter, StringComparison.Ordinal) || text.AsSpan().ContainsAny('"', '\r', '\n')
-            ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
-            : text;
 
     /// <summary>Una línea o un impuesto, según el formato.</summary>
     private readonly record struct Item(FiscalLine? Line, FiscalTax? Tax);

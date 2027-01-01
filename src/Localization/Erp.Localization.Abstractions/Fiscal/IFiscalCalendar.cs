@@ -27,7 +27,7 @@ internal sealed class SeededFiscalCalendar(LocalizationRegistry registry) : IFis
         [
             .. registry.DataOf(company).FiscalDeadlines
                 .Where(d => Applies(d, company.Fiscal))
-                .Select(d => new FiscalDeadline(d.Obligation, d.PeriodStart, d.PeriodEnd, DueDate(d, company.Fiscal.TaxId)))
+                .Select(d => new FiscalDeadline(d.Obligation, d.PeriodStart, d.PeriodEnd, DueDate(d, company.Fiscal)))
                 .Where(d => d.DueDate >= from && d.DueDate <= to)
                 .OrderBy(d => d.DueDate).ThenBy(d => d.Code, StringComparer.Ordinal).ThenBy(d => d.PeriodStart),
         ];
@@ -48,7 +48,14 @@ internal sealed class SeededFiscalCalendar(LocalizationRegistry registry) : IFis
     }
 
     /// <summary>Si la identificación falta o no termina en cifras, el primero de todos: avisar antes de tiempo no hace daño.</summary>
-    private static DateOnly DueDate(FiscalDeadlineSeed deadline, string? taxId) => FindEnding(deadline.DueDates, taxId) ?? deadline.DueDates.Values.Min();
+    private static DateOnly DueDate(FiscalDeadlineSeed deadline, CompanyFiscalData fiscal)
+    {
+        // Sin el dígito no se sabe la última cifra: la del número sería la fecha de otra empresa.
+        var taxId = !deadline.IncludesCheckDigit ? fiscal.TaxId
+            : string.IsNullOrEmpty(fiscal.TaxIdCheckDigit) ? null
+            : fiscal.TaxId + fiscal.TaxIdCheckDigit;
+        return FindEnding(deadline.DueDates, taxId) ?? deadline.DueDates.Values.Min();
+    }
 
     private static bool Applies(FiscalDeadlineSeed deadline, CompanyFiscalData fiscal) => deadline.AppliesTo is null ||
         deadline.AppliesTo.All(a => fiscal.AttributesOn(a.Key, deadline.PeriodEnd).Intersect(a.Value, StringComparer.Ordinal).Any());
