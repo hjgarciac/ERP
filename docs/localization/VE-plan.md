@@ -1,8 +1,8 @@
 # Venezuela: plan del paquete `ve`
 
 Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas las fases 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)), 1 y 2
-([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La 3 está construida y espera que un contador
-[la valide](VE-pendientes.md); la 4 no depende de eso.
+([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La 3 y la 4
+([ADR-0040](../adr/0040-comprobantes-de-retencion.md)) están construidas y esperan que un contador [las valide](VE-pendientes.md).
 
 **Ningún valor legal de este documento está validado.** Salen de firmas, prensa y blogs, no de la Gaceta Oficial. Entran al paquete como
 `TODO-LEGAL` y un contador venezolano los confirma antes de la versión 1.0.0.
@@ -63,7 +63,7 @@ letra C.
 
 ## 4. Lo que hay que agregar al núcleo
 
-Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 y las reglas del 5, en el ADR-0039.
+Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 y las reglas del 5, en el ADR-0039; el 4, en el ADR-0040.
 
 1. **Mostrar solo lo del país del tenant (hecho).** Las identificaciones, los atributos, las categorías y las fuentes de tasas se filtran por los países de
    las empresas del tenant, más lo que ya esté asignado. Además, el manifiesto admite `preview`: un paquete así solo se activa en tenants de prueba. Solo lo
@@ -73,8 +73,8 @@ Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 
    * Las tasas exigen la funcionalidad `multi_currency` del plan: los planes de Venezuela deben incluirla.
 3. **Retención con sustraendo (hecho).** Campo opcional que descuenta un importe de la base, una vez por concepto y documento, repartido entre las líneas.
    * El sustraendo se publica como importe que se resta del impuesto. Se escribe como descuento de la base: 83,3334 unidades.
-4. **Comprobantes de retención**, emitidos y recibidos, con PDF, permisos y pantallas. El recibido abona la factura en cartera. La numeración gana un
-   formato opcional con periodo y ceros a la izquierda; hoy es prefijo + número.
+4. **Comprobantes de retención (hecho)**, emitidos y recibidos, con PDF, permisos y pantallas. El recibido abona la factura en cartera. La numeración tiene un
+   formato opcional con periodo y ceros a la izquierda, y las compras guardan el número de control del proveedor.
 5. **Más datos para las reglas y para lo fiscal.**
    * Reglas de pagos: clase de contribuyente de la empresa (hecho). Sin ella no se distingue quién cobra IGTF.
    * Reglas de documentos: perfil de retención del tercero, para 75 % o 100 % (hecho).
@@ -101,7 +101,8 @@ reescriben datos. Tarifas, atributos y formatos no necesitan tablas: van en `loc
 2. Los 22 casos dorados y las pruebas de Colombia pasan **sin editarse**. Si una falla, se corrige el cambio, no la prueba.
    `PartiesApiTests` ya fija la lista exacta de identificaciones colombianas: detectaría la fuga del punto 4.1.
 3. `CountryIsolationTests`: con otro país instalado, las opciones de terceros y productos de un tenant colombiano son idénticas a las de antes.
-4. También allí: un tenant con una empresa de cada país calcula cada una con sus reglas. Que un tenant no vea comprobantes de otro se prueba en la fase 4.
+4. También allí: un tenant con una empresa de cada país calcula cada una con sus reglas. Que un tenant no vea comprobantes de otro lo prueba
+   `VenezuelanCertificateTests`.
 5. Los campos nuevos de las reglas son opcionales (ADR-0014): las versiones publicadas siguen valiendo.
 
 ## 6. Fases
@@ -114,7 +115,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 | **1. Base (hecha)** | Paquete 0.1.0: RIF, atributos, categorías, IVA, documentos, plantillas, traducciones | Una empresa de prueba emite una factura con IVA y pasa la conformidad |
 | **2. Cálculo (hecha)** | 4.2, 4.3 y las reglas de 4.5 (ADR-0039) | Casos de unidad variable y sustraendo con datos de la plantilla |
 | **3. Retenciones, IGTF y tasa (construida, sin validar)** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
-| **4. Comprobantes** | 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
+| **4. Comprobantes (construida, sin validar)** | Paquete 0.3.0: 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
 | **5. Libros y calendario** | Libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |
 | **6. Factura digital** | Adaptador simulado y luego una imprenta digital real | Factura aceptada en el ambiente de pruebas del proveedor |
 | **7. Piloto** | Validación completa y versión 1.0.0 | Sin `TODO-LEGAL`; se quita `preview` |
