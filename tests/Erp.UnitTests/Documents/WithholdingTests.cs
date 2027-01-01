@@ -99,6 +99,96 @@ public sealed class WithholdingTests
         }
     }
 
+    [Fact]
+    public async Task A_deduction_is_taken_once_per_concept_and_shared_among_its_lines()
+    {
+        var type = Type();
+        var document = Draft(type, Of(Goods, 300m), Of(Goods, 100m), Of(Services, 100m));
+
+        var result = await CalculateAsync(document, type, Calculator(_ => [Tax, Deducting(80m)]));
+
+        var held = result.Lines.Select(l => l.Taxes.SingleOrDefault(t => t.IsWithholding)).ToList();
+        held.Select(t => t!.Amount).ShouldBe([4.8m, 1.6m, 0.4m], "(400 − 80) × 2 % entre sus dos líneas y (100 − 80) × 2 % del otro concepto.");
+        held.Select(t => t!.Base).ShouldBe([300m, 100m, 100m], "Se informa la base completa.");
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(150)]
+    public async Task Without_base_left_after_the_deduction_nothing_is_withheld(decimal deduction)
+    {
+        var type = Type();
+
+        var result = await CalculateAsync(Draft(type, Of(Goods, 100m)), type, Calculator(_ => [Tax, Deducting(deduction)]));
+
+        result.Lines[0].Taxes.ShouldHaveSingleItem().IsWithholding.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task The_deduction_is_in_the_currency_of_the_company()
+    {
+        var type = Type();
+        var document = Document.CreateDraft(
+            type, new DocumentHeader(Guid.CreateVersion7(), Guid.CreateVersion7(), "EUR", "USD") { DocumentDate = Today }).Value;
+        document.AddLine(Of(Goods, 100m)).IsSuccess.ShouldBeTrue();
+        document.FixRate(new FixedRate(10m, null, "test", "test", Today)).IsSuccess.ShouldBeTrue();
+
+        Withheld(await CalculateAsync(document, type, Calculator(_ => [Deducting(500m)])))
+            .ShouldBe(1m, "500 de la empresa son 50 del documento: (100 − 50) × 2 %.");
+    }
+
+    [Fact]
+    public async Task Correcting_a_quarter_of_an_invoice_gives_back_a_quarter_of_its_deduction()
+    {
+        var type = Type();
+        var calculator = Calculator(_ => [Tax, Deducting(60m)]);
+        var invoice = Draft(type, Of(Goods, 100m));
+        var note = Draft(type, Of(Goods, 25m));
+
+        var alone = await calculator.CalculateAsync(Request(note, type), CancellationToken.None);
+        var corrected = await CorrectAsync(invoice);
+
+        alone.Value.Lines[0].Taxes.ShouldNotContain(t => t.IsWithholding, "Sola no llega al descuento.");
+        corrected.ShouldBe(0.2m, "La factura retuvo 0,80.");
+
+        // Con dos facturas iguales cada una llevó su descuento.
+        (await CorrectAsync(invoice, Draft(type, Of(Goods, 100m)))).ShouldBe(0.2m);
+
+        async Task<decimal> CorrectAsync(params Document[] origins)
+        {
+            foreach (var origin in origins)
+            {
+                origin.ApplyCalculation(await CalculateAsync(origin, type, calculator)).IsSuccess.ShouldBeTrue();
+            }
+
+            var result = await calculator.CalculateAsync(
+                Request(note, type) with { Sources = [.. origins.Select(o => new TaxSource(o, type))] }, CancellationToken.None);
+            return result.Value.Lines[0].Taxes.Single(t => t.IsWithholding).Amount;
+        }
+    }
+
+    [Fact]
+    public async Task Only_a_withholding_on_its_own_base_can_have_a_deduction()
+    {
+        var type = Type();
+        var document = Draft(type, Of(Goods, 200m));
+
+        foreach (var wrong in new[]
+                 {
+                     Deducting(10m, withholding: false), Deducting(10m, baseTax: "T"), Deducting(-1m),
+                 })
+        {
+            var result = await Calculator(_ => [Tax, wrong]).CalculateAsync(Request(document, type), CancellationToken.None);
+            (result.Error.Code, result.Error.Args!["rule"]).ShouldBe((DocumentErrors.TaxRuleInvalid.Code, wrong.Code));
+        }
+    }
+
+    private static AppliedRule Deducting(decimal amount, bool withholding = true, string? baseTax = null)
+    {
+        var rule = Rule("deducting", "D", 2m, withholding, baseTax);
+        return rule with { Outcome = new Dictionary<string, RuleValue>(rule.Outcome) { [TaxRules.BaseDeduction] = RuleValue.From(amount) } };
+    }
+
     private static decimal Withheld(DocumentCalculationResult result) => result.Lines.SelectMany(l => l.Taxes).Where(t => t.IsWithholding).Sum(t => t.Amount);
 
     private static TaxRequest Request(Document document, Erp.Documents.States.DocumentTypeDefinition type) =>
@@ -134,5 +224,9 @@ public sealed class WithholdingTests
         public Task<Result<RuleEvaluation?>> EvaluateAsync(
             string code, RuleContext context, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken) =>
             Task.FromResult(Result.Success<RuleEvaluation?>(new RuleEvaluation(_version, code, 1, date, rules(context.Values), [])));
+
+        public Task<Result<ValueUnit?>> FindUnitAsync(
+            string code, string unit, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success<ValueUnit?>(null));
     }
 }

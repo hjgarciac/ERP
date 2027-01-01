@@ -101,7 +101,7 @@ public sealed partial class RuleSet : TenantOwnedAggregateRoot<Guid>
     /// <param name="rule">Contenido.</param>
     /// <param name="description">Explicación para quien la edita.</param>
     /// <param name="definition">La de <see cref="DefinitionKey"/>.</param>
-    /// <param name="units">Unidades de valor del tenant: las que use la condición deben existir.</param>
+    /// <param name="units">Unidades de valor del tenant: las que use la regla deben existir.</param>
     public Result<RuleSetRule> SaveRule(
         Guid? ruleId, Rule rule, string? description, RuleDefinition definition, ValueUnitTable units)
     {
@@ -189,7 +189,7 @@ public sealed partial class RuleSet : TenantOwnedAggregateRoot<Guid>
             return rules;
         }
 
-        var frozen = UnitsUsedBy(rules.Value, units);
+        var frozen = UnitsUsedBy(rules.Value, definition, units);
         var table = ValueUnitTable.Create(frozen);
         if (table.IsFailure)
         {
@@ -265,12 +265,13 @@ public sealed partial class RuleSet : TenantOwnedAggregateRoot<Guid>
     {
         var rules = ReadRules(definition);
         return rules.IsSuccess && FrozenUnits is not null &&
-            JsonSerializer.Deserialize<List<ValueUnit>>(FrozenUnits)!.SequenceEqual(UnitsUsedBy(rules.Value, units));
+            JsonSerializer.Deserialize<List<ValueUnit>>(FrozenUnits)!.SequenceEqual(UnitsUsedBy(rules.Value, definition, units));
     }
 
-    private static List<ValueUnit> UnitsUsedBy(IReadOnlyList<Rule> rules, IReadOnlyCollection<ValueUnit> units)
+    private static List<ValueUnit> UnitsUsedBy(
+        IReadOnlyList<Rule> rules, RuleDefinition definition, IReadOnlyCollection<ValueUnit> units)
     {
-        var used = rules.SelectMany(r => r.Condition?.ReferencedUnits() ?? []).ToHashSet(StringComparer.Ordinal);
+        var used = rules.SelectMany(r => r.ReferencedUnits(definition)).ToHashSet(StringComparer.Ordinal);
         return [.. units.Where(u => used.Contains(u.Code)).OrderBy(u => u.Code, StringComparer.Ordinal).ThenBy(u => u.ValidFrom)];
     }
 }

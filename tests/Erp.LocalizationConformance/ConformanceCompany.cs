@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Erp.BuildingBlocks.Identity;
 using Erp.BuildingBlocks.Tenancy;
+using Erp.IntegrationTests.Api;
 using Erp.IntegrationTests.Identity;
 using Erp.IntegrationTests.Inventory;
 using Erp.IntegrationTests.Support;
@@ -64,9 +66,15 @@ public sealed class ConformanceApi : IAsyncLifetime
     /// La empresa del perfil del paquete, con lo que cambie el caso, ya con series, un producto y existencias. Los casos que piden lo
     /// mismo la comparten: solo calculan.
     /// </summary>
-    internal Task<ConformanceCompany> CompanyAsync(string code, SampleCompany? company = null, SampleParty? party = null) => _companies.GetOrAdd(
-        JsonSerializer.Serialize(new { code, company, party }),
-        _ => new Lazy<Task<ConformanceCompany>>(() => ConformanceCompany.CreateAsync(this, code, company, party))).Value;
+    internal Task<ConformanceCompany> CompanyAsync(
+        string code, SampleCompany? company = null, SampleParty? party = null, IReadOnlyList<GoldenRate>? rates = null) => _companies.GetOrAdd(
+        JsonSerializer.Serialize(new { code, company, party, rates }),
+        _ => new Lazy<Task<ConformanceCompany>>(async () =>
+        {
+            var created = await ConformanceCompany.CreateAsync(this, code, company, party);
+            await created.RegisterRatesAsync(rates ?? []);
+            return created;
+        })).Value;
 
     /// <summary>El de la petición o, fuera de ella, uno fijo como el del worker.</summary>
     private sealed class RequestOrWorkerUser(IHttpContextAccessor accessor) : ICurrentUser
@@ -84,6 +92,12 @@ public sealed class ConformanceApi : IAsyncLifetime
 internal sealed class ConformanceCompany : IDisposable
 {
     private readonly ConformanceApi _api;
+
+    /// <summary>Las que ya activó <see cref="RegisterRatesAsync"/>.</summary>
+    private readonly HashSet<string> _currencies = new(StringComparer.Ordinal);
+
+    /// <summary>Las que ya registró: varios casos pueden pedir la misma.</summary>
+    private readonly HashSet<GoldenRate> _rates = [];
 
     private ConformanceCompany(ConformanceApi api, HttpClient client, InventoryScenario stock, LocalizationPackage package, PackageProfile profile) =>
         (_api, Client, Stock, Package, Profile) = (api, client, stock, package, profile);
@@ -119,7 +133,7 @@ internal sealed class ConformanceCompany : IDisposable
         var admin = await IdentityTestData.CreateUserAsync(
             api.Database.AppServices, await api.Database.CreateTenantAsync(plan: plan, isTest: package.Manifest.Preview), administrator: true);
         var created = new ConformanceCompany(
-            api, api.Api.ClientFor(admin), await InventoryScenario.CreateAsync(api.Database, admin.TenantId), package, profile);
+            api, api.Api.CreateDefaultClient(new RenewedToken(admin)), await InventoryScenario.CreateAsync(api.Database, admin.TenantId), package, profile);
         await created.ActivateAsync(company);
         await created.SeedAsync();
         await created.CreatePartyAsync(party);
@@ -141,6 +155,19 @@ internal sealed class ConformanceCompany : IDisposable
     }
 
     public void Dispose() => Client.Dispose();
+
+    /// <summary>
+    /// Un token nuevo en cada petición, como los renueva el navegador: las empresas se comparten durante toda la suite, que dura más que uno.
+    /// </summary>
+    private sealed class RenewedToken(TestUser user) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiFactory.CreateToken(
+                user.Subject, user.TenantId, extraClaims: new Dictionary<string, object> { ["email"] = user.Email }));
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
 
     /// <summary>En un alcance del tenant, con los servicios de la Api: son los que tienen los paquetes.</summary>
     public Task<T> InScopeAsync<T>(Func<IServiceProvider, CancellationToken, Task<T>> work) =>
@@ -168,6 +195,23 @@ internal sealed class ConformanceCompany : IDisposable
         });
         await Stock.StockAsync(InventoryScenario.Line(product, Stock.A, 1000));
         Product = product;
+    }
+
+    /// <summary>Tasas de otras monedas hacia la de la empresa, en el orden en que se registran.</summary>
+    public async Task RegisterRatesAsync(IReadOnlyList<GoldenRate> rates)
+    {
+        foreach (var currency in rates.Select(r => r.From).Where(_currencies.Add))
+        {
+            await SendAsync("PUT", $"/api/v1/currencies/{currency}", new { rounding = "half_up", isActive = true });
+        }
+
+        foreach (var rate in rates.Where(_rates.Add))
+        {
+            await SendAsync("POST", "/api/v1/currencies/rates", new
+            {
+                from = rate.From, to = Currency, rateType = rate.RateType, valueDate = rate.Date, valueTime = rate.Time, rate = rate.Rate,
+            });
+        }
     }
 
     /// <summary>Espera éxito y devuelve el cuerpo.</summary>

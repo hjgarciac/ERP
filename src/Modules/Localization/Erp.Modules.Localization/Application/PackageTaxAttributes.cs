@@ -19,12 +19,9 @@ internal sealed class PackageTaxAttributes(LocalizationRegistry registry, IParti
         }
 
         var inputs = (registry.Find(active.Code)?.DataAt(active.Version).FiscalAttributes ?? []).Where(a => a.TaxInput is not null).ToList();
-        foreach (var own in inputs.Where(a => a.Scope == FiscalAttributeScope.Company))
+        foreach (var (input, value) in registry.CompanyTaxInputs(company, request.Date))
         {
-            if (company.Fiscal.AttributeOn(own.Code, request.Date) is { } value)
-            {
-                attributes[own.TaxInput!] = RuleValue.From(value);
-            }
+            attributes[input] = RuleValue.From(value);
         }
 
         var theirs = inputs.Where(a => a.Scope == FiscalAttributeScope.Party).ToDictionary(a => a.Code, a => a.TaxInput!, StringComparer.Ordinal);

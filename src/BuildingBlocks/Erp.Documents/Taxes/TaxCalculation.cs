@@ -1,4 +1,5 @@
 using Erp.Documents.Calculation;
+using Erp.Documents.Issuing;
 using Erp.Documents.Model;
 using Erp.Documents.States;
 using Erp.Localization.Abstractions.Companies;
@@ -33,6 +34,12 @@ public sealed record TaxRequest(
     /// una parte de una factura con retención también devuelve su parte de la retención, aunque sola no llegue a la base.
     /// </summary>
     public IReadOnlyList<TaxSource> Sources { get; init; } = [];
+
+    /// <summary>
+    /// Valores ya fijados de las unidades ligadas a una tasa: los que guardó el documento, o los de aquellos que corrige. Las que falten se
+    /// valoran con la tasa de <see cref="Date"/>.
+    /// </summary>
+    public IReadOnlyList<TaxUnitValue> UnitValues { get; init; } = [];
 }
 
 /// <summary>Documento de origen de una corrección, con sus líneas.</summary>
@@ -42,9 +49,21 @@ public sealed record TaxSource(Document Document, DocumentTypeDefinition Type);
 /// <param name="Net">Base sin impuestos: el valor, o lo que queda al sacar los incluidos.</param>
 public sealed record LineTaxes(int Index, decimal Net, IReadOnlyList<TaxAmount> Taxes);
 
+/// <summary>Lo que valía una unidad ligada a una tasa de cambio al calcular un documento; se guarda con él.</summary>
+/// <param name="Unit">Código de la unidad.</param>
+/// <param name="Value">Lo que vale, en la moneda de la empresa.</param>
+/// <param name="Rate">Tasa usada: unidades de la moneda de la empresa por una de la moneda de la unidad.</param>
+/// <param name="RateId">Tasa registrada; <c>null</c> si es la misma moneda.</param>
+/// <param name="RateDate">Fecha valor de la tasa.</param>
+public sealed record TaxUnitValue(string Unit, decimal Value, decimal Rate, Guid? RateId, DateOnly? RateDate);
+
 /// <summary>Resultado de la calculadora.</summary>
 /// <param name="RuleSetId">Versión de las reglas usada (el documento la guarda); <c>null</c> si no hay reglas publicadas.</param>
-public sealed record TaxCalculation(Guid? RuleSetId, int? RuleSetVersion, IReadOnlyList<LineTaxes> Lines);
+public sealed record TaxCalculation(Guid? RuleSetId, int? RuleSetVersion, IReadOnlyList<LineTaxes> Lines)
+{
+    /// <summary>Unidades ligadas a una tasa que hicieron falta, con el valor usado; el documento lo guarda.</summary>
+    public IReadOnlyList<TaxUnitValue> UnitValues { get; init; } = [];
+}
 
 /// <summary>
 /// Cálculo de los impuestos de un documento. Es del núcleo y es el mismo en todos los países
@@ -68,6 +87,10 @@ public interface IDocumentRuleEvaluator
     /// <returns><c>null</c> si el conjunto no tiene ninguna versión publicada.</returns>
     Task<Result<RuleEvaluation?>> EvaluateAsync(
         string code, RuleContext context, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken);
+
+    /// <summary>Una unidad de valor como la lleva esa versión; <c>null</c> si no la usa o no tiene valor ese día.</summary>
+    Task<Result<ValueUnit?>> FindUnitAsync(
+        string code, string unit, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -145,6 +168,16 @@ public static class TaxRules
     public const string BaseTax = "tax.base_tax";
 
     /// <summary>
+    /// Importe que se descuenta de la base de una retención antes de aplicarle el porcentaje, en la moneda de la empresa o en la unidad de
+    /// <see cref="BaseDeductionUnit"/>. Se descuenta una vez por concepto de retención y documento, repartido entre sus líneas; si no queda
+    /// base, no se retiene.
+    /// </summary>
+    public const string BaseDeduction = "tax.base_deduction";
+
+    /// <summary>Unidad de valor en la que está <see cref="BaseDeduction"/>.</summary>
+    public const string BaseDeductionUnit = "tax.base_deduction_unit";
+
+    /// <summary>
     /// Solo se le agregan campos opcionales: las versiones publicadas la referencian. Cada regla que se cumple agrega un
     /// impuesto; las excluyentes detienen la evaluación de las siguientes.
     /// </summary>
@@ -170,7 +203,12 @@ public static class TaxRules
             new RuleField(Withholding, RuleValueKind.Boolean),
             new RuleField(AmountPerUnit, RuleValueKind.Number),
             new RuleField(BaseTax, RuleValueKind.Text),
-        ]);
+            new RuleField(BaseDeduction, RuleValueKind.Number) { UnitField = BaseDeductionUnit },
+            new RuleField(BaseDeductionUnit, RuleValueKind.Text),
+        ])
+    {
+        AllowsLinkedUnits = true,
+    };
 }
 
 /// <summary>
@@ -180,17 +218,22 @@ public static class TaxRules
 /// </summary>
 /// <remarks>
 /// Son dos vueltas. En la primera salen los impuestos que se suman y, con ellos, la base de cada línea. En la segunda, ya con las
-/// bases sumadas por concepto, las retenciones: solo ellas pueden depender de un importe.
+/// bases sumadas por concepto, las retenciones: solo ellas pueden depender de un importe. Una unidad ligada a una tasa se valora la primera
+/// vez que una regla la necesita: un documento al que no le hace falta no exige que haya tasa.
 /// </remarks>
 internal sealed class RuleBasedTaxCalculator(
     IDocumentRuleEvaluator rules,
     ILocalizationExtensions localization,
     IEnumerable<ITaxAttributeSource> sources,
-    IEnumerable<ITaxLineSplitter>? splitters = null)
+    IEnumerable<ITaxLineSplitter>? splitters = null,
+    IDocumentCurrencies? currencies = null)
     : ITaxCalculator
 {
     /// <summary>Decimales con que se comparan las bases: los de <c>numeric(19,4)</c>. Sacar el impuesto incluido deja 28.</summary>
     private const int BaseDecimals = 4;
+
+    /// <summary>Hora con la que se elige la tasa de una unidad: vale la última registrada ese día.</summary>
+    private static readonly TimeOnly EndOfDay = new(23, 59, 59);
 
     public async Task<Result<TaxCalculation>> CalculateAsync(TaxRequest request, CancellationToken cancellationToken)
     {
@@ -203,7 +246,8 @@ internal sealed class RuleBasedTaxCalculator(
         var company = await localization.FindCompanyAsync(request.Document.CompanyId, cancellationToken);
         var ruleSet = localization.Get<ITaxRuleProvider>(company?.Package).Resolve(company?.Package, TaxRuleBaseSets.Documents);
         request = request with { Company = company };
-        var added = await AddedTaxesAsync(request, ruleSet, cancellationToken);
+        var units = new UnitValues(request.UnitValues);
+        var added = await AddedTaxesAsync(request, ruleSet, units, cancellationToken);
         if (added.IsFailure)
         {
             return Result.Failure<TaxCalculation>(added.Error);
@@ -218,7 +262,7 @@ internal sealed class RuleBasedTaxCalculator(
         var bases = new WithholdingBases();
         if (request.Sources.Count == 0)
         {
-            bases.Add(added.Value.Lines, request.Document.ExchangeRate);
+            bases.AddDocument(added.Value.Lines, request.Document.ExchangeRate);
         }
 
         foreach (var source in request.Sources)
@@ -226,25 +270,29 @@ internal sealed class RuleBasedTaxCalculator(
             var original = await AddedTaxesAsync(
                 new TaxRequest(source.Document, source.Type, request.Date, used.RuleSetId, LinesOf(source.Document)) { Company = company },
                 ruleSet,
+                units,
                 cancellationToken);
             if (original.IsFailure)
             {
                 return Result.Failure<TaxCalculation>(original.Error);
             }
 
-            bases.Add(original.Value.Lines, source.Document.ExchangeRate);
+            bases.AddDocument(original.Value.Lines, source.Document.ExchangeRate);
         }
 
         foreach (var part in added.Value.Lines.SelectMany(l => l.Parts))
         {
-            var withheld = await WithholdAsync(part, bases, request, ruleSet, used.RuleSetId, cancellationToken);
+            var withheld = await WithholdAsync(part, bases, request, ruleSet, units, used.RuleSetId, cancellationToken);
             if (withheld.IsFailure)
             {
                 return Result.Failure<TaxCalculation>(withheld.Error);
             }
         }
 
-        return Result.Success(new TaxCalculation(used.RuleSetId, used.RuleSetVersion, [.. added.Value.Lines.Select(l => l.ToTaxes())]));
+        return Result.Success(new TaxCalculation(used.RuleSetId, used.RuleSetVersion, [.. added.Value.Lines.Select(l => l.ToTaxes())])
+        {
+            UnitValues = units.All,
+        });
     }
 
     /// <summary>Lo que se facturó en cada línea de un documento ya calculado.</summary>
@@ -253,7 +301,8 @@ internal sealed class RuleBasedTaxCalculator(
             .Select((l, i) => new TaxLine(i, l, l.GrossAmount - l.DiscountTotal, l.PriceIncludesTax))];
 
     /// <summary>Primera vuelta: los impuestos que se suman y la base de cada parte.</summary>
-    private async Task<Result<AddedTaxes>> AddedTaxesAsync(TaxRequest request, TaxRuleSource ruleSet, CancellationToken cancellationToken)
+    private async Task<Result<AddedTaxes>> AddedTaxesAsync(
+        TaxRequest request, TaxRuleSource ruleSet, UnitValues units, CancellationToken cancellationToken)
     {
         var attributes = new Dictionary<string, RuleValue>(StringComparer.Ordinal)
         {
@@ -302,7 +351,7 @@ internal sealed class RuleBasedTaxCalculator(
                     values[TaxRules.LineWithholdingCategory] = RuleValue.From(concept);
                 }
 
-                var evaluated = await EvaluateAsync(values, request, ruleSet, pinned, cancellationToken);
+                var evaluated = await EvaluateAsync(values, request, ruleSet, units, pinned, cancellationToken);
                 if (evaluated.IsFailure)
                 {
                     return Result.Failure<AddedTaxes>(evaluated.Error);
@@ -329,22 +378,33 @@ internal sealed class RuleBasedTaxCalculator(
 
     /// <summary>Segunda vuelta: las retenciones de una parte, con las bases por concepto ya sumadas.</summary>
     private async Task<Result> WithholdAsync(
-        PartWork part, WithholdingBases bases, TaxRequest request, TaxRuleSource ruleSet, Guid pinned, CancellationToken cancellationToken)
+        PartWork part,
+        WithholdingBases bases,
+        TaxRequest request,
+        TaxRuleSource ruleSet,
+        UnitValues units,
+        Guid pinned,
+        CancellationToken cancellationToken)
     {
         var values = new Dictionary<string, RuleValue>(part.Values, StringComparer.Ordinal)
         {
             [TaxRules.WithholdingBaseAmount] = RuleValue.From(bases.Of(part.Part.WithholdingCategory)),
             [TaxRules.DocumentBaseAmount] = RuleValue.From(bases.Total),
         };
-        var evaluated = await EvaluateAsync(values, request, ruleSet, pinned, cancellationToken);
+        var evaluated = await EvaluateAsync(values, request, ruleSet, units, pinned, cancellationToken);
         return evaluated.IsFailure ? Result.Failure(evaluated.Error)
-            : part.Withhold(evaluated.Value?.Applied ?? []) is { } error ? Result.Failure(error)
+            : part.Withhold(evaluated.Value?.Applied ?? [], bases.ShareOf(part)) is { } error ? Result.Failure(error)
             : Result.Success();
     }
 
     /// <returns><c>null</c> si no hay reglas publicadas: sin impuestos. Así un tenant puede facturar exento mientras configura.</returns>
     private async Task<Result<RuleEvaluation?>> EvaluateAsync(
-        IReadOnlyDictionary<string, RuleValue> values, TaxRequest request, TaxRuleSource ruleSet, Guid? pinned, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, RuleValue> values,
+        TaxRequest request,
+        TaxRuleSource ruleSet,
+        UnitValues units,
+        Guid? pinned,
+        CancellationToken cancellationToken)
     {
         var context = RuleContext.Create(TaxRules.Definition, values);
         if (context.IsFailure)
@@ -352,10 +412,45 @@ internal sealed class RuleBasedTaxCalculator(
             return Result.Failure<RuleEvaluation?>(context.Error);
         }
 
-        var evaluated = await rules.EvaluateAsync(ruleSet.RuleSetCode, context.Value, request.Date, pinned, cancellationToken);
+        var evaluated = await rules.EvaluateAsync(ruleSet.RuleSetCode, units.AddTo(context.Value), request.Date, pinned, cancellationToken);
+        while (evaluated.IsFailure && evaluated.Error.Code == RuleErrors.ValueUnitRateMissing.Code &&
+               evaluated.Error.Args?.GetValueOrDefault("unit") is string missing && !units.Contains(missing))
+        {
+            var valued = await ValueAsync(missing, request, ruleSet, pinned, cancellationToken);
+            if (valued.IsFailure)
+            {
+                return Result.Failure<RuleEvaluation?>(valued.Error);
+            }
+
+            units.Add(valued.Value);
+            evaluated = await rules.EvaluateAsync(ruleSet.RuleSetCode, units.AddTo(context.Value), request.Date, pinned, cancellationToken);
+        }
+
         return evaluated is { IsSuccess: true, Value: null } && ruleSet.Required
             ? Result.Failure<RuleEvaluation?>(LocalizationErrors.RulesNotReady.With("ruleSet", ruleSet.RuleSetCode))
             : evaluated;
+    }
+
+    /// <summary>Lo que vale en la moneda de la empresa una unidad ligada a una tasa.</summary>
+    private async Task<Result<TaxUnitValue>> ValueAsync(
+        string code, TaxRequest request, TaxRuleSource ruleSet, Guid? pinned, CancellationToken cancellationToken)
+    {
+        var found = await rules.FindUnitAsync(ruleSet.RuleSetCode, code, request.Date, pinned, cancellationToken);
+        if (found.IsFailure)
+        {
+            return Result.Failure<TaxUnitValue>(found.Error);
+        }
+
+        if (found.Value is not { Rate: { } link } unit || currencies is null)
+        {
+            return Result.Failure<TaxUnitValue>(RuleErrors.ValueUnitRateMissing.With("unit", code).With("date", request.Date));
+        }
+
+        var rate = await currencies.GetRateAsync(
+            link.Currency, request.Document.BaseCurrencyCode, request.Date, EndOfDay, link.RateType, cancellationToken);
+        return rate.IsSuccess
+            ? Result.Success(new TaxUnitValue(code, unit.Value * rate.Value.Rate, rate.Value.Rate, rate.Value.RateId, rate.Value.ValueDate))
+            : Result.Failure<TaxUnitValue>(rate.Error);
     }
 
     private async Task<Result<IReadOnlyDictionary<int, IReadOnlyList<TaxLinePart>>>> SplitAsync(TaxRequest request, CancellationToken cancellationToken)
@@ -389,18 +484,53 @@ internal sealed class RuleBasedTaxCalculator(
                 .Select(g => new TaxAmount(g.Key.TaxCode, g.Key.Rate, g.Sum(t => t.Base), g.Sum(t => t.Amount), g.Key.IsWithholding, g.Key.RuleCode))]);
     }
 
+    /// <summary>Valores de las unidades ligadas a una tasa durante un cálculo: cada una se valora una sola vez.</summary>
+    private sealed class UnitValues(IReadOnlyList<TaxUnitValue> pinned)
+    {
+        private readonly Dictionary<string, TaxUnitValue> _values = pinned.ToDictionary(v => v.Unit, StringComparer.Ordinal);
+
+        public IReadOnlyList<TaxUnitValue> All => [.. _values.Values.OrderBy(v => v.Unit, StringComparer.Ordinal)];
+
+        public bool Contains(string unit) => _values.ContainsKey(unit);
+
+        public void Add(TaxUnitValue value) => _values.Add(value.Unit, value);
+
+        public RuleContext AddTo(RuleContext context) => _values.Count == 0
+            ? context
+            : context.WithUnitValues(_values.ToDictionary(v => v.Key, v => v.Value.Value, StringComparer.Ordinal));
+    }
+
     /// <summary>Bases por concepto de retención, en la moneda de la empresa.</summary>
     private sealed class WithholdingBases
     {
         private readonly Dictionary<string, decimal> _byConcept = new(StringComparer.Ordinal);
+
+        /// <summary>Cuántos documentos tienen cada concepto: cada uno llevó su propio descuento de la base.</summary>
+        private readonly Dictionary<string, int> _documents = new(StringComparer.Ordinal);
         private decimal _total;
 
         public decimal Total => Round(_total);
 
         public decimal Of(string? concept) => Round(_byConcept.GetValueOrDefault(concept ?? string.Empty));
 
-        public void Add(IEnumerable<LineWork> lines, decimal exchangeRate)
+        /// <summary>
+        /// Por cuánto se multiplica un importe fijo del concepto, en la moneda de la empresa, para tener lo que le toca a una parte en la del
+        /// documento. En una corrección la base es la de los documentos corregidos: devolver la mitad devuelve la mitad del descuento.
+        /// </summary>
+        public decimal ShareOf(PartWork part)
         {
+            var concept = part.Part.WithholdingCategory ?? string.Empty;
+            return _byConcept.GetValueOrDefault(concept) is > 0 and var total ? part.Net * _documents[concept] / total : 0m;
+        }
+
+        public void AddDocument(IReadOnlyList<LineWork> lines, decimal exchangeRate)
+        {
+            foreach (var concept in lines.SelectMany(l => l.Parts).Select(p => p.Part.WithholdingCategory ?? string.Empty)
+                         .Distinct(StringComparer.Ordinal))
+            {
+                _documents[concept] = _documents.GetValueOrDefault(concept) + 1;
+            }
+
             foreach (var part in lines.SelectMany(l => l.Parts))
             {
                 var (concept, amount) = (part.Part.WithholdingCategory ?? string.Empty, part.Net * exchangeRate);
@@ -429,7 +559,7 @@ internal sealed class RuleBasedTaxCalculator(
         public Error? Add(IReadOnlyList<AppliedRule> applied, bool includesTax)
         {
             var added = applied.Where(r => !IsWithholding(r)).ToList();
-            if (added.Find(r => r.Outcome.ContainsKey(TaxRules.BaseTax)) is { } invalid)
+            if (added.Find(r => r.Outcome.ContainsKey(TaxRules.BaseTax) || r.Outcome.ContainsKey(TaxRules.BaseDeduction)) is { } invalid)
             {
                 return DocumentErrors.TaxRuleInvalid.With("rule", invalid.Code);
             }
@@ -444,7 +574,9 @@ internal sealed class RuleBasedTaxCalculator(
             return null;
         }
 
-        public Error? Withhold(IReadOnlyList<AppliedRule> applied)
+        /// <param name="applied">Reglas que se cumplieron.</param>
+        /// <param name="share">Lo que le toca a esta parte de los importes fijos de su concepto (<see cref="WithholdingBases.ShareOf"/>).</param>
+        public Error? Withhold(IReadOnlyList<AppliedRule> applied, decimal share)
         {
             // Un impuesto que se suma y depende de un importe cambiaría la base de la que sale ese importe.
             if (applied.Where(r => !IsWithholding(r)).Select(r => r.Code).Except(_added, StringComparer.Ordinal)
@@ -455,11 +587,26 @@ internal sealed class RuleBasedTaxCalculator(
 
             foreach (var rule in applied.Where(IsWithholding))
             {
-                if (!rule.Outcome.TryGetValue(TaxRules.BaseTax, out var other))
+                var isOnOtherTax = rule.Outcome.TryGetValue(TaxRules.BaseTax, out var other);
+                if (rule.Outcome.TryGetValue(TaxRules.BaseDeduction, out var deduction))
+                {
+                    // El descuento es de la base del concepto; el valor de otro impuesto no lo es.
+                    if (isOnOtherTax || deduction.Number < 0)
+                    {
+                        return DocumentErrors.TaxRuleInvalid.With("rule", rule.Code);
+                    }
+
+                    if (Net - (deduction.Number * share) is > 0 and var rest)
+                    {
+                        // Se guarda la base completa, que es la que se informa; lo que falta para base × tarifa es el descuento.
+                        Taxes.Add(ToAmount(rule, rest) with { Base = Net });
+                    }
+                }
+                else if (!isOnOtherTax)
                 {
                     Taxes.Add(ToAmount(rule, Net));
                 }
-                else if (Taxes.Where(t => !t.IsWithholding && t.TaxCode == other.Text).Sum(t => t.Amount) is > 0 and var tax)
+                else if (Taxes.Where(t => !t.IsWithholding && t.TaxCode == other!.Text).Sum(t => t.Amount) is > 0 and var tax)
                 {
                     Taxes.Add(ToAmount(rule, tax));
                 }

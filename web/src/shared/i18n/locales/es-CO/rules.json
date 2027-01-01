@@ -118,6 +118,7 @@
     "caseName": "Caso {{number}}",
     "name": "Nombre del caso",
     "date": "Fecha de evaluación",
+    "unitValue": "Valor supuesto de {{unit}}",
     "duplicate": "Duplicar caso",
     "remove": "Quitar caso",
     "run": "Simular",
@@ -170,6 +171,12 @@
     "toHelp": "Incluido. Vacío: sin fecha final.",
     "noEnd": "Sin fecha final",
     "value": "Valor",
+    "linkedValue": "{{value}} {{currency}} (tasa {{type}})",
+    "rate": "Ligar a una tasa de cambio",
+    "rateHelp": "Opcional. El valor queda en esa moneda y cada documento lo convierte con la tasa de su fecha. Solo sirve en las reglas de impuestos de documentos.",
+    "rateCurrency": "Moneda",
+    "rateType": "Tipo de tasa",
+    "noRate": "Ninguno",
     "actions": "Acciones",
     "new": "Nuevo valor",
     "editTitle": "Corregir valor",
@@ -254,6 +261,7 @@
             "withholding_agent": "El tercero es agente de retención",
             "self_withholding": "El tercero es autorretenedor",
             "activity": "Actividad económica del tercero",
+            "withholding_profile": "Perfil de retención del tercero",
             "country": "País del tercero"
           },
           "company": {
@@ -278,7 +286,9 @@
             "rate": "Tarifa (%)",
             "withholding": "Es retención",
             "amount_per_unit": "Valor fijo por unidad",
-            "base_tax": "Se calcula sobre este otro impuesto"
+            "base_tax": "Se calcula sobre este otro impuesto",
+            "base_deduction": "Se descuenta de la base (solo retenciones)",
+            "base_deduction_unit": "Unidad en la que está lo que se descuenta"
           }
         }
       }

@@ -46,3 +46,4 @@ Architecture Decision Records en formato MADR. Plantilla: [template.md](template
 | [0036](0036-lecturas-y-sentencias-preparadas.md) | Lecturas sin transacción y sentencias preparadas | Propuesto |
 | [0037](0037-comisiones-de-venta.md) | Comisiones de venta como un libro de movimientos | Propuesto |
 | [0038](0038-opciones-por-pais-del-tenant.md) | Ofrecer a cada tenant solo las opciones de sus países | Propuesto |
+| [0039](0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md) | Unidades de valor ligadas a una tasa y descuento de la base en las retenciones | Propuesto |

@@ -1,0 +1,5 @@
+// TODO-LEGAL: perfiles y clases inventados.
+[
+  { "code": "xx.withholding_profile", "scope": "party", "options": ["partial", "full"], "taxInput": "party.withholding_profile" },
+  { "code": "xx.company_class", "scope": "company", "options": ["ordinary", "special"], "taxInput": "company.taxpayer_class" }
+]

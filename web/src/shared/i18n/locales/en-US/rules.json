@@ -118,6 +118,7 @@
     "caseName": "Case {{number}}",
     "name": "Case name",
     "date": "Evaluation date",
+    "unitValue": "Assumed value of {{unit}}",
     "duplicate": "Duplicate case",
     "remove": "Remove case",
     "run": "Simulate",
@@ -170,6 +171,12 @@
     "toHelp": "Included. Empty: no end date.",
     "noEnd": "No end date",
     "value": "Value",
+    "linkedValue": "{{value}} {{currency}} ({{type}} rate)",
+    "rate": "Link to an exchange rate",
+    "rateHelp": "Optional. The value is in that currency and each document converts it with the rate of its date. It only works in the tax rules of documents.",
+    "rateCurrency": "Currency",
+    "rateType": "Rate type",
+    "noRate": "None",
     "actions": "Actions",
     "new": "New value",
     "editTitle": "Correct value",
@@ -254,6 +261,7 @@
             "withholding_agent": "The party is a withholding agent",
             "self_withholding": "The party withholds its own taxes",
             "activity": "Party's economic activity",
+            "withholding_profile": "Party's withholding profile",
             "country": "Party's country"
           },
           "company": {
@@ -278,7 +286,9 @@
             "rate": "Rate (%)",
             "withholding": "Is withholding",
             "amount_per_unit": "Fixed amount per unit",
-            "base_tax": "Calculated on this other tax"
+            "base_tax": "Calculated on this other tax",
+            "base_deduction": "Deducted from the base (withholdings only)",
+            "base_deduction_unit": "Unit of the deducted amount"
           }
         }
       }

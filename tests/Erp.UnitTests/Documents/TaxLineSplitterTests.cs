@@ -91,5 +91,9 @@ public sealed class TaxLineSplitterTests
                 : [];
             return Task.FromResult(Result.Success<RuleEvaluation?>(new RuleEvaluation(Version, code, 1, date, applied, [])));
         }
+
+        public Task<Result<ValueUnit?>> FindUnitAsync(
+            string code, string unit, DateOnly date, Guid? pinnedRuleSetId, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success<ValueUnit?>(null));
     }
 }

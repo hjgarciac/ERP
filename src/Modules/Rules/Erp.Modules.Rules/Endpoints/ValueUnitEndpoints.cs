@@ -7,6 +7,7 @@ using Erp.BuildingBlocks.Validation;
 using Erp.Modules.Rules.Application;
 using Erp.Modules.Rules.Domain.ValueUnits;
 using Erp.Modules.Rules.Infrastructure;
+using Erp.Rules;
 using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -47,7 +48,7 @@ internal static class ValueUnitEndpoints
         CreateValueUnitRequest request, ValueUnitAdministration administration, IValueUnitRepository units, CancellationToken cancellationToken)
     {
         var result = await administration.CreateAsync(
-            request.Code!, request.ValidFrom!.Value, request.ValidTo, request.Value!.Value, cancellationToken);
+            request.Code!, request.ValidFrom!.Value, request.ValidTo, request.Value!.Value, ToRate(request.RateCurrency, request.RateType), cancellationToken);
         return result.IsSuccess
             ? TypedResults.Created($"{Route}/{result.Value.Id}", ValueUnitResponse.From(result.Value, units.GetRowVersion(result.Value)))
             : result.Error.ToTypedProblem();
@@ -58,7 +59,8 @@ internal static class ValueUnitEndpoints
         CancellationToken cancellationToken)
     {
         var result = await administration.ChangeAsync(
-            unitId, request.ValidFrom!.Value, request.ValidTo, request.Value!.Value, request.RowVersion!.Value, cancellationToken);
+            unitId, request.ValidFrom!.Value, request.ValidTo, request.Value!.Value, ToRate(request.RateCurrency, request.RateType),
+            request.RowVersion!.Value, cancellationToken);
         return result.IsSuccess
             ? TypedResults.Ok(ValueUnitResponse.From(result.Value, units.GetRowVersion(result.Value)))
             : result.Error.ToTypedProblem();
@@ -70,11 +72,17 @@ internal static class ValueUnitEndpoints
         var result = await administration.RemoveAsync(unitId, rowVersion, cancellationToken);
         return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToTypedProblem();
     }
+
+    /// <summary>Con uno solo de los dos la unidad no es válida y el dominio la rechaza.</summary>
+    private static ValueUnitRate? ToRate(string? currency, string? rateType) =>
+        currency is null && rateType is null ? null : new ValueUnitRate(currency ?? string.Empty, rateType ?? string.Empty);
 }
 
 /// <summary>Valor de una unidad en un periodo, con ambos extremos incluidos.</summary>
 /// <param name="ValidTo">Último día; <c>null</c> = sin fin.</param>
-/// <param name="Value">Viaja como texto: un navegador redondearía el número.</param>
+/// <param name="Value">En la moneda de la empresa o, ligada a una tasa, en la de ella. Viaja como texto: un navegador redondearía el número.</param>
+/// <param name="RateCurrency">Moneda de la tasa a la que está ligada; <c>null</c> = valor fijo.</param>
+/// <param name="RateType">Tipo de esa tasa.</param>
 /// <param name="RowVersion">Se devuelve al editar, para detectar cambios simultáneos.</param>
 public sealed record ValueUnitResponse(
     Guid Id,
@@ -82,15 +90,20 @@ public sealed record ValueUnitResponse(
     DateOnly ValidFrom,
     DateOnly? ValidTo,
     [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal Value,
+    string? RateCurrency,
+    string? RateType,
     uint RowVersion)
 {
     internal static ValueUnitResponse From(ValueUnitValue unit, uint rowVersion) =>
-        new(unit.Id, unit.Code, unit.ValidFrom, unit.ValidTo, unit.Value, rowVersion);
+        new(unit.Id, unit.Code, unit.ValidFrom, unit.ValidTo, unit.Value, unit.RateCurrency, unit.RateType, rowVersion);
 }
 
-public sealed record CreateValueUnitRequest(string? Code, DateOnly? ValidFrom, DateOnly? ValidTo, decimal? Value);
+/// <param name="RateCurrency">Con <paramref name="RateType"/>, liga el valor a esa tasa de cambio; sin los dos, es fijo.</param>
+public sealed record CreateValueUnitRequest(string? Code, DateOnly? ValidFrom, DateOnly? ValidTo, decimal? Value, string? RateCurrency = null, string? RateType = null);
 
-public sealed record ChangeValueUnitRequest(DateOnly? ValidFrom, DateOnly? ValidTo, decimal? Value, uint? RowVersion);
+/// <param name="RateCurrency">Con <paramref name="RateType"/>, liga el valor a esa tasa de cambio; sin los dos, es fijo.</param>
+public sealed record ChangeValueUnitRequest(
+    DateOnly? ValidFrom, DateOnly? ValidTo, decimal? Value, uint? RowVersion, string? RateCurrency = null, string? RateType = null);
 
 internal sealed class CreateValueUnitRequestValidator : AbstractValidator<CreateValueUnitRequest>
 {

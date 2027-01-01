@@ -251,6 +251,67 @@ public sealed class RulesApiTests(PostgresFixture fixture) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_unit_can_be_linked_to_a_rate_and_become_fixed_again()
+    {
+        var unit = await OkAsync<ValueUnitResponse>("POST", ValueUnitEndpoints.Route, Linked("EUR", "official"), HttpStatusCode.Created);
+        (unit.Value, unit.RateCurrency, unit.RateType).ShouldBe((1m, "EUR", "official"));
+        (await GetAsync<CursorPage<ValueUnitResponse>>(ValueUnitEndpoints.Route)).Items.ShouldBe([unit]);
+
+        foreach (var wrong in new[] { Linked("EUR", null), Linked(null, "official"), Linked("euro", "official") })
+        {
+            (await CodeAsync("POST", ValueUnitEndpoints.Route, HttpStatusCode.BadRequest, wrong)).ShouldBe("rules.value_unit.invalid");
+        }
+
+        var changed = await OkAsync<ValueUnitResponse>(
+            "PUT", $"{ValueUnitEndpoints.Route}/{unit.Id}", new { validFrom = "2026-01-01", value = 5, rowVersion = unit.RowVersion });
+        (changed.Value, changed.RateCurrency, changed.RateType).ShouldBe((5m, null, null));
+
+        static object Linked(string? currency, string? type) =>
+            new { code = "IDX", validFrom = "2026-01-01", value = 1, rateCurrency = currency, rateType = type };
+    }
+
+    [Fact]
+    public async Task Rules_that_do_not_keep_the_value_refuse_a_linked_unit_and_a_simulation_assumes_it()
+    {
+        await OkAsync<ValueUnitResponse>(
+            "POST", ValueUnitEndpoints.Route, new { code = "IDX", validFrom = "2026-01-01", value = 1, rateCurrency = "EUR", rateType = "official" },
+            HttpStatusCode.Created);
+        var minimum = new { units = 2, of = "IDX" };
+        var other = await CreateSetAsync();
+        (await CodeAsync("POST", VersionRoute(other.Id) + "/rules", HttpStatusCode.BadRequest, Rule("a", 1, other.RowVersion, minimum: minimum)))
+            .ShouldBe("rules.value_unit.rate_not_supported");
+
+        var taxes = await OkAsync<RuleSetVersionResponse>(
+            "POST", RulesEndpoints.SetsRoute, new { code = "sample.taxes", name = "Impuestos", definitionKey = "documents.taxes" }, HttpStatusCode.Created);
+        await OkAsync<RuleSetVersionResponse>("POST", VersionRoute(taxes.Id) + "/rules", new
+        {
+            code = "held",
+            priority = 10,
+            combination = "cumulative",
+            validFrom = "2026-01-01",
+            condition = new { op = "gt", attribute = "withholding.base_amount", value = minimum },
+            outcome = new Dictionary<string, object>
+            {
+                ["tax.code"] = "HELD", ["tax.rate"] = 5, ["tax.withholding"] = true, ["tax.base_deduction"] = 2, ["tax.base_deduction_unit"] = "IDX",
+            },
+            rowVersion = taxes.RowVersion,
+        });
+
+        var context = new Dictionary<string, object> { ["withholding.base_amount"] = 100 };
+        var simulation = await OkAsync<SimulationResponse>("POST", VersionRoute(taxes.Id) + "/simulation", new
+        {
+            cases = new object[]
+            {
+                new { name = "Sin valor", date = "2026-06-15", context },
+                new { name = "Con valor", date = "2026-06-15", context, unitValues = new Dictionary<string, decimal> { ["IDX"] = 40 } },
+            },
+        });
+
+        simulation.Cases[0].Draft.Error!.Code.ShouldBe("rules.value_unit.rate_missing");
+        simulation.Cases[1].Draft.Rules.Single().Outcome!.Value.GetProperty("tax.base_deduction").GetString().ShouldBe("80");
+    }
+
+    [Fact]
     public async Task Simultaneous_overlapping_units_leave_only_one()
     {
         // Fechas de inicio distintas: el índice único por fecha no las detecta.

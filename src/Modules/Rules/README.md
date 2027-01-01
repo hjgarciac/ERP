@@ -75,6 +75,11 @@ El editor de la web las escribe; en JSON son así:
 - Con un atributo ausente toda comparación es falsa, también `neq` y `not_in`; y el `not` de una comparación, cierto.
 - `{ "units", "of" }` es una cantidad de una **unidad de valor**: un importe de referencia que cambia con el tiempo. Al publicar
   se copia a la versión, así que un valor nuevo exige publicar de nuevo los conjuntos que la usan.
+- Una unidad puede estar **ligada a una tasa de cambio** ([ADR-0039](../../../docs/adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)). La
+  versión copia el vínculo y quien evalúa pone el valor: si falta, la respuesta es `rules.value_unit.rate_missing` con la unidad; se busca con
+  `FindUnitAsync`, se pasa con `RuleContext.WithUnitValues` y se guarda en el documento. Solo la admiten las definiciones con `AllowsLinkedUnits`.
+- Un campo del resultado puede estar en una unidad de valor: `RuleField.UnitField` dice qué otro campo la nombra, y el motor entrega el importe ya
+  multiplicado.
 
 ## Publicar
 

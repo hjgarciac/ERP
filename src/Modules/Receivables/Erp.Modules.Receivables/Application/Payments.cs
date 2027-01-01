@@ -232,6 +232,7 @@ internal sealed class PaymentsService(
     INumberingService numbering,
     IRuleEvaluator rules,
     ILocalizationExtensions localization,
+    LocalizationRegistry packages,
     IParameters parameters)
 {
     /// <summary>Lo que vale hoy en la sucursal un pago en otra moneda, con la misma tasa y el mismo redondeo que al registrarlo.</summary>
@@ -476,13 +477,15 @@ internal sealed class PaymentsService(
     private async Task<Result<(Guid? RuleSetId, List<NewPaymentTax> Taxes)>> TaxesAsync(
         PaymentKind kind, BranchDto branch, IReadOnlyList<NewPaymentLine> lines, DateOnly date, CancellationToken cancellationToken)
     {
-        var package = (await localization.FindCompanyAsync(branch.CompanyId, cancellationToken))?.Package;
+        var company = await localization.FindCompanyAsync(branch.CompanyId, cancellationToken);
+        var package = company?.Package;
+        var companyInputs = company is null ? null : packages.CompanyTaxInputs(company, date);
         var ruleSet = localization.Get<ITaxRuleProvider>(package).Resolve(package, TaxRuleBaseSets.Payments);
         Guid? ruleSetId = null;
         var taxes = new List<NewPaymentTax>();
         foreach (var line in lines)
         {
-            var context = RuleContext.Create(PaymentTaxRules.Definition, new Dictionary<string, RuleValue>(StringComparer.Ordinal)
+            var values = new Dictionary<string, RuleValue>(StringComparer.Ordinal)
             {
                 [PaymentTaxRules.Kind] = RuleValue.From(ReceivablesNames.Write(kind)),
                 [PaymentTaxRules.Method] = RuleValue.From(line.Method),
@@ -490,7 +493,13 @@ internal sealed class PaymentsService(
                 [PaymentTaxRules.ForeignCurrency] = RuleValue.From(line.Currency != branch.CompanyBaseCurrency),
                 [PaymentTaxRules.BaseAmount] = RuleValue.From(line.BaseAmount),
                 [PaymentTaxRules.BranchCode] = RuleValue.From(branch.Code),
-            });
+            };
+            if (companyInputs?.GetValueOrDefault(PaymentTaxRules.CompanyTaxpayerClass) is { } taxpayerClass)
+            {
+                values[PaymentTaxRules.CompanyTaxpayerClass] = RuleValue.From(taxpayerClass);
+            }
+
+            var context = RuleContext.Create(PaymentTaxRules.Definition, values);
             if (context.IsFailure)
             {
                 return Result.Failure<(Guid?, List<NewPaymentTax>)>(context.Error);

@@ -82,6 +82,25 @@ public sealed class LocalizationRegistry
         return company.Package is { } active && Find(active.Code) is { } package ? package.DataAt(active.Version) : PackageData.Empty;
     }
 
+    /// <summary>
+    /// Datos de las reglas de impuestos que salen de los atributos fiscales de una empresa en una fecha, por su
+    /// <see cref="Taxes.TaxRuleInputs">nombre en las reglas</see>. Lo que la empresa no tenga ese día no aparece.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> CompanyTaxInputs(CompanyProfile company, DateOnly date)
+    {
+        ArgumentNullException.ThrowIfNull(company);
+        var inputs = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var attribute in DataOf(company).FiscalAttributes.Where(a => a.Scope == FiscalAttributeScope.Company && a.TaxInput is not null))
+        {
+            if (company.Fiscal.AttributeOn(attribute.Code, date) is { } value)
+            {
+                inputs[attribute.TaxInput!] = value;
+            }
+        }
+
+        return inputs;
+    }
+
     private void EnsureAcyclic(string code, List<string> path)
     {
         if (path.Contains(code, StringComparer.Ordinal))

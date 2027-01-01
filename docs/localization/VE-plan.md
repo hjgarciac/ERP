@@ -1,7 +1,7 @@
 # Venezuela: plan del paquete `ve`
 
-Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas la fase 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)) y la 1
-([qué falta validar](VE-pendientes.md)); sigue la 2.
+Estado: en curso. Investigación cerrada el 2026-12-31. Están hechas la fase 0 ([ADR-0038](../adr/0038-opciones-por-pais-del-tenant.md)), la 1
+([qué falta validar](VE-pendientes.md)) y la 2 ([ADR-0039](../adr/0039-unidades-ligadas-a-una-tasa-y-descuento-de-la-base.md)); sigue la 3.
 
 **Ningún valor legal de este documento está validado.** Salen de firmas, prensa y blogs, no de la Gaceta Oficial. Entran al paquete como
 `TODO-LEGAL` y un contador venezolano los confirma antes de la versión 1.0.0.
@@ -62,20 +62,21 @@ letra C.
 
 ## 4. Lo que hay que agregar al núcleo
 
-Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; los demás irán en el ADR-0039.
+Todo con nombres neutros (regla 3). El punto 1 está en el ADR-0038; el 2, el 3 y las reglas del 5, en el ADR-0039.
 
 1. **Mostrar solo lo del país del tenant (hecho).** Las identificaciones, los atributos, las categorías y las fuentes de tasas se filtran por los países de
    las empresas del tenant, más lo que ya esté asignado. Además, el manifiesto admite `preview`: un paquete así solo se activa en tenants de prueba. Solo lo
    llevará `ve`; `co` sigue igual aunque sea 0.2.0.
-2. **Unidad de valor ligada a una tasa de cambio.** Hoy el valor va fijo dentro de cada versión de reglas y habría que publicar una por día. La unidad
-   podrá decir «una unidad de tal moneda, con tal tipo de tasa», y el documento guarda el valor usado para recalcular igual.
+2. **Unidad de valor ligada a una tasa de cambio (hecho).** El valor iba fijo dentro de cada versión de reglas y habría que publicar una por día. La unidad
+   puede decir «una unidad de tal moneda, con tal tipo de tasa», y el documento guarda el valor usado para recalcular igual.
    * Las tasas exigen la funcionalidad `multi_currency` del plan: los planes de Venezuela deben incluirla.
-3. **Retención con sustraendo.** Campo opcional que descuenta un importe de la base, una vez por concepto y documento, repartido entre las líneas.
+3. **Retención con sustraendo (hecho).** Campo opcional que descuenta un importe de la base, una vez por concepto y documento, repartido entre las líneas.
+   * El sustraendo se publica como importe que se resta del impuesto. Se escribe como descuento de la base: 83,3334 unidades.
 4. **Comprobantes de retención**, emitidos y recibidos, con PDF, permisos y pantallas. El recibido abona la factura en cartera. La numeración gana un
    formato opcional con periodo y ceros a la izquierda; hoy es prefijo + número.
 5. **Más datos para las reglas y para lo fiscal.**
-   * Reglas de pagos: clase de contribuyente de la empresa. Sin ella no se distingue quién cobra IGTF.
-   * Reglas de documentos: perfil de retención del tercero, para 75 % o 100 %.
+   * Reglas de pagos: clase de contribuyente de la empresa (hecho). Sin ella no se distingue quién cobra IGTF.
+   * Reglas de documentos: perfil de retención del tercero, para 75 % o 100 % (hecho).
    * `FiscalDocument`: número de control, número de la factura del proveedor, impuestos sobre el pago y comprobantes. Hoy una compra solo expone su
      número interno.
    * Impresión: hora de emisión, domicilio fiscal e impuestos en la moneda de la empresa.
@@ -110,7 +111,7 @@ Cada fase es uno o varios PR desde `main` actualizada, con CI en verde.
 |---|---|---|
 | **0. Aislamiento (hecha)** | 4.1 y las pruebas de la sección 5 | Colombia no cambia con la plantilla `XX` instalada como segundo país |
 | **1. Base (hecha)** | Paquete 0.1.0: RIF, atributos, categorías, IVA, documentos, plantillas, traducciones | Una empresa de prueba emite una factura con IVA y pasa la conformidad |
-| **2. Cálculo** | 4.2, 4.3 y las reglas de 4.5 (ADR-0039) | Casos de unidad variable y sustraendo con datos de la plantilla |
+| **2. Cálculo (hecha)** | 4.2, 4.3 y las reglas de 4.5 (ADR-0039) | Casos de unidad variable y sustraendo con datos de la plantilla |
 | **3. Retenciones, IGTF y tasa** | Paquete 0.2.0: `ret_iva`, `ret_islr`, `igtf` y fuente BCV | Casos dorados revisados por el contador |
 | **4. Comprobantes** | 4.4, número de control y pantallas | Se emite uno en compras y se registra uno en cartera, con pruebas de permiso, tenant y concurrencia |
 | **5. Libros y calendario** | Libros, TXT, XML, 4.6 y vencimientos 2027 | El contador valida los archivos en el portal |

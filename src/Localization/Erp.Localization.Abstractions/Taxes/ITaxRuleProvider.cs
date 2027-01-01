@@ -47,8 +47,14 @@ public static class TaxRuleInputs
     public const string PartyActivity = "party.activity";
     public const string CompanyActivity = "company.activity";
 
+    /// <summary>Con qué intensidad se le retiene al tercero, donde depende de cada uno y no de su clase (p. ej. retención parcial o total).</summary>
+    public const string PartyWithholdingProfile = "party.withholding_profile";
+
     private static readonly IReadOnlyList<string> Party =
-        [PartyTaxRegime, PartyIncomeRegime, PartyTaxpayerClass, PartyWithholdingAgent, PartySelfWithholding, PartyActivity];
+    [
+        PartyTaxRegime, PartyIncomeRegime, PartyTaxpayerClass, PartyWithholdingAgent, PartySelfWithholding, PartyActivity,
+        PartyWithholdingProfile,
+    ];
 
     private static readonly IReadOnlyList<string> Company =
         [CompanyTaxRegime, CompanyIncomeRegime, CompanyTaxpayerClass, CompanyWithholdingAgent, CompanySelfWithholding, CompanyActivity];

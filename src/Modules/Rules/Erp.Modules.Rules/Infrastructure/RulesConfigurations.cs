@@ -87,12 +87,15 @@ internal sealed class ValueUnitConfiguration : IEntityTypeConfiguration<ValueUni
         {
             table.HasCheckConstraint("ck_value_unit_value", "value > 0");
             table.HasCheckConstraint("ck_value_unit_period", "valid_to IS NULL OR valid_to >= valid_from");
+            table.HasCheckConstraint("ck_value_unit_rate", "(rate_currency IS NULL) = (rate_type IS NULL)");
         });
         builder.HasKey(u => new { u.TenantId, u.Id });
         builder.Property(u => u.TenantId).HasColumnOrder(0);
         builder.Property(u => u.Id).HasColumnOrder(1).ValueGeneratedNever();
         builder.Property(u => u.Code).HasMaxLength(ValueUnitValue.CodeMaxLength);
         builder.Property(u => u.Value).HasPrecision(24, ValueUnitValue.DecimalPlaces);
+        builder.Property(u => u.RateCurrency).HasMaxLength(3).IsFixedLength();
+        builder.Property(u => u.RateType).HasMaxLength(ValueUnitValue.RateTypeMaxLength);
 
         // Dos altas simultáneas aún podrían solaparse con fechas de inicio distintas: se vuelve a comprobar al publicar.
         builder.HasIndex(u => new { u.TenantId, u.Code, u.ValidFrom }, StartIndex).IsUnique();

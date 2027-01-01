@@ -704,6 +704,7 @@ public sealed class DocumentEngine<TContext>(
         {
             WithoutTaxRules = pin.Value.WithoutRules,
             TaxSources = pin.Value.Sources,
+            PinnedTaxUnitValues = pin.Value.UnitValues,
         };
         return await calculator.CalculateAsync(document, type, options, cancellationToken);
     }
@@ -716,7 +717,10 @@ public sealed class DocumentEngine<TContext>(
     /// </summary>
     private async Task<Result<TaxRulesPin>> TaxRulesPinAsync(Document document, DocumentTypeDefinition type, CancellationToken cancellationToken)
     {
-        var own = document.IsEditable ? new TaxRulesPin(null, false) : new TaxRulesPin(document.TaxRuleSetId, document.TaxRuleSetId is null);
+        var own = document.IsEditable ? new TaxRulesPin(null, false) : new TaxRulesPin(document.TaxRuleSetId, document.TaxRuleSetId is null)
+        {
+            UnitValues = document.TaxUnitValues ?? [],
+        };
         if (type.TaxRulesFromLinkKind is not { } kind)
         {
             return Result.Success(own);
@@ -751,6 +755,13 @@ public sealed class DocumentEngine<TContext>(
             return Result.Failure<TaxRulesPin>(DocumentErrors.TaxRulesMismatch);
         }
 
+        // Lo mismo con las unidades ligadas a una tasa: facturas de días distintos se corrigen por separado si sus reglas las usan.
+        var unitValues = origins.SelectMany(d => d.TaxUnitValues ?? []).DistinctBy(v => (v.Unit, v.Value)).ToList();
+        if (unitValues.DistinctBy(v => v.Unit).Count() != unitValues.Count)
+        {
+            return Result.Failure<TaxRulesPin>(DocumentErrors.TaxRulesMismatch);
+        }
+
         var taxSources = new List<TaxSource>(origins.Count);
         foreach (var origin in origins)
         {
@@ -767,6 +778,7 @@ public sealed class DocumentEngine<TContext>(
         {
             Date = origins.Max(d => d.DocumentDate),
             Sources = taxSources,
+            UnitValues = unitValues,
         });
     }
 
@@ -832,6 +844,9 @@ public sealed class DocumentEngine<TContext>(
         public DateOnly? Date { get; init; }
 
         public IReadOnlyList<TaxSource> Sources { get; init; } = [];
+
+        /// <summary>Valores de las unidades ligadas a una tasa que ya quedaron fijados.</summary>
+        public IReadOnlyList<TaxUnitValue> UnitValues { get; init; } = [];
     }
 
     private sealed record IssuePlan(DocumentTransition Transition, NumberingChoice? Numbering, DateOnly Date, IReadOnlyList<IPreparedEffect> Effects);

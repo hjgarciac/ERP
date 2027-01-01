@@ -34,6 +34,34 @@ internal sealed class RuleEvaluator(TenantScopeFactory scopes, ITenantCache shar
     public async Task<Result<RuleEvaluation>> EvaluateAsync(
         string code, RuleContext context, DateOnly date, CancellationToken cancellationToken)
     {
+        return await CurrentIdAsync(code, cancellationToken) is { } ruleSetId
+            ? await EvaluateVersionAsync(ruleSetId, context, date, cancellationToken)
+            : Result.Failure<RuleEvaluation>(RuleEvaluationErrors.NotPublished);
+    }
+
+    public async Task<Result<RuleEvaluation>> EvaluateVersionAsync(
+        Guid ruleSetId, RuleContext context, DateOnly date, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var rules = await CompiledAsync(ruleSetId, context.Definition, cancellationToken);
+        return rules.IsSuccess ? rules.Value.Evaluate(context, date) : Result.Failure<RuleEvaluation>(rules.Error);
+    }
+
+    public async Task<Result<ValueUnit?>> FindUnitAsync(
+        string code, Guid? ruleSetId, RuleDefinition definition, string unit, DateOnly date, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if ((ruleSetId ?? await CurrentIdAsync(code, cancellationToken)) is not { } version)
+        {
+            return Result.Failure<ValueUnit?>(RuleEvaluationErrors.NotPublished);
+        }
+
+        var rules = await CompiledAsync(version, definition, cancellationToken);
+        return rules.IsSuccess ? Result.Success(rules.Value.FindUnit(unit, date)) : Result.Failure<ValueUnit?>(rules.Error);
+    }
+
+    private async Task<Guid?> CurrentIdAsync(string code, CancellationToken cancellationToken)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         var tenantId = CurrentTenant();
         var current = await shared.GetOrLoadAsync(
@@ -46,34 +74,29 @@ internal sealed class RuleEvaluator(TenantScopeFactory scopes, ITenantCache shar
                 async (services, ct) => new CurrentVersion(
                     await services.GetRequiredService<IRuleSetRepository>().FindCurrentIdAsync(code, ct)),
                 cancellationToken));
-        return current.RuleSetId is { } ruleSetId
-            ? await EvaluateVersionAsync(ruleSetId, context, date, cancellationToken)
-            : Result.Failure<RuleEvaluation>(RuleEvaluationErrors.NotPublished);
+        return current.RuleSetId;
     }
 
-    public async Task<Result<RuleEvaluation>> EvaluateVersionAsync(
-        Guid ruleSetId, RuleContext context, DateOnly date, CancellationToken cancellationToken)
+    private async Task<Result<CompiledRuleSet>> CompiledAsync(Guid ruleSetId, RuleDefinition definition, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
         // El tenant va en la clave: con el id de otro tenant no se encuentra nada, tampoco en la memoria.
         var tenantId = CurrentTenant();
         var key = new CompiledKey(tenantId, ruleSetId);
         if (!compiled.TryGetValue<CompiledRuleSet>(key, out var rules) || rules is null)
         {
-            var loaded = await LoadAsync(tenantId, ruleSetId, context.Definition, cancellationToken);
+            var loaded = await LoadAsync(tenantId, ruleSetId, definition, cancellationToken);
             if (loaded.IsFailure)
             {
-                return Result.Failure<RuleEvaluation>(loaded.Error);
+                return loaded;
             }
 
             rules = loaded.Value;
             compiled.Set(key, rules, new MemoryCacheEntryOptions { SlidingExpiration = CompiledIdleLifetime });
         }
 
-        return rules.Definition.Key == context.Definition.Key
-            ? rules.Evaluate(context, date)
-            : Result.Failure<RuleEvaluation>(RuleEvaluationErrors.DefinitionMismatch);
+        return rules.Definition.Key == definition.Key
+            ? Result.Success(rules)
+            : Result.Failure<CompiledRuleSet>(RuleEvaluationErrors.DefinitionMismatch);
     }
 
     private Task<Result<CompiledRuleSet>> LoadAsync(

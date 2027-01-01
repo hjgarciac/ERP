@@ -184,7 +184,7 @@ internal sealed class PackageSeeder(IPackageStore store, LocalizationRegistry re
                 .. data.Rules.Where(r => r.Set == baseSet).Select(r => new SeededRule(
                     r.Code, r.Description, r.Priority, r.Combination, r.ValidFrom, r.ValidTo, r.Condition, r.Outcome)),
             ],
-            [.. data.ValueUnits.Select(u => new ValueUnit(u.Code, u.ValidFrom, u.ValidTo, u.Value))]);
+            [.. data.ValueUnits.Select(u => new ValueUnit(u.Code, u.ValidFrom, u.ValidTo, u.Value, u.Rate))]);
 
         public static SeededContent Parse(string json) => JsonSerializer.Deserialize<SeededContent>(json)!;
 

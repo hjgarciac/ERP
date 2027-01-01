@@ -27,7 +27,15 @@ interface DraftCase {
   name: string;
   date: string;
   values: Record<string, string>;
+  /** Valor supuesto de las unidades ligadas a una tasa: la simulación no consulta tasas. */
+  unitValues: Record<string, string>;
 }
+
+/** Unidades cuyo valor pidió alguna evaluación. */
+const missingUnits = (simulation: Simulation) =>
+  simulation.cases
+    .flatMap((c) => [c.draft.error, c.published?.error])
+    .flatMap((error) => (error?.code === 'rules.value_unit.rate_missing' ? [String(error.args?.['unit'])] : []));
 
 /** Prueba documentos de ejemplo con esta versión y los compara con la que rige. No guarda nada. */
 export function Simulator({ version, definition, text }: { version: RuleSetVersion; definition: RuleDefinition; text: RuleText }) {
@@ -37,8 +45,9 @@ export function Simulator({ version, definition, text }: { version: RuleSetVersi
   // El resultado es de las reglas de ese momento: si cambian, deja de mostrarse.
   const [result, setResult] = useState<{ simulation: Simulation; rowVersion: RuleSetVersion['rowVersion'] } | null>(null);
   const [cases, setCases] = useState<DraftCase[]>(() => [
-    { id: crypto.randomUUID(), name: t('simulator.caseName', { number: 1 }), date: todayIn(timeZone), values: {} },
+    { id: crypto.randomUUID(), name: t('simulator.caseName', { number: 1 }), date: todayIn(timeZone), values: {}, unitValues: {} },
   ]);
+  const [linkedUnits, setLinkedUnits] = useState<string[]>([]);
   const update = (id: string, change: Partial<DraftCase>) => setCases((all) => all.map((c) => (c.id === id ? { ...c, ...change } : c)));
 
   const submit = (event: FormEvent) => {
@@ -46,14 +55,22 @@ export function Simulator({ version, definition, text }: { version: RuleSetVersi
     if (simulate.isPending) return;
     setResult(null);
     simulate.mutate(
-      cases.map(({ name, date, values }) => ({
+      cases.map(({ name, date, values, unitValues }) => ({
         name,
         date,
         context: Object.fromEntries(
           definition.attributes.flatMap((a) => (values[a.key] ? [[a.key, writeValue(values[a.key] ?? '', a.kind)]] : [])),
         ),
+        ...(Object.values(unitValues).some((value) => value !== '')
+          ? { unitValues: Object.fromEntries(Object.entries(unitValues).filter(([, value]) => value !== '')) }
+          : {}),
       })),
-      { onSuccess: (simulation) => setResult({ simulation, rowVersion: version.rowVersion }) },
+      {
+        onSuccess: (simulation) => {
+          setResult({ simulation, rowVersion: version.rowVersion });
+          setLinkedUnits((known) => [...new Set([...known, ...missingUnits(simulation)])]);
+        },
+      },
     );
   };
 
@@ -85,6 +102,20 @@ export function Simulator({ version, definition, text }: { version: RuleSetVersi
                       optional
                       value={draft.values[attribute.key] ?? ''}
                       onChange={(value) => update(draft.id, { values: { ...draft.values, [attribute.key]: value } })}
+                    />
+                  )}
+                </Field>
+              ))}
+              {linkedUnits.map((unit) => (
+                <Field key={unit} label={t('simulator.unitValue', { unit })}>
+                  {(c) => (
+                    <Input
+                      {...c}
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={draft.unitValues[unit] ?? ''}
+                      onChange={(e) => update(draft.id, { unitValues: { ...draft.unitValues, [unit]: e.target.value } })}
                     />
                   )}
                 </Field>

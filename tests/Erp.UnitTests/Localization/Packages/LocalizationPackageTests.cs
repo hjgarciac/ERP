@@ -60,6 +60,8 @@ public sealed class LocalizationPackageTests
     [InlineData("Seeds/1.0.0/id-types.json", """[{ "code": "otro_id", "legalCode": "1" }]""")]
     [InlineData("Seeds/1.0.0/value-units.json", """[{ "code": "bb_unit", "value": 1, "validFrom": "2020-01-01" }]""")]
     [InlineData("Seeds/1.0.0/value-units.json", """[{ "code": "aa_unit", "value": 1, "validFrom": "2020-01-02", "validTo": "2020-01-01" }]""")]
+    [InlineData("Seeds/1.0.0/value-units.json", """[{ "code": "aa_unit", "value": 1, "validFrom": "2020-01-01", "rate": { "currency": "eur", "rateType": "official" } }]""")]
+    [InlineData("Seeds/1.0.0/value-units.json", """[{ "code": "aa_unit", "value": 1, "validFrom": "2020-01-01", "rate": { "currency": "EUR" } }]""")]
     [InlineData("Seeds/1.0.0/rules.json", """[{ "set": "otras", "code": "a", "priority": 1, "validFrom": "2020-01-01", "outcome": {} }]""")]
     [InlineData("Seeds/1.0.0/taxes.json", """[{ "code": "a", "rates": [{ "code": "g", "percent": 1, "validFrom": "2020-01-01" }, { "code": "g", "percent": 2, "validFrom": "2021-01-01" }] }]""")]
     [InlineData("Seeds/1.0.0/fiscal-attributes.json", """[{ "code": "a.b", "scope": "party", "taxInput": "company.tax_regime" }]""")]

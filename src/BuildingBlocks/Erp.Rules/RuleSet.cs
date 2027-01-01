@@ -27,7 +27,16 @@ public sealed record Rule(
     DateOnly ValidFrom,
     DateOnly? ValidTo,
     RuleCondition? Condition,
-    IReadOnlyDictionary<string, RuleValue> Outcome);
+    IReadOnlyDictionary<string, RuleValue> Outcome)
+{
+    /// <summary>Códigos de las unidades de valor que usan la condición y el resultado; puede repetirlos.</summary>
+    public IEnumerable<string> ReferencedUnits(RuleDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return (Condition?.ReferencedUnits() ?? []).Concat(definition.Outcome
+            .Select(f => f.UnitField is { } unit && Outcome.TryGetValue(unit, out var code) ? code.Text : null).OfType<string>());
+    }
+}
 
 /// <summary>Una versión de un conjunto de reglas con todo lo que necesita para evaluarse.</summary>
 /// <param name="Id">Identifica esta versión.</param>

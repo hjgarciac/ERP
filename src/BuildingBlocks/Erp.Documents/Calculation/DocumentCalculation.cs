@@ -1,5 +1,6 @@
 using Erp.Documents.Model;
 using Erp.Documents.States;
+using Erp.Documents.Taxes;
 using Erp.SharedKernel.Results;
 
 namespace Erp.Documents.Calculation;
@@ -35,7 +36,11 @@ public sealed record DocumentCalculationResult(
     decimal? ReferenceTotal,
     Guid? TaxRuleSetId,
     int? TaxRuleSetVersion,
-    RoundingScope RoundingScope);
+    RoundingScope RoundingScope)
+{
+    /// <summary>Valor usado de las unidades ligadas a una tasa de cambio que hicieron falta para los impuestos.</summary>
+    public IReadOnlyList<TaxUnitValue> TaxUnitValues { get; init; } = [];
+}
 
 /// <summary>Línea en cálculo, con sus importes exactos (sin redondear) que van llenando los pasos.</summary>
 public sealed class LineWork
@@ -85,7 +90,10 @@ public sealed record CalculationOptions(
     public bool WithoutTaxRules { get; init; }
 
     /// <summary>Documentos que este corrige, si sus impuestos salen de las reglas de ellos.</summary>
-    public IReadOnlyList<Taxes.TaxSource> TaxSources { get; init; } = [];
+    public IReadOnlyList<TaxSource> TaxSources { get; init; } = [];
+
+    /// <summary>Valores ya fijados de las unidades ligadas a una tasa (los que guardó el documento o aquellos que corrige).</summary>
+    public IReadOnlyList<TaxUnitValue> PinnedTaxUnitValues { get; init; } = [];
 }
 
 /// <summary>Estado compartido por los pasos del cálculo de un documento.</summary>
@@ -111,6 +119,8 @@ public sealed class DocumentCalculation
     public Guid? TaxRuleSetId { get; set; }
 
     public int? TaxRuleSetVersion { get; set; }
+
+    public IReadOnlyList<TaxUnitValue> TaxUnitValues { get; set; } = [];
 
     /// <summary>Lo deja el paso de redondeo, el último.</summary>
     public DocumentCalculationResult? Result { get; set; }

@@ -26,12 +26,12 @@ const me: CurrentIdentity = {
 const definition: RuleDefinition = {
   key: 'rules.sample',
   attributes: [
-    { key: 'document.total', kind: 'number', required: false, options: [] },
-    { key: 'party.kind', kind: 'text', required: false, options: ['company', 'person'] },
+    { key: 'document.total', kind: 'number', required: false, options: [], unitField: null },
+    { key: 'party.kind', kind: 'text', required: false, options: ['company', 'person'], unitField: null },
   ],
   outcome: [
-    { key: 'percent', kind: 'number', required: true, options: [] },
-    { key: 'needs_approval', kind: 'boolean', required: false, options: [] },
+    { key: 'percent', kind: 'number', required: true, options: [], unitField: null },
+    { key: 'needs_approval', kind: 'boolean', required: false, options: [], unitField: null },
   ],
 };
 
@@ -73,7 +73,7 @@ const history: VersionSummary[] = [
   { id: 'v-1', version: 1, name: 'Descuentos', status: 'published', publishedAt: '2026-11-01T12:00:00Z', publishedBy: 'Luis Gómez', publishReason: 'Alta' },
 ];
 
-const unit: ValueUnit = { id: 'u-1', code: 'REF', validFrom: '2026-01-01', validTo: null, value: '100.5', rowVersion: 3 };
+const unit: ValueUnit = { id: 'u-1', code: 'REF', validFrom: '2026-01-01', validTo: null, value: '100.5', rateCurrency: null, rateType: null, rowVersion: 3 };
 
 const routes = (extra: Record<string, Handler> = {}): Record<string, Handler> => ({
   'GET /rules/definitions': () => [200, { items: [definition] }],
@@ -322,6 +322,39 @@ describe('simulador', () => {
     expect(within(result).getByText('Total del documento es mayor que 27 × REF')).toBeVisible();
     expect(screen.getByRole('article', { name: 'Caso 2' })).toHaveTextContent('La unidad REF no tiene un valor para esa fecha.');
   });
+
+  it('pide el valor de una unidad ligada a una tasa cuando hace falta', async () => {
+    const bodies: { cases: unknown[] }[] = [];
+    mockApi(
+      me,
+      routes({
+        'POST /rules/versions/v-2/simulation': ({ body }) => {
+          bodies.push(body as { cases: unknown[] });
+          const error = { code: 'rules.value_unit.rate_missing', messageKey: '', args: { unit: 'IDX' } };
+          return [
+            200,
+            {
+              publishedVersion: null,
+              cases: [
+                {
+                  name: 'Caso 1', date: '2026-06-15', changed: false, reordered: false, differences: [], published: null,
+                  draft: { error: bodies.length === 1 ? error : null, rules: [] },
+                },
+              ],
+            },
+          ];
+        },
+      }),
+    );
+    renderApp('/admin/rules/v-2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Simular' }));
+    expect(await screen.findByText('La unidad IDX está ligada a una tasa de cambio y falta su valor.')).toBeVisible();
+    await userEvent.type(screen.getByLabelText('Valor supuesto de IDX'), '40.5');
+    await userEvent.click(screen.getByRole('button', { name: 'Simular' }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[0]?.cases[0]).not.toHaveProperty('unitValues');
+    expect(bodies[1]?.cases[0]).toMatchObject({ unitValues: { IDX: '40.5' } });
+  });
 });
 
 describe('conjuntos y unidades', () => {
@@ -368,7 +401,38 @@ describe('conjuntos y unidades', () => {
     await userEvent.type(dialog.getByLabelText('Hasta'), '2026-12-31');
     await userEvent.click(dialog.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(toasts()).toContain('Valor guardado.'));
-    expect(bodies).toEqual([{ validFrom: '2026-01-01', validTo: '2026-12-31', value: '12345678901.1234567', rowVersion: 3 }]);
+    expect(bodies).toEqual([{ validFrom: '2026-01-01', validTo: '2026-12-31', value: '12345678901.1234567', rateCurrency: null, rateType: null, rowVersion: 3 }]);
+  });
+
+  it('liga una unidad a una tasa de cambio', async () => {
+    const bodies: unknown[] = [];
+    mockApi(
+      { ...me, permissions: [...me.permissions, 'currencies.rates.read'] },
+      routes({
+        'GET /currencies/rate-types': () => [
+          200,
+          { items: [{ code: 'official', name: null, providerCode: null }], providers: [], currencies: ['EUR', 'USD'] },
+        ],
+        'GET /rules/value-units': () => [200, { items: [{ ...unit, value: '1', rateCurrency: 'EUR', rateType: 'official' }], nextCursor: null }],
+        'POST /rules/value-units': ({ body }) => {
+          bodies.push(body);
+          return [201, unit];
+        },
+      }),
+    );
+    renderApp('/admin/rules/units');
+    expect(await screen.findByText(/^1 EUR \(tasa .+\)$/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo valor' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText('Código'), 'IDX');
+    await userEvent.type(dialog.getByLabelText('Desde'), '2026-01-01');
+    await userEvent.type(dialog.getByLabelText('Valor'), '2');
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Moneda' }), 'USD');
+    await userEvent.selectOptions(dialog.getByRole('combobox', { name: 'Tipo de tasa' }), 'official');
+    await userEvent.click(dialog.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(bodies).toEqual([{ code: 'IDX', validFrom: '2026-01-01', validTo: null, value: '2', rateCurrency: 'USD', rateType: 'official' }]),
+    );
   });
 
   it('sin el permiso, ninguna pantalla abre', async () => {

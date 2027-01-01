@@ -5263,6 +5263,8 @@ export interface components {
             value: null | number | string;
             /** Format: uint32 */
             rowVersion: null | number | string;
+            rateCurrency?: null | string;
+            rateType?: null | string;
         };
         CloseCashSessionRequest: {
             counts: components["schemas"]["CashAmountRequest"][];
@@ -5646,6 +5648,8 @@ export interface components {
             validTo: null | string;
             /** Format: double */
             value: null | number | string;
+            rateCurrency?: null | string;
+            rateType?: null | string;
         };
         CreateWarehouseRequest: {
             /** Format: uuid */
@@ -7854,6 +7858,7 @@ export interface components {
             kind: string;
             required: boolean;
             options: string[];
+            unitField: null | string;
         };
         RuleResponse: {
             /** Format: uuid */
@@ -8367,6 +8372,9 @@ export interface components {
             /** Format: date */
             date: null | string;
             context: null | components["schemas"]["JsonElement"];
+            unitValues?: null | {
+                [key: string]: number | string;
+            };
         };
         SimulationCaseResponse: {
             name: string;
@@ -8890,6 +8898,8 @@ export interface components {
             validTo: null | string;
             /** Format: double */
             value: number | string;
+            rateCurrency: null | string;
+            rateType: null | string;
             /** Format: uint32 */
             rowVersion: number | string;
         };

@@ -1,0 +1,13 @@
+{
+  // TODO-LEGAL: resultado inventado; en un paquete real lo valida un contador del país.
+  "package": "xx",
+  "description": "Con la base justo en el mínimo (10 unidades de 3) no se retiene",
+  "documentType": "sales.invoice",
+  "date": "2025-06-30",
+  "rates": [{ "from": "EUR", "rateType": "official", "date": "2025-06-30", "rate": 1.5 }],
+  "lines": [{ "taxCategory": "xx.standard", "withholdingCategory": "xx.fees", "quantity": 1, "unitPrice": 30 }],
+  "expected": {
+    "net": 30, "tax": 3.6, "withholding": 0, "total": 33.6, "payable": 33.6,
+    "taxes": [{ "code": "sales_tax", "rate": 12, "base": 30, "amount": 3.6 }]
+  }
+}

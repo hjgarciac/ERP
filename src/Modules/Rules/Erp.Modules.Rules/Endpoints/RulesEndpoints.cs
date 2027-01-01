@@ -159,7 +159,7 @@ internal static class RulesEndpoints
     {
         var result = await simulation.RunAsync(
             versionId,
-            [.. request.Cases!.Select(c => new SimulationInput(c.Name!, c.Date!.Value, c.Context!.Value))],
+            [.. request.Cases!.Select(c => new SimulationInput(c.Name!, c.Date!.Value, c.Context!.Value, c.UnitValues))],
             cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(SimulationResponse.From(result.Value)) : result.Error.ToTypedProblem();
     }

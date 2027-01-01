@@ -191,7 +191,7 @@ export function useDiscardDraft({ id: versionId, code, rowVersion }: RuleSetVers
 
 export function useSimulate(versionId: string) {
   return useMutation({
-    mutationFn: (cases: { name: string; date: string; context: Record<string, unknown> }[]) =>
+    mutationFn: (cases: { name: string; date: string; context: Record<string, unknown>; unitValues?: Record<string, string> }[]) =>
       unwrap(api.POST('/api/v1/rules/versions/{versionId}/simulation', { params: { path: { versionId } }, body: { cases } })),
     meta: { suppressErrorToast: true },
   });
@@ -207,6 +207,9 @@ export interface UnitContent {
   validFrom: string | null;
   validTo: string | null;
   value: string | null;
+  /** Moneda y tipo de la tasa a la que está ligada; los dos o ninguno. */
+  rateCurrency: string | null;
+  rateType: string | null;
 }
 
 /** Sin `existing`, la crea. */
