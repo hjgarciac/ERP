@@ -10,8 +10,8 @@ using Microsoft.Extensions.Options;
 namespace Erp.Modules.Currencies.Application;
 
 /// <summary>
-/// Una pasada del trabajo programado: consulta cada fuente una vez, fuera de transacción, y reparte sus tasas entre los tenants
-/// que la eligieron. Repetirla, o hacerla desde dos workers a la vez, no duplica nada.
+/// Una pasada del trabajo programado: consulta una vez cada fuente elegida por algún tenant, fuera de transacción, y reparte sus tasas
+/// entre ellos. Repetirla, o hacerla desde dos workers a la vez, no duplica nada.
 /// </summary>
 internal sealed partial class RateFeed(
     IEnumerable<IExchangeRateProvider> providers,
@@ -23,38 +23,56 @@ internal sealed partial class RateFeed(
 {
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var published = await FetchAsync(cancellationToken);
-        if (published.Count == 0)
+        if (!providers.Any())
         {
             return;
         }
 
+        // Primero, qué fuentes eligió alguien: la de un país que nadie usa no se consulta ni deja errores en el log.
+        var chosen = new Dictionary<Guid, IReadOnlyList<string>>();
         foreach (var tenantId in await ListTenantsAsync(cancellationToken))
         {
-            try
+            if (await InTenantAsync(tenantId, (services, ct) => ChosenAsync(services, tenantId, ct), cancellationToken) is { Count: > 0 } codes)
             {
-                var saved = await tenants.ExecuteAsync(
-                    tenantId, (services, ct) => ImportAsync(services, tenantId, published, ct), cancellationToken);
-                if (saved > 0)
-                {
-                    LogSaved(logger, saved, tenantId);
-                }
+                chosen.Add(tenantId, codes);
             }
-#pragma warning disable CA1031 // Un tenant que falla no deja sin tasas a los demás; se reintenta en la siguiente pasada.
-            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
+        }
+
+        var published = await FetchAsync([.. chosen.Values.SelectMany(codes => codes)], cancellationToken);
+        foreach (var tenantId in chosen.Where(c => c.Value.Any(published.ContainsKey)).Select(c => c.Key))
+        {
+            var saved = await InTenantAsync(
+                tenantId, (services, ct) => services.GetRequiredService<ProvidedRateWriter>().SaveAsync(published, ct), cancellationToken);
+            if (saved > 0)
             {
-                LogTenantFailed(logger, ex, tenantId);
+                LogSaved(logger, saved, tenantId);
             }
         }
     }
 
-    private async Task<Dictionary<string, IReadOnlyList<ProvidedRate>>> FetchAsync(CancellationToken cancellationToken)
+    /// <summary>Lo que devuelva el trabajo, o el valor por defecto si falla.</summary>
+    private async Task<T?> InTenantAsync<T>(
+        Guid tenantId, Func<IServiceProvider, CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await tenants.ExecuteAsync(tenantId, work, cancellationToken);
+        }
+#pragma warning disable CA1031 // Un tenant que falla no deja sin tasas a los demás; se reintenta en la siguiente pasada.
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            LogTenantFailed(logger, ex, tenantId);
+            return default;
+        }
+    }
+
+    private async Task<Dictionary<string, IReadOnlyList<ProvidedRate>>> FetchAsync(HashSet<string> chosen, CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var feed = options.Value.RateFeed;
         var published = new Dictionary<string, IReadOnlyList<ProvidedRate>>(StringComparer.Ordinal);
-        foreach (var provider in providers)
+        foreach (var provider in providers.Where(p => chosen.Contains(p.Code)))
         {
             try
             {
@@ -78,13 +96,13 @@ internal sealed partial class RateFeed(
         return await scope.ServiceProvider.GetRequiredService<IActiveTenants>().ListAsync(cancellationToken);
     }
 
-    private static async Task<int> ImportAsync(
-        IServiceProvider services, Guid tenantId, Dictionary<string, IReadOnlyList<ProvidedRate>> published, CancellationToken cancellationToken)
+    /// <summary>Fuentes que eligió el tenant; ninguna si su plan no incluye varias monedas.</summary>
+    private static async Task<IReadOnlyList<string>> ChosenAsync(IServiceProvider services, Guid tenantId, CancellationToken cancellationToken)
     {
         var entitlements = await services.GetRequiredService<IEntitlements>().GetAsync(tenantId, cancellationToken);
         return entitlements.HasModule(CurrenciesModule.ModuleName) && entitlements.HasFeature(CurrencySettings.MultiCurrencyFeature)
-            ? await services.GetRequiredService<ProvidedRateWriter>().SaveAsync(published, cancellationToken)
-            : 0;
+            ? [.. (await services.GetRequiredService<CurrencySettings>().ListRateTypesAsync(cancellationToken)).Select(t => t.ProviderCode).OfType<string>()]
+            : [];
     }
 
     [LoggerMessage(EventId = 5201, Level = LogLevel.Information, Message = "Se guardaron {Count} tasas automáticas del tenant {TenantId}.")]
