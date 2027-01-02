@@ -1,6 +1,8 @@
 {
   "parties.id_types.ve_rif": "RIF",
+  "parties.id_types.ve_rif_help": "La letra y ocho números, por ejemplo J-12345678. El dígito de verificación va aparte.",
   "parties.id_types.ve_ci": "Cédula de identidad (Venezuela)",
+  "parties.id_types.ve_ci_help": "La letra V o E y el número, por ejemplo V-12345678.",
   "parties.id_types.ve_passport": "Pasaporte (Venezuela)",
   "parties.tax_attributes.ve.vat_regime": "Condición ante el IVA",
   "parties.tax_attributes.ve.vat_regime.options.ordinary": "Contribuyente ordinario",

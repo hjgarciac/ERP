@@ -131,7 +131,7 @@ function Fields({ existing, onDone, prefill, options }: Props & { options: Party
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <TextField
           label={t('fields.idNumber')}
-          help={digitsOnly ? t('form.digitsOnlyHelp') : undefined}
+          help={idType?.help ?? (digitsOnly ? t('form.digitsOnlyHelp') : undefined)}
           required
           maxLength={60}
           inputMode={digitsOnly ? 'numeric' : undefined}
@@ -179,7 +179,7 @@ function Fields({ existing, onDone, prefill, options }: Props & { options: Party
 function withAssigned(types: PartyOptions['idTypes'], existing: Party | null): PartyOptions['idTypes'] {
   if (!existing || types.some((type) => type.code === existing.idType)) return types;
   const { idType: code, kind, idCheckDigit } = existing;
-  return [...types, { code, name: code, country: null, kinds: [kind], hasCheckDigit: Boolean(idCheckDigit), digitsOnly: false }];
+  return [...types, { code, name: code, country: null, kinds: [kind], hasCheckDigit: Boolean(idCheckDigit), digitsOnly: false, help: null }];
 }
 
 /** Solo los dígitos ASCII de lo escrito. */

@@ -22,9 +22,9 @@ const me: CurrentIdentity = {
 const options: PartyOptions = {
   perCompany: false,
   idTypes: [
-    { code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false },
-    { code: 'passport', name: 'Pasaporte', country: null, kinds: ['person'], hasCheckDigit: false, digitsOnly: false },
-    { code: 'co_cc', name: 'Cédula de ciudadanía', country: 'CO', kinds: ['person'], hasCheckDigit: false, digitsOnly: true },
+    { code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false, help: null },
+    { code: 'passport', name: 'Pasaporte', country: null, kinds: ['person'], hasCheckDigit: false, digitsOnly: false, help: 'Con sus letras: AB123456.' },
+    { code: 'co_cc', name: 'Cédula de ciudadanía', country: 'CO', kinds: ['person'], hasCheckDigit: false, digitsOnly: true, help: null },
   ],
   roles: ['customer', 'supplier', 'salesperson'],
   currencies: ['COP'],
@@ -178,6 +178,7 @@ describe('lista de terceros', () => {
     await user.selectOptions(await dialog.findByLabelText('Tipo de persona'), 'Persona natural');
     // Lo escrito con otro tipo pierde las letras al pasar a uno de solo números.
     await user.selectOptions(dialog.getByLabelText('Tipo de identificación'), 'Pasaporte');
+    expect(dialog.getByLabelText('Número de identificación')).toHaveAccessibleDescription('Con sus letras: AB123456.');
     await user.type(dialog.getByLabelText('Número de identificación'), 'AB12');
     await user.selectOptions(dialog.getByLabelText('Tipo de identificación'), 'Cédula de ciudadanía (CO)');
     const number = dialog.getByLabelText('Número de identificación');

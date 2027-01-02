@@ -23071,7 +23071,7 @@
           "taxIdTypes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NamedCodeResponse"
+              "$ref": "#/components/schemas/TaxIdTypeResponse"
             }
           },
           "companyAttributes": {
@@ -24114,7 +24114,8 @@
           "country",
           "kinds",
           "hasCheckDigit",
-          "digitsOnly"
+          "digitsOnly",
+          "help"
         ],
         "type": "object",
         "properties": {
@@ -24141,6 +24142,12 @@
           },
           "digitsOnly": {
             "type": "boolean"
+          },
+          "help": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -32206,6 +32213,28 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "TaxIdTypeResponse": {
+        "required": [
+          "code",
+          "name",
+          "help"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "help": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

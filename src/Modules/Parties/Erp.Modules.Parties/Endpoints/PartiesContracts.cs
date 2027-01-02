@@ -22,7 +22,9 @@ public sealed record PartyOptionsResponse(
 /// <summary>Tipo de identificación que se puede elegir.</summary>
 /// <param name="Country">ISO 3166-1; <c>null</c> = sirve para cualquier país.</param>
 /// <param name="Kinds">Quién puede tenerlo: <c>person</c>, <c>organization</c>.</param>
-public sealed record PartyIdTypeResponse(string Code, string Name, string? Country, IReadOnlyList<string> Kinds, bool HasCheckDigit, bool DigitsOnly);
+/// <param name="Help">Cómo se escribe el número, en el idioma de quien pregunta; <c>null</c> si el tipo no lo dice.</param>
+public sealed record PartyIdTypeResponse(
+    string Code, string Name, string? Country, IReadOnlyList<string> Kinds, bool HasCheckDigit, bool DigitsOnly, string? Help);
 
 public sealed record PriceListResponse(Guid Id, string Name);
 
