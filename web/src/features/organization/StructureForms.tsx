@@ -87,6 +87,7 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
   const selected = options.data.localizationPackages.find((p) => `${p.code}@${p.version}` === form.localization);
   const attributes = selected?.companyAttributes ?? [];
   const taxIdTypes = selected?.taxIdTypes ?? [];
+  const taxIdHelp = taxIdTypes.find((type) => type.code === form.taxIdType)?.help ?? undefined;
   // Con una versión anterior de los datos se conservan tal cual: la instalada puede pedir otros. Sin paquete no hay ninguno.
   const keptExt = form.localization ? (existing?.ext ?? null) : null;
   const { localization: _, ...values } = form;
@@ -170,7 +171,7 @@ export function CompanyForm({ existing, onDone }: { existing: Company | null; on
         ) : (
           <TextField label={t('companies.taxIdType')} maxLength={20} value={form.taxIdType} onChange={(taxIdType) => set({ taxIdType })} />
         )}
-        <TextField label={t('companies.taxId')} maxLength={50} value={form.taxId} onChange={(taxId) => set({ taxId })} />
+        <TextField label={t('companies.taxId')} help={taxIdHelp} maxLength={50} value={form.taxId} onChange={(taxId) => set({ taxId })} />
         <TextField
           label={t('companies.checkDigit')}
           maxLength={5}

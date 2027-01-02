@@ -15,8 +15,9 @@ public sealed record CompanyFiscalConnectionsResponse(
 /// <summary>Proveedor que puede elegir la empresa.</summary>
 /// <param name="Name">En el idioma del usuario.</param>
 /// <param name="Environments"><c>simulated</c>, <c>test</c> o <c>production</c>: solo los que la empresa puede usar.</param>
+/// <param name="Contracts"><c>default</c> (del dueño del ERP) u <c>own</c> (de la empresa): solo los que sirven, el recomendado primero.</param>
 public sealed record FiscalProviderResponse(
-    string Code, string Name, IReadOnlyList<string> Environments, IReadOnlyList<FiscalProviderFieldResponse> Fields);
+    string Code, string Name, IReadOnlyList<string> Environments, IReadOnlyList<string> Contracts, IReadOnlyList<FiscalProviderFieldResponse> Fields);
 
 /// <summary>Dato que pide un proveedor.</summary>
 /// <param name="Secret">Se envía entre las credenciales y nunca se devuelve.</param>

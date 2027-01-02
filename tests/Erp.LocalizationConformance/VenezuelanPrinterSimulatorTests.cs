@@ -4,6 +4,7 @@ using Erp.DigitalPrinterSimulator;
 using Erp.Documents.Rendering;
 using Erp.IntegrationTests.Identity;
 using Erp.Localization.VE.Fiscal;
+using Erp.Modules.Localization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -182,6 +183,37 @@ public sealed class VenezuelanPrinterSimulatorTests(ConformanceApi api) : IAsync
         using var changed = await browser.PostAsync(new Uri("/behavior", UriKind.Relative), real, Ct);
         changed.StatusCode.ShouldBe(HttpStatusCode.OK);
         (Book.Mode, Book.DelaySeconds).ShouldBe((PrinterMode.Outage, 5));
+    }
+
+    [Fact]
+    public async Task The_default_contract_is_offered_only_when_the_deployment_has_the_credentials()
+    {
+        using var company = await ConformanceCompany.CreateAsync(api, "ve");
+        (await ContractsAsync("ve_simulated")).ShouldBe(["default", "own"], "No pide credenciales.");
+        (await ContractsAsync("ve_printer_simulator")).ShouldBe(["own"]);
+
+        var accounts = api.Api.Services.GetRequiredService<IOptions<FiscalOptions>>().Value.Accounts;
+        var account = new FiscalOptions.ProviderAccount();
+        account.Secrets["ve_printer_key"] = PrinterSimulatorApp.DefaultKey;
+        accounts["ve_printer_simulator"] = account;
+        try
+        {
+            (await ContractsAsync("ve_printer_simulator")).ShouldBe(["default", "own"]);
+        }
+        finally
+        {
+            accounts.Remove("ve_printer_simulator");
+        }
+
+        async Task<string?[]> ContractsAsync(string provider)
+        {
+            var listed = await company.SendAsync("GET", $"/api/v1/localization/fiscal/companies/{company.Company}/connections", null);
+            return
+            [
+                .. listed.GetProperty("providers").EnumerateArray().Single(p => p.GetProperty("code").GetString() == provider)
+                    .GetProperty("contracts").EnumerateArray().Select(c => c.GetString()),
+            ];
+        }
     }
 
     // ---- Pasos -------------------------------------------------------------------------------------------------------

@@ -6394,6 +6394,7 @@ export interface components {
             code: string;
             name: string;
             environments: string[];
+            contracts: string[];
             fields: components["schemas"]["FiscalProviderFieldResponse"][];
         };
         FiscalRoundResponse: {
@@ -6752,7 +6753,7 @@ export interface components {
             code: string;
             version: string;
             country: string;
-            taxIdTypes: components["schemas"]["NamedCodeResponse"][];
+            taxIdTypes: components["schemas"]["TaxIdTypeResponse"][];
             companyAttributes: components["schemas"]["CompanyAttributeResponse"][];
         };
         LocationResponse: {
@@ -6999,6 +7000,7 @@ export interface components {
             kinds: string[];
             hasCheckDigit: boolean;
             digitsOnly: boolean;
+            help: null | string;
         };
         PartyListItemResponse: {
             /** Format: uuid */
@@ -8861,6 +8863,11 @@ export interface components {
         TaxCategoryResponse: {
             key: string;
             name: string;
+        };
+        TaxIdTypeResponse: {
+            code: string;
+            name: string;
+            help: null | string;
         };
         TenantAddOnResponse: {
             /** Format: uuid */

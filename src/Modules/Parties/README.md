@@ -38,6 +38,9 @@ services.AddPartyTaxAttributes(
 services.AddTranslations(typeof(...).Assembly);        // parties.id_types.*, parties.tax_attributes.*
 ```
 
+Un tipo de identificación puede decir cómo se escribe su número con el texto `parties.id_types.{código}_help`: sale debajo del
+campo en terceros y en la empresa. Es opcional.
+
 Los códigos y las claves son estables, porque los guardan los terceros, y únicos en la instalación. Si falta una traducción o un
 código se repite, la Api no atiende terceros y el error dice cuál.
 

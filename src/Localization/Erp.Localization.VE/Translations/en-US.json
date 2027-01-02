@@ -1,6 +1,8 @@
 {
   "parties.id_types.ve_rif": "RIF (tax ID)",
+  "parties.id_types.ve_rif_help": "The letter and eight digits, for example J-12345678. The check digit goes in its own field.",
   "parties.id_types.ve_ci": "Identity card (Venezuela)",
+  "parties.id_types.ve_ci_help": "The letter V or E and the number, for example V-12345678.",
   "parties.id_types.ve_passport": "Passport (Venezuela)",
   "parties.tax_attributes.ve.vat_regime": "VAT status",
   "parties.tax_attributes.ve.vat_regime.options.ordinary": "Ordinary taxpayer",

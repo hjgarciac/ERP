@@ -127,7 +127,8 @@ internal static class OrganizationEndpoints
             installed.Countries,
             [.. (await currencies.ListEnabledAsync(cancellationToken)).Select(c => c.Code)],
             await documentTypes.OfferedAsync(certificates, cancellationToken),
-            [.. (await available.ListAsync(cancellationToken)).Select(p => LocalizationPackageResponse.From(p, TextOf))]));
+            [.. (await available.ListAsync(cancellationToken)).Select(p => LocalizationPackageResponse.From(
+                p, TextOf, key => translations.Find(language, key)))]));
     }
 
     private static async Task<Ok<CursorPage<CompanyResponse>>> ListCompaniesAsync(

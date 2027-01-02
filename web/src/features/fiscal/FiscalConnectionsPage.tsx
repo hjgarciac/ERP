@@ -120,7 +120,16 @@ function CompanyConnections({ companyId }: { companyId: string }) {
         description={t('connections.formDescription')}
         onClose={() => setEditing(null)}
       >
-        <ConnectionForm companyId={companyId} providers={providers} existing={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
+        <ConnectionForm
+          companyId={companyId}
+          providers={providers}
+          existing={editing === 'new' ? null : editing}
+          onDone={() => {
+            // Guardar borra el resultado de la prueba: la que se pidió con los datos anteriores ya no va a contestar.
+            if (editing !== 'new' && editing?.id === test?.id) setTest(null);
+            setEditing(null);
+          }}
+        />
       </FormDialog>
       <ConfirmDialog
         open={closing !== null}

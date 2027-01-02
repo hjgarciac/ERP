@@ -52,16 +52,20 @@ public sealed record LocalizationPackageResponse(
     string Code,
     string Version,
     string Country,
-    IReadOnlyList<NamedCodeResponse> TaxIdTypes,
+    IReadOnlyList<TaxIdTypeResponse> TaxIdTypes,
     IReadOnlyList<CompanyAttributeResponse> CompanyAttributes)
 {
-    internal static LocalizationPackageResponse From(InstalledPackage package, Func<string, string> textOf) => new(
+    internal static LocalizationPackageResponse From(InstalledPackage package, Func<string, string> textOf, Func<string, string?> findText) => new(
         package.Code,
         package.Version,
         package.Country,
-        [.. package.TaxIdTypes.Select(t => new NamedCodeResponse(t.Code, textOf(t.NameKey)))],
+        [.. package.TaxIdTypes.Select(t => new TaxIdTypeResponse(t.Code, textOf(t.NameKey), findText(t.HelpKey)))],
         [.. package.CompanyAttributes.Select(a => CompanyAttributeResponse.From(a, textOf))]);
 }
+
+/// <summary>Tipo de identificación de una empresa.</summary>
+/// <param name="Help">Cómo se escribe el número, en el idioma de quien pregunta; <c>null</c> si el paquete no lo dice.</param>
+public sealed record TaxIdTypeResponse(string Code, string Name, string? Help);
 
 /// <summary>Código con su nombre en el idioma de quien pregunta.</summary>
 public sealed record NamedCodeResponse(string Code, string Name);

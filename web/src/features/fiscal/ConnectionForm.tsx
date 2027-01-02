@@ -37,7 +37,9 @@ export function ConnectionForm({
   const provider = providers.find((p) => p.code === providerCode);
   const [chosenEnvironment, setEnvironment] = useState(existing?.environment ?? '');
   const environment = existing || provider?.environments.includes(chosenEnvironment) ? chosenEnvironment : (provider?.environments[0] ?? '');
-  const [contract, setContract] = useState(existing?.contract ?? 'default');
+  const [chosenContract, setContract] = useState(existing?.contract ?? '');
+  const contracts = existing ? [existing.contract] : (provider?.contracts ?? []);
+  const contract = contracts.includes(chosenContract) ? chosenContract : (contracts[0] ?? 'own');
   const [settings, setSettings] = useState<Record<string, string>>(existing?.settings ?? {});
   const [secrets, setSecrets] = useState<Record<string, string>>({});
 
@@ -95,8 +97,11 @@ export function ConnectionForm({
       <Field label={t('connections.contract')} help={t(`contracts.${contract}Help`)}>
         {(c) => (
           <NativeSelect {...c} disabled={existing !== null} value={contract} onChange={(e) => setContract(e.target.value)}>
-            <option value="default">{t('contracts.default')}</option>
-            <option value="own">{t('contracts.own')}</option>
+            {contracts.map((value) => (
+              <option key={value} value={value}>
+                {t(`contracts.${value}`, { defaultValue: value })}
+              </option>
+            ))}
           </NativeSelect>
         )}
       </Field>

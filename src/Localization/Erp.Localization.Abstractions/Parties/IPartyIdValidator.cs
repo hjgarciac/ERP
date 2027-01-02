@@ -25,6 +25,9 @@ public sealed record PartyIdType(string Code)
 
     /// <summary>Clave del nombre visible, que quien declara el tipo aporta con <c>AddTranslations</c>.</summary>
     public string NameKey => "parties.id_types." + Code;
+
+    /// <summary>Clave opcional de cómo se escribe el número, con un ejemplo. Sin ese texto, los formularios no muestran ayuda.</summary>
+    public string HelpKey => NameKey + "_help";
 }
 
 /// <summary>Errores que puede devolver un validador de identificaciones; sus códigos son contrato público.</summary>

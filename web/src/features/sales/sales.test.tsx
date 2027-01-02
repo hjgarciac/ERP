@@ -164,7 +164,7 @@ describe('Factura rápida', () => {
           200,
           {
             perCompany: false,
-            idTypes: [{ code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false }],
+            idTypes: [{ code: 'tax_id', name: 'Identificación tributaria', country: null, kinds: ['person', 'organization'], hasCheckDigit: true, digitsOnly: false, help: null }],
             roles: ['customer'], currencies: ['COP'], priceLists: [], taxAttributes: [],
           },
         ],

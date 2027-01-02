@@ -158,7 +158,10 @@ describe('empresas y sucursales', () => {
               code: 'xx',
               version: '1.0.0',
               country: 'CO',
-              taxIdTypes: [{ code: 'xx_tax', name: 'Número tributario' }],
+              taxIdTypes: [
+                { code: 'xx_tax', name: 'Número tributario', help: 'La letra y ocho números: J-12345678.' },
+                { code: 'xx_other', name: 'Otro', help: null },
+              ],
               companyAttributes: [
                 { code: 'xx.agent', name: 'Agente', required: true, multiple: false, options: yesNo },
                 { code: 'xx.activity', name: 'Actividad', required: false, multiple: false, options: [] },
@@ -188,7 +191,10 @@ describe('empresas y sucursales', () => {
     await user.click(await screen.findByRole('button', { name: 'Editar Empresa Uno' }, { timeout: 5000 }));
     const dialog = within(screen.getByRole('dialog'));
     await user.selectOptions(await dialog.findByLabelText('Paquete de localización'), 'xx 1.0.0');
+    await user.selectOptions(dialog.getByLabelText('Tipo de identificación fiscal'), 'Otro');
+    expect(dialog.getByLabelText('Identificación fiscal')).not.toHaveAccessibleDescription();
     await user.selectOptions(dialog.getByLabelText('Tipo de identificación fiscal'), 'Número tributario');
+    expect(dialog.getByLabelText('Identificación fiscal')).toHaveAccessibleDescription('La letra y ocho números: J-12345678.');
     expect(dialog.getByLabelText('Actividad')).toHaveValue('4711');
     expect(dialog.getByRole('button', { name: 'Guardar' })).toBeDisabled();
 
