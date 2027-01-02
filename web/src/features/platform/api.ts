@@ -144,29 +144,45 @@ export function useSetRollout(flag: string) {
 
 // ---- Administrador del tenant ----
 
-/** Valores del tenant. La Api también admite los de una empresa o sucursal; esta pantalla aún no los edita. */
-export function useParameters() {
-  return useQuery({ queryKey: parametersKey, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/parameters', { signal })) });
+/** Dónde se fija un parámetro: sin empresa, en todo el tenant; una sucursal va siempre con su empresa. */
+export interface ParameterScope {
+  companyId: string | null;
+  branchId: string | null;
 }
 
-export function useParameterHistory(key: string) {
+const scopeQuery = ({ companyId, branchId }: ParameterScope) => ({
+  ...(companyId ? { companyId } : {}),
+  ...(branchId ? { branchId } : {}),
+});
+
+/** Los parámetros que se pueden fijar en ese nivel, con el valor que rige en él, propio o heredado. */
+export function useParameters(scope: ParameterScope) {
   return useQuery({
-    queryKey: [...parametersKey, key, 'history'],
-    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/parameters/{key}/history', { signal, params: { path: { key } } })),
+    queryKey: [...parametersKey, scope],
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/platform/parameters', { signal, params: { query: scopeQuery(scope) } })),
+  });
+}
+
+/** Solo los valores puestos en ese mismo nivel. */
+export function useParameterHistory(key: string, scope: ParameterScope) {
+  return useQuery({
+    queryKey: [...parametersKey, scope, key, 'history'],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/v1/platform/parameters/{key}/history', { signal, params: { path: { key }, query: scopeQuery(scope) } })),
     // Siempre al abrirlo: otro administrador pudo cambiarlo.
     staleTime: 0,
   });
 }
 
-export function useSetParameter(parameter: Parameter) {
+export function useSetParameter(parameter: Parameter, scope: ParameterScope) {
   const queryClient = useQueryClient();
   return useIdempotentMutation({
-    /** `null` = volver al valor por defecto. */
+    /** `null` = quitarlo de este nivel: rige el del nivel superior o el valor por defecto. */
     mutationFn: ({ value }: { value: string | null }, key) =>
       unwrap(
         api.PUT('/api/v1/platform/parameters/{key}', {
           params: { path: { key: parameter.key } },
-          body: { companyId: null, branchId: null, value, valueId: parameter.valueId },
+          body: { ...scope, value, valueId: parameter.valueId },
           headers: idempotencyHeaders(key),
         }),
       ),

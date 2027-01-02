@@ -277,6 +277,87 @@ describe('panel del administrador del tenant', () => {
     await waitFor(() => expect(within(platform).getByLabelText('Aviso de consumo (%)')).toHaveValue(100));
   });
 
+  it('fija un parámetro solo para una empresa o sucursal y dice de dónde sale el que heredan', async () => {
+    const calls: unknown[] = [];
+    const reference: Parameter = {
+      ...alertPercentage,
+      key: 'sales.bimonetary.reference_currency',
+      nameKey: 'parameters.sales.bimonetary.reference_currency',
+      module: 'sales',
+      kind: 'text',
+      level: 'branch',
+      value: 'USD',
+      defaultValue: '',
+      source: 'tenant',
+      valueId: 'v-tenant',
+      minimum: null,
+      maximum: null,
+    };
+    let own: Parameter | null = null;
+    const company = (id: string, legalName: string) => ({ id, legalName, baseCurrency: 'COP', isActive: true });
+    const branch = (id: string, companyId: string, name: string) => ({ id, companyId, code: id, name, timeZone: 'America/Bogota', isActive: true });
+    mockApi(me, {
+      'GET /organization/context': () => [
+        200,
+        {
+          companies: [company('c-1', 'Empresa Uno'), company('c-2', 'Empresa Dos')],
+          branches: [branch('b-1', 'c-1', 'Norte'), branch('b-2', 'c-2', 'Sur')],
+          warehouses: [],
+        },
+      ],
+      'GET /platform/parameters': ({ url }) => {
+        const [companyId, branchId] = [url.searchParams.get('companyId'), url.searchParams.get('branchId')];
+        if (companyId === null) return [200, { parameters: [reference, alertPercentage] }];
+        const inherited: Parameter = own ? { ...own, source: 'company', valueId: null } : { ...reference, valueId: null };
+        return [200, { parameters: [branchId === null && own ? own : inherited] }];
+      },
+      'GET /platform/parameters/sales.bimonetary.reference_currency/history': ({ url }) => {
+        calls.push(url.search);
+        return [200, { changes: [] }];
+      },
+      'PUT /platform/parameters/sales.bimonetary.reference_currency': ({ body }) => {
+        calls.push(body);
+        const { value } = body as { value: string | null };
+        own = value === null ? null : { ...reference, value, source: 'company', valueId: 'v-company' };
+        return [200, own ?? { ...reference, valueId: null }];
+      },
+    });
+    renderApp('/admin/parameters');
+    const user = userEvent.setup();
+    const input = () => screen.findByLabelText('Moneda de referencia');
+
+    expect(await screen.findByLabelText('Aviso de consumo (%)')).toBeVisible();
+    expect(screen.queryByLabelText('Sucursal')).not.toBeInTheDocument();
+    await user.selectOptions(await screen.findByLabelText('Empresa'), 'Empresa Uno');
+    expect(await input()).toHaveAccessibleDescription(/rige el de toda la organización: USD\./);
+    expect(screen.queryByLabelText('Aviso de consumo (%)')).not.toBeInTheDocument();
+    expect(within(screen.getByLabelText('Sucursal')).queryByText('Sur')).not.toBeInTheDocument();
+
+    // Lo heredado se puede fijar tal cual, para que no cambie con el nivel superior.
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+    await user.clear(await input());
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.getByLabelText('Moneda de referencia')).toHaveAccessibleDescription(/Tiene valor propio aquí\./));
+    expect(await input()).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+
+    await user.selectOptions(screen.getByLabelText('Sucursal'), 'Norte');
+    expect(await input()).toHaveAccessibleDescription(/rige el de la empresa: vacío\./);
+    await user.click(screen.getByRole('button', { name: 'Historial de Moneda de referencia' }));
+    expect(await screen.findByText('Nunca se ha cambiado.')).toBeVisible();
+    await user.keyboard('{Escape}');
+
+    await user.selectOptions(screen.getByLabelText('Sucursal'), 'Toda la empresa');
+    await input();
+    await user.click(screen.getByRole('button', { name: 'Quitar el valor propio de Moneda de referencia' }));
+    await waitFor(() => expect(screen.getByLabelText('Moneda de referencia')).toHaveValue('USD'));
+    expect(calls).toEqual([
+      { companyId: 'c-1', branchId: null, value: '', valueId: null },
+      '?companyId=c-1&branchId=b-1',
+      { companyId: 'c-1', branchId: null, value: null, valueId: 'v-company' },
+    ]);
+  });
+
   it('muestra el historial y, sin permiso para cambiar, solo permite leer', async () => {
     mockApi(
       { ...me, permissions: ['platform.parameters.read'] },
