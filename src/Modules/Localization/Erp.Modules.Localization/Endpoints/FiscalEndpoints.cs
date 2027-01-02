@@ -87,7 +87,8 @@ internal static class FiscalEndpoints
         var found = await queries.ListConnectionsAsync(companyId, cancellationToken);
         return TypedResults.Ok(new CompanyFiscalConnectionsResponse(
             [.. providers.Select(p => new FiscalProviderResponse(
-                p.Code, texts.Provider(p.Code), [.. p.Environments.Select(FiscalNames.Of)], [.. p.Fields.Select(texts.Field)]))],
+                p.Provider.Code, texts.Provider(p.Provider.Code), [.. p.Provider.Environments.Select(FiscalNames.Of)], p.Contracts,
+                [.. p.Provider.Fields.Select(texts.Field)]))],
             [.. found.Select(c => FiscalConnectionResponse.From(c, texts))]));
     }
 

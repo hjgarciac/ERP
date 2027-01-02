@@ -21535,6 +21535,7 @@
           "code",
           "name",
           "environments",
+          "contracts",
           "fields"
         ],
         "type": "object",
@@ -21546,6 +21547,12 @@
             "type": "string"
           },
           "environments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contracts": {
             "type": "array",
             "items": {
               "type": "string"

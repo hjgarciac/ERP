@@ -23,6 +23,7 @@ const simulator: FiscalProvider = {
   code: 'simulated',
   name: 'Simulador',
   environments: ['simulated'],
+  contracts: ['default', 'own'],
   fields: [
     {
       key: 'scenario', name: 'Qué debe contestar', required: false, secret: false,
@@ -31,7 +32,7 @@ const simulator: FiscalProvider = {
   ],
 };
 const withSecrets: FiscalProvider = {
-  code: 'real', name: 'Proveedor X', environments: ['test', 'production'],
+  code: 'real', name: 'Proveedor X', environments: ['test', 'production'], contracts: ['default', 'own'],
   fields: [{ key: 'api_key', name: 'Clave', required: true, secret: true, options: [] }],
 };
 const connection = (over: Partial<FiscalConnection> = {}): FiscalConnection => ({
@@ -153,6 +154,57 @@ describe('Conexión fiscal', () => {
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     await user.type(screen.getByLabelText('Clave'), 'x');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+
+  it('sin credenciales del despliegue solo ofrece el contrato propio, y pide la clave desde el principio', async () => {
+    const sent: unknown[] = [];
+    mockApi(me, {
+      ...base,
+      [`GET ${connectionsRoute}`]: () => [200, { providers: [simulator, { ...withSecrets, contracts: ['own'] }], connections: [] }],
+      [`POST ${connectionsRoute}`]: ({ body }) => {
+        sent.push(body);
+        return [201, connection({ provider: 'real', contract: 'own' })];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/admin/fiscal-connections');
+    await user.click(await screen.findByRole('button', { name: 'Nueva conexión' }));
+    await user.selectOptions(await screen.findByLabelText('Proveedor'), 'Proveedor X');
+
+    expect(within(screen.getByLabelText('Contrato')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Propio de la empresa']);
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Clave'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(sent).toEqual([{ provider: 'real', environment: 'test', contract: 'own', settings: {}, secrets: { api_key: 'x' } }]));
+  });
+
+  it('después de corregir los datos de una prueba fallida deja volver a probar', async () => {
+    let stored = connection();
+    mockApi(me, {
+      ...base,
+      [`GET ${connectionsRoute}`]: () => [200, { providers: [simulator], connections: [stored] }],
+      [`POST ${connectionsRoute}/x-1/test`]: () => {
+        const before = stored;
+        stored = connection({ testedAt: '2026-12-01T15:00:00Z', testErrorCode: 'localization.xx.bad', testErrorText: 'La clave venció.' });
+        return [200, before];
+      },
+      [`PUT ${connectionsRoute}/x-1`]: () => {
+        // Guardar borra el resultado: vuelve a quedar como antes de la primera prueba.
+        stored = connection();
+        return [200, stored];
+      },
+    });
+    const user = userEvent.setup();
+    renderApp('/admin/fiscal-connections');
+    const card = await screen.findByRole('region', { name: 'Simulador' });
+    await user.click(within(card).getByRole('button', { name: 'Probar' }));
+    expect(await within(card).findByText(/falló: La clave venció\./)).toBeVisible();
+
+    await user.click(within(card).getByRole('button', { name: 'Editar' }));
+    await user.click(await screen.findByRole('button', { name: 'Guardar' }));
+
+    expect(await within(card).findByText('Falta probarla con estos datos.')).toBeVisible();
+    expect(within(card).getByRole('button', { name: 'Probar' })).toBeEnabled();
   });
 
   it('dice por qué falló la prueba, y quien solo consulta no ve acciones', async () => {

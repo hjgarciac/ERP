@@ -6394,6 +6394,7 @@ export interface components {
             code: string;
             name: string;
             environments: string[];
+            contracts: string[];
             fields: components["schemas"]["FiscalProviderFieldResponse"][];
         };
         FiscalRoundResponse: {

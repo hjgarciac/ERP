@@ -18,6 +18,9 @@ internal sealed record NewFiscalConnection(
     IReadOnlyDictionary<string, string> Settings,
     IReadOnlyDictionary<string, string> Secrets);
 
+/// <summary>Un proveedor y los <see cref="FiscalContracts"/> con los que la empresa puede usarlo.</summary>
+internal sealed record OfferedFiscalProvider(FiscalProvider Provider, IReadOnlyList<string> Contracts);
+
 /// <summary>Alta, prueba, activación y cierre de las conexiones fiscales de una empresa (ADR-0030).</summary>
 internal sealed class FiscalConnections(
     IFiscalStore store,
@@ -29,9 +32,9 @@ internal sealed class FiscalConnections(
 {
     private const int ValueMaxLength = 2000;
 
-    /// <summary>Los proveedores del país de la empresa, solo con los ambientes que puede usar.</summary>
+    /// <summary>Los proveedores del país de la empresa, solo con los ambientes y los contratos que puede usar.</summary>
     /// <returns><c>null</c> si la empresa no existe.</returns>
-    public async Task<IReadOnlyList<FiscalProvider>?> ListProvidersAsync(Guid companyId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<OfferedFiscalProvider>?> ListProvidersAsync(Guid companyId, CancellationToken cancellationToken)
     {
         if (await extensions.FindCompanyAsync(companyId, cancellationToken) is not { } company)
         {
@@ -48,7 +51,8 @@ internal sealed class FiscalConnections(
         [
             .. Adapter(company).Providers
                 .Select(p => p with { Environments = [.. p.Environments.Where(e => simulates || e != FiscalEnvironment.Simulated)] })
-                .Where(p => p.Environments.Count > 0),
+                .Where(p => p.Environments.Count > 0)
+                .Select(p => new OfferedFiscalProvider(p, opener.ContractsFor(p))),
         ];
     }
 
